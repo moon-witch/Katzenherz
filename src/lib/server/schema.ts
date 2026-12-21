@@ -393,3 +393,27 @@ export const memorials = pgTable(
       .where(sql`${t.published} is not null`),
   ],
 )
+
+export const questions = pgTable('questions', {
+  id: id(),
+  animal: uuid()
+    .notNull()
+    .references(() => animals.id),
+  asker: owner(),
+  locale: text().notNull(),
+  version: uuid().defaultRandom().notNull(),
+  created: time().notNull().defaultNow(),
+  updated: time().notNull().defaultNow(),
+  closed: time(),
+  closedBy: uuid().references(() => user.id),
+})
+export const messages = pgTable('question_messages', {
+  id: uuid().primaryKey(),
+  question: uuid()
+    .notNull()
+    .references(() => questions.id),
+  author: owner(),
+  answer: boolean().notNull(),
+  body: text().notNull(),
+  sent: time().notNull().defaultNow(),
+})

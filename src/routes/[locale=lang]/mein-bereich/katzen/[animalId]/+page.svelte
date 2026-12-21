@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { questions } from '$lib/questions'
   import { messages } from '$lib/i18n'
   import Update from '$lib/Update.svelte'
   import { giving } from '$lib/giving'
@@ -16,7 +17,10 @@
     {data.cat.location}{#if data.cat.active}
       · {t.active}{/if}
   </p>
+  {#if data.cat.ask}<a href={'/' + data.locale + '/mein-bereich/fragen/' + data.id}
+      >{questions[data.locale].ask} →</a
+    >{/if}
   {#each data.posts as post (post.id)}<Update {post} locale={data.locale} />{:else}<p>
-      {t.empty}
+      {data.cat.ask ? questions[data.locale].waiting : t.empty}
     </p>{/each}
 </div>

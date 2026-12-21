@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { questions } from '$lib/questions'
   import { gifts } from '$lib/gifts'
   import { messages } from '$lib/i18n'
   import { giving } from '$lib/giving'
@@ -9,6 +10,7 @@
   let links = $derived([
     ['', m.login],
     ['/patenschaften', t.plans],
+    ['/fragen', questions[data.locale].list],
     ['/favoriten', m.saved],
     ['/geschenke', gifts[data.locale].mine],
     ['/zahlungen', t.billing],
@@ -24,7 +26,10 @@
       {#each links as item (item[0])}
         <a
           href={base + item[0]}
-          aria-current={data.path === '/mein-bereich' + item[0] ? 'page' : undefined}>{item[1]}</a
+          aria-current={data.path === '/mein-bereich' + item[0] ||
+          (item[0] === '/fragen' && data.path.startsWith('/mein-bereich/fragen/'))
+            ? 'page'
+            : undefined}>{item[1]}</a
         >
       {/each}
     </aside>

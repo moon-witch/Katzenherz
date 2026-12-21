@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { questions } from '$lib/questions'
   import { gifts } from '$lib/gifts'
   import Update from '$lib/Update.svelte'
   import { giving } from '$lib/giving'
@@ -28,6 +29,7 @@
       <a href={'/' + data.locale + '/katzen'}>{messages[data.locale].cats} →</a>
     {/each}
     <a href={base + '/patenschaften'}>{t.plans} →</a>
+    <a href={base + '/fragen'}>{questions[data.locale].list} →</a>
     <a href={base + '/geschenke'}>{gifts[data.locale].mine} →</a>
     <a href={base + '/zahlungen'}>{t.billing} →</a>
   </section>

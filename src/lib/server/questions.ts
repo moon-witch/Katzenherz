@@ -1,0 +1,71 @@
+import { error } from '@sveltejs/kit'
+import type { Sql } from 'postgres'
+import { z } from 'zod'
+import type { Locale } from '../i18n'
+import type { Message } from '../questions'
+export const id = (raw: unknown) => z.uuid().safeParse(raw).data ?? error(404)
+export const message = z.string().trim().min(1).max(4000)
+export type Summary = {
+  id: string
+  animal: string
+  name: string | null
+  location: string
+  updated: string
+  closed: string | null
+  answered: boolean
+}
+export async function conversations(sql: Sql, owner: string, animal: string | null = null) {
+  const rows = await sql<
+    Summary[]
+  >`select q.id,q.animal,a.name,l.name location,q.updated,q.closed,m.answer answered
+ from questions q join animals a on a.id=q.animal join locations l on l.id=a."locationId"
+ join question_messages m on m.id=q.version where q.asker=${owner} and (${animal}::uuid is null or q.animal=${animal}) order by q.updated desc`
+  return Array.from(rows)
+}
+export async function history(sql: Sql, owner: string, animal: string, thread: string) {
+  const rows = await sql<
+    Message[]
+  >`select m.id,m.body,m.answer,m.sent from question_messages m join questions q on q.id=m.question
+ where q.asker=${owner} and q.animal=${animal} and q.id=${thread} order by m.sent,m.id`
+  if (!rows.length) error(404)
+  return Array.from(rows)
+}
+export async function ask(
+  sql: Sql,
+  owner: string,
+  animal: string,
+  locale: Locale,
+  thread: string | null,
+  key: string,
+  body: string,
+) {
+  return sql.begin(async (tx) => {
+    await tx`select pg_advisory_xact_lock(hashtextextended(${key},5))`
+    const [prior] =
+      await tx`select q.id,q.animal,q.asker,m.body,m.answer from question_messages m join questions q on q.id=m.question where m.id=${key}`
+    if (prior) {
+      if (
+        prior.answer ||
+        prior.animal !== animal ||
+        prior.asker !== owner ||
+        prior.body !== body ||
+        prior.id !== (thread ?? key)
+      )
+        error(409)
+      return prior.id as string
+    }
+    if (thread) {
+      const [row] =
+        await tx`select closed from questions where asker=${owner} and animal=${animal} and id=${thread} for update`
+      if (!row) error(404)
+      if (row.closed) error(409)
+    } else {
+      const [eligible] =
+        await tx`select from animals where id=${animal} and not memorial and has_access(${owner},id,null,now()) for share`
+      if (!eligible) error(404)
+      await tx`insert into questions(id,animal,asker,locale) values(${key},${animal},${owner},${locale})`
+    }
+    await tx`insert into question_messages(id,question,author,answer,body) values(${key},${thread ?? key},${owner},false,${body})`
+    return thread ?? key
+  })
+}

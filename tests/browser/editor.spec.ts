@@ -398,6 +398,26 @@ async function journey(
     expect((await res.body()).length).toBe(10)
     expect(res.headers()['cache-control']).toContain('no-store')
   }
+  await first.getByText('Privat fragen').click()
+  const text = 'Hat Elio einen Lieblingsplatz zum Schlafen?'
+  await first.locator('[name=message]').fill(text)
+  await first.getByText('Privat senden →').click()
+  await expect(first.getByText(text)).toBeVisible()
+  const thread = first.url()
+  const denied = await second.request.get(thread)
+  expect(denied.status()).toBe(404)
+  expect(await denied.text()).not.toContain(text)
+  expect(
+    (
+      await second.request.post(thread, {
+        form: { key: crypto.randomUUID(), message: 'Fremde Nachricht' },
+        headers: { Origin: new URL(thread).origin, Accept: 'text/html' },
+      })
+    ).status(),
+  ).toBe(404)
+  expect(await (await second.request.get(area + 'fragen')).text()).not.toContain(
+    thread.split('/').pop()!,
+  )
   const direct = area + 'nachrichten/' + personal
   await first.goto(direct)
   await expect(first.getByText('Ein persönlicher Gruss')).toBeVisible()
@@ -406,6 +426,7 @@ async function journey(
     expect((await second.request.get('/api/updates/' + personal + query)).status()).toBe(404)
   }
   for (const [name, path] of [
+    ['questions', thread],
     ['note', direct],
     ['timeline', timeline],
     ['dashboard', area.slice(0, -1)],
