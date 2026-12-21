@@ -52,9 +52,16 @@
     {form.message} <a href={path} data-sveltekit-reload>Neu laden</a>
   </p>{/if}
 {#if offline}<p role="status">Offline · Verbindung erforderlich</p>{/if}
+{#if data.restoredFrom}<p role="status">
+    Entwurf aus Version {data.restoredFrom.slice(-8)} · Rechte und Sprachen erneut prüfen. Die bisherige
+    Veröffentlichung bleibt bis zur Freigabe bestehen.
+  </p>{/if}
 {#if data.step === 'edit'}
   <h1>Profil von <em>{p.name || 'neuer Katze'}</em></h1>
   <p>Öffentliche Profilseite · Manuelle Eingabe</p>
+  {#if data.base}<a href={'/' + data.locale + '/admin/verlauf?entity=' + data.id}
+      >Versionsverlauf →</a
+    >{/if}
   <form
     action="?/save"
     method="POST"

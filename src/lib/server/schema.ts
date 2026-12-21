@@ -177,6 +177,7 @@ export const assets = pgTable('profile_assets', {
   created: time().notNull().defaultNow(),
 })
 export const drafts = pgTable('profile_drafts', {
+  restoredFrom: uuid().references(() => profiles.id),
   animal: uuid().primaryKey(),
   author: owner(),
   base: uuid().references(() => profiles.id),
@@ -188,6 +189,8 @@ export const drafts = pgTable('profile_drafts', {
   updated: time().notNull().defaultNow(),
 })
 export const publications = pgTable('profile_publications', {
+  restoredFrom: uuid().references(() => profiles.id),
+  draftVersion: uuid().unique(),
   operation: uuid().primaryKey(),
   revision: uuid()
     .unique()

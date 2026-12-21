@@ -21,6 +21,7 @@ export const load: PageServerLoad = async ({ locals, params, url }) => {
           version: null,
           prior: null,
           priorAsset: null,
+          restoredFrom: null,
           content: blank,
           approval: null,
           asset: null,

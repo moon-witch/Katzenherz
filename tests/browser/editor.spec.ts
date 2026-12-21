@@ -274,6 +274,8 @@ test('D2 V4 D8 D3 D7 S1 S3 profile → favourite → sponsorship → private upd
     await page.goto('/de/katzen')
     await expect(page.locator('.post')).toHaveCount(rank + 2)
   }
+  await test.step('V4 restore an earlier profile with fresh approval', () =>
+    restoreJourney(page, visitor, edits[1], edits[2], capture))
   await page.goto('/de')
   await expect(page.locator('.album a')).toHaveCount(2)
   await capture('home')
@@ -1243,5 +1245,86 @@ async function campaignJourney(
     ).rejects.toThrow('Immutable campaign revision')
   } finally {
     await sql.end()
+  }
+}
+
+async function restoreJourney(
+  editor: Page,
+  visitor: Page,
+  edit: string,
+  other: string,
+  capture: (name: string) => Promise<void>,
+) {
+  const animal = edit.split('/').pop()!,
+    history = '/de/admin/verlauf',
+    live = '/de/katzen/' + animal
+  const headers = { Origin: new URL(edit).origin, Accept: 'text/html' }
+  const post = (page: Page, url: string, form: Record<string, string>) =>
+    page.request.post(url, { headers, form, maxRedirects: 0 })
+  const save = async () => {
+    await editor.locator('[name=rights]').check()
+    await editor.getByText('Entwurf speichern und prüfen').click()
+    await review(editor)
+    return editor.locator('[name=approval]').inputValue()
+  }
+  await editor.goto(edit)
+  const revision = await editor.locator('[name=base]').inputValue()
+  await editor.locator('[name=story]').fill('Milo spielt im Garten.')
+  const approval = await save()
+  await editor.getByText('Jetzt veröffentlichen').click()
+  await expect(editor).toHaveURL(new RegExp(live + '$'))
+  await editor.goto('/de/admin')
+  await editor.getByText('Verlauf der Redaktion →').click()
+  await expect(editor.locator('.record').first()).toContainText('Milo · Athen · Version 2')
+  await capture('history')
+  const row = editor.locator('[data-revision="' + revision + '"]')
+  const base = await row.locator('[name=base]').inputValue()
+  const fields = { entity: animal, revision, base, kind: 'profile' }
+  const restore = history + '?/restore'
+  expect((await visitor.request.get(history)).status()).toBe(403)
+  expect((await post(visitor, restore, fields)).status()).toBe(403)
+  expect(
+    (await post(editor, restore, { ...fields, entity: other.split('/').pop()! })).status(),
+  ).toBe(409)
+  await row.getByText('Ansehen →').click()
+  await expect(editor.locator('main')).toContainText('Milo liebt die Sonne.')
+  await editor.getByText('Als Entwurf öffnen →').click()
+  await expect(editor).toHaveURL(edit)
+  expect((await post(editor, restore, fields)).status()).toBe(409)
+  await expect(editor.locator('[name=story]')).toHaveValue('Milo liebt die Sonne.')
+  await expect(editor.locator('[name=rights]')).not.toBeChecked()
+  const version = await editor.locator('[name=version]').inputValue()
+  expect(
+    (await post(editor, edit + '?/publish', { version, approval, confirm: 'publish' })).status(),
+  ).toBe(409)
+  await visitor.goto(live)
+  await expect(visitor.locator('article')).toContainText('Milo spielt im Garten.')
+  const fresh = await save()
+  expect(fresh).not.toBe(approval)
+  await editor.getByText('Jetzt veröffentlichen').click()
+  await expect(editor).toHaveURL(new RegExp(live + '$'))
+  await visitor.reload()
+  await expect(visitor.locator('article')).toContainText('Milo liebt die Sonne.')
+  expect((await post(editor, restore, fields)).status()).toBe(409)
+  await editor.goto(history + '?entity=' + animal)
+  await expect(editor.locator('.record')).toHaveCount(3)
+  await editor.locator('.record').first().getByText('Ansehen →').click()
+  await expect(editor.locator('main')).toContainText(
+    'Wiederhergestellt aus · ' + revision.slice(-8),
+  )
+  await expect(editor.locator('main')).toContainText('Vorherige Version · ' + base.slice(-8))
+  const db = postgres(process.env.DATABASE_URL!)
+  try {
+    expect(
+      await db`select from profile_publications where operation=${fresh} and previous=${base} and "restoredFrom"=${revision}`,
+    ).toHaveLength(1)
+    expect(
+      await db`select from audit where action='profile-restored' and target=${version}`,
+    ).toHaveLength(1)
+    await expect(
+      db`update profile_publications set previous=null where revision=${base}`,
+    ).rejects.toThrow('Immutable profile publication')
+  } finally {
+    await db.end()
   }
 }

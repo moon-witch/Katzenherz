@@ -76,9 +76,11 @@ Migration 0020 adds immutable campaign revisions, publication and closure state 
 
 D6 verification passed 8 unit, 24 integration and 18 browser tests. Chromium with a virtual passkey covered invalid terms, private photos, stale approvals, English and Greek fallback, Zurich summer-time cutoff, checkout across a revision change, manual closure, late payment review, refund replay and the net balance returning to zero. WebKit and Chromium checked guest settlement and closed campaign access. Compared the editor and public screens at 390 and 1440 and checked fit at 320, 768 and 1024. Captures use a synthetic image. The editor uses a separate confirmed close action in place of the study’s status select. Design checks, lint, type checks, production and Docker builds, repeat migration and isolated six-profile restore passed. Physical device, assistive technology and merchant verification remain open.
 
+Migration 0021 protects profile publications and records the restoration source separately from the live predecessor. Verified editors can inspect the newest releases first under /admin/verlauf and filter by animal. Restoring a historical version copies content and the original staged asset while resetting rights and review. A stale base, another animal, an existing draft or a private stop blocks the operation. Fresh approval is bound to the new draft version. Tests restore Milo after a new edit, check stale approval, replay, privacy, the public result and the audit chain.
+
 ## Resume here
 
-Continue with V4 editorial history and revision restore. Start with a published profile, restore a previous version as a draft, require fresh approval and retain the audit and delivery history. Live scheduling, independent merchant evidence and production notice timing remain open. See the register below for earlier gaps.
+Continue with V4 delivery history for private updates and staff replies and extend editorial history beyond profiles. Live scheduling, independent merchant evidence and production notice timing remain open. See the register below for earlier gaps.
 
 
 1. **F4 implemented locally.** The updated [operator guide](../README.md) covers the supervised first key, second-key permission from a freshly verified session, sign-out and recovery. Migration 0001 adds credential, challenge, authorisation, audit and throttle records. The Chromium CDP test in tests/browser/editor.spec.ts exercises two independent virtual authenticators, OTP-only denial, rotation, cross-session replay, revocation and backup login. WebKit runs the OTP-only denial and supporter tests. Test installed physical devices and supervised recovery before rollout.
@@ -137,14 +139,14 @@ Paths are relative to the locale. Queued rows have no implementation evidence. T
 | tasks | /admin/entwuerfe | Partial · Reviewed update drafts | Add other task types |
 | imports | /admin/instagram | Queued | Implement screen contract |
 | animals | /admin/katzen | Partial · D2 browser | Add list thumbnails and history |
-| edit | /admin/katzen/[animalId] | Partial · D2/V4 browser | Extend to video and revision restore |
+| edit | /admin/katzen/[animalId] | Partial · D2/V4 browser | Profile restore verified · Extend to video |
 | pages | /admin/inhalte/[entryId] | Partial · Manual impact stories | Add site pages and gallery |
 | inbox | /admin/posteingang/[threadId] | Local · S2 reviewed replies, delivery status and closure | Check longer histories |
 | funds | /admin/beitraege | Local · D7 daily reports and pending stops | Verify independent provider files |
 | cases | /admin/beitraege/[caseId] | Local · D4 reminder history, D7 recheck and stop retry | Verify merchant outage procedures |
 | fundraiser | /admin/aktionen/[campaignId] | Local · D6 draft, language review, preview, publication and closure | Verify installed devices |
 | farewell | /admin/gedenken/[animalId] | Local · G4 stop, retry, outreach and release | Verify operator handover |
-| history | /admin/verlauf | Queued | Implement screen contract |
+| history | /admin/verlauf | Partial · Profile history and restore | Add delivery history |
 | offline | /admin/offline | Queued | Implement screen contract |
 
 ## Backlog register
@@ -179,7 +181,7 @@ Queued items have no passing evidence. Use the acceptance example in the backlog
 | V1 | Import Instagram posts | Partial · Local input test only. Verify authorised API |
 | V2 | Match posts to animals and locations | Queued |
 | V3 | Maintain content through chat | Queued |
-| V4 | Retain editorial control | Partial · Explicit human approval tested. Add revision restore |
+| V4 | Retain editorial control | Partial · Profile restore and fresh approval tested. Add delivery history |
 | V5 | Serve four locales | Partial · Four UI catalogues. Complete translations and fallback review |
 | V6 | Continue work during outages | Queued |
 | W1 | Explore the association | Partial · SSR shell only. Add public content and navigation |

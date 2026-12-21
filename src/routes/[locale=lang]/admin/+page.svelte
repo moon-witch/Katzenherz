@@ -8,6 +8,7 @@
 <a href={'/' + data.locale + '/admin/inhalte'}>Website &amp; Sprachen →</a>
 <a href={'/' + data.locale + '/admin/beitraege'}>Beiträge &amp; Zahlungen →</a>
 <a href={'/' + data.locale + '/admin/aktionen'}>Spendenaktionen →</a>
+<a href={'/' + data.locale + '/admin/verlauf'}>Verlauf der Redaktion →</a>
 <a class="action" href={'/' + data.locale + '/admin/entwuerfe'}>Private Neuigkeiten →</a>
 <a href={'/' + data.locale + '/admin/posteingang'}>Posteingang · {data.open} offen →</a>
 {#if data.cases.length}<h2>Private Gedenkfälle</h2>

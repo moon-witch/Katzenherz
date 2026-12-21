@@ -23,6 +23,7 @@ export const reviewSchema = z.object({
 type Review = z.infer<typeof reviewSchema>
 type Draft = {
   animal: string
+  restoredFrom: string | null
   author: string
   base: string | null
   version: string
@@ -64,6 +65,7 @@ export async function workingCopy(locals: App.Locals, id: string) {
     : null
   return {
     id,
+    restoredFrom: draft?.restoredFrom ?? null,
     priorAsset: (live?.asset ?? null) as string | null,
     prior,
     base: (draft ? draft.base : live.revision) as string | null,
@@ -129,7 +131,7 @@ export async function publish(locals: App.Locals, id: string, version: string, o
     const { actor, draft } = await lock(tx, locals, id)
     const [prior] =
       await tx`select r.content from profile_publications r join profiles p on p.id=r.revision
- where r.operation=${operation} and p."animalId"=${id} and p.author=${actor}`
+ where r.operation=${operation} and r."draftVersion"=${version} and p."animalId"=${id} and p.author=${actor}`
     if (prior) return profile.parse(prior.content).listed
     check(draft && draft.approval === operation && draft.version === version && draft.asset)
     await current(tx, id, draft.base)
@@ -152,10 +154,33 @@ export async function publish(locals: App.Locals, id: string, version: string, o
     await tx`update profiles set current=false where "animalId"=${id} and current`
     await tx`insert into profiles(id,"animalId",author,story,photo,alt,rights,languages,"publishedAt",current)
  values(${revision},${id},${actor},${p.story},${revision},${p.alt},true,${JSON.stringify(review.languages)}::jsonb,now(),true)`
-    await tx`insert into profile_publications(operation,revision,previous,asset,content,review,request)
- values(${operation},${revision},${draft.base},${draft.asset},${JSON.stringify(p)}::jsonb,${JSON.stringify(review)}::jsonb,${locals.requestId})`
+    await tx`insert into profile_publications(operation,revision,previous,asset,content,review,request,"restoredFrom","draftVersion")
+ values(${operation},${revision},${draft.base},${draft.asset},${JSON.stringify(p)}::jsonb,${JSON.stringify(review)}::jsonb,${locals.requestId},${draft.restoredFrom},${version})`
     await tx`insert into audit(actor,action,target,request) values(${actor},${p.listed ? 'profile-published' : 'profile-withdrawn'},${revision},${locals.requestId})`
     await tx`delete from profile_drafts where animal=${id}`
     return p.listed
+  })
+}
+
+// Copy the historical content, never its approval or publication pointer.
+export async function restoreProfile(
+  locals: App.Locals,
+  id: string,
+  base: string,
+  revision: string,
+) {
+  await locals.db.$client.begin(async (tx) => {
+    const { actor, draft } = await lock(tx, locals, id)
+    check(!draft && revision !== base)
+    await current(tx, id, base)
+    const [source] = await tx`select r.content,r.asset from profile_publications r
+    join profiles p on p.id=r.revision join profile_assets m on m.id=r.asset
+    where p."animalId"=${id} and not p.current and p.id=${revision} and m.animal=${id} and m.author=${actor}`
+    check(source)
+    const content = profile.parse({ ...source.content, rights: false })
+    const [saved] =
+      await tx`insert into profile_drafts(animal,author,base,content,asset,"restoredFrom")
+   values(${id},${actor},${base},${JSON.stringify(content)}::jsonb,${source.asset},${revision}) returning version`
+    await tx`insert into audit(actor,action,target,request) values(${actor},'profile-restored',${saved.version},${locals.requestId})`
   })
 }

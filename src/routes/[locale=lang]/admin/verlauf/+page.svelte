@@ -1,0 +1,99 @@
+<script lang="ts">
+  import { when } from '$lib/giving'
+  let { data, form } = $props()
+  let base = $derived('/' + data.locale + '/admin/verlauf')
+  let offline = $state(typeof navigator !== 'undefined' && !navigator.onLine)
+</script>
+
+<svelte:window onoffline={() => (offline = true)} ononline={() => (offline = false)} />
+<h1>Verlauf der <em>Redaktion</em></h1>
+<p>Freigaben, Änderungen und Benachrichtigungen</p>
+{#if data.entity || data.detail || data.before}<a href={base}>← Gesamter Verlauf</a>{/if}
+{#if form?.problem}<p role="alert">{form.problem}</p>{/if}
+{#if offline}<p role="status">Offline · Entwürfe können erst online geöffnet werden.</p>{/if}
+<div class="paper">
+  {#each data.items as item (item.revision)}
+    <div class="record" data-revision={item.revision}>
+      <div class="row">
+        <div>
+          <strong>{item.title} · Version {item.number}</strong>
+          <p>
+            {when(data.locale, item.published)} · {item.actor} · {item.audience} · Keine E-Mails
+          </p>
+        </div>
+        {#if !data.detail}<a href={base + '?revision=' + item.revision}>Ansehen →</a>{/if}
+      </div>
+      {#if data.detail}
+        <p>Profil · {item.revision.slice(-8)} · Freigabe {item.approval.slice(-8)}</p>
+        <p>{data.detail.body}</p>
+        {#if data.detail.alt}<p>Alternativtext · {data.detail.alt}</p>{/if}
+        {#if item.previous}<a href={base + '?revision=' + item.previous}
+            >Vorherige Version · {item.previous.slice(-8)} →</a
+          >{/if}
+        {#if item.source}<a href={base + '?revision=' + item.source}
+            >Wiederhergestellt aus · {item.source.slice(-8)} →</a
+          >{/if}
+        <a href={base + '?entity=' + item.entity}>Alle Versionen →</a>
+        {#if item.blocked}<p>Bearbeitung gesperrt</p>
+        {:else if item.busy}<p>Ein Entwurf ist bereits in Bearbeitung.</p>
+        {:else if item.base !== item.revision}<p>
+            Die aktuelle Fassung bleibt unverändert. Eine neue Freigabe ist erforderlich.
+          </p>{/if}
+      {/if}
+      {#if !item.blocked && !item.busy && item.revision !== item.base}
+        <form method="POST" action="?/restore">
+          <input type="hidden" name="kind" value={item.kind} />
+          <input type="hidden" name="entity" value={item.entity} />
+          <input type="hidden" name="base" value={item.base} />
+          <input type="hidden" name="revision" value={item.revision} />
+          <button disabled={offline}>Als Entwurf öffnen →</button>
+        </form>
+      {/if}
+    </div>
+  {:else}<p>Noch keine Freigaben vorhanden.</p>{/each}
+</div>
+{#if data.more}<a
+    href={base +
+      '?before=' +
+      data.items[data.items.length - 1].revision +
+      (data.entity ? '&entity=' + data.entity : '')}>Ältere Einträge →</a
+  >{/if}
+<a href={'/' + data.locale + '/admin'}>← Redaktion</a>
+
+<style>
+  .paper {
+    max-width: 870px;
+    margin: 1.75rem 0;
+  }
+  .record {
+    padding: 1rem 0;
+    border-bottom: 1px solid var(--kh-palette-cream);
+  }
+  .row {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.5rem;
+  }
+  .row div {
+    flex: 1 1 165px;
+    min-width: 0;
+  }
+  .row p {
+    margin: 0;
+    font-size: 0.95rem;
+  }
+  a,
+  button {
+    color: var(--kh-palette-rose);
+    display: block;
+    font-weight: 800;
+  }
+  button {
+    background: none;
+    width: auto;
+    margin-left: auto;
+    padding: 8px 0;
+  }
+</style>
