@@ -1,0 +1,60 @@
+# Private services for an isolated Coolify staging environment.
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: kh
+      POSTGRES_DB: kh
+      POSTGRES_PASSWORD: ${SERVICE_HEX_64_KHDB:?Set a unique staging password}
+    volumes:
+      - pg:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U kh -d kh']
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+    networks: [backend]
+  garage:
+    image: dxflrs/garage:v2.1.0
+    environment:
+      GARAGE_RPC_SECRET: ${SERVICE_HEX_64_KHRPC:?Set a unique 32-byte hexadecimal RPC secret}
+    configs:
+      - source: garage_config
+        target: /etc/garage.toml
+    volumes:
+      - metadata:/var/lib/garage/meta
+      - objects:/var/lib/garage/data
+    restart: unless-stopped
+    healthcheck:
+      test: ['CMD', '/garage', 'status']
+      interval: 5s
+      timeout: 4s
+      retries: 20
+    networks: [backend]
+  mailpit:
+    image: axllent/mailpit:v1.27.8
+    environment:
+      MP_MAX_MESSAGES: '100'
+      MP_MAX_AGE: 1h
+    restart: unless-stopped
+    networks: [backend]
+networks:
+  backend:
+    internal: true
+volumes:
+  pg:
+  metadata:
+  objects:
+configs:
+  garage_config:
+    content: |
+      metadata_dir = "/var/lib/garage/meta"
+      data_dir = "/var/lib/garage/data"
+      db_engine = "sqlite"
+      replication_factor = 1
+      rpc_bind_addr = "127.0.0.1:3901"
+      rpc_public_addr = "127.0.0.1:3901"
+      [s3_api]
+      s3_region = "garage"
+      api_bind_addr = "0.0.0.0:3900"

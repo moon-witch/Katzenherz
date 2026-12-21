@@ -114,6 +114,10 @@ The first W3 CI run observed English on the final Greek WebKit launch despite co
 
 Migration 0026 records request metadata and tokens. The verified page chat can request a short introduction from OpenAI using only separately submitted public notes, section and language. One strict Responses function invokes a private in-memory MCP tool. Human acceptance changes the current field only. The SDK and tool have synthetic unit coverage. The browser test exercises a provider failure, successful suggestion, explicit replacement, accounting and continued manual publishing. The API key passed a read-only model check. Billable generation and real content remain unverified. Local checks included repeat migrations, isolated restore and a scan of the built output for both operator keys.
 
+## Staging infrastructure
+
+The project-scoped Coolify MCP endpoint authenticated and the empty Katzenherz staging environment was created and read back. The scoped overview lists no servers. Creating a service requires a server UUID and a destination UUID when several destinations exist. No service, domain, production setting or application credential was deployed. The private service blueprint in ops/staging.compose.yaml passed a disposable local Compose proof with random secrets, no published ports, an internal network, three healthy services, a PostgreSQL query, the SMTP greeting, a single Garage layout and scoped keys for three buckets. The disposable resources were removed. Confirm inline configs and generated secrets in Coolify before deployment. See the [operator guide](../README.md).
+
 ## Resume here
 
 Continue isolated staging setup and W4 shared-device protections. Repeat W2 on physical iPhone and Android devices when available. Live scheduling, independent merchant evidence and production notice timing remain open. See the register below for earlier gaps.
