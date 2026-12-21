@@ -221,7 +221,6 @@
     width: 124px;
     height: 80px;
     flex: none;
-    mix-blend-mode: multiply;
   }
   .brand img {
     position: absolute;
