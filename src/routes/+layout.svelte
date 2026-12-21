@@ -2,6 +2,7 @@
   import '../../docs/design/design-tokens.css'
   import './app.css'
   import { association, languages, sections } from '$lib/association'
+  import { lockCapture } from '$lib/offline/drafts'
   import { guard } from '$lib/session'
   import { afterNavigate, beforeNavigate } from '$app/navigation'
   import { page } from '$app/state'
@@ -12,6 +13,9 @@
   let t = $derived(messages[data.locale])
   let copy = $derived(association[data.locale])
   $effect(() => guard(data.stamp, install[data.locale].retry, install[data.locale].offline))
+  $effect(() => {
+    if (!data.editor) void lockCapture().catch(() => undefined)
+  })
   let dirty = false
   function leaveEditor(event: MouseEvent) {
     if (data.editor && dirty && !confirm(t.discardForm)) event.preventDefault()

@@ -1,6 +1,6 @@
 <script lang="ts">
   import Postcard from '$lib/Postcard.svelte'
-  import { pendingDrafts, discardDrafts } from '$lib/offline/drafts'
+  import { pendingDrafts, discardDrafts, lockCapture } from '$lib/offline/drafts'
   import Passkey from '$lib/Passkey.svelte'
   import { page } from '$app/state'
   import { messages } from '$lib/i18n'
@@ -22,6 +22,7 @@
         }
         await discardDrafts(owner)
       }
+      await lockCapture()
     } catch {
       if (!confirm(t.storageError)) {
         busy = false

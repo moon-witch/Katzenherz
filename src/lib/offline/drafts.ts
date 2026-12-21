@@ -8,23 +8,30 @@ export interface LocalDraft {
 }
 function open(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
-    const request = indexedDB.open('kh-drafts', 1)
-    request.onupgradeneeded = () =>
-      request.result.createObjectStore('drafts', { keyPath: ['editor', 'device', 'id'] })
-    request.onsuccess = () => resolve(request.result)
+    const request = indexedDB.open('kh-drafts', 2)
+    request.onupgradeneeded = (event) => {
+      if (event.oldVersion < 1)
+        request.result.createObjectStore('drafts', { keyPath: ['editor', 'device', 'id'] })
+      request.result.createObjectStore('devices')
+    }
+    request.onsuccess = () => {
+      request.result.onversionchange = () => request.result.close()
+      resolve(request.result)
+    }
     request.onerror = () => reject(request.error)
   })
 }
 async function transaction<T>(
   mode: IDBTransactionMode,
   operation: (store: IDBObjectStore) => IDBRequest<T>,
+  table = 'drafts',
 ): Promise<T> {
   const db = await open()
   try {
     return await new Promise<T>((resolve, reject) => {
-      const tx = db.transaction('drafts', mode)
+      const tx = db.transaction(table, mode)
       tx.onabort = () => reject(tx.error ?? new Error('Draft transaction aborted'))
-      const request = operation(tx.objectStore('drafts'))
+      const request = operation(tx.objectStore(table))
       tx.oncomplete = () => resolve(request.result)
     })
   } finally {
@@ -39,7 +46,7 @@ export async function persist(draft: LocalDraft) {
     if (
       !(error instanceof DOMException) ||
       error.name !== 'UnknownError' ||
-      draft.media.reduce((total, m) => total + m.file.size, 0) > 8 * 1024 * 1024
+      draft.media.reduce((total, m) => total + m.file.size, 0) > 16 * 1024 * 1024
     )
       throw error
     const media = await Promise.all(
@@ -88,4 +95,75 @@ export function pendingDrafts(editor: string) {
 }
 export function discardDrafts(editor: string) {
   return transaction('readwrite', (store) => store.delete(owned(editor)))
+}
+
+export type Scope = { editor: string; device: string; token: string }
+export async function enrol(editor: string) {
+  const key = 'device:' + editor
+  const id = await transaction<string | undefined>('readonly', (s) => s.get(key), 'devices')
+  const device = id ?? crypto.randomUUID()
+  const scope = { editor, device, token: crypto.randomUUID() }
+  await transaction(
+    'readwrite',
+    (s) => {
+      s.put(device, key)
+      return s.put(scope, 'active')
+    },
+    'devices',
+  )
+  return scope
+}
+export function activeScope() {
+  return transaction<Scope | undefined>('readonly', (s) => s.get('active'), 'devices')
+}
+export async function lockCapture() {
+  await transaction('readwrite', (s) => s.delete('active'), 'devices')
+}
+export function localIds({ editor, device }: Scope) {
+  return transaction('readonly', (s) =>
+    s.getAllKeys(IDBKeyRange.bound([editor, device], [editor, device, []], false, true)),
+  ).then((keys) => keys.map((key) => String((key as string[])[2])))
+}
+export async function capture(scope: Scope, text: string, files: File[], id = crypto.randomUUID()) {
+  const kinds = files.map((f) => f.type.split('/')[0])
+  if (
+    !text.trim() ||
+    text.length > 8000 ||
+    files.length > 2 ||
+    new Set(kinds).size !== files.length ||
+    files.some(
+      (f) =>
+        !f.size ||
+        f.size > 8 * 1024 * 1024 ||
+        ![
+          'image/jpeg',
+          'image/webp',
+          'image/png',
+          'video/mp4',
+          'video/quicktime',
+          'video/webm',
+        ].includes(f.type),
+    )
+  )
+    throw Error('Eingaben prüfen. Je ein Foto und Video bis 8 MiB.')
+  const space = await navigator.storage?.estimate?.()
+  if (
+    space?.quota &&
+    space.quota - (space.usage ?? 0) < files.reduce((sum, f) => sum + f.size, 65536)
+  )
+    throw Error('Zu wenig Speicher. Originale behalten.')
+  const draft: LocalDraft = {
+    editor: scope.editor,
+    device: scope.device,
+    id,
+    text: text.trim(),
+    baseRevision: null,
+    media: files.map((file) => ({ file, uploadedParts: [] })),
+  }
+  if ((await activeScope())?.token !== scope.token) throw Error('Zugang erneut prüfen.')
+  await persist(draft)
+  if ((await activeScope())?.token !== scope.token) {
+    await discard(scope.editor, scope.device, id)
+    throw Error('Zugang erneut prüfen.')
+  }
 }

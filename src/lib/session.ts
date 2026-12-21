@@ -15,6 +15,12 @@ export function guard(stamp: string, retry: string, offline: string) {
   const message = document.createElement('p')
   message.textContent = offline
   cover.append(message, button)
+  if (location.pathname.endsWith('/admin/offline')) {
+    const capture = document.createElement('a')
+    capture.href = '/launch'
+    capture.textContent = 'Offline erfassen →'
+    cover.append(capture)
+  }
   function lock() {
     document.documentElement.classList.add('session-locked')
     for (const clip of document.querySelectorAll('video')) clip.pause()

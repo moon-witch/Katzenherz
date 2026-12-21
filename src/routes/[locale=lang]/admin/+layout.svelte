@@ -5,6 +5,7 @@
   const destinations = [
     ['', 'Redaktion'],
     ['entwuerfe', 'Entwürfe & Uploads'],
+    ['offline', 'Ohne Verbindung'],
     ['katzen', 'Katzen verwalten'],
     ['inhalte', 'Website & Sprachen'],
     ['posteingang', 'Posteingang'],

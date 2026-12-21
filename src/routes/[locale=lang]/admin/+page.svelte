@@ -90,6 +90,7 @@
     </div>
     <section class="paper">
       <h2>Redaktion</h2>
+      <a href={'/' + data.locale + '/admin/offline'}>Arbeiten ohne Verbindung →</a>
       <a class="action" href={'/' + data.locale + '/admin/seiten/verein'}>Vereinsseiten im Chat →</a
       >
       <a href={'/' + data.locale + '/admin/inhalte'}>Website &amp; Sprachen →</a>

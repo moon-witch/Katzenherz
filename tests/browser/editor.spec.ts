@@ -178,7 +178,7 @@ test('F4 admin two supervised passkeys, rotation, replay, revocation and backup'
   browser,
   page,
   browserName,
-}) => {
+}, info) => {
   test.skip(browserName !== 'chromium', 'CDP virtual authenticators')
   test.setTimeout(150000)
   await page.setViewportSize({ width: 390, height: 844 })
@@ -214,6 +214,47 @@ test('F4 admin two supervised passkeys, rotation, replay, revocation and backup'
   await page.goto('/launch')
   await expect(page).toHaveURL(/\/de\/admin$/)
   await expect(page.locator('h1')).toContainText('Hallo')
+  await page.goto('/de/admin/offline')
+  await expect(page.getByRole('status')).toContainText('Bereit')
+  const captureOffline = async (name: string) => {
+    for (const width of [1440, 320, 768, 1024, 390]) {
+      await page.setViewportSize({ width, height: width === 1440 ? 960 : 844 })
+      await page.evaluate(() => document.fonts.ready)
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width)
+      if ([1440, 390].includes(width))
+        await page.screenshot({ path: info.outputPath(name + width + '.png') })
+    }
+  }
+  await captureOffline('offline')
+  await page.evaluate(() => {
+    Object.defineProperty(navigator.storage, 'estimate', {
+      value: async () => ({ quota: 50, usage: 49 }),
+    })
+  })
+  await page.locator('[name=note]').fill('Speichertest')
+  await page.getByText('Auf diesem Gerät speichern', { exact: true }).click()
+  await expect(page.getByRole('status')).toContainText('Zu wenig Speicher')
+  await expect(page.locator('[name=note]')).toHaveValue('Speichertest')
+  await page.context().setOffline(true)
+  try {
+    await page.goto('/launch')
+    await captureOffline('locked')
+    const note = 'Vertraulicher Offline-Entwurf'
+    await page.locator('[name=note]').fill(note)
+    await page
+      .locator('[name=media]')
+      .setInputFiles([{ name: 'test.jpg', mimeType: 'image/jpeg', buffer: Buffer.from('local') }])
+    await page.getByRole('button', { name: 'Auf diesem Gerät speichern' }).click()
+    await expect(page.getByRole('status')).toContainText('Auf diesem Gerät gespeichert')
+    const reopened = await page.context().newPage()
+    await reopened.goto('/launch')
+    await expect(reopened.getByRole('status')).toContainText('1 ausstehend')
+    expect(await reopened.content()).not.toContain(note)
+    await expect(reopened.locator('textarea')).toHaveValue('')
+    await reopened.close()
+  } finally {
+    await page.context().setOffline(false)
+  }
   await page.goto('/de/admin/seiten/arbeit?lang=el')
   await page.getByText('Zur Website →').click()
   await expect(page).toHaveURL(/\/de$/)
