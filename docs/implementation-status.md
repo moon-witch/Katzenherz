@@ -116,7 +116,11 @@ Migration 0026 records request metadata and tokens. The verified page chat can r
 
 ## Staging infrastructure
 
-The project-scoped Coolify MCP endpoint authenticated and the empty Katzenherz staging environment was created and read back. The operator supplied the server UUID. Coolify rejected creation of the stopped Compose service because the scoped credential needs a writable resource already on the target server or team-wide write access. A read-back confirmed zero resources. Keep project scope and create the first service in the dashboard using the operator guide. No service, domain, production setting or application credential was deployed. The private service blueprint in ops/staging.compose.yaml passed a disposable local Compose proof with random secrets, no published ports, an internal network, three healthy services, a PostgreSQL query, the SMTP greeting, a single Garage layout and scoped keys for three buckets. The disposable resources were removed. Confirm inline configs and generated secrets in Coolify before deployment. See the [operator guide](../README.md).
+The operator created kh-staging-dependencies under Katzenherz → staging. The scoped Coolify connection started the service and verified the original Compose file, inline Garage configuration, three dedicated data volumes, independent database and RPC secrets, no public domains or published ports and no connection to the shared server network. Coolify also attaches its service-specific network. Production was unchanged.
+
+PostgreSQL 17 accepted an authenticated query. Mailpit answered the SMTP greeting and HTTP health check without sending mail. Garage 2.1.0 uses a single node, layout version 1 and 1 GB of assigned capacity, matching the local proof. Each of kh-staged, kh-private and kh-public has website access disabled and one distinct read/write key without owner access. Six S3 credential entries are stored at staging environment scope. Each bucket passed a signed synthetic write, read, delete and absence check. All six cross-bucket reads returned 403.
+
+The original three-service configuration was restored and restarted. All three containers reported healthy, all buckets were empty and all assignments persisted. The temporary Unix socket, setup configuration, service-level setup variables and two disabled probes were removed from the configuration. Coolify still lists an exited, excluded setup entry. The scoped interface does not expose removal of individual child records. See the [operator guide](../README.md) before connecting application services.
 
 ## W4 shared devices
 
@@ -128,7 +132,7 @@ Chromium virtual WebAuthn covers suspension, grant restoration, cancellation and
 
 ## Resume here
 
-Continue W5 with offline capture, scoped recovery and resumable uploads. Resume staging by inspecting the operator-created staging service before starting it. Repeat W2 on physical iPhone and Android devices when available. Live scheduling, independent merchant evidence and production notice timing remain open. See the register below for earlier gaps.
+Continue W5 with offline capture, scoped recovery and resumable uploads. Staging dependencies are running. Before deploying the web and worker images, address the local-only mail guard, staging migration runner, private network attachment, canonical HTTPS origin, backups and recovery checks. Repeat W2 on physical iPhone and Android devices when available. Live scheduling, independent merchant evidence and production notice timing remain open. See the register below for earlier gaps.
 
 
 1. **F4 implemented locally.** The updated [operator guide](../README.md) covers the supervised first key, second-key permission from a freshly verified session, sign-out and recovery. Migration 0001 adds credential, challenge, authorisation, audit and throttle records. The Chromium CDP test in tests/browser/editor.spec.ts exercises two independent virtual authenticators, OTP-only denial, rotation, cross-session replay, revocation and backup login. WebKit runs the OTP-only denial and supporter tests. Test installed physical devices and supervised recovery before rollout.
