@@ -6,20 +6,31 @@
     language,
     version,
     enabled,
-  }: { section: Section; language: Locale; version: string; enabled: boolean } = $props()
+    task,
+  }: {
+    section: Section | 'update'
+    task?: string
+    language: Locale
+    version: string
+    enabled: boolean
+  } = $props()
   let notes = $state(''),
     text = $state(''),
     problem = $state(''),
     busy = $state(false)
+  let controller: AbortController | undefined
+  $effect(() => () => controller?.abort())
   async function ask() {
     if (busy) return
+    controller = new AbortController()
     busy = true
     text = problem = ''
     try {
       const response = await fetch('/api/admin/suggestions', {
         method: 'POST',
+        signal: controller.signal,
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ section, language, version, notes, consent: true }),
+        body: JSON.stringify({ section, task, language, version, notes, consent: true }),
       })
       if (response.ok) text = (await response.json()).text
       else
@@ -30,13 +41,15 @@
               ? 'Bitte in zehn Minuten erneut versuchen.'
               : 'Kein Vorschlag verfügbar. Du kannst direkt weiterschreiben.'
     } catch {
-      problem = 'Verbindung unterbrochen. Deine Eingaben bleiben hier.'
+      problem = controller.signal.aborted
+        ? 'Vorschlag abgebrochen.'
+        : 'Verbindung unterbrochen. Deine Eingaben bleiben hier.'
     } finally {
       busy = false
     }
   }
   function apply(button: HTMLButtonElement) {
-    const field = button.form?.elements.namedItem('field1')
+    const field = button.form?.elements.namedItem(task ? 'story' : 'field1')
     if (field instanceof HTMLTextAreaElement) {
       field.value = text
       field.dispatchEvent(new Event('input', { bubbles: true }))
@@ -46,7 +59,11 @@
 </script>
 
 <details>
-  <summary>KI-Hilfe für die Einleitung · {languages[language]}</summary>
+  <summary
+    >{task ? 'KI-Hilfe für die Nachricht' : 'KI-Hilfe für die Einleitung'} · {languages[
+      language
+    ]}</summary
+  >
   {#if enabled}
     <p>
       Nur öffentliche Fakten eingeben. Keine Namen, Kontaktdaten oder vertraulichen Angaben. Mit dem
@@ -64,14 +81,17 @@
     <button type="button" disabled={busy || notes.trim().length < 3} onclick={ask}
       >{busy ? 'Vorschlag wird erstellt …' : 'Notizen an OpenAI senden'}</button
     >
+    {#if busy}<button type="button" onclick={() => controller?.abort()}>Abbrechen</button>{/if}
     {#if problem}<p role="alert">{problem}</p>{/if}
     {#if text}
       <p>
-        Bitte prüfe alle Fakten. Das Ersetzen überschreibt deine aktuelle Einleitung im Formular.
+        Bitte prüfe alle Fakten. Das Ersetzen überschreibt deine aktuelle {task
+          ? 'Nachricht'
+          : 'Einleitung'} im Formular.
       </p>
       <blockquote lang={language}>{text}</blockquote>
       <button type="button" onclick={(e) => apply(e.currentTarget)}
-        >Einleitung durch Vorschlag ersetzen</button
+        >{task ? 'Nachricht' : 'Einleitung'} durch Vorschlag ersetzen</button
       >
     {/if}
   {:else}<p>KI-Hilfe ist deaktiviert. Du kannst direkt weiterschreiben.</p>{/if}

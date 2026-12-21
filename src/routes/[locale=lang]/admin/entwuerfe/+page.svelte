@@ -19,7 +19,10 @@
   <p>Private Neuigkeiten, Fotos und Videos für Paten.</p>
   {#if data.drafts.length}<section class="paper">
       {#each data.drafts as item (item.id)}
-        <a class="paper" href={base + item.id + (item.published ? '' : '?step=review')}>
+        <a
+          class="paper"
+          href={item.published ? base + item.id : '/' + data.locale + '/admin?task=' + item.id}
+        >
           {#if item.image}<img
               src={'/api/updates/' + item.id + '?preview=1'}
               alt=""

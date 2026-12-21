@@ -1,6 +1,8 @@
 <script lang="ts">
   const paths = {
     settings: 'M3 7h5m4 0h9M3 17h10m4 0h4M8 5h4v4H8zM13 15h4v4h-4z',
+    up: 'M12 20V4m-7 7 7-7 7 7',
+    image: 'M3 3h18v18H3zM3 17l6-6 4 4 3-3 5 5M15 7h1v1h-1z',
     arrow: 'M4 12h16m-7-7 7 7-7 7',
     left: 'M20 12H4m7-7-7 7 7 7',
     bowl: 'M2 12h20q-1 8-7 8H9q-6 0-7-8ZM5 11Q4 7 9 7Q11 2 15 7Q20 7 19 11',

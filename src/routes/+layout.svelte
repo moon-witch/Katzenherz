@@ -19,6 +19,7 @@
   let area = $derived(data.path.split('/')[1])
   let office = $derived(data.editor && area === 'admin')
   let saved = $derived(data.path === '/mein-bereich/favoriten')
+  let offline = $state(typeof navigator !== 'undefined' && !navigator.onLine)
   let menu: HTMLElement
   // Let the router distinguish Back/Forward from hash and focus events.
   beforeNavigate(({ type }) => {
@@ -38,6 +39,8 @@
 </script>
 
 <svelte:window
+  onoffline={() => (offline = true)}
+  ononline={() => (offline = false)}
   oninput={() => (dirty = true)}
   onpageshow={(e) => {
     if (e.persisted) location.reload()
@@ -56,7 +59,10 @@
 <header class={{ office }}>
   <a class="brand" href={base}><img width="185" src="/logo.png" alt="KatzenHerz" /></a>
   {#if office}
-    <a href={data.chat ?? base + '/admin'}>Zum Chat</a>
+    {#if data.path === '/admin'}
+      <button class="choose" popovertarget="task-list">Aufgaben</button>
+      <span class={['connection', { offline }]}>{offline ? 'Offline' : 'Online'}</span>
+    {:else}<a href={data.chat ?? base + '/admin'}>Zum Chat</a>{/if}
     <a href={base}>Zur Website</a>
   {:else}
     {#if data.chat && !data.path.startsWith('/admin')}<a
@@ -141,6 +147,39 @@
 {/if}
 
 <style>
+  .choose {
+    display: none;
+    background: none;
+    width: auto;
+    color: inherit;
+    padding: 0;
+  }
+  .connection {
+    font-size: 14px;
+  }
+  .connection:before {
+    content: '';
+    display: inline-block;
+    width: 10px;
+    height: 10px;
+    margin-right: 6px;
+    background: #50865a;
+    border-radius: 50%;
+  }
+  .connection.offline:before {
+    background: var(--kh-text-accent);
+  }
+  @media (max-width: 1020px) {
+    .choose {
+      display: block;
+    }
+  }
+  @media (max-width: 760px) {
+    header:has(.choose) + main {
+      padding-top: 22px;
+    }
+  }
+
   header {
     gap: 6%;
   }

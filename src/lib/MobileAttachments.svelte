@@ -1,6 +1,10 @@
 <script lang="ts">
   import type { Post } from './updates'
-  let { draft }: { draft: Post | null } = $props()
+  let {
+    draft,
+  }: {
+    draft: (Pick<Post, 'id' | 'image' | 'video'> & { content: Pick<Post['content'], 'alt'> }) | null
+  } = $props()
   let camera: HTMLInputElement
   let photo: HTMLInputElement
   let video: HTMLInputElement

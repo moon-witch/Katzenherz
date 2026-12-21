@@ -12,7 +12,11 @@ export const POST: RequestHandler = async ({ request, locals, url }) => {
   const sql = locals.db.$client
   async function check() {
     const actor = await sql.begin((tx) => requireEditor(tx, locals))
-    if ((await workspace(locals, data.section)).head !== data.version) error(409)
+    if (data.section === 'update') {
+      const [current] =
+        await sql`select from supporter_updates u join animals a on a.id=u.animal where u.id=${data.task} and u.author=${actor} and u.version=${data.version} and u.published is null and not a.memorial`
+      if (!current) error(409)
+    } else if ((await workspace(locals, data.section)).head !== data.version) error(409)
     return actor
   }
   const actor = await check()

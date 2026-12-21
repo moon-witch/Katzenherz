@@ -212,8 +212,8 @@ test('F4 admin two supervised passkeys, rotation, replay, revocation and backup'
   await register(second)
   await verify(second)
   await page.goto('/launch')
-  await expect(page).toHaveURL(/\/de\/admin\/seiten\/verein$/)
-  await expect(page.locator('h1')).toContainText('Chat')
+  await expect(page).toHaveURL(/\/de\/admin$/)
+  await expect(page.locator('h1')).toContainText('Hallo')
   await page.goto('/de/admin/seiten/arbeit?lang=el')
   await page.getByText('Zur Website →').click()
   await expect(page).toHaveURL(/\/de$/)
@@ -319,7 +319,7 @@ test('W1 D2 V4 D8 D3 D7 S1 S3 profile → favourite → sponsorship → private 
     pageJourney(page, reader))
   await reader.close()
   await page.goto('/de/admin')
-  await page.getByText('Katzen verwalten →').click()
+  await page.getByRole('link', { name: 'Katzen verwalten →' }).click()
   await expect(page.getByText('Neue Katze anlegen →')).toBeVisible()
   await capture('animals')
   await page.getByText('Neue Katze anlegen →').click()
@@ -618,6 +618,24 @@ async function journey(
       await expect(editor.getByRole('heading', { name: 'Prüfung', exact: true })).toBeVisible()
       const reviewUrl = editor.url()
       await editor.goto('/de/admin')
+      const note = 'Schreib den Paten, was Elio heute im Garten erlebt hat.'
+      const form = editor.locator('form[name=note]').first()
+      const fields = await form.evaluate(
+        (el: HTMLFormElement) => Object.fromEntries(new FormData(el)) as Record<string, string>,
+      )
+      const headers = {
+        Origin: new URL(editor.url()).origin,
+        Accept: 'application/json',
+        'x-sveltekit-action': 'true',
+      }
+      const repeat = { headers, form: { ...fields, body: note } }
+      expect((await first.request.post('/de/admin?/note', repeat)).status()).toBe(403)
+      await form.locator('textarea').fill(note)
+      await form.locator('textarea').press('Control+Enter')
+      await expect(editor.getByText(note)).toBeVisible()
+      expect((await editor.request.post('/de/admin?/note', repeat)).status()).toBe(200)
+      await editor.reload()
+      await expect(editor.getByText(note)).toHaveCount(1)
       const preview = editor.locator('article.draft')
       await expect(preview).toContainText(story)
       await preview.locator('img').evaluate((img: HTMLImageElement) => img.decode())
@@ -628,6 +646,8 @@ async function journey(
         if ([1440, 390].includes(width))
           await editor.screenshot({ path: info.outputPath('admin' + width + '.png') })
       }
+      await expect(editor.locator('form[name=note]').first()).toBeInViewport()
+      await editor.getByRole('button', { name: 'Aufgaben', exact: true }).click()
       await editor.getByRole('link', { name: 'Alle Aufgaben →' }).click()
       const task = editor.locator('section a').filter({ hasText: 'Fortsetzen' }).first()
       await expect(task).toContainText('Elio')
@@ -638,7 +658,23 @@ async function journey(
         expect(await editor.evaluate(() => document.documentElement.scrollWidth)).toBe(width)
         await editor.screenshot({ path: info.outputPath('tasks' + width + '.png') })
       }
-      await editor.goto('/de/admin')
+      await task.click()
+      await expect(editor.getByText(note)).toBeVisible()
+      await editor.getByRole('button', { name: 'Text, Foto oder Video bearbeiten' }).click()
+      const dialog = editor.getByRole('dialog', { name: 'Entwurf bearbeiten' })
+      await dialog.getByText('KI-Hilfe für die Nachricht', { exact: false }).click()
+      await dialog.getByLabel('Notizen für OpenAI').fill('Tierschutz')
+      await dialog.getByText('Notizen an OpenAI senden').click()
+      await expect(dialog.locator('blockquote')).toHaveText('Ein sicherer Platz für Katzen.')
+      await dialog.getByText('Nachricht durch Vorschlag ersetzen').click()
+      await expect(dialog.locator('[name=story]')).toHaveValue('Ein sicherer Platz für Katzen.')
+      await expect(preview).toContainText(story)
+      await dialog.locator('[name=story]').fill(story)
+      await dialog.getByText('Entwurf speichern', { exact: true }).click()
+      await expect(dialog).toBeHidden()
+      await expect(editor.getByText('Entwurf gespeichert. Bitte erneut prüfen.')).toBeVisible()
+      const stale = await editor.request.post('/de/admin?/note', repeat)
+      expect((await stale.json()).status).toBe(409)
       await preview.getByRole('link', { name: 'Prüfen →' }).click()
       await expect(editor).toHaveURL(reviewUrl)
     }
@@ -666,6 +702,7 @@ async function journey(
   for (const page of [first, second]) {
     await page.goto(timeline)
     await expect(page.getByText('Heute im Garten')).toBeVisible()
+    await expect(page.getByText('Schreib den Paten', { exact: false })).toHaveCount(0)
     await expect(page.getByText('Ein persönlicher Gruss')).toHaveCount(page === first ? 1 : 0)
     const res = await page.request.get('/api/updates/' + shared + '?w=480', {
       headers: { Range: 'bytes=0-9' },

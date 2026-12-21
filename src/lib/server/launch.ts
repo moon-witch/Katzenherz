@@ -23,7 +23,7 @@ export function chatTarget(locals: App.Locals, cookies: Cookies) {
   const base = '/' + locals.locale + '/admin/seiten/'
   if (tag === sessionTag(locals) && section && isLocale(lang))
     return base + section + '?lang=' + lang
-  return base + 'verein'
+  return '/' + locals.locale + '/admin'
 }
 
 export function sessionStamp(locals: App.Locals) {

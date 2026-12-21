@@ -338,6 +338,16 @@ export const updates = pgTable('supporter_updates', {
   created: time().notNull().defaultNow(),
 })
 
+export const taskNotes = pgTable('editor_task_notes', {
+  id: id(),
+  task: uuid()
+    .notNull()
+    .references(() => updates.id),
+  author: owner(),
+  body: text().notNull(),
+  created: time().notNull().defaultNow(),
+})
+
 export const settlementReports = pgTable('settlement_reports', {
   day: date().primaryKey(),
   checked: time().notNull(),
