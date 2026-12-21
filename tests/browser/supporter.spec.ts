@@ -112,6 +112,7 @@ test('D1 profile filters, closed availability and draft denial', async ({ page }
   await page.goto('/de/katzen')
   await page.locator('select[name=age]').selectOption('unknown')
   await page.locator('.filters button').click()
+  await expect(page).toHaveURL((url) => url.searchParams.get('age') === 'unknown')
   await expect(page.locator('article')).toHaveCount(1)
   await page.locator('article a').click()
   await expect(page.locator('article')).toContainText('Synthetisches Testprofil 2')

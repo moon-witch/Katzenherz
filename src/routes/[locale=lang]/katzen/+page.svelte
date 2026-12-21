@@ -42,23 +42,30 @@
     choose={(id) => (selected = id)}
   />{/if}
 <h1>{t.cats} <small>({matches.length})</small></h1>
-<form method="get" class="filters">
-  <input
-    name="q"
-    type="search"
-    aria-label={t.search}
-    placeholder={t.search}
-    value={data.filters.q ?? ''}
-  />
-  {#each choices as choice (choice.name)}
-    <select name={choice.name} aria-label={choice.label} value={data.filters[choice.name] ?? ''}>
-      <option value="">{choice.label}</option>
-      {#each Object.entries(choice.items) as [key, label] (key)}<option value={key}>{label}</option
-        >{/each}
-    </select>
-  {/each}
-  <button>{t.filter}</button><a href={'/' + data.locale + '/katzen'}>{f[14]}</a>
-</form>
+{#key JSON.stringify(data.filters)}
+  <form method="get" class="filters">
+    <input
+      name="q"
+      type="search"
+      aria-label={t.search}
+      placeholder={t.search}
+      defaultValue={data.filters.q ?? ''}
+    />
+    {#each choices as choice (choice.name)}
+      <select
+        name={choice.name}
+        aria-label={choice.label}
+        defaultValue={data.filters[choice.name] ?? ''}
+      >
+        <option value="">{choice.label}</option>
+        {#each Object.entries(choice.items) as [key, label] (key)}<option value={key}
+            >{label}</option
+          >{/each}
+      </select>
+    {/each}
+    <button>{t.filter}</button><a href={'/' + data.locale + '/katzen'}>{f[14]}</a>
+  </form>
+{/key}
 <div class="grid">
   {#each matches as cat (cat.id)}<Card {cat} locale={data.locale} />{:else}<p>{t.empty}</p>{/each}
 </div>
