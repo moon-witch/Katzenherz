@@ -95,16 +95,26 @@ test('W1 contact preserves input, binds confirmation and delivers once to Mailpi
   await page.fill('[name=name]', form.name)
   await page.fill('[name=email]', form.email)
   await page.selectOption('[name=topic]', form.topic)
+  const submit = async (step: string, status = 200) => {
+    const response = page.waitForResponse(
+      (r) => r.request().method() === 'POST' && new URL(r.url()).pathname === '/en/kontakt',
+    )
+    await page.locator('form button[value="' + step + '"]').click()
+    expect((await response).status()).toBe(status)
+    await page.waitForLoadState('load')
+  }
   await page.fill('textarea', '   ')
-  await page.click('[value=preview]')
+  await submit('preview', 400)
   await expect(page.getByRole('alert')).toBeVisible()
   await expect(page.locator('[name=email]')).toHaveValue(form.email)
   await page.fill('textarea', text)
-  await page.click('[value=preview]')
-  await expect(page.locator('form')).toContainText('Existing sponsorship')
-  await page.click('[value=edit]')
+  await submit('preview')
+  await expect(page.locator('form p').last()).toHaveText(text)
+  await expect(page.locator('form p').first()).toContainText('Existing sponsorship')
+  await submit('edit')
   await expect(page.locator('textarea')).toHaveValue(text)
-  await page.click('[value=preview]')
+  await submit('preview')
+  await expect(page.locator('form p').last()).toHaveText(text)
   const token = await page.locator('[name=token]').inputValue()
   const post = (message: string) =>
     page.request.post('/en/kontakt', {
@@ -112,7 +122,7 @@ test('W1 contact preserves input, binds confirmation and delivers once to Mailpi
       form: { ...form, message, token, step: 'send' },
     })
   expect((await post('changed')).status()).toBe(409)
-  await page.click('[value=send]')
+  await submit('send')
   await expect(page.locator('form [role=status]')).toContainText('accepted')
   expect((await post(text)).status()).toBe(409)
   await expect

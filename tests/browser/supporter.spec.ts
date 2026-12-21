@@ -18,6 +18,8 @@ test('D8 stack → login → saved across devices', async ({ browser, page }) =>
   await expect(other).toHaveURL(/favoriten$/)
   await expect(other.locator('article')).toHaveCount(0)
   await second.getByRole('button', { name: /Entfernen/ }).click()
+  await expect(second.locator('article')).toHaveCount(0)
+  await expect(second.getByText('Keine Katzen gefunden')).toBeVisible()
   await page.reload()
   await expect(page.locator('article')).toHaveCount(0)
   await page.goto('/de/anmelden')
