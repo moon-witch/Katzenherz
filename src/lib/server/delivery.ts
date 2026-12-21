@@ -1,3 +1,4 @@
+import { mailpit } from './mail'
 import { createTransport } from 'nodemailer'
 import type { Sql } from 'postgres'
 
@@ -25,8 +26,7 @@ const copy = {
   },
 }
 export async function deliver(sql: Sql, operation: string) {
-  if (process.env.SMTP_HOST !== '127.0.0.1' || process.env.SMTP_PORT !== '51025')
-    throw Error('Local Mailpit required')
+  const smtp = mailpit(process.env)
   const id = operation.slice('notice:'.length)
   // After an interrupted SMTP handoff there is no safe automatic replay.
   const message = await sql.begin(async (tx) => {
@@ -60,11 +60,6 @@ export async function deliver(sql: Sql, operation: string) {
     if (row?.state !== 'queued') return
     if (row.allowed && (row.purpose === 'answer' || row.purpose === 'renewal')) {
       const origin = new URL(process.env.ORIGIN ?? '')
-      if (
-        !['localhost', '127.0.0.1'].includes(origin.hostname) ||
-        !['http:', 'https:'].includes(origin.protocol)
-      )
-        throw Error('Local app required')
       row.link =
         origin.origin +
         '/' +
@@ -104,8 +99,7 @@ export async function deliver(sql: Sql, operation: string) {
   }
   if (message.link) lines.push(message.link)
   const mail = createTransport({
-    host: '127.0.0.1',
-    port: 51025,
+    ...smtp,
     connectionTimeout: 5000,
     socketTimeout: 10000,
   })

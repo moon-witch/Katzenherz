@@ -1,3 +1,4 @@
+import { mailpit } from './mail'
 import { storage } from './storage'
 import { passkeyPlugin } from './passkeys'
 import { webConfig } from './config'
@@ -24,13 +25,10 @@ export function services(env: NodeJS.ProcessEnv) {
         allowedAttempts: 3,
         storeOTP: 'hashed',
         async sendVerificationOTP({ email, otp }) {
-          if (config.SMTP_HOST !== '127.0.0.1' || config.SMTP_PORT !== 51025)
-            throw Error('Only local mail enabled')
           const locale = getRequestEvent().locals.locale
           const subject = messages[locale].code
           await createTransport({
-            host: config.SMTP_HOST,
-            port: config.SMTP_PORT,
+            ...mailpit({ ...config, KH_STAGE: env.KH_STAGE }),
             connectionTimeout: 3000,
             socketTimeout: 5000,
           }).sendMail({

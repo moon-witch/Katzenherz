@@ -1,3 +1,4 @@
+import { mailpit } from './mail'
 import { createHash, createHmac } from 'node:crypto'
 import { createTransport } from 'nodemailer'
 import type { Sql, TransactionSql } from 'postgres'
@@ -59,13 +60,7 @@ export async function claim(sql: Sql, user: string, id: string, token: string) {
 export async function sendInvitation(sql: Sql, key: string) {
   const [, id, generation] = key.split(':')
   const origin = process.env.ORIGIN
-  if (
-    !origin ||
-    !['localhost', '127.0.0.1'].includes(new URL(origin).hostname) ||
-    process.env.SMTP_HOST !== '127.0.0.1' ||
-    process.env.SMTP_PORT !== '51025'
-  )
-    throw Error('Use local Mailpit')
+  const smtp = mailpit(process.env)
   const token = invitation(id, generation)
   const [gift] = await sql`update gifts g set delivery=case when delivery='sending' then 'uncertain'
  when a.memorial or o.status<>'paid' or g.claimed is not null or (now() at time zone 'Europe/Zurich')::date>=g."endDay" then 'suppressed'
@@ -82,8 +77,7 @@ export async function sendInvitation(sql: Sql, key: string) {
   let state = 'uncertain'
   try {
     const result = await createTransport({
-      host: '127.0.0.1',
-      port: 51025,
+      ...smtp,
       connectionTimeout: 5000,
       socketTimeout: 10000,
     }).sendMail({

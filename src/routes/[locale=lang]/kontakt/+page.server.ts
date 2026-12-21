@@ -1,3 +1,4 @@
+import { mailpit } from '$lib/server/mail'
 import { createHash } from 'node:crypto'
 import { createTransport } from 'nodemailer'
 import { env } from '$env/dynamic/private'
@@ -44,16 +45,9 @@ export const actions = {
     if (field('step') !== 'send') return fail(400, invalid)
     const [proof] = await sql`delete from throttle where key=${key} and expires>now() returning key`
     if (!proof) return fail(409, invalid)
-    if (
-      env.SMTP_HOST !== '127.0.0.1' ||
-      env.SMTP_PORT !== '51025' ||
-      !['localhost', '127.0.0.1'].includes(new URL(locals.origin).hostname)
-    )
-      return fail(503, { ...invalid, state: 'failed' })
     try {
       await createTransport({
-        host: '127.0.0.1',
-        port: 51025,
+        ...mailpit(env),
         connectionTimeout: 3000,
         socketTimeout: 5000,
       }).sendMail({
