@@ -7,6 +7,7 @@
 <a class="action" href={'/' + data.locale + '/admin/katzen'}>Katzen verwalten →</a>
 <a href={'/' + data.locale + '/admin/beitraege'}>Beiträge &amp; Zahlungen →</a>
 <a class="action" href={'/' + data.locale + '/admin/entwuerfe'}>Private Neuigkeiten →</a>
+<a href={'/' + data.locale + '/admin/posteingang'}>Posteingang · {data.open} offen →</a>
 {#if data.cases.length}<h2>Private Gedenkfälle</h2>
   {#each data.cases as item (item.animal)}
     {#if item.urgent}<p role="alert">Kündigung prüfen · {item.name} · {item.location}</p>{/if}

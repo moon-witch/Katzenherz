@@ -96,3 +96,9 @@ Record the agreed handling of each prepaid balance and the outcome of personal c
 Open the case from /de/admin after all cancellations, payment checks, gift decisions and contacts are complete. Choose **Gedenkseite vorbereiten**. Write new public text. Optionally select the existing profile photograph, confirm reuse rights and provide alt text. Review each language or approve the labelled German fallback. Check the preview and explicitly publish. A new payment case invalidates the previous review even after the additional task is closed.
 
 The archive at /de/aktuelles lists released memorials only. /de/erinnerung/<animal-id> shows the approved tribute. No private story or contact record is copied there. The public image has a dedicated route. The previous listing, invitations and checkout remain closed. Publication is final in this local implementation. There is no correction or withdrawal interface for a published memorial yet.
+
+### Private questions
+
+As a sponsor or eligible gift recipient open the cat’s timeline in /de/mein-bereich. Choose **Privat fragen**. Find conversations under /de/mein-bereich/fragen. Current coverage or grace permits starting a thread. Existing threads stay with the asker even after coverage expires. Another sponsor or a gift buyer cannot read or post in that conversation.
+
+In a separate verified editor session, open /de/admin/posteingang. Review the intended account and answer before sending. A newer message invalidates the review. The pending answer remains editable and is invisible to the asker. Close the conversation separately to make it read-only and discard any unsent answer. The inbox is separate from editorial content and AI tools.

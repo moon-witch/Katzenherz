@@ -418,6 +418,8 @@ async function journey(
   expect(await (await second.request.get(area + 'fragen')).text()).not.toContain(
     thread.split('/').pop()!,
   )
+  await test.step('S2 private reply, stale approval and closure', () =>
+    reply(editor, first, second, thread, email, info))
   const direct = area + 'nachrichten/' + personal
   await first.goto(direct)
   await expect(first.getByText('Ein persönlicher Gruss')).toBeVisible()
@@ -644,4 +646,84 @@ async function farewell(
   } finally {
     await sql.end()
   }
+}
+
+async function reply(
+  editor: Page,
+  first: Page,
+  second: Page,
+  thread: string,
+  email: string,
+  info: TestInfo,
+) {
+  const id = thread.split('/').pop()!
+  const inbox = '/de/admin/posteingang',
+    detail = inbox + '/' + id
+  const headers = { Origin: new URL(thread).origin, Accept: 'text/html' }
+  expect((await first.request.get(inbox)).status()).toBe(403)
+  expect((await second.request.get(detail)).status()).toBe(403)
+  await editor.goto('/de/admin')
+  await editor.getByText('Posteingang · 1 offen →').click()
+  await editor.locator('a[href="' + detail + '"]').click()
+  await expect(editor.getByText(/Hat Elio einen Lieblingsplatz/)).toBeVisible()
+  for (const width of [1440, 320, 768, 1024, 390]) {
+    await editor.setViewportSize({ width, height: width === 1440 ? 960 : 844 })
+    await editor.evaluate(() => document.fonts.ready)
+    expect(await editor.evaluate(() => document.documentElement.scrollWidth)).toBe(width)
+    if ([390, 1440].includes(width))
+      await editor.screenshot({ path: info.outputPath('inbox' + width + '.png') })
+  }
+  const answer = 'Er schläft am liebsten im Korb am Fenster.'
+  await editor.locator('textarea').fill(answer)
+  await editor.getByText('Antwort prüfen').click()
+  await expect(editor.getByText('Nur an ' + email)).toBeVisible()
+  expect(await (await first.request.get(thread)).text()).not.toContain(answer)
+  const send = editor.locator('form[action="?/send"]')
+  const stale = {
+    version: await send.locator('[name=version]').inputValue(),
+    approval: await send.locator('[name=approval]').inputValue(),
+    confirm: 'send',
+  }
+  await first.locator('textarea').fill('Oder im Garten?')
+  await first.getByText('Privat senden →').click()
+  await expect(first.getByText('Oder im Garten?')).toBeVisible()
+  expect((await editor.request.post(detail + '?/send', { headers, form: stale })).status()).toBe(
+    409,
+  )
+  await editor.goto(detail)
+  await expect(editor.locator('textarea')).toHaveValue(answer)
+  await editor.getByText('Antwort prüfen').click()
+  const approved = {
+    version: await send.locator('[name=version]').inputValue(),
+    approval: await send.locator('[name=approval]').inputValue(),
+    confirm: 'send',
+  }
+  expect((await first.request.post(detail + '?/send', { headers, form: approved })).status()).toBe(
+    403,
+  )
+  await send.locator('[name=confirm]').check()
+  await send.locator('button').click()
+  await expect(editor.locator('.answer')).toContainText(answer)
+  expect(
+    (
+      await editor.request.post(detail + '?/send', { headers, form: approved, maxRedirects: 0 })
+    ).status(),
+  ).toBe(303)
+  await first.reload()
+  await expect(first.getByText(answer)).toHaveCount(1)
+  expect((await second.request.get(thread)).status()).toBe(404)
+  await editor.locator('form[action="?/close"] [name=confirm]').check()
+  await editor.getByText('Frage abschließen').click()
+  await expect(editor.getByRole('status')).toContainText('Abgeschlossen')
+  await first.reload()
+  await expect(first.getByRole('status')).toContainText('Abgeschlossen')
+  await expect(first.locator('textarea')).toHaveCount(0)
+  expect(
+    (
+      await first.request.post(thread, {
+        headers,
+        form: { message: 'Noch eine Frage', key: crypto.randomUUID() },
+      })
+    ).status(),
+  ).toBe(409)
 }

@@ -28,5 +28,8 @@ export const load: PageServerLoad = async ({ locals }) => {
  select from payment_orders o join mandates m on m.contract=o.id join jobs j on j.operation='stop:'||o.id
  where o.animal=f.animal and m.state<>'cancelled' and (j.failure is not null or j.attempts>=5 or j.due<now()-interval '5 minutes')) urgent
  from farewells f join animals a on f.animal=a.id join locations l on l.id=a."locationId" order by urgent desc,f.recorded desc`
-  return { cases: Array.from(rows) }
+  const [count] = await locals.db.$client<
+    { open: number }[]
+  >`select count(*)::int as open from questions q join question_messages m on m.id=q.version where q.closed is null and not m.answer`
+  return { cases: Array.from(rows), open: count.open }
 }

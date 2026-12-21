@@ -417,3 +417,15 @@ export const messages = pgTable('question_messages', {
   body: text().notNull(),
   sent: time().notNull().defaultNow(),
 })
+
+export const answerReviews = pgTable('answer_reviews', {
+  question: uuid()
+    .primaryKey()
+    .references(() => questions.id),
+  version: uuid().notNull(),
+  editor: owner(),
+  recipient: owner(),
+  address: text().notNull(),
+  body: text().notNull(),
+  approval: uuid().unique().defaultRandom().notNull(),
+})
