@@ -24,13 +24,14 @@ type Work = {
   checksum: string | null
   approval: string | null
   published: string | null
+  restoredFrom: string | null
 }
 export async function working(sql: Sql | TransactionSql, id: string) {
   const [row] = await sql<Work[]>`
  select c.id,c.slug,c.released,c.open and c.closes>clock_timestamp() as open,c.revision,
  c.title,c.purpose,coalesce(r.target,c.target) target,coalesce(r.closes,c.closes) closes,
  ((coalesce(r.closes,c.closes) - interval '1 microsecond') at time zone 'Europe/Zurich')::date::text as day,
- r.version,r.author,r.content,r.photo,r.checksum,r.approval,r.published
+ r.version,r.author,r.content,r.photo,r.checksum,r.approval,r.published,r."restoredFrom"
  from campaigns c left join campaign_revisions r on r.campaign=c.id
  and not exists(select from campaign_revisions next where next.campaign=c.id and next.previous=r.version)
  where c.id=${id}`
@@ -103,8 +104,8 @@ export async function changeCampaign(
       if (!d)
         await tx`insert into campaigns(id,slug,title,purpose,target,closes) values(${id},${id},${content.title},${content.purpose},${target},${date.deadline})`
       const [saved] =
-        await tx`insert into campaign_revisions(campaign,previous,author,content,target,closes,photo,checksum)
- values(${id},${version ?? null},${actor},${JSON.stringify(content)}::jsonb,${target},${date.deadline},${photo},${upload?.checksum ?? d?.checksum ?? null}) returning version`
+        await tx`insert into campaign_revisions(campaign,previous,author,content,target,closes,photo,checksum,"restoredFrom")
+ values(${id},${version ?? null},${actor},${JSON.stringify(content)}::jsonb,${target},${date.deadline},${photo},${upload?.checksum ?? d?.checksum ?? null},${d?.published ? null : (d?.restoredFrom ?? null)}) returning version`
       version = saved.version
     } else {
       if (!d?.version || !d.content) error(409)

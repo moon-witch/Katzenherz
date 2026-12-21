@@ -1084,6 +1084,33 @@ async function storyJourney(
   await visitor.goto(story)
   await expect(visitor.getByText('Unser Team besucht die Kolonie.')).toBeVisible()
   expect(await visitor.content()).not.toContain('Unveröffentlichte Änderung')
+  await review(editor)
+  const changed = await approval()
+  await editor.getByText('Jetzt veröffentlichen').click()
+  await expect(editor).toHaveURL(new RegExp(story + '$'))
+  await editor.goto('/de/admin/verlauf?revision=' + ready.version)
+  await editor.getByText('Als Entwurf öffnen →').click()
+  await expect(editor).toHaveURL(new RegExp(path + '$'))
+  await expect(editor.locator('[name=story]')).toHaveValue('Unser Team besucht die Kolonie.')
+  await visitor.reload()
+  await expect(visitor.getByText('Unveröffentlichte Änderung')).toBeVisible()
+  expect((await send(changed)).status()).toBe(409)
+  await editor.locator('[name=rights]').check()
+  await editor.getByText('Entwurf speichern und prüfen').click()
+  await review(editor)
+  const restored = await approval()
+  expect(restored.approval).not.toBe(ready.approval)
+  await editor.getByText('Jetzt veröffentlichen').click()
+  await expect(editor).toHaveURL(new RegExp(story + '$'))
+  await visitor.reload()
+  await expect(visitor.getByText('Unser Team besucht die Kolonie.')).toBeVisible()
+  await editor.goto('/de/admin/verlauf?revision=' + restored.version)
+  await expect(editor.locator('main')).toContainText(
+    'Wiederhergestellt aus · ' + ready.version.slice(-8),
+  )
+  await expect(editor.locator('main')).toContainText(
+    'Vorherige Version · ' + changed.version.slice(-8),
+  )
 }
 
 async function campaignJourney(
@@ -1188,6 +1215,7 @@ async function campaignJourney(
   }
   const previous = await donate('TWINT')
   await editor.goto(path)
+  await editor.locator('[name=target]').fill('3100,25')
   await editor.locator('[name=purpose]').fill('Schlafhäuser für Katzen in Chania')
   await save()
   expect(await (await guest.request.get(live)).text()).not.toContain(
@@ -1216,8 +1244,18 @@ async function campaignJourney(
   simulate(paid, 'paid')
   await editor.goto(path)
   await expect(editor.locator('progress')).toHaveAttribute('value', '1250')
-  await expect(editor.locator('progress')).toHaveAttribute('max', '300025')
+  await expect(editor.locator('progress')).toHaveAttribute('max', '310025')
   await capture('fundraiserOpen')
+  const history = '/de/admin/verlauf?revision=' + ready.version
+  await editor.goto(history)
+  await editor.getByText('Als Entwurf öffnen →').click()
+  await expect(editor).toHaveURL(new RegExp(path + '$'))
+  await expect(editor.locator('[name=purpose]')).toHaveValue(terms.purpose)
+  await expect(editor.locator('[name=target]')).toHaveValue('3100.25')
+  await expect(editor.locator('progress')).toHaveAttribute('value', '1250')
+  expect(await (await guest.request.get(live)).text()).toContain(
+    'Schlafhäuser für Katzen in Chania',
+  )
   await editor.getByText('Aktion abschliessen').click()
   await editor.locator('form[action="?/close"] [name=confirm]').check()
   await editor.getByText('Abschluss bestätigen').click()
@@ -1232,6 +1270,19 @@ async function campaignJourney(
       })
     ).status(),
   ).toBe(400)
+  await editor.goto(history)
+  await expect(editor.getByText('Nur zur Ansicht')).toBeVisible()
+  await expect(editor.locator('main button')).toHaveCount(0)
+  expect(
+    (
+      await post(editor, '/de/admin/verlauf?/restore', {
+        kind: 'campaign',
+        base: revised.version,
+        revision: ready.version,
+        entity: id,
+      })
+    ).status(),
+  ).toBe(409)
   simulate(late, 'paid')
   await editor.goto('/de/admin/beitraege/' + late)
   await expect(editor.getByRole('alert')).toContainText('late-or-unexpected')
@@ -1333,6 +1384,10 @@ async function restoreJourney(
     'Wiederhergestellt aus · ' + revision.slice(-8),
   )
   await expect(editor.locator('main')).toContainText('Vorherige Version · ' + base.slice(-8))
+  await expect(editor.locator('main')).toContainText('Änderungen · Geschichte')
+  await editor.goto(history + '?entity=' + animal + '&before=' + base)
+  await expect(editor.locator('.record')).toHaveCount(1)
+  await expect(editor.locator('.record')).toHaveAttribute('data-revision', revision)
   const db = postgres(process.env.DATABASE_URL!)
   try {
     expect(

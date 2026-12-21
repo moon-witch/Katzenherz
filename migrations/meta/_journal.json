@@ -162,6 +162,13 @@
       "when": 1797871803485,
       "tag": "0022_editorial_dispatch",
       "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1797871971592,
+      "tag": "0023_content_history",
+      "breakpoints": true
     }
   ]
 }

@@ -17,23 +17,7 @@
         JSON.stringify(data.prior[k as keyof typeof p]) !== JSON.stringify(p[k as keyof typeof p]),
     ),
   )
-  const fieldNames: Record<string, string> = {
-    translations: 'Übersetzungen',
-    name: 'Name',
-    location: 'Standort',
-    birth: 'Geburtstag',
-    sex: 'Geschlecht',
-    colony: 'Mitfutter-Katze',
-    care: 'Pflege',
-    personality: 'Persönlichkeit',
-    story: 'Geschichte',
-    alt: 'Alternativtext',
-    caption: 'Bildunterschrift',
-    rights: 'Bildrechte',
-    featured: 'Reihenfolge',
-    available: 'Patenschaft',
-    listed: 'Sichtbarkeit',
-  }
+  import { revisionFields as fieldNames } from '$lib/revisionFields'
   function submit() {
     busy = true
     return async ({ update }: { update: () => Promise<void> }) => {

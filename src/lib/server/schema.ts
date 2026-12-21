@@ -446,6 +446,7 @@ export const answerReviews = pgTable('answer_reviews', {
   approval: uuid().unique().defaultRandom().notNull(),
 })
 export const stories = pgTable('story_revisions', {
+  restoredFrom: uuid(),
   campaign: uuid().references(() => campaigns.id),
   version: id(),
   entry: uuid().notNull(),
@@ -461,6 +462,7 @@ export const stories = pgTable('story_revisions', {
 })
 
 export const campaignRevisions = pgTable('campaign_revisions', {
+  restoredFrom: uuid(),
   version: id(),
   campaign: uuid()
     .notNull()

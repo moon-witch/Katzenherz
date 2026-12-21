@@ -14,6 +14,7 @@ type Draft = Story & {
   checksum: string | null
   approval: string | null
   previous: string | null
+  restoredFrom: string | null
 }
 export async function workingStory(sql: Sql | TransactionSql, entry: string) {
   const [draft] = await sql<
@@ -75,8 +76,8 @@ export async function changeStory(
       const asset = upload?.id ?? current?.photo ?? null
       const content = parse(fields, !!asset)
       const [saved] =
-        await tx`insert into story_revisions(entry,previous,author,photo,checksum,content,campaign,created)
- values(${entry},${version ?? null},${actor},${asset},${upload?.checksum ?? current?.checksum ?? null},${JSON.stringify(content)}::jsonb,${campaign},clock_timestamp()) returning version`
+        await tx`insert into story_revisions(entry,previous,author,photo,checksum,content,campaign,created,"restoredFrom")
+ values(${entry},${version ?? null},${actor},${asset},${upload?.checksum ?? current?.checksum ?? null},${JSON.stringify(content)}::jsonb,${campaign},clock_timestamp(),${current?.published ? null : (current?.restoredFrom ?? null)}) returning version`
       version = saved.version
     } else {
       if (!current) error(409)

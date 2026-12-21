@@ -1,10 +1,11 @@
 import { error, fail, redirect } from '@sveltejs/kit'
 import { z } from 'zod'
+import { restoreContent } from '$lib/server/history'
 import { Conflict, restoreProfile } from '$lib/server/publication'
 import type { Actions, PageServerLoad } from './$types'
 
 type Entry = {
-  kind: 'profile' | 'update' | 'answer' | 'memorial'
+  kind: 'profile' | 'update' | 'answer' | 'memorial' | 'story' | 'campaign'
   body: string | null
   alt: string | null
   deliveries: { id: string; state: string; events: { state: string; at: string | null }[] }[]
@@ -44,13 +45,36 @@ export const load: PageServerLoad = async ({ locals, url }) => {
       from editorial_dispatch d where d.notice=n.id)) order by n.id)
    from notices n where n.purpose=h.kind and n.target=h.revision
  ),'[]') else '[]'::jsonb end deliveries
- from editorial_history h join users u on u.id=h.author
+ from release_history h join users u on u.id=h.author
  where (${entity}::uuid is null or h.entity=${entity}) and (${revision}::uuid is null or h.revision=${revision})
- and (${before}::uuid is null or (h.published,h.revision)<(select published,revision from editorial_history where revision=${before}))
+ and (${before}::uuid is null or (h.published,h.revision)<(select published,revision from release_history where revision=${before}))
  order by h.published desc,h.revision desc limit 21`
   if ((before || revision) && !rows.length) error(404)
   const detail = !!revision
-  return { items: Array.from(rows.slice(0, 20)), more: rows.length > 20, detail, entity, before }
+  const previous = rows[0]?.previous
+  let changes: string[] | null = null
+  if (revision && previous) {
+    const kind = rows[0].kind
+    const snapshots =
+      kind === 'profile'
+        ? sql`select revision,content||jsonb_build_object('photo',asset) fields from profile_publications`
+        : kind === 'story'
+          ? sql`select version revision,content||jsonb_build_object('photo',photo,'campaign',campaign) fields from story_revisions where published is not null`
+          : sql`select version revision,content||jsonb_build_object('photo',photo,'target',target,'closes',closes) fields from campaign_revisions where published is not null`
+    const [diff] = await sql<{ keys: string[] }[]>`with snapshots as (${snapshots})
+    select array(select key from jsonb_object_keys(a.fields||b.fields) key
+    where a.fields->key is distinct from b.fields->key order by key) keys
+    from snapshots a,snapshots b where a.revision=${revision} and b.revision=${previous}`
+    changes = diff?.keys ?? null
+  }
+  return {
+    items: Array.from(rows.slice(0, 20)),
+    more: rows.length > 20,
+    detail,
+    changes,
+    entity,
+    before,
+  }
 }
 export const actions = {
   restore: async ({ locals, request }) => {
@@ -58,9 +82,12 @@ export const actions = {
     const id = uuid(fields.get('entity')),
       base = uuid(fields.get('base')),
       revision = uuid(fields.get('revision'))
-    if (fields.get('kind') !== 'profile') error(400)
+    const kind =
+      z.enum(['profile', 'story', 'campaign']).safeParse(fields.get('kind')).data ?? error(400)
+    const paths = { profile: 'katzen', story: 'inhalte', campaign: 'aktionen' }
     try {
-      await restoreProfile(locals, id, base, revision)
+      if (kind === 'profile') await restoreProfile(locals, id, base, revision)
+      else await restoreContent(locals, kind, id, base, revision)
     } catch (e) {
       if (e instanceof Conflict)
         return fail(409, {
@@ -69,6 +96,6 @@ export const actions = {
         })
       throw e
     }
-    redirect(303, '/' + locals.locale + '/admin/katzen/' + id)
+    redirect(303, '/' + locals.locale + '/admin/' + paths[kind] + '/' + id)
   },
 } satisfies Actions

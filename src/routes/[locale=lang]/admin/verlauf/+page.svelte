@@ -1,7 +1,10 @@
 <script lang="ts">
+  import { revisionFields } from '$lib/revisionFields'
   import { states } from '$lib/noticeStates'
   const labels = {
     profile: 'Profil',
+    story: 'Geschichte',
+    campaign: 'Spendenaktion',
     update: 'Privates Update',
     answer: 'Private Antwort',
     memorial: 'Gedenkseite',
@@ -24,7 +27,8 @@
       <div class="row">
         <div>
           <strong
-            >{item.title} · {item.number ? 'Version ' + item.number : labels[item.kind]}</strong
+            >{#if item.kind === 'story' || item.kind === 'campaign'}{labels[item.kind]} ·
+            {/if}{item.title} · {item.number ? 'Version ' + item.number : labels[item.kind]}</strong
           >
           <p>
             {when(data.locale, item.published)} · {item.actor} · {item.audience} · {Object.entries(
@@ -63,7 +67,14 @@
           {/each}
         {/if}
         {#if item.alt}<p>Alternativtext · {item.alt}</p>{/if}
-        {#if item.previous}<a href={base + '?revision=' + item.previous}
+        {#if data.changes}<p>
+            Änderungen · {data.changes.map((k) => revisionFields[k] ?? k).join(', ') ||
+              'Inhalt unverändert'}
+          </p>{/if}
+        {#if item.previous && !data.changes}<p>
+            Vorherige Version · {item.previous.slice(-8)} · Kein archivierter Inhalt
+          </p>
+        {:else if item.previous}<a href={base + '?revision=' + item.previous}
             >Vorherige Version · {item.previous.slice(-8)} →</a
           >{/if}
         {#if item.source}<a href={base + '?revision=' + item.source}
@@ -74,6 +85,7 @@
         {:else if item.busy}<p>Ein Entwurf ist bereits in Bearbeitung.</p>
         {:else if item.base !== item.revision}<p>
             Die aktuelle Fassung bleibt unverändert. Eine neue Freigabe ist erforderlich.
+            {#if item.kind === 'campaign'}Ziel und Enddatum bleiben auf dem aktuellen Stand.{/if}
           </p>{/if}
       {/if}
       {#if !item.blocked && !item.busy && item.revision !== item.base}

@@ -34,6 +34,8 @@ From Redaktion open Katzen verwalten → Neue Katze anlegen. Enter a name or sel
 
 Open /de/admin/verlauf after editor passkey verification. Review a release under **Ansehen** or open the profile’s **Versionsverlauf**. For an older Milo revision in the browser fixture, choose **Als Entwurf öffnen**. Check the original photograph, rights and translations again, save the draft, complete the review and preview and explicitly publish. Until then the public profile stays unchanged. Restoration cannot overwrite another draft, cross animals or reactivate an animal under a private life-status stop. The new publication records both its immediate predecessor and its restoration source.
 
+Story and campaign editors also link to **Versionsverlauf**. A detail view identifies changed fields when the preceding publication is available. Restoring a story or open campaign creates a draft for fresh review and publication. Campaigns keep their current target, deadline and payment records. Closed and expired campaigns remain read-only in history.
+
 For a published supporter update or private staff reply, open **Ansehen** in the editorial history. The overview counts notices by their current state. The detail lists each short notice reference and recorded handoffs. “An Mailserver übergeben” means Mailpit accepted the message. It does not confirm inbox receipt. Suppressed, failed and uncertain states are separate. No history action recalls or resends email. Earlier records without a reliable transition time show **Zeitpunkt unbekannt**. Private conversations stay in the verified inbox and payment messages stay in payment cases.
 
 ## Campaign management

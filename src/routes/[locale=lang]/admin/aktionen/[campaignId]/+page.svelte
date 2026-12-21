@@ -46,6 +46,11 @@
           : 'abgeschlossen'}</em
   >
 </h1>
+{#if data.live}<a href={'/' + data.locale + '/admin/verlauf?entity=' + data.id}>Versionsverlauf →</a
+  >{/if}
+{#if d?.restoredFrom && !d.published}<p role="status">
+    Entwurf aus Version {d.restoredFrom.slice(-8)} · Rechte, Texte und Sprachen erneut prüfen.
+  </p>{/if}
 {#if form?.problem}<p role="alert">{form.problem}</p>{/if}
 {#if offline}<p role="alert">
     Offline · Speichern und Veröffentlichen sind nur online möglich.

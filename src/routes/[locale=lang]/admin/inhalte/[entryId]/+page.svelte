@@ -20,6 +20,12 @@
       ? 'Prüfung'
       : 'Vorschau & Zusammenfassung'}
 </h1>
+{#if data.live}<a href={'/' + data.locale + '/admin/verlauf?entity=' + data.entry}
+    >Versionsverlauf →</a
+  >{/if}
+{#if d?.restoredFrom && !d.published}<p role="status">
+    Entwurf aus Version {d.restoredFrom.slice(-8)} · Rechte, Texte und Sprachen erneut prüfen.
+  </p>{/if}
 {#if form?.problem}<p role="alert">{form.problem}</p>{/if}
 {#if data.step === 'edit'}
   <form method="POST" action="?/save" enctype="multipart/form-data">

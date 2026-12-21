@@ -80,9 +80,13 @@ Migration 0021 protects profile publications and records the restoration source 
 
 Migration 0022 adds an append-only transition log for update and reply notifications. Existing records keep their known state with an unknown transition time. /admin/verlauf shows published updates, staff answers and memorial releases read-only. The detail separates publication approval from SMTP acceptance and suppression. It links to the private inbox without copying conversation text or recipient addresses. Integration tests exercise failed and uncertain SMTP handoff, replay, suppression and rejection of log edits. The editor journey checks queued, sending, accepted and suppressed notices across a real Mailpit drain.
 
+Migration 0023 extends /admin/verlauf to stories and campaigns. The detail compares fields with the previous publication, skipping intervening drafts. Restoring copies editorial material into a new draft and retains current campaign terms. The editor browser journey covers a changed story through fresh approval and republication, a campaign with a settled donation and a changed target, closure, blocked restoration and refunds. The local development database had recorded a shorter version of 0022. After matching its hash, we applied the missing suffix transactionally. All three hashes now match. Repeat migration and the disposable database restore passed. Fresh installations use the complete migrations directly.
+
+V4 verification passed locally with design validation, formatting, type checks, lint, 8 unit tests, 24 integration tests, the production build, Docker image and 18 browser cases. The editor uses a Chromium virtual authenticator. Chromium and WebKit cover the supporter regression journeys. Reviewed the history captures at 390 and 1440 pixels. The shared navigation and full delivery labels differ from the study. Physical devices, production email and assistive technology remain unverified.
+
 ## Resume here
 
-Continue with V4 revision history and restore for published stories and campaigns. Live scheduling, independent merchant evidence and production notice timing remain open. See the register below for earlier gaps.
+Continue with W1 public association pages and locale-aware navigation. Start with a direct link and a language switch in each of the four locales. Live scheduling, independent merchant evidence and production notice timing remain open. See the register below for earlier gaps.
 
 
 1. **F4 implemented locally.** The updated [operator guide](../README.md) covers the supervised first key, second-key permission from a freshly verified session, sign-out and recovery. Migration 0001 adds credential, challenge, authorisation, audit and throttle records. The Chromium CDP test in tests/browser/editor.spec.ts exercises two independent virtual authenticators, OTP-only denial, rotation, cross-session replay, revocation and backup login. WebKit runs the OTP-only denial and supporter tests. Test installed physical devices and supervised recovery before rollout.
@@ -148,7 +152,7 @@ Paths are relative to the locale. Queued rows have no implementation evidence. T
 | cases | /admin/beitraege/[caseId] | Local · D4 reminder history, D7 recheck and stop retry | Verify merchant outage procedures |
 | fundraiser | /admin/aktionen/[campaignId] | Local · D6 draft, language review, preview, publication and closure | Verify installed devices |
 | farewell | /admin/gedenken/[animalId] | Local · G4 stop, retry, outreach and release | Verify operator handover |
-| history | /admin/verlauf | Partial · Profile restore and delivery history | Extend to stories and campaigns |
+| history | /admin/verlauf | Local · V4 editor journey and delivery history | Check installed devices and assistive navigation |
 | offline | /admin/offline | Queued | Implement screen contract |
 
 ## Backlog register
@@ -183,7 +187,7 @@ Queued items have no passing evidence. Use the acceptance example in the backlog
 | V1 | Import Instagram posts | Partial · Local input test only. Verify authorised API |
 | V2 | Match posts to animals and locations | Queued |
 | V3 | Maintain content through chat | Queued |
-| V4 | Retain editorial control | Partial · Profile restore, fresh approval and mail history tested. Extend to stories and campaigns |
+| V4 | Retain editorial control | Local · Profile, story and campaign restoration, fresh approval and mail history tested. Repeat with imported content when V1–V3 land |
 | V5 | Serve four locales | Partial · Four UI catalogues. Complete translations and fallback review |
 | V6 | Continue work during outages | Queued |
 | W1 | Explore the association | Partial · SSR shell only. Add public content and navigation |
