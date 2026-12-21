@@ -97,15 +97,37 @@ export async function saveDraft(
   version: string | null,
   content: Profile,
   file: File | null,
+  fields: FormData,
 ) {
   const upload = file ? await locals.media.prepare(file) : null
+  const extras: { remove: boolean; alt: string; photo: typeof upload }[] = []
+  for (const i of [0, 1]) {
+    const input = fields.get('extra' + i)
+    const remove = fields.has('remove' + i)
+    const alt = String(fields.get('description' + i) ?? '').trim()
+    const file = input instanceof File && input.size ? input : null
+    if (!remove && (alt.length > 300 || (file && !alt))) error(422)
+    extras.push({ remove, alt, photo: !remove && file ? await locals.media.prepare(file) : null })
+  }
   await locals.db.$client.begin(async (tx) => {
     const { draft, actor } = await lock(tx, locals, id)
     check((draft?.version ?? null) === version && (!draft || draft.base === base))
     await current(tx, id, base)
     const [prior] = base
-      ? await tx`select asset from profile_publications where revision=${base}`
+      ? await tx`select asset,content from profile_publications where revision=${base}`
       : []
+    const previous: Profile | undefined = draft?.content ?? prior?.content
+    const gallery = []
+    for (const [i, { remove, alt, photo }] of extras.entries()) {
+      if (remove) continue
+      const asset = photo?.id ?? previous?.gallery?.[i]?.asset
+      if (!asset) continue
+      if (!alt) error(422)
+      if (photo)
+        await tx`insert into profile_assets(id,author,animal,checksum) values(${photo.id},${actor},${id},${photo.checksum})`
+      gallery.push({ asset, alt })
+    }
+    content.gallery = gallery
     if (upload)
       await tx`insert into profile_assets(id,author,animal,checksum) values(${upload.id},${actor},${id},${upload.checksum})`
     const asset = upload?.id ?? draft?.asset ?? prior?.asset ?? null
@@ -145,6 +167,12 @@ export async function publish(locals: App.Locals, id: string, version: string, o
     const revision = crypto.randomUUID()
     // Objects stay inaccessible until the SQL publication pointer commits.
     if (p.listed) await locals.media.release(draft.asset, revision)
+    for (const [i, shot] of (p.gallery ?? []).entries()) {
+      const [owned] =
+        await tx`select from profile_assets where id=${shot.asset} and animal=${id} and author=${actor}`
+      check(owned)
+      if (p.listed) await locals.media.release(shot.asset, revision + '/' + (i + 1))
+    }
     const [place] =
       await tx`insert into locations(name) values(${p.location}) on conflict(name) do update set name=excluded.name returning id`
     const needs = [...(p.care ? ['care'] : []), ...(p.colony ? ['colony'] : [])]

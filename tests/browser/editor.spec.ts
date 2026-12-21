@@ -341,17 +341,38 @@ test('W1 D2 V4 D8 D3 D7 S1 S3 profile → favourite → sponsorship → private 
   await expect(page.getByRole('alert')).toContainText('Foto prüfen')
   const sample =
     process.env.KH_VISUAL === '1'
-      ? sharp('static/photos/dora.webp')
+      ? sharp('static/photos/pirate.webp')
       : sharp({ create: { width: 1250, height: 800, channels: 3, background: '#edb992' } })
   const photo = await sample.resize(1250).withMetadata().jpeg().toBuffer()
   await upload.setInputFiles({ name: 'test.jpg', mimeType: 'image/jpeg', buffer: photo })
+  await page.getByText('Weitere Fotos · optional').click()
+  for (const [i, scene] of [
+    'static/photos/dora.webp',
+    'docs/design/assets/website/animals/pirate/c68a0453-1a50-45d1-8d1f-117fb53a64fc.jpg',
+  ].entries()) {
+    const buffer =
+      process.env.KH_VISUAL === '1'
+        ? await sharp(scene).rotate().resize(1250).jpeg().toBuffer()
+        : photo
+    await page
+      .locator('[name=extra' + i + ']')
+      .setInputFiles({ name: 'shot.jpg', mimeType: 'image/jpeg', buffer })
+    await page.locator('[name=description' + i + ']').fill('Elio · ' + (i + 2))
+  }
   await page.getByText('Entwurf speichern und prüfen').click()
   await expect(page).toHaveURL(/step=review/)
   const edit = page.url().split('?')[0]
   const animal = edit.split('/').pop()!
   const live = '/de/katzen/' + animal
   const visitor = await browser.newPage()
-  const previewImage = await page.locator('main img').getAttribute('src')
+  const previewImage = await page.locator('main img').first().getAttribute('src')
+  const extras = page.locator('main figure img')
+  await expect(extras).toHaveCount(2)
+  for (const image of await extras.all()) {
+    const src = (await image.getAttribute('src'))!
+    expect((await page.request.get(src)).status()).toBe(200)
+    expect((await visitor.request.get(src)).status()).toBe(404)
+  }
   expect((await visitor.request.get(live)).status()).toBe(404)
   expect(
     (await visitor.request.get(previewImage!, { headers: { Range: 'bytes=0-5' } })).status(),
@@ -406,11 +427,24 @@ test('W1 D2 V4 D8 D3 D7 S1 S3 profile → favourite → sponsorship → private 
   }
   await visitor.goto('/en/katzen/' + animal)
   await expect(visitor.locator('article')).toContainText('Elio plays by the window.')
-  await expect(visitor.locator('article img')).toHaveAttribute('alt', 'Synthetic colour sample')
+  await expect(visitor.locator('article .picture img')).toHaveAttribute(
+    'alt',
+    'Synthetic colour sample',
+  )
   await visitor.goto('/el/katzen/' + animal)
   await expect(visitor.locator('article')).toContainText('Στα γερμανικά')
   await visitor.goto(live)
-  const image = await visitor.locator('article img').getAttribute('src')
+  const image = await visitor.locator('article .picture img').getAttribute('src')
+  const rail = visitor.locator('.strip button')
+  await expect(rail).toHaveCount(3)
+  await rail.nth(1).click()
+  await expect(rail.nth(1)).toHaveAttribute('aria-pressed', 'true')
+  const mainPhoto = visitor.locator('article .picture img')
+  await expect(mainPhoto).toHaveAttribute('alt', 'Elio · 2')
+  const extra = (await mainPhoto.getAttribute('src'))!
+  expect((await visitor.request.get(extra)).status()).toBe(200)
+  expect((await visitor.request.get(image + '&shot=3')).status()).toBe(404)
+  await rail.first().click()
   const published = await visitor.request.get(image!)
   expect(published.status()).toBe(200)
   expect(await sharp(await published.body()).metadata()).toMatchObject({
@@ -506,6 +540,7 @@ test('W1 D2 V4 D8 D3 D7 S1 S3 profile → favourite → sponsorship → private 
   await expect(page.locator('.post')).toHaveCount(0)
   expect((await visitor.request.get(live)).status()).toBe(404)
   expect((await visitor.request.get(image!)).status()).toBe(404)
+  expect((await visitor.request.get(extra)).status()).toBe(404)
   await test.step('W4 shared phone, saved link and revoked forms', () => sharedPhone(page, other))
   await Promise.all([visitor.close(), other.close(), outsider.close()])
 })

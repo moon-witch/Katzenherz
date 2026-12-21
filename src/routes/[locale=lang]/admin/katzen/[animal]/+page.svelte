@@ -131,6 +131,32 @@
           /></label
         >
         <label>Alternativtext<input name="alt" value={p.alt} maxlength="300" /></label>
+        <details>
+          <summary>Weitere Fotos · optional</summary>
+          <p>
+            Bis zu drei Fotos insgesamt. Bei grossen Bildern einzeln speichern. Rechte für alle
+            Fotos bestätigen.
+          </p>
+          {#each [p.gallery?.[0], p.gallery?.[1]] as shot, i (i)}
+            {#if shot}<img src={mediaURL(shot.asset, true, 480)} alt={shot.alt} /><label
+                ><input type="checkbox" name={'remove' + i} /> Foto {i + 2} entfernen</label
+              >{/if}
+            <label
+              >Foto {i + 2}<input
+                type="file"
+                name={'extra' + i}
+                accept="image/jpeg,image/png,image/webp"
+              /></label
+            >
+            <label
+              >Alternativtext · Foto {i + 2}<input
+                maxlength="300"
+                name={'description' + i}
+                value={shot?.alt ?? ''}
+              /></label
+            >
+          {/each}
+        </details>
         <label
           >Bildunterschrift (optional)<input
             name="caption"
@@ -197,6 +223,10 @@
       </p>{/if}
     {#if data.step === 'review'}
       {#if data.asset}<img src={mediaURL(data.asset, true)} alt={p.alt} />{/if}
+      {#each p.gallery ?? [] as shot (shot.asset)}<figure>
+          <img src={mediaURL(shot.asset, true, 480)} alt={shot.alt} />
+          <figcaption>{shot.alt}</figcaption>
+        </figure>{/each}
       <p>
         {p.sex === 'w' ? 'Katze' : p.sex === 'm' ? 'Kater' : 'Geschlecht unbekannt'} · {p.birth ||
           'Alter unbekannt'}

@@ -21,6 +21,7 @@
       story: string
       saved: boolean
       photo: string | null
+      gallery?: { asset?: string; alt: string }[]
       alt: string | null
       caption: string | null
       personality: string | null
@@ -30,30 +31,63 @@
     detail?: boolean
   } = $props()
   let t = $derived(messages[locale])
+  let choice = $state('')
+  let photos = $derived(
+    cat.photo
+      ? [{ asset: cat.photo, alt: cat.alt ?? '' }, ...(detail ? (cat.gallery ?? []) : [])]
+      : [],
+  )
+  function urlFor(index: number, width = 1200) {
+    return (
+      mediaURL(preview ? photos[index].asset! : cat.photo!, preview, width) +
+      (!preview && index ? '&shot=' + index : '')
+    )
+  }
+  let current = $derived(
+    Math.max(
+      0,
+      photos.findIndex((_, i) => urlFor(i) === choice),
+    ),
+  )
 </script>
 
 {#if detail && !preview}<a class="back" href={'/' + locale + '/katzen'}
     ><Icon name="left" />{t.cats}</a
   >{/if}
 <article class={{ detail }}>
-  <div class="picture">
-    {#if cat.photo}<img
-        src={mediaURL(cat.photo, preview)}
-        srcset={mediaURL(cat.photo, preview, 480) +
-          ' 480w, ' +
-          mediaURL(cat.photo, preview) +
-          ' 1200w'}
-        sizes={detail ? '(max-width:760px) 92vw, 600px' : '(max-width:760px) 45vw, 310px'}
-        alt={cat.alt ?? ''}
-        lang={cat.language}
-      />
-      {#if detail}<div class="caption" lang={cat.language}>
-          {cat.caption || (cat.name || t.colony) + ' · ' + cat.location}
-          <Icon name="heart" size={17} />
-        </div>
-        <Stamp city={cat.location} />{/if}
-    {:else}<div class="photo">{t.photo}</div>{/if}
-    <div class="heart"><Favourite {locale} {cat} {preview} /></div>
+  <div>
+    <div class="picture">
+      {#if cat.photo}<img
+          src={urlFor(current)}
+          srcset={urlFor(current, 480) + ' 480w, ' + urlFor(current) + ' 1200w'}
+          sizes={detail ? '(max-width:760px) 92vw, 600px' : '(max-width:760px) 45vw, 310px'}
+          alt={photos[current].alt}
+          lang={current ? 'de' : cat.language}
+        />
+        {#if detail}<div class="caption" lang={cat.language}>
+            {(!current && cat.caption) || (cat.name || t.colony) + ' · ' + cat.location}
+            <Icon name="heart" size={17} />
+          </div>
+          <Stamp city={cat.location} />{/if}
+      {:else}<div class="photo">{t.photo}</div>{/if}
+      <div class="heart"><Favourite {locale} {cat} {preview} /></div>
+    </div>
+    {#if photos.length > 1}
+      <div class="strip">
+        {#each photos as shot, i (shot)}
+          <button
+            type="button"
+            aria-pressed={i === current}
+            aria-label={(locale === 'el' ? 'Φωτογραφία' : locale === 'en' ? 'Photo' : 'Foto') +
+              ' ' +
+              (i + 1) +
+              ' · ' +
+              (cat.name || t.colony)}
+            onclick={() => (choice = urlFor(i))}><img src={urlFor(i, 480)} alt="" /></button
+          >
+        {/each}
+      </div>
+    {/if}
   </div>
   <div>
     {#if detail}<div class="name">
@@ -84,6 +118,37 @@
 </article>
 
 <style>
+  .strip {
+    display: flex;
+    justify-content: center;
+    gap: 12px;
+    margin: 32px 0 0;
+  }
+  .strip button {
+    display: block;
+    width: 17%;
+    aspect-ratio: 1;
+    border: 3px solid transparent;
+    padding: 2px;
+    background: none;
+    border-radius: 14px;
+  }
+  .strip button[aria-pressed='true'] {
+    border-color: var(--kh-text-accent);
+  }
+  article .strip img {
+    height: 100%;
+    border-radius: 9px;
+    aspect-ratio: 1;
+  }
+  @media (max-width: 760px) {
+    .strip {
+      margin-top: 18px;
+    }
+    .detail:has(.strip) .picture {
+      margin-bottom: 0;
+    }
+  }
   .back {
     gap: 8px;
     margin-bottom: 16px;
@@ -177,6 +242,37 @@
     display: none;
   }
   @media (max-width: 760px) {
+    .strip {
+      display: flex;
+      justify-content: center;
+      gap: 12px;
+      margin: 32px 0 0;
+    }
+    .strip button {
+      display: block;
+      width: 17%;
+      aspect-ratio: 1;
+      border: 3px solid transparent;
+      padding: 2px;
+      background: none;
+      border-radius: 14px;
+    }
+    .strip button[aria-pressed='true'] {
+      border-color: var(--kh-text-accent);
+    }
+    article .strip img {
+      height: 100%;
+      border-radius: 9px;
+      aspect-ratio: 1;
+    }
+    @media (max-width: 760px) {
+      .strip {
+        margin-top: 18px;
+      }
+      .detail:has(.strip) .picture {
+        margin-bottom: 0;
+      }
+    }
     .back {
       margin: 0;
     }

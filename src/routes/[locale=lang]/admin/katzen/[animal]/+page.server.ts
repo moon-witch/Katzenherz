@@ -57,6 +57,7 @@ export const actions = {
     const id = uuid(params.animal === 'neu' ? data.get('id') : params.animal)
     const parsed = profile.safeParse({
       ...Object.fromEntries(data),
+      gallery: undefined,
       translations: translationsFrom(data),
       ...Object.fromEntries(
         ['care', 'colony', 'rights', 'listed', 'available'].map((k) => [k, data.has(k)]),
@@ -72,6 +73,7 @@ export const actions = {
         data.get('version') ? uuid(data.get('version')) : null,
         parsed.data,
         file instanceof File && file.size ? file : null,
+        data,
       )
     } catch (e) {
       return failure(e)

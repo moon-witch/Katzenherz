@@ -19,6 +19,7 @@ export const revisionFields: Record<string, string> = {
   alt: 'Alternativtext',
   caption: 'Bildunterschrift',
   rights: 'Bildrechte',
+  gallery: 'Weitere Fotos',
   featured: 'Reihenfolge',
   available: 'Patenschaft',
   listed: 'Sichtbarkeit',
