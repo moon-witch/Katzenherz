@@ -161,9 +161,19 @@ node ops/visual-review.mjs
 
 Open `.local/visual-review/index.html` locally. Keep this ignored folder private because the disposable test records include invitation links. It pairs 43 screens at 1440 × 960 and 390 × 844 with their approved images. Settings, imports and offline editing remain unimplemented. Screenshots document specific states and do not establish full visual or accessibility acceptance.
 
+## Photo rail, dashboard and editor task chat
+
+- caec7b5 adds a primary photo and up to two ordered additional photos to the existing profile revision. Extra images carry German alternative text. Editor previews use author-owned assets. Each published photo URL is checked against the current listed revision. Browser tests cover the three approved images, switching, private preview denial and withdrawal.
+- d06e3ad scopes dashboard updates and cursors to one authorised cat. The initial selection follows the account order with active cats first. The selector keeps locations visible for duplicate names. The browser suite verifies reload, pagination, wrong-animal cursors and unavailable IDs.
+- 7dfcd1f adds the general task chat for supporter update drafts, author-only notes and optional writing help. Apply migration 0028 before rolling out the web app. Verified launch defaults to /admin and still honours the guided page chat hint. The five most recent drafts are accessible directly. Older drafts can be opened through the full list. Existing review, audience confirmation and final publication remain separate.
+
+618b82f verifies switching between two drafts for the same animal, retaining separate notes and resetting saved camera inputs. Both local migration runs, 11 unit tests, 25 integration tests and 34 Chromium and WebKit cases passed.
+
+Compared profile, dashboard and admin against the approved desktop and phone images and prototypes. The captures use disposable data and vary in names, amounts, story length and task counts. Chat writing requests use the local provider substitute during tests. Suggestions appear after validation. Token streaming and crash recovery for unsent text remain open. See the [operator guide](../README.md) for controls.
+
 ## Resume here
 
-Continue the visual corrections first. The profile model still supplies a single image. The dashboard links to animal timelines and shows a combined feed. The editor offers guided tasks and a page chat, with general task conversation and its composer still pending. Keep the explicit payment consent and editorial approval steps. Compare populated, empty and translated states when revisiting each screen. Then continue W5 with offline capture, scoped recovery and resumable uploads. Staging is running with disposable data only. Revisit backups and recovery when the operator provides a separate destination. Repeat W2 on physical iPhone and Android devices when available. Live scheduling, independent merchant evidence and production notice timing remain open. See the register below for earlier gaps.
+Continue W5 with offline capture, scoped recovery and resumable uploads. Staging is running with disposable data only. Revisit backups and recovery when the operator provides a separate destination. Repeat W2 on physical iPhone and Android devices when available. Live scheduling, independent merchant evidence and production notice timing remain open. See the register below for earlier gaps.
 
 
 1. **F4 implemented locally.** The updated [operator guide](../README.md) covers the supervised first key, second-key permission from a freshly verified session, sign-out and recovery. Migration 0001 adds credential, challenge, authorisation, audit and throttle records. The Chromium CDP test in tests/browser/editor.spec.ts exercises two independent virtual authenticators, OTP-only denial, rotation, cross-session replay, revocation and backup login. WebKit runs the OTP-only denial and supporter tests. Test installed physical devices and supervised recovery before rollout.
@@ -187,7 +197,7 @@ Paths are relative to the locale. Queued rows have no implementation evidence. T
 |---|---|---|---|
 | home | / | Local · W1 mission, team and location links | Verify final editorial copy |
 | stack | /katzen | Partial · D1/D8 browser | Complete pagination and recheck filtering across pages |
-| profile | /katzen/[id] | Partial · D1 browser | Add full photo rail and news |
+| profile | /katzen/[id] | Partial · D1 browser | Add public news |
 | checkout | /patenschaft/[animalId] | Partial · D3 browser | Verify sandbox handoff |
 | about | /verein | Local · W1 Chromium and WebKit | Confirm team copy |
 | work | /arbeit | Local · W1 Chromium and WebKit | Review location copy |
@@ -205,7 +215,7 @@ Paths are relative to the locale. Queued rows have no implementation evidence. T
 | claim | /einladung/[token] | Local · G2 explicit claim | Verify installed handoff |
 | install | /installieren | Local · W2 menu and guidance | Verify real installations |
 | missing | unmatched URL | Local · Branded 404 in both engines | Review translated copy |
-| dashboard | /mein-bereich | Partial · Protected feed and impact link | Complete greeting |
+| dashboard | /mein-bereich | Local · Animal switcher, protected feed and impact link | Personalise greeting when a display name is available |
 | plans | /mein-bereich/patenschaften | Local · S5 combined access and per-term states | Verify physical devices |
 | timeline | /mein-bereich/katzen/[animalId] | Local · S1 paginated shared and personal posts with video | Test long histories on devices |
 | video | /mein-bereich/medien/[attachmentId] | Local · Protected playback, transcript and retry | Check physical phones |
@@ -218,7 +228,7 @@ Paths are relative to the locale. Queued rows have no implementation evidence. T
 | retry | /mein-bereich/zahlungen/[agreementId] | Local · S6 payer status and recovery | Verify merchant handoff |
 | alerts | /mein-bereich/benachrichtigungen | Local · S3 independent settings, language and suppression | Test production bounces |
 | settings | /mein-bereich/konto | Queued | Implement screen contract |
-| admin | /admin | Partial · F4 and W1 guided page tasks | Add general task conversations |
+| admin | /admin | Local · Task chat, notes, draft editor and page chat | Test physical keyboards and recovery |
 | tasks | /admin/entwuerfe | Partial · W3 animal lookup, attachment counts and review | Add upload checkpoints |
 | imports | /admin/instagram | Queued | Implement screen contract |
 | animals | /admin/katzen | Partial · D2 browser | Add list thumbnails and history |
@@ -243,7 +253,7 @@ Queued items have no passing evidence. Use the acceptance example in the backlog
 | F3 | Supporters understand the journey | Partial · Prototype review only. Run user walkthrough |
 | F4 | Users have appropriate access | Partial · Two virtual keys and revocation. Test physical devices |
 | F5 | Team can deploy and recover | Partial · Local build and database restore. Rehearse object restore |
-| D1 | Find the right animal | Partial · Filter unit and browser tests. Complete paging and filters dialog |
+| D1 | Find the right animal | Partial · Filter unit and browser tests. Complete catalogue paging |
 | D2 | Keep listings current | Partial · Publish and withdraw tested. Check payment conflicts |
 | D3 | Sponsor a cat | Partial · Local PayPal and TWINT · Obtain merchant approval |
 | D4 | Manage renewals | Local · Advance notices, deduplication, independent stops and outage drill · Verify live provider timing and delivery |
@@ -263,7 +273,7 @@ Queued items have no passing evidence. Use the acceptance example in the backlog
 | S6 | Recover a failed renewal | Partial · First failure and paid history boundaries, payer recovery on both methods · Verify merchant handoff |
 | V1 | Import Instagram posts | Partial · Local input test only. Verify authorised API |
 | V2 | Match posts to animals and locations | Queued |
-| V3 | Maintain content through chat | Partial · Guided public page copy and opt-in introduction suggestions. Add profile tools and explicit task management |
+| V3 | Maintain content through chat | Partial · Update task chat, guided public pages and opt-in writing help. Add profile tools and streamed proposals |
 | V4 | Retain editorial control | Local · Profile, story and campaign restoration, fresh approval and mail history tested. Repeat with imported content when V1–V3 land |
 | V5 | Serve four locales | Partial · W1 navigation and reviewed page fallback. Complete remaining forms, mail and translation review |
 | V6 | Continue work during outages | Queued |
