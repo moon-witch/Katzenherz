@@ -7,6 +7,7 @@ test('W2 one app identity, supported icons and a same-origin cold start', async 
   browserName,
 }) => {
   await page.goto('/el/arbeit/chania')
+  await expect(page.locator('header .brand img')).toHaveAttribute('src', '/logo.png')
   const href = await page.locator('link[rel=manifest]').getAttribute('href')
   expect(href).toBe('/manifest.webmanifest')
   const response = await page.request.get(href!)
@@ -43,7 +44,10 @@ test('W2 one app identity, supported icons and a same-origin cold start', async 
     expect(hasAlpha).toBe(true)
     const alpha = await image.clone().extractChannel('alpha').raw().toBuffer()
     expect(alpha.some((a) => a > 100)).toBe(true)
-    expect(alpha.filter((a) => a === 0).length).toBeGreaterThan(alpha.length * 0.5)
+    // Count partial coverage at softened edges, especially at 16px.
+    const opacity = alpha.reduce((sum, a) => sum + a, 0) / (255 * alpha.length)
+    expect(opacity).toBeLessThan(0.5)
+    expect(opacity).toBeGreaterThan(0.08)
     expect(alpha[0]).toBe(0)
     expect(width).toBe(height)
     expect(icon.sizes).toBe(width + 'x' + height)
@@ -53,8 +57,21 @@ test('W2 one app identity, supported icons and a same-origin cold start', async 
       .png()
       .toBuffer({ resolveWithObject: true })
     expect(bounds.info.width).toBeGreaterThan(width! * 0.6)
-    if (icon.purpose === 'maskable')
-      expect(Math.hypot(bounds.info.width, bounds.info.height)).toBeLessThan(width! * 0.8)
+    // The full wordmark is much wider than the heart and cats alone.
+    expect(bounds.info.height / bounds.info.width).toBeGreaterThan(0.8)
+    if (icon.purpose === 'maskable') {
+      // Check the artwork itself, since the corners of its bounding box are empty.
+      const centre = (width! - 1) / 2
+      let radius = 0
+      for (const [i, a] of alpha.entries()) {
+        if (a)
+          radius = Math.max(
+            radius,
+            Math.hypot((i % width!) - centre, Math.floor(i / width!) - centre),
+          )
+      }
+      expect(radius).toBeLessThan(width! * 0.4)
+    }
   }
   expect(sizes).toEqual(
     expect.arrayContaining([
