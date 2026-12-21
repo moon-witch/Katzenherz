@@ -1,5 +1,6 @@
 import { test, expect, type Page, type TestInfo } from '@playwright/test'
 import { execFileSync } from 'node:child_process'
+import { association, sections } from '../../src/lib/association'
 import { login } from './login'
 import postgres from 'postgres'
 import { queueReminder } from './renewals'
@@ -36,6 +37,108 @@ async function device(page: Page) {
     },
   })
   return async () => (await cdp.send('WebAuthn.getCredentials', { authenticatorId })).credentials[0]
+}
+async function pageJourney(page: Page, visitor: Page) {
+  const base = '/de/admin/seiten/'
+  const headers = { Origin: new URL(page.url()).origin, Accept: 'text/html' }
+  const send = async (path: string, step: string, form: Record<string, string>) =>
+    (await page.request.post(path + '?/' + step, { headers, form, maxRedirects: 0 })).status()
+  const propose = async (text: string) => {
+    await page.locator('[name=field1]').fill(text)
+    await page.getByText('Als Entwurf senden').click()
+    await expect(page.locator('.reply')).toContainText(text)
+  }
+  const approve = async () => {
+    const checks = page.locator('form[action="?/review"] [type=checkbox]')
+    await expect(checks).toHaveCount(5)
+    for (const box of await checks.all()) await box.check()
+    await page.getByText('Zur Vorschau', { exact: true }).click()
+    await expect(page.locator('[name=approval]')).toHaveCount(1)
+    return {
+      version: await page.locator('form[action="?/publish"] [name=version]').inputValue(),
+      approval: await page.locator('[name=approval]').inputValue(),
+      confirm: 'yes',
+    }
+  }
+  await page.getByText('Vereinsseiten im Chat →').click()
+  const about = base + 'verein'
+  expect((await visitor.request.get(about)).status()).toBe(403)
+  await propose('Deutscher Entwurf')
+  await expect(page.locator('[name=el]')).toHaveValue('fallback')
+  const stale = await approve()
+  await propose('Zweiter Entwurf')
+  expect(await send(about, 'publish', stale)).toBe(409)
+  await page.getByText('Entwurf verwerfen').click()
+  await expect(page.locator('.reply')).toHaveCount(0)
+  for (const section of sections) {
+    const path = base + section
+    await page.goto(path + '?lang=en')
+    await propose('Public text for ' + section)
+    expect((await visitor.request.get('/en/' + section)).status()).toBe(200)
+    expect(await (await visitor.request.get('/en/' + section)).text()).not.toContain(
+      'Public text for',
+    )
+  }
+  for (const section of sections) {
+    const path = base + section
+    await page.goto(path)
+    const text = 'Public text for ' + section
+    await expect(page.locator('.reply')).toContainText(text)
+    const version = await page.locator('form[action="?/review"] [name=version]').inputValue()
+    expect(await send(path, 'review', { version, public: 'yes' })).toBe(422)
+    expect(await send(path, 'publish', { version, confirm: 'yes' })).toBe(409)
+    const ready = await approve()
+    await expect(page.locator('main section.paper')).toContainText(text)
+    expect(
+      (await visitor.request.post(path + '?/publish', { headers, form: ready })).status(),
+    ).toBe(403)
+    if (section === 'verein') expect(await send(base + 'arbeit', 'publish', ready)).toBe(409)
+    await page.locator('[name=confirm]').check()
+    await page.getByText('Jetzt veröffentlichen').click()
+    await expect(page).toHaveURL(new RegExp('/de/' + section + '$'))
+    expect(await page.locator('main').innerText()).not.toContain(text)
+    await visitor.goto('/en/' + section)
+    await expect(visitor.locator('main')).toContainText(text)
+    expect(await send(path, 'publish', ready)).toBe(409)
+  }
+  await visitor.goto('/en')
+  await expect(visitor.locator('main')).toContainText('Public text for verein')
+  const db = postgres(process.env.DATABASE_URL!)
+  try {
+    expect(await db`select version from published_pages`).toHaveLength(5)
+    expect(await db`select target from audit where action='page-publish'`).toHaveLength(5)
+    await expect(
+      db`update page_revisions set approval=null where published is not null`,
+    ).rejects.toThrow()
+  } finally {
+    await db.end()
+  }
+  await page.goto(about)
+  await propose('Das neue Original')
+  await approve()
+  const publish = async () => {
+    await page.locator('[name=confirm]').check()
+    await page.getByText('Jetzt veröffentlichen').click()
+    await expect(page).toHaveURL(/\/de\/verein$/)
+  }
+  await publish()
+  await visitor.goto('/el/verein')
+  await expect(visitor.locator('main small')).toHaveText('Στα γερμανικά')
+  await expect(visitor.locator('main p').first()).toHaveAttribute('lang', 'de')
+  await expect(visitor.locator('main')).toContainText('Das neue Original')
+  await expect(visitor.locator('header nav')).toContainText('Οι γάτες μας')
+  for (const lang of ['en', 'el', 'de-CH'] as const) {
+    await page.goto(about + '?lang=' + lang)
+    for (const [i, value] of association[lang].verein.entries())
+      await page.locator('[name=field' + i + ']').fill(value)
+    await page.getByText('Als Entwurf senden').click()
+    await expect(page).toHaveURL(/\/seiten\/verein$/)
+  }
+  await approve()
+  await publish()
+  await visitor.reload()
+  await expect(visitor.locator('main p').first()).toHaveAttribute('lang', 'el')
+  await expect(visitor.locator('main')).toContainText(association.el.verein[1])
 }
 test('F4 admin two supervised passkeys, rotation, replay, revocation and backup', async ({
   browser,
@@ -101,7 +204,7 @@ async function review(page: Page) {
   await page.getByText('Zur Vorschau', { exact: true }).click()
   await expect(page.getByText('Jetzt veröffentlichen')).toBeVisible()
 }
-test('D2 V4 D8 D3 D7 S1 S3 profile → favourite → sponsorship → private updates', async ({
+test('W1 D2 V4 D8 D3 D7 S1 S3 profile → favourite → sponsorship → private updates', async ({
   browser,
   page,
 }, info) => {
@@ -131,6 +234,11 @@ test('D2 V4 D8 D3 D7 S1 S3 profile → favourite → sponsorship → private upd
   await register(page)
   await verify(page)
   await capture('admin')
+  const reader = await browser.newPage()
+  await test.step('W1 guided page edits, stale review and independent public releases', () =>
+    pageJourney(page, reader))
+  await reader.close()
+  await page.goto('/de/admin')
   await page.getByText('Katzen verwalten →').click()
   await expect(page.getByText('Neue Katze anlegen →')).toBeVisible()
   await capture('animals')

@@ -11,7 +11,11 @@
 <svelte:head><title>{t.nav.kontakt} · KatzenHerz</title></svelte:head>
 <div class="split">
   <div>
-    <PageIntro title={t.kontakt[0]} intro={t.kontakt[1]} />
+    <PageIntro
+      locale={data.locale}
+      fields={data.pages.kontakt?.fields ?? t.kontakt}
+      language={data.pages.kontakt?.language ?? data.locale}
+    />
     <div class="print"><Postcard scene={1} /></div>
   </div>
   {#key form}

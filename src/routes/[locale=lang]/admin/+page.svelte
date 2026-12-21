@@ -5,6 +5,7 @@
 <h1>Redaktion</h1>
 <a href={'/' + data.locale}>Zur Website →</a>
 <a class="action" href={'/' + data.locale + '/admin/katzen'}>Katzen verwalten →</a>
+<a href={'/' + data.locale + '/admin/seiten/verein'}>Vereinsseiten im Chat →</a>
 <a href={'/' + data.locale + '/admin/inhalte'}>Website &amp; Sprachen →</a>
 <a href={'/' + data.locale + '/admin/beitraege'}>Beiträge &amp; Zahlungen →</a>
 <a href={'/' + data.locale + '/admin/aktionen'}>Spendenaktionen →</a>

@@ -37,10 +37,23 @@
 </section>
 <section class="mission">
   <h2>{site.impact}</h2>
-  <p>{site.arbeit[3]}</p>
+  <p>
+    <span lang={data.pages.arbeit?.language ?? data.locale}
+      >{#if data.pages.arbeit && data.pages.arbeit.language !== data.locale}<small
+          lang={data.locale}
+          >{t.fallback} ·
+        </small>{/if}{data.pages.arbeit?.fields[3] ?? site.arbeit[3]}</span
+    >
+  </p>
   <div class="grid">
     {#each links as key (key)}
-      <a class="paper" href={base + '/' + key}><strong>{site.nav[key]} →</strong>{site[key][1]}</a>
+      <a class="paper" href={base + '/' + key}
+        ><strong>{site.nav[key]} →</strong
+        >{#if data.pages[key] && data.pages[key].language !== data.locale}<small>{t.fallback}</small
+          >{/if}<span lang={data.pages[key]?.language ?? data.locale}
+          >{data.pages[key]?.fields[1] ?? site[key][1]}</span
+        ></a
+      >
     {/each}
   </div>
   <a href={base + '/aktuelles'}>{site.nav.aktuelles} →</a>

@@ -88,9 +88,13 @@ V4 verification passed locally with design validation, formatting, type checks, 
 
 The shared shell provides a keyboard-accessible menu, desktop destinations and a four-item phone dock. A language switch keeps the route, query and fragment. The home page links the two locations when no featured photos exist. About, work, both locations, help, news and contact use four local catalogues. Contact rechecks the reviewed fields and consumes a ten-minute proof once before Mailpit handoff. No external recipients are enabled. tests/browser/association.spec.ts covers both browser engines, all languages, the help routes, changed and replayed contact submissions and 320, 390, 768, 1024 and 1440 widths. Reviewed the eight German screen captures at both reference sizes. Original illustrations stand in for uncleared photography. Confirm local names, contact details, wording and translations before release.
 
+Migration 0024 records page revisions and approval per section. /admin/seiten/[section] provides a guided local chat for exact wording, with one active draft per section. The five independent targets are verein, arbeit, helfen, aktuelles and kontakt. Review covers all languages and public visibility. Source edits clear dependent translations. Only confirmed versions enter published_pages. The news and contact previews render the editable introduction. Their live archive and submission controls stay separate. This does not implement a general AI assistant or edit location pages. The editor journey exercises simultaneous drafts, discard, stale review, cross-page attempts, anonymous denial, duplicate publication, immutable releases, German fallback in Greek and replacement translations. The story and protected update journeys remain independent.
+
+W1 passed design validation, formatting, strict checks, lint, 8 unit, 24 integration and 24 browser cases, production and Docker builds, repeat migration and isolated six-profile restore. The W1 editor step reuses the authenticated Chromium journey to stay within the local login rate limit. Public cases run on Chromium and WebKit. Physical devices, assistive technology, cleared photos, live delivery and human language review remain open.
+
 ## Resume here
 
-Continue W1 with independently editable association pages, review, preview and publication. Live scheduling, independent merchant evidence and production notice timing remain open. See the register below for earlier gaps.
+Continue with W2 installation guidance, manifest, icons and standalone launch. Verify browser fallback and public, expired and verified editor sessions. Live scheduling, independent merchant evidence and production notice timing remain open. See the register below for earlier gaps.
 
 
 1. **F4 implemented locally.** The updated [operator guide](../README.md) covers the supervised first key, second-key permission from a freshly verified session, sign-out and recovery. Migration 0001 adds credential, challenge, authorisation, audit and throttle records. The Chromium CDP test in tests/browser/editor.spec.ts exercises two independent virtual authenticators, OTP-only denial, rotation, cross-session replay, revocation and backup login. WebKit runs the OTP-only denial and supporter tests. Test installed physical devices and supervised recovery before rollout.
@@ -145,7 +149,7 @@ Paths are relative to the locale. Queued rows have no implementation evidence. T
 | retry | /mein-bereich/zahlungen/[agreementId] | Local · S6 payer status and recovery | Verify merchant handoff |
 | alerts | /mein-bereich/benachrichtigungen | Local · S3 independent settings, language and suppression | Test production bounces |
 | settings | /mein-bereich/konto | Queued | Implement screen contract |
-| admin | /admin | Partial · F4 virtual keys | Add resumable publishing tasks |
+| admin | /admin | Partial · F4 and W1 guided page tasks | Add general task conversations |
 | tasks | /admin/entwuerfe | Partial · Reviewed update drafts | Add other task types |
 | imports | /admin/instagram | Queued | Implement screen contract |
 | animals | /admin/katzen | Partial · D2 browser | Add list thumbnails and history |
@@ -190,11 +194,11 @@ Queued items have no passing evidence. Use the acceptance example in the backlog
 | S6 | Recover a failed renewal | Partial · First failure and paid history boundaries, payer recovery on both methods · Verify merchant handoff |
 | V1 | Import Instagram posts | Partial · Local input test only. Verify authorised API |
 | V2 | Match posts to animals and locations | Queued |
-| V3 | Maintain content through chat | Queued |
+| V3 | Maintain content through chat | Partial · Guided public page copy only. Add profile tools and explicit task management |
 | V4 | Retain editorial control | Local · Profile, story and campaign restoration, fresh approval and mail history tested. Repeat with imported content when V1–V3 land |
-| V5 | Serve four locales | Partial · Four UI catalogues. Complete translations and fallback review |
+| V5 | Serve four locales | Partial · W1 navigation and reviewed page fallback. Complete remaining forms, mail and translation review |
 | V6 | Continue work during outages | Queued |
-| W1 | Explore the association | Partial · Four-language navigation and public pages tested. Add independent reviewed edits |
+| W1 | Explore the association | Local · Four-language navigation, independent guided edits, preview and publication. Confirm content with the association |
 | W2 | Install the website | Partial · Verified editor launch routing. Add manifest and installation guidance |
 | W3 | Publish from a phone | Partial · Manual profile and updates at 390px. Test installed devices and video |
 | W4 | Protect shared phones | Partial · Sign-out and access denial tested. Test revocation and back navigation |

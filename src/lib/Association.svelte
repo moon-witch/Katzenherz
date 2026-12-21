@@ -6,10 +6,12 @@
   let {
     locale,
     section,
+    revision,
     cats = [],
     campaigns = [],
   }: {
     locale: Locale
+    revision?: { fields: string[]; language: Locale }
     section: 'verein' | 'arbeit' | 'helfen' | 'chania' | 'peristeri'
     cats?: { name: string; id: string }[]
     campaigns?: { slug: string; title: string; fallback: boolean }[]
@@ -17,13 +19,14 @@
   const areas = ['chania', 'peristeri'] as const
   let t = $derived(association[locale])
   let base = $derived('/' + locale)
-  let copy = $derived(t[section])
+  let copy = $derived(revision?.fields ?? t[section])
+  let language = $derived(revision?.language ?? locale)
   let about = $derived(section === 'verein')
 </script>
 
 <svelte:head><title>{copy[0]} · KatzenHerz</title></svelte:head>
 {#if section === 'arbeit' || section === 'helfen'}
-  <PageIntro title={copy[0]} intro={copy[1]} />
+  <PageIntro fields={copy} {language} {locale} />
   <div class="tiles">
     {#if section === 'arbeit'}
       {#each areas as area, i (area)}
@@ -49,15 +52,15 @@
       <Postcard scene={about ? 0 : section === 'chania' ? 1 : 2} />{about ? 'KatzenHerz' : copy[4]} ♡
     </div>
     <div>
-      <PageIntro title={copy[0]} intro={copy[1]} />
+      <PageIntro fields={copy} {language} {locale} />
       <a class="action" href={base + '/arbeit'}>{t.nav.arbeit} →</a>
       {#if about}<a href={base + '/kontakt'}>{t.nav.kontakt} →</a>{/if}
     </div>
   </div>
 {/if}
 <section>
-  <h2>{copy[2]}</h2>
-  <p>{copy[3]}</p>
+  <h2 lang={language}>{copy[2]}</h2>
+  <p lang={language}>{copy[3]}</p>
   {#if section === 'helfen'}
     <details>
       <summary>{t.faq[0]}</summary>

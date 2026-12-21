@@ -1,0 +1,35 @@
+import { error, redirect, fail, isHttpError } from '@sveltejs/kit'
+import { isLocale } from '$lib/i18n'
+import { changePage, pageKey, workspace } from '$lib/server/pages'
+import type { Actions, PageServerLoad, RequestEvent } from './$types'
+export const load: PageServerLoad = async ({ locals, params, url }) => {
+  const state = await workspace(locals, pageKey(params.section))
+  const lang = url.searchParams.get('lang') ?? state.draft?.language ?? 'de'
+  if (!isLocale(lang)) error(400)
+  return { ...state, lang }
+}
+function action(step: Parameters<typeof changePage>[3]) {
+  return async ({ locals, params, request }: RequestEvent) => {
+    const section = pageKey(params.section)
+    const form = await request.formData()
+    try {
+      await changePage(locals, section, form, step)
+    } catch (e) {
+      if (!isHttpError(e, 422) && !isHttpError(e, 409)) throw e
+      return fail(e.status, {
+        problem:
+          e.status === 409
+            ? 'Die Version ist veraltet. Bitte neu laden.'
+            : 'Änderung und Freigaben prüfen.',
+      })
+    }
+    const path = '/' + locals.locale
+    redirect(303, step === 'publish' ? path + '/' + section : path + '/admin/seiten/' + section)
+  }
+}
+export const actions = {
+  propose: action('propose'),
+  discard: action('discard'),
+  review: action('review'),
+  publish: action('publish'),
+} satisfies Actions

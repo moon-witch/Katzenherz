@@ -9,7 +9,11 @@
 </script>
 
 <svelte:head><title>{impact[locale].news} · KatzenHerz</title></svelte:head>
-<PageIntro title={association[locale].aktuelles[0]} intro={association[locale].aktuelles[1]} />
+<PageIntro
+  {locale}
+  fields={data.pages.aktuelles?.fields ?? association[locale].aktuelles}
+  language={data.pages.aktuelles?.language ?? locale}
+/>
 <div class="grid">
   {#each data.stories as item (item.kind + item.id)}
     <a class="paper" href={'/' + locale + '/' + item.kind + '/' + item.id}>

@@ -488,3 +488,17 @@ export const editorialDispatch = pgTable('editorial_dispatch', {
   state: text().notNull(),
   at: time(),
 })
+
+export const pageRevisions = pgTable('page_revisions', {
+  version: id(),
+  section: text().notNull(),
+  author: owner(),
+  previous: uuid(),
+  base: uuid(),
+  content: jsonb().notNull(),
+  language: text().notNull(),
+  created: time().notNull().defaultNow(),
+  approval: uuid().unique(),
+  published: time(),
+  discarded: time(),
+})

@@ -1,10 +1,14 @@
 <script lang="ts">
-  let { title, intro }: { title: string; intro: string } = $props()
+  import { messages, type Locale } from './i18n'
+  let { fields, language, locale }: { fields: string[]; language: Locale; locale: Locale } =
+    $props()
+  let title = $derived(fields[0])
   let split = $derived(title.lastIndexOf(' '))
 </script>
 
-<h1>{split < 0 ? '' : title.slice(0, split)} <em>{title.slice(split + 1)}</em></h1>
-<p>{intro}</p>
+{#if language !== locale}<small>{messages[locale].fallback}</small>{/if}
+<h1 lang={language}>{split < 0 ? '' : title.slice(0, split)} <em>{title.slice(split + 1)}</em></h1>
+<p lang={language}>{fields[1]}</p>
 
 <style>
   p {

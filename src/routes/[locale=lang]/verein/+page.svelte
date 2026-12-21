@@ -3,4 +3,4 @@
   let { data } = $props()
 </script>
 
-<Association locale={data.locale} section="verein" />
+<Association locale={data.locale} section="verein" revision={data.pages.verein} />
