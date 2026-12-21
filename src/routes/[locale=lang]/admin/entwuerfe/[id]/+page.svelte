@@ -54,16 +54,26 @@
       >
       {#if d?.image}<img src={'/api/updates/' + d.id + '?preview=1'} alt={p?.alt ?? ''} />{/if}
       <label
-        >Foto bis 8 MiB<input
+        >Foto oder Video bis 8 MiB · MP4 oder WebM bis 60 Sekunden<input
           type="file"
           name="photo"
-          accept="image/jpeg,image/png,image/webp"
+          accept="image/jpeg,image/png,image/webp,video/mp4,video/webm"
         /></label
+      >
+      <label
+        >Text zum Video und Untertitel (Deutsch) · Pro Zeile eine Zeitmarke ab 00:00
+        <textarea
+          name="transcript"
+          rows="4"
+          maxlength="8000"
+          placeholder="00:00 Elio sitzt am Fenster."
+          value={p?.transcript ?? ''}
+        ></textarea></label
       >
       <label>Alternativtext<input name="alt" value={p?.alt ?? ''} /></label>
       <label>Bildunterschrift<input name="caption" value={p?.caption ?? ''} /></label>
       <label class="choice"
-        ><input name="rights" type="checkbox" />Nutzungsrechte für das Foto bestätigt</label
+        ><input name="rights" type="checkbox" />Nutzungsrechte für das Medium bestätigt</label
       >
       {#each alternatives as lang (lang)}
         <details>
@@ -102,9 +112,15 @@
       >
     </p>
     {#if data.step === 'review'}
+      {#if d.video && !d.duration}<p role="status">
+          {d.rejected
+            ? 'Video konnte nicht verarbeitet werden. Bitte ersetzen.'
+            : 'Video wird verarbeitet.'}
+        </p>
+        <a href={path + '?step=review'}>Status aktualisieren</a>{/if}
       <Update post={d} locale="de" preview />
       <p>
-        {d.image
+        {d.image || d.video
           ? 'Alternativtext · ' + p.alt + ' · ' + (p.rights ? 'Rechte bestätigt' : 'Rechte fehlen')
           : 'Ohne Foto'}
       </p>
@@ -148,14 +164,20 @@
               : 'Deutsch mit Hinweis verwenden'}</label
           >
         {/each}
-        <button disabled={offline}>Zur Vorschau</button>
+        <button disabled={offline || (d.video && !d.duration)}>Zur Vorschau</button>
       </form>
     {:else}
       {#each locales as lang (lang)}<a class="language" href={path + '?step=preview&lang=' + lang}
           >{lang}</a
         >{/each}
       <Update post={d} locale={data.lang} preview />
-      <p>Neue private Nachricht · {d.image ? '1 Foto' : 'Ohne Foto'} · 4 Sprachentscheidungen</p>
+      <p>
+        Neue private Nachricht · {d.image
+          ? '1 Foto'
+          : d.video
+            ? '1 Video · Deutsche Untertitel'
+            : 'Ohne Medien'} · 4 Sprachentscheidungen
+      </p>
       <p>
         {d.review?.snapshot.readers.length}
         {d.review?.snapshot.readers.length === 1 ? 'aktiver Empfänger' : 'aktive Empfänger'} · {d

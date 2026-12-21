@@ -1,3 +1,4 @@
+import { captions } from '../captions'
 import { error } from '@sveltejs/kit'
 import type { Sql, TransactionSql } from 'postgres'
 import { z } from 'zod'
@@ -9,6 +10,7 @@ import { enqueue } from './payments'
 import { member } from './giving'
 
 type Draft = Post & {
+  rejected: boolean
   recipient: string | null
   version: string
   approval: string | null
@@ -32,7 +34,7 @@ export async function visible(
   const sql = locals.db.$client
   const rows = await sql<
     Post[]
-  >`select u.id,u.animal,a.name,u.content,u.photo is not null as image,u.recipient is not null as personal,u.published
+  >`select u.id,u.animal,a.name,u.content,u.photo is not null as image,u.video is not null as video,u.duration,u.recipient is not null as personal,u.published
  from supporter_updates u join animals a on u.animal=a.id where may_read_update(${user},u)
  and (${animal}::uuid is null or u.animal=${animal}) and (${post}::uuid is null or u.id=${post})
  order by u.published desc,u.id desc`
@@ -46,8 +48,8 @@ export async function visible(
 export async function readDraft(sql: Sql, author: string, id: string) {
   const [draft] = await sql<
     Draft[]
-  >`select u.id,u.animal,u.content,u.photo is not null as image,u.published,u.recipient,u.recipient is not null as personal,
- u.version,u.approval,u.review,a.name,l.name as location from supporter_updates u join animals a on u.animal=a.id join locations l on a."locationId"=l.id
+  >`select u.id,u.animal,u.content,u.photo is not null as image,u.video is not null as video,u.duration,u.published,u.recipient,u.recipient is not null as personal,
+ u.rejected,u.version,u.approval,u.review,a.name,l.name as location from supporter_updates u join animals a on u.animal=a.id join locations l on a."locationId"=l.id
  where u.author=${author} and u.id=${id}`
   return draft ?? error(404)
 }
@@ -82,22 +84,35 @@ export async function saveUpdate(
   content: Content,
   file: File | null,
 ) {
-  const asset = file ? await locals.media.prepare(file) : null
+  const video = file?.type.startsWith('video/') ?? false
+  const asset = file
+    ? video
+      ? await locals.media.uploadVideo(file)
+      : await locals.media.prepare(file)
+    : null
+  const source = video ? asset!.id : null
+  const photo = video ? null : (asset?.id ?? null)
   await locals.db.$client.begin(async (tx) => {
     const author = await requireEditor(tx, locals)
     await audience(tx, animal, recipient)
     if (!version) {
       const [created] =
-        await tx`insert into supporter_updates(id,author,animal,recipient,content,photo,checksum)
- values(${id},${author},${animal},${recipient},${JSON.stringify(content)}::jsonb,${asset?.id ?? null},${asset?.checksum ?? null}) on conflict do nothing returning id`
+        await tx`insert into supporter_updates(id,author,animal,recipient,content,photo,video,checksum)
+ values(${id},${author},${animal},${recipient},${JSON.stringify(content)}::jsonb,${photo},${source},${asset?.checksum ?? null}) on conflict do nothing returning id`
       if (!created) error(409)
     } else {
       const [changed] =
         await tx`update supporter_updates set version=gen_random_uuid(),approval=null,review=null,
- recipient=${recipient},content=${JSON.stringify(content)}::jsonb,photo=coalesce(${asset?.id ?? null},photo),checksum=coalesce(${asset?.checksum ?? null},checksum)
+ recipient=${recipient},content=${JSON.stringify(content)}::jsonb,photo=case when ${!!asset} then ${photo} else photo end,
+ video=case when ${!!asset} then ${source} else video end,
+ playback=case when ${!!asset} then null else playback end,
+ bytes=case when ${!!asset} then null else bytes end,
+ duration=case when ${!!asset} then null else duration end,
+ rejected=case when ${!!asset} then false else rejected end,checksum=coalesce(${asset?.checksum ?? null},checksum)
  where author=${author} and id=${id} and animal=${animal} and version=${version} and published is null returning id`
       if (!changed) error(409)
     }
+    if (source) await tx`insert into jobs(operation,kind) values(${'video:' + source},'video')`
   })
 }
 export async function approveUpdate(
@@ -123,7 +138,8 @@ export async function approveUpdate(
       error(409)
     }
     const content = u.content as Content
-    if (u.photo && (!content.alt || !content.rights)) error(422)
+    if (u.video && (!u.playback || !captions(content.transcript, u.duration))) error(422)
+    if ((u.photo || u.video) && (!content.alt || !content.rights)) error(422)
     const snapshot = await audience(tx, u.animal, u.recipient)
     if (!final) {
       const languages = languageDecision.safeParse(Object.fromEntries(fields))
@@ -138,7 +154,7 @@ export async function approveUpdate(
         const translation = content.translations[lang]
         if (
           languages.data[lang] !== (translation ? 'approved' : 'fallback') ||
-          (translation && (!translation.story || (u.photo && !translation.alt)))
+          (translation && (!translation.story || ((u.photo || u.video) && !translation.alt)))
         )
           error(422)
       }
@@ -150,6 +166,7 @@ export async function approveUpdate(
         target: u.animal,
         recipient: u.recipient,
         photo: u.photo,
+        playback: u.playback,
       }
       await tx`update supporter_updates set approval=gen_random_uuid(),review=${JSON.stringify(review)}::jsonb where id=${id}`
       return

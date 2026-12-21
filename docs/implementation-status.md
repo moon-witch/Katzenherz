@@ -34,9 +34,13 @@ The S2/S3 Chromium journey exercises duplicate confirmation, one English Mailpit
 
 Local S2/S3 verification passed 7 unit, 15 integration and 16 browser tests. The WebKit favourites test now waits for logout to finish before checking direct access. Chromium covered the staff passkey journey and both engines covered gift recipient isolation. Design verification, type and lint checks, app and worker builds, repeat migration, six-profile restore and Docker build passed. Physical device and screen reader checks remain open.
 
+Migration 0012 and worker/video.ts support one short private clip per shared or personal update. FFmpeg runs in the worker with input, output, thread and time limits. It checks the original checksum and generates private WebM playback and a WebP poster. The editor must review the processed draft with timed German captions, rights and alt text. The media route rechecks the publication on poster, caption and video requests including seeks. The viewer has a transcript and retry control. Large resumable uploads and physical phone playback remain open. See README for the local FFmpeg dependency.
+
+The S1 Chromium test in tests/browser/editor.spec.ts replaces invalid media, publishes shared and personal synthetic clips through review, checks source metadata removal, byte ranges, captions, seeking, denial after coverage changes and logout, then recovers from interrupted playback. The unavailable viewer has a retry action alongside the transcript. Checked widths 320, 390, 768, 1024 and 1440 with synthetic colour bars. tests/unit/captions.test.ts covers cue boundaries and plain text escaping.
+
 ## Resume here
 
-Continue with S1 protected video and remaining phase work. Use the existing coverage and publication functions for every delivery path. See the register below for earlier gaps.
+Continue with S1 timeline and dashboard pagination and remaining phase work. Use the existing coverage and publication functions for every delivery path. See the register below for earlier gaps.
 
 
 1. **F4 implemented locally.** The updated [operator guide](../README.md) covers the supervised first key, second-key permission from a freshly verified session, sign-out and recovery. Migration 0001 adds credential, challenge, authorisation, audit and throttle records. The Chromium CDP test in tests/browser/editor.spec.ts exercises two independent virtual authenticators, OTP-only denial, rotation, cross-session replay, revocation and backup login. WebKit runs the OTP-only denial and supporter tests. Test installed physical devices and supervised recovery before rollout.
@@ -80,8 +84,8 @@ Paths are relative to the locale. Queued rows have no implementation evidence. T
 | missing | /[...missing] | Queued | Implement screen contract |
 | dashboard | /mein-bereich | Partial · Protected feed | Add pagination |
 | plans | /mein-bereich/patenschaften | Local · D4 and G3 | Review overlap states |
-| timeline | /mein-bereich/katzen/[animalId] | Partial · S1 shared and personal posts | Add video and pagination |
-| video | /mein-bereich/medien/[attachmentId] | Queued | Implement screen contract |
+| timeline | /mein-bereich/katzen/[animalId] | Partial · S1 shared and personal posts with video | Add pagination |
+| video | /mein-bereich/medien/[attachmentId] | Local · Protected playback, transcript and retry | Check physical phones |
 | note | /mein-bereich/nachrichten/[entryId] | Partial · S1 direct-link isolation | Add private replies |
 | questions | /mein-bereich/fragen/[animalId] | Local · S2 owner-only threads and sign-in return | Check assistive navigation |
 | saved | /mein-bereich/favoriten | Partial · D8 browser | Complete card design and back-cache checks |
@@ -128,7 +132,7 @@ Queued items have no passing evidence. Use the acceptance example in the backlog
 | G2 | Receive a gift privately | Partial · Atomic claim and replacement tested · Verify installed handoff |
 | G3 | End a gift predictably | Partial · Exclusive Zurich end, history and staff list · Verify operator recovery |
 | G4 | Handle a death sensitively | Local · Editor case, outage drill and separate memorial release · Verify merchant cancellations in staging |
-| S1 | Follow sponsored cats | Partial · Photos, text, personal notes, direct media and logout tested · Add video |
+| S1 | Follow sponsored cats | Partial · Photos, clips, private notes and direct media · Add pagination |
 | S2 | Ask privately | Local · Owner-only questions, reviewed staff replies, closure and authenticated email return · Check physical devices |
 | S3 | Control email | Local · Update and answer controls, language, failure states and essential notices tested · Add production delivery feedback |
 | S4 | Understand impact | Partial · Net payment history · Add periods and impact stories |

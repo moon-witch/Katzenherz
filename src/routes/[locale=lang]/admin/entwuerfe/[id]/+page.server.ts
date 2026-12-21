@@ -43,7 +43,7 @@ function issue(e: unknown) {
       message:
         e.status === 409
           ? 'Entwurf oder Empfängerliste geändert. Bitte erneut prüfen.'
-          : 'Foto, Bildrechte, Alternativtext und Sprachfassungen prüfen.',
+          : 'Medien, Rechte, Alternativtext, Zeitmarken und Sprachfassungen prüfen.',
     })
   if (e instanceof Error && 'code' in e && e.code === '40001')
     return fail(409, { message: 'Gleichzeitige Änderung. Bitte erneut prüfen.' })

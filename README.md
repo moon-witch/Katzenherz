@@ -1,6 +1,6 @@
 # KatzenHerz local development
 
-Use Node 22.21.1, pnpm 10.34.10 and Docker Compose v2. Keep the environment disposable. The local credentials are public dummies. Do not expose the app, services or mail viewer on a network.
+Use Node 22.21.1, pnpm 10.34.10 and Docker Compose v2. Video processing and the browser suite also need FFmpeg with libx264, libvpx, libopus and libwebp on PATH. The Docker image includes FFmpeg. For a local binary in .local/bin run `export PATH="$PWD/.local/bin:$PATH"` in each terminal. Keep the environment disposable. The local credentials are public dummies. Do not expose the app, services or mail viewer on a network.
 
 ```sh
 cp -n .env.example .env
@@ -43,6 +43,17 @@ After a simulated monthly payment, use a separate verified editor session at /de
 Open /de/mein-bereich as the sponsor for the timeline and notification settings. A shared update is readable during active coverage or grace, then only if its original publication fell in a paid period. A personal note stays with its named recipient. Photos use authenticated requests, including thumbnails and byte ranges.
 
 Run `pnpm build` then `pnpm worker --drain` to process due notices once, or keep `pnpm worker` running. Check local Mailpit. Optional messages contain no story, attachment or recipient list. Payment confirmations and failure notices are independent of update preferences. Accepted means handed to Mailpit. Review uncertain submissions manually before considering any resend. No external delivery is configured.
+
+### Protected video
+
+In the same update editor, attach a short MP4 or WebM instead of a photo (8 MiB and 60 seconds maximum). Describe the poster, confirm usage rights and enter German captions as a transcript with one cue per line. Start with `00:00` and use ascending whole seconds within the clip.
+
+```text
+00:00 Elio sitzt am Fenster.
+00:03 Ein Vogel zwitschert. Elio spitzt die Ohren.
+```
+
+Save the draft with the worker running, then refresh its processing status. Replace rejected media in the draft. Check playback and captions before approving the four language decisions. The German transcript is labelled separately in each language. Open the poster on the sponsor timeline to play, seek or read the transcript. Only the authenticated application serves the derivatives. The original has no viewer route.
 
 ## Verification
 

@@ -1,3 +1,4 @@
+import { processVideo } from './video'
 import { requestCancellation } from '../src/lib/server/farewell'
 import { sendInvitation } from '../src/lib/server/gifts'
 import { report, scheduleChecks, syncJournal } from '../src/lib/server/settlements'
@@ -17,6 +18,7 @@ try {
       nextCheck = Date.now() + 30000
     }
     const worked = await runNext(sql, async (kind, key) => {
+      if (kind === 'video') return processVideo(sql, key)
       if (kind === 'stop') return requestCancellation(sql, key, process.env.KH_LOCAL_OUTAGE)
       if (kind === 'invite') return sendInvitation(sql, key)
       if (kind === 'sync') return syncJournal(sql)

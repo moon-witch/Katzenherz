@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Clip from './Clip.svelte'
   import { copyFor, type Post } from './updates'
   import { messages, type Locale } from './i18n'
   import { giving, when } from './giving'
@@ -19,6 +20,15 @@
 </script>
 
 <article class={{ letter: letter && post.image }}>
+  {#if post.duration}
+    {#if preview}<Clip {post} {locale} {preview} />
+    {:else}
+      <a class="clip" href={'/' + locale + '/mein-bereich/medien/' + post.id}>
+        <img src={'/api/updates/' + post.id + '?part=poster'} alt={copy.alt} lang={copy.language} />
+        <span>▶ {locale === 'el' ? 'Βίντεο' : 'Video'} · {Math.ceil(post.duration / 1000)} s</span>
+      </a>
+    {/if}
+  {/if}
   {#if post.image}
     <figure>
       <img
@@ -44,6 +54,18 @@
 </article>
 
 <style>
+  .clip {
+    position: relative;
+  }
+  .clip span {
+    position: absolute;
+    bottom: 12px;
+    left: 12px;
+    background: #172d22;
+    color: white;
+    border-radius: 24px;
+    padding: 8px 14px;
+  }
   article {
     margin: 1rem 0;
     display: grid;

@@ -386,6 +386,8 @@ async function journey(
     await expect(editor.getByRole('heading', { name: 'Veröffentlicht' })).toBeVisible()
     return post
   }
+  const video = await test.step('S1 private video and captions', () =>
+    videoJourney(editor, first, second, animal, email, info, other))
   const shared = await publish('Heute im Garten', false)
   const personal = await publish('Ein persönlicher Gruss', true)
   for (const page of [first, second]) {
@@ -474,6 +476,14 @@ async function journey(
   await first.goto('/de/anmelden')
   await first.locator('[name=logout]').click()
   await expect(first).toHaveURL(/\/de$/)
+  for (const part of ['video', 'poster', 'captions'])
+    expect(
+      (
+        await first.request.get('/api/updates/' + video + '?part=' + part, {
+          headers: { Range: 'bytes=0-9' },
+        })
+      ).status(),
+    ).toBe(404)
   for (const post of [personal, shared]) {
     expect(
       (
@@ -775,4 +785,147 @@ async function reply(
       })
     ).status(),
   ).toBe(409)
+}
+
+async function videoJourney(
+  editor: Page,
+  first: Page,
+  second: Page,
+  animal: string,
+  email: string,
+  info: TestInfo,
+  other: string,
+) {
+  const buffer = execFileSync('ffmpeg', [
+    '-v',
+    'error',
+    '-f',
+    'lavfi',
+    '-i',
+    'testsrc2=s=320x180:d=2',
+    '-metadata',
+    'title=Private source',
+    '-c:v',
+    'libx264',
+    '-movflags',
+    'frag_keyframe+empty_moov',
+    '-f',
+    'mp4',
+    'pipe:1',
+  ])
+  const timeline = '/de/mein-bereich/katzen/' + animal
+  const viewer = '/de/mein-bereich/medien/'
+  let last = ''
+  for (const personal of [false, true]) {
+    await editor.goto('/de/admin/entwuerfe/neu?animal=' + animal)
+    if (personal)
+      await editor.locator('[name=recipient]').selectOption({ label: 'Nur für ' + email })
+    await editor.locator('[name=story]').fill(personal ? 'Dein Video' : 'Gemeinsames Video')
+    await editor.locator('[name=alt]').fill('Farbmuster')
+    await editor.locator('[name=transcript]').fill('00:00 Farben\n00:01 Bewegung')
+    async function upload(data: Buffer) {
+      await editor
+        .locator('[name=photo]')
+        .setInputFiles({ name: 'clip.mp4', mimeType: 'video/mp4', buffer: data })
+      await editor.locator('[name=rights]').check()
+      await editor.getByText('Entwurf speichern und prüfen').click()
+      await expect(editor.getByText('Zur Vorschau', { exact: true })).toBeDisabled()
+      execFileSync('pnpm', ['worker', '--drain'])
+      await editor.reload()
+    }
+    if (!personal) {
+      await upload(Buffer.from('invalid'))
+      await expect(editor.getByText(/konnte nicht verarbeitet/)).toBeVisible()
+      await editor.getByText('Bearbeiten', { exact: true }).click()
+    }
+    await upload(buffer)
+    await expect(editor.getByText('Zur Vorschau', { exact: true })).toBeEnabled()
+    const post = editor.url().split('?')[0].split('/').pop()!
+    last = post
+    const base = '/api/updates/' + post + '?part='
+    expect((await first.request.get(base + 'video')).status()).toBe(404)
+    await review(editor)
+    await expect(editor.locator('video')).toBeVisible()
+    await editor.getByText('Jetzt veröffentlichen').click()
+    await expect(editor.getByRole('heading', { name: 'Veröffentlicht' })).toBeVisible()
+    for (const part of ['video', 'poster', 'captions']) {
+      const response = await second.request.get(base + part, { headers: { Range: 'bytes=0-9' } })
+      expect(response.status()).toBe(personal ? 404 : part === 'captions' ? 200 : 206)
+      expect((await second.request.get(base + part + '&preview=1')).status()).toBe(404)
+    }
+    expect((await second.request.get(viewer + post)).status()).toBe(personal ? 404 : 200)
+    if (!personal) {
+      const sql = postgres(process.env.DATABASE_URL!)
+      try {
+        const [period] =
+          await sql`select starts::text, ends::text from coverage where contract=${other}`
+        await sql`update coverage set starts=now()-interval '31 days',ends=now()-interval '1 day' where contract=${other}`
+        for (const part of ['poster', 'video', 'captions'])
+          expect(
+            (await second.request.get(base + part, { headers: { Range: 'bytes=10-' } })).status(),
+          ).toBe(404)
+        expect((await second.request.get(viewer + post)).status()).toBe(404)
+        await sql`update coverage set starts=${period.starts},ends=${period.ends} where contract=${other}`
+      } finally {
+        await sql.end()
+      }
+    }
+    const full = await first.request.get(base + 'video')
+    expect(full.headers()['cache-control']).toContain('no-store')
+    expect(full.headers()['content-type']).toBe('video/webm')
+    const bytes = await full.body()
+    expect(bytes.includes('Private source')).toBe(false)
+    for (const range of [
+      'bytes=-10',
+      'bytes=10-',
+      'bytes=1-8',
+      'bytes=-0',
+      'bytes=',
+      'bytes=4-1',
+      'bytes=1-2,4-5',
+    ]) {
+      const res = await first.request.get(base + 'video', { headers: { Range: range } })
+      const expected =
+        range === 'bytes=-10'
+          ? bytes.subarray(-10)
+          : range === 'bytes=10-'
+            ? bytes.subarray(10)
+            : range === 'bytes=1-8'
+              ? bytes.subarray(1, 9)
+              : null
+      expect(res.status()).toBe(expected ? 206 : 416)
+      if (expected) expect((await res.body()).equals(expected)).toBe(true)
+    }
+    await first.goto(timeline)
+    await first.locator('a[href="' + viewer + post + '"]').click()
+    const player = first.locator('video')
+    await player.evaluate(async (v: HTMLVideoElement) => {
+      v.muted = true
+      await v.play()
+      v.currentTime = 1.2
+      v.pause()
+    })
+    await expect
+      .poll(() => player.evaluate((v: HTMLVideoElement) => v.textTracks[0].cues?.length))
+      .toBe(2)
+    if (personal) {
+      await first.route('**/api/updates/*?part=video', (r) => r.abort())
+      await first.reload()
+      await expect(first.getByRole('alert')).toContainText('nicht verfügbar')
+      await expect(first.getByText(/00:01 Bewegung/)).toBeVisible()
+      for (const width of [1440, 320, 768, 1024, 390]) {
+        await first.setViewportSize({ width, height: width === 1440 ? 960 : 844 })
+        await first.evaluate(() => document.fonts.ready)
+        expect(await first.evaluate(() => document.documentElement.scrollWidth)).toBe(width)
+        if ([390, 1440].includes(width))
+          await first.screenshot({ path: info.outputPath('video' + width + '.png') })
+      }
+      await first.unroute('**/api/updates/*?part=video')
+      await first.getByText('Erneut versuchen').click()
+      await expect
+        .poll(() => player.evaluate((v: HTMLVideoElement) => v.readyState))
+        .toBeGreaterThan(0)
+    }
+  }
+  return last
 }

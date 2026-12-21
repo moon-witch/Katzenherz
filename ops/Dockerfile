@@ -10,6 +10,7 @@ COPY worker worker
 COPY docs/design/design-tokens.css docs/design/design-tokens.css
 RUN pnpm build && CI=true pnpm prune --prod
 FROM node:22.21.1-bookworm-slim
+RUN apt-get update && apt-get install -y --no-install-recommends ffmpeg && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
 COPY --from=build /app/build build
 COPY --from=build /app/node_modules node_modules

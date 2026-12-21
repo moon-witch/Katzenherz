@@ -1,29 +1,48 @@
 import { error } from '@sveltejs/kit'
 import { uuid } from '$lib/server/updates'
+import { captions } from '$lib/captions'
 import type { RequestHandler } from './$types'
+
 export const GET: RequestHandler = async ({ locals, url, params, request }) => {
   const id = uuid(params.id)
   const sql = locals.db.$client
-  const [row] = url.searchParams.has('preview')
-    ? await sql`select photo from supporter_updates where id=${id} and author=${locals.editor}`
-    : await sql`select photo from supporter_updates u where id=${id} and may_read_update(${locals.member},u)`
-  if (!row?.photo) error(404)
-  const bytes = await locals.media.read(row.photo, Number(url.searchParams.get('w') ?? 1200), true)
-  const headers = new Headers({
-    'content-type': 'image/webp',
-    'accept-ranges': 'bytes',
-    'x-content-type-options': 'nosniff',
-  })
-  const range = request.headers.get('range')
-  if (!range) return new Response(new Uint8Array(bytes), { headers })
-  const match = /^bytes=(\d*)-(\d*)$/.exec(range)
-  const start = match?.[1] ? Number(match[1]) : Math.max(0, bytes.length - Number(match?.[2]))
-  const end =
-    match?.[1] && match[2] ? Math.min(bytes.length - 1, Number(match[2])) : bytes.length - 1
-  if (!match || start > end || start >= bytes.length) {
-    headers.set('content-range', 'bytes */' + bytes.length)
-    return new Response(null, { status: 416, headers })
+  const [row] =
+    await sql`select photo,playback,bytes,duration,content->>'transcript' transcript from supporter_updates u where id=${id}
+ and case when ${url.searchParams.has('preview')} then author=${locals.editor} else may_read_update(${locals.member},u) end`
+  if (!row) error(404)
+  const kind = url.searchParams.get('part') ?? 'photo'
+  const headers = new Headers({ 'content-type': 'image/webp', 'x-content-type-options': 'nosniff' })
+  if (kind === 'captions' && row.playback) {
+    headers.set('content-type', 'text/vtt; charset=utf-8')
+    return new Response(captions(row.transcript, row.duration), { headers })
   }
-  headers.set('content-range', 'bytes ' + start + '-' + end + '/' + bytes.length)
-  return new Response(new Uint8Array(bytes.subarray(start, end + 1)), { status: 206, headers })
+  let data: Uint8Array | undefined
+  if (kind === 'photo' && row.photo)
+    data = await locals.media.read(row.photo, Number(url.searchParams.get('w') ?? 1200), true)
+  else if (kind === 'poster' && row.playback) data = await locals.media.poster(row.playback)
+  else if (kind === 'video' && row.playback) headers.set('content-type', 'video/webm')
+  else error(404)
+  const size = data?.length ?? row.bytes
+  headers.set('accept-ranges', 'bytes')
+  const range = request.headers.get('range')
+  let start = 0,
+    end = size - 1
+  if (range !== null) {
+    const match = /^bytes=(\d*)-(\d*)$/.exec(range)
+    start = match?.[1] ? Number(match[1]) : Math.max(0, size - Number(match?.[2]))
+    if (match?.[1] && match[2]) end = Math.min(end, Number(match[2]))
+    if (!match || start > end || start >= size) {
+      headers.set('content-range', 'bytes */' + size)
+      return new Response(null, { status: 416, headers })
+    }
+    headers.set('content-range', 'bytes ' + start + '-' + end + '/' + size)
+  }
+  headers.set('content-length', String(end - start + 1))
+  const body =
+    request.method === 'HEAD'
+      ? null
+      : data
+        ? new Uint8Array(data.subarray(start, end + 1))
+        : await locals.media.clip(row.playback, range ? 'bytes=' + start + '-' + end : undefined)
+  return new Response(body, { status: range ? 206 : 200, headers })
 }

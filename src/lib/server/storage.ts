@@ -29,6 +29,10 @@ export function storage(config: z.infer<typeof webConfig>) {
           { abortSignal: AbortSignal.timeout(10000) },
         )
       },
+      async stream(Key: string, Range?: string) {
+        const { Body } = await client.send(new GetObjectCommand({ Bucket, Key, Range }))
+        return Body!.transformToWebStream()
+      },
       async read(Key: string) {
         const response = await client.send(new GetObjectCommand({ Bucket, Key }), {
           abortSignal: AbortSignal.timeout(10000),
@@ -41,6 +45,20 @@ export function storage(config: z.infer<typeof webConfig>) {
     stage = bucket('STAGED'),
     published = bucket('PUBLIC')
   return {
+    async uploadVideo(file: File) {
+      if (file.size > 8 * 1024 * 1024) error(413)
+      const input = Buffer.from(await file.arrayBuffer())
+      const id = crypto.randomUUID()
+      await originals.write(id, input)
+      return { id, checksum: createHash('sha256').update(input).digest('hex') }
+    },
+    videoSource: originals.read,
+    async storeClip(id: string, clip: Buffer, poster: Buffer) {
+      await originals.write(id + '/playback', clip)
+      await stage.write(id + '/poster', poster)
+    },
+    poster: (id: string) => stage.read(id + '/poster'),
+    clip: (id: string, range?: string) => originals.stream(id + '/playback', range),
     async prepare(file: File) {
       if (file.size > 8 * 1024 * 1024) error(413)
       const input = Buffer.from(await file.arrayBuffer())
