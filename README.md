@@ -46,6 +46,10 @@ Run `pnpm build` then `pnpm worker --drain` to process due notices once, or keep
 
 The dashboard and individual cat timelines show five permitted posts at a time, newest first. Follow Older updates and Newer updates to page through them. A link contains a publication ID as the page boundary. If the boundary is no longer readable, reopen the timeline from the account. Switching cats starts on the newest page.
 
+### Combined sponsorship access
+
+Open /de/mein-bereich/patenschaften. Each cat has one timeline, even with multiple agreements or a gift. The card reflects combined access while each agreement shows its own dates and status. A current paid term or eligible grace period unlocks shared history for that cat. After expiry only shared updates originally published within a paid term remain. Gift dates follow Zurich calendar days. Personal notes and existing conversations stay with the named participant.
+
 ### Supporter impact
 
 Open /de/mein-bereich/wirkung after signing in. The default period starts on the first day of this month in Zurich. Choose inclusive start and end dates or the full history. The signed amounts use the provider settlement date, including refunds in a later period. Select an entry to open its order. New donations at /de/spenden or an open campaign belong to the signed-in payer. Guest payments remain separate even after sign-in. Gift contributions belong to the buyer.

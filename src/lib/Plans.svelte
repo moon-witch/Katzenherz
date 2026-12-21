@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { coverage } from './coverage'
+  import { mediaURL } from './profile'
   import { impact } from './impact'
   import { dates, gifts } from './gifts'
   import type { account } from './server/giving'
@@ -14,14 +16,37 @@
 </script>
 
 {#if billing}<a href={base}>← {t.plans}</a>{/if}
-<h1>{billing ? t.billing : t.plans}</h1>
+<h1>
+  {#if data.locale.startsWith('de')}{#if billing}Zahlungen &amp; <em>Laufzeiten</em>{:else}Meine <em
+        >Patenschaften</em
+      >{/if}{:else}{billing ? t.billing : t.plans}{/if}
+</h1>
 <p>{t.local}</p>
 {#if !billing}
+  <div class="animals">
+    {#each data.cats as cat (cat.id)}
+      <a class="paper" href={base + '/katzen/' + cat.id}>
+        {#if cat.photo}<img
+            src={mediaURL(cat.photo, false, 480)}
+            alt={cat.alt ?? ''}
+            lang="de"
+          />{/if}
+        <strong>{cat.name ?? messages[data.locale].colony} · {cat.location} →</strong>
+        <span>{cat.active ? t.active : coverage[data.locale].history}</span>
+      </a>
+    {/each}
+  </div>
   {#each data.received as gift (gift)}
     <section class="paper">
       <h2>{gift.name ?? messages[data.locale].colony} · {gift.location}</h2>
       <p>{gifts[data.locale].received} · {dates(data.locale, gift.start, gift.months)}</p>
-      {#if gift.expired}<p>{gifts[data.locale].expired}</p>{/if}
+      <p>
+        {gift.expired
+          ? gifts[data.locale].expired
+          : gift.started
+            ? t.active
+            : coverage[data.locale].upcoming}
+      </p>
       {#if gift.started}<a href={base + '/katzen/' + gift.animal}>{t.updates} →</a>{:else}<p>
           {gifts[data.locale].notice}
         </p>{/if}
@@ -33,13 +58,27 @@
     <h2>{plan.name ?? messages[data.locale].colony} · {plan.location}</h2>
     <p>{plan.method} · {gallery[data.locale].monthly}</p>
     <p>
-      {plan.state === 'active' && (plan.grace || !plan.active) ? t.failed : t[plan.state]} · {plan.grace &&
-      plan.state === 'active'
+      {plan.state !== 'active'
+        ? t[plan.state]
+        : plan.grace
+          ? t.failed
+          : plan.active
+            ? t.active
+            : coverage[data.locale].overdue} · {plan.grace && plan.state === 'active'
         ? t.grace
-        : plan.state === 'active'
+        : plan.state === 'active' && plan.active
           ? t.next
           : t.until}
-      {when(data.locale, plan.grace && plan.state === 'active' ? plan.grace : plan.due)}
+      {when(
+        data.locale,
+        plan.grace && plan.state === 'active'
+          ? plan.grace
+          : plan.active && plan.state === 'active'
+            ? plan.due
+            : plan.paidEnd,
+      )}
+      {#if plan.state === 'active' && plan.graceEnded}
+        · {coverage[data.locale].overdue}{/if}
     </p>
     <a href={'/' + data.locale + '/beitrag/' + plan.id}>{t.reference} · {plan.id.slice(-8)}</a>
     <a href={base + '/katzen/' + plan.animal}>{t.updates} →</a>
@@ -73,6 +112,26 @@
 {/if}
 
 <style>
+  .animals {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+    gap: 16px;
+    margin-bottom: 1.5rem;
+  }
+  .animals a {
+    display: grid;
+    gap: 8px;
+    align-content: start;
+    padding: 14px;
+  }
+  .animals img {
+    width: 100%;
+    aspect-ratio: 1.4;
+    object-fit: cover;
+  }
+  .animals strong {
+    color: var(--kh-palette-rose);
+  }
   section {
     margin-bottom: 1rem;
   }

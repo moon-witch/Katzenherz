@@ -1,3 +1,4 @@
+import { accountAnimals } from './coverage'
 import { results } from './campaigns'
 import type { Story } from '../story'
 import { error, fail, redirect, type RequestEvent } from '@sveltejs/kit'
@@ -85,6 +86,8 @@ type Plan = {
   due: string
   grace: string | null
   active: boolean
+  paidEnd: string
+  graceEnded: boolean
 }
 export async function account({ locals }: Pick<RequestEvent, 'locals'>) {
   const user = member(locals)
@@ -92,7 +95,8 @@ export async function account({ locals }: Pick<RequestEvent, 'locals'>) {
   const plans = await sql<
     Plan[]
   >`select o.id,o.method,o.animal,a.name,l.name as location,m.state,m.due,m.failure+interval '168 hours' as grace,
- has_access(o.payer,o.animal,null,now()) as active from payment_orders o join mandates m on m.contract=o.id
+ c.starts<=now() and now()<c.ends as active,c.ends "paidEnd",coalesce(m.failure+interval '168 hours'<=now(),false) as "graceEnded"
+ from payment_orders o join mandates m on m.contract=o.id join coverage c on c.contract=m.contract and c.period=m.period
  join animals a on o.animal=a.id join locations l on l.id=a."locationId"
  where o.payer=${user} order by o.created desc`
   const received = await sql<
@@ -109,6 +113,7 @@ export async function account({ locals }: Pick<RequestEvent, 'locals'>) {
  (now() at time zone 'Europe/Zurich')::date>=g."endDay" as expired,(now() at time zone 'Europe/Zurich')::date>=g."startDay" as started
  from gifts g join payment_orders o on g.contract=o.id join animals a on o.animal=a.id join locations l on a."locationId"=l.id where g.beneficiary=${user} and o.status='paid' order by g."startDay" desc`
   return {
+    cats: await accountAnimals(sql, user),
     plans: Array.from(plans),
     received: Array.from(received),
     ...(await contributions(sql, user)),

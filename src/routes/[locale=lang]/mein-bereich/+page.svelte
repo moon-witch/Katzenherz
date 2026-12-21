@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { coverage } from '$lib/coverage'
   import { impact } from '$lib/impact'
   import { questions } from '$lib/questions'
   import { gifts } from '$lib/gifts'
@@ -9,11 +10,6 @@
   let { data } = $props()
   let t = $derived(giving[data.locale]),
     base = $derived('/' + data.locale + '/mein-bereich')
-  let cats = $derived([
-    ...new Map(
-      [...data.plans, ...data.received.filter((g) => g.started)].map((p) => [p.animal, p] as const),
-    ).values(),
-  ])
 </script>
 
 <div class="top">
@@ -23,9 +19,13 @@
 <div class="columns">
   <section>
     <h2>{t.plans}</h2>
-    {#each cats as cat (cat.animal)}
-      <a class="cat" href={base + '/katzen/' + cat.animal}>
-        <span>{cat.name ?? messages[data.locale].colony}<small>{cat.location}</small></span> →
+    {#each data.cats as cat (cat.id)}
+      <a class="cat" href={base + '/katzen/' + cat.id}>
+        <span
+          >{cat.name ?? messages[data.locale].colony}<small
+            >{cat.location} · {cat.active ? t.active : coverage[data.locale].history}</small
+          ></span
+        > →
       </a>
     {:else}
       <a href={'/' + data.locale + '/katzen'}>{messages[data.locale].cats} →</a>

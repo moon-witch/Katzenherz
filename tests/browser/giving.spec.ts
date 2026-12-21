@@ -296,6 +296,74 @@ async function giftJourney(buyer: Page, recipient: Page, method: string, info: T
   await replay
   await recipient.waitForLoadState()
   await expect(recipient.locator('main')).toContainText('nicht verfügbar')
+  await test.step('S5 two Lunas, combined access and expiry', () =>
+    mixed(recipient, animal, id, method, capture))
+}
+
+async function mixed(
+  page: Page,
+  animal: string,
+  gift: string,
+  method: string,
+  capture: (page: Page, name: string) => Promise<void>,
+) {
+  const base = '/de/mein-bereich',
+    timeline = base + '/katzen/' + animal
+  const sql = postgres(process.env.DATABASE_URL!)
+  async function sponsor(animal: string) {
+    await page.goto('/de/patenschaft/' + animal)
+    await page.getByLabel(method).check()
+    await page.locator('[name=consent]').check()
+    await page.getByText('Weiter →').click()
+    const id = await page.locator('code').innerText()
+    provider(id, 'paid')
+    return id
+  }
+  try {
+    await sponsor(cat)
+    const month = await sponsor(animal)
+    const [latest] =
+      await sql`select id from supporter_updates where animal=${animal} and recipient is null order by published desc limit 1`
+    const rows = await sql`insert into supporter_updates(animal,author,content,published)
+ select ${animal},'00000000-0000-4000-8000-000000000001',jsonb_build_object('story',title,'translations','{}'::jsonb),day::timestamptz
+ from (values ('Vor dem Geschenk','2020-12-31T22:59Z'),('Im Geschenk','2020-12-31T23:00Z'),('In der Lücke','2021-06-30T22:00Z'),('Im Monatsabo','2021-08-01T00:00Z')) as fixture(title,day)
+ where not exists(select from supporter_updates where animal=${animal} and content->>'story'=title) returning id`
+    expect([0, 4]).toContain(rows.length)
+    await page.goto(base)
+    await expect(page.locator('a.cat[href*="/katzen/"]')).toHaveCount(2)
+    await sql`update coverage set starts='2021-08-01',ends='2021-09-01' where contract=${month}`
+    await page.goto(base + '/patenschaften')
+    await expect(page.getByText(/Laufzeit beendet/)).toBeVisible()
+    await expect(page.locator('.animals a[href="' + timeline + '"]')).toContainText('Aktiv')
+    const direct = base + '/nachrichten/' + latest.id
+    expect((await page.request.get(direct)).status()).toBe(200)
+    await sql`update gifts set "startDay"='2021-01-01',"endDay"='2021-07-01',claimed='2021-01-03' where contract=${gift}`
+    await page.reload()
+    await expect(page.getByText('Abgelaufen', { exact: true })).toBeVisible()
+    await expect(page.locator('.animals a[href="' + timeline + '"]')).toContainText(
+      'Bezahlte Zeiträume',
+    )
+    await capture(page, 'overlap')
+    await page.locator('.animals a[href="' + timeline + '"]').click()
+    await expect(page.locator('#updates article')).toHaveCount(2)
+    for (const text of ['Im Geschenk', 'Im Monatsabo'])
+      await expect(page.getByText(text)).toBeVisible()
+    await expect(page.getByText('Privat fragen →')).toHaveCount(0)
+    for (const path of [direct, timeline + '?older=' + latest.id, base + '?older=' + latest.id])
+      expect((await page.request.get(path)).status()).toBe(404)
+    for (const path of [base, timeline])
+      expect(await (await page.request.get(path)).text()).not.toMatch(
+        /Vor dem Geschenk|In der Lücke|Luna aus Patras/,
+      )
+    await page.goto(base + '/fragen/' + animal)
+    await expect(page.locator('textarea')).toHaveCount(0)
+    await page.locator('a[href^="' + base + '/fragen/' + animal + '/"]').click()
+    await expect(page.getByText('Wie geht es Luna?')).toBeVisible()
+    await page.goto(base + '/katzen/' + cat)
+    await expect(page.getByText('Privat fragen →')).toBeVisible()
+  } finally {
+    await sql.end()
+  }
 }
 
 test('S4 closed campaign remains readable without checkout', async ({ page }) => {

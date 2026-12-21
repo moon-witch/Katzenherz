@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { coverage } from '$lib/coverage'
   import { questions } from '$lib/questions'
   import { messages } from '$lib/i18n'
   import Pager from '$lib/Pager.svelte'
@@ -28,6 +29,7 @@
     {data.cat.location}{#if data.cat.active}
       · {t.active}{/if}
   </p>
+  {#if !data.cat.active}<p>{coverage[data.locale].ended}</p>{/if}
   <div class="columns">
     <aside>
       <section class="paper">
@@ -50,7 +52,9 @@
             <a
               aria-current={cat.id === data.id ? 'page' : undefined}
               href={base + '/katzen/' + cat.id}
-              >{cat.name ?? messages[data.locale].colony} · {cat.location} →</a
+              >{cat.name ?? messages[data.locale].colony} · {cat.location} · {cat.active
+                ? t.active
+                : coverage[data.locale].history} →</a
             >
           {/each}
         </section>

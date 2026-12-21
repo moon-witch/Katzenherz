@@ -52,9 +52,13 @@ S4 tests in tests/browser/giving.spec.ts and tests/browser/editor.spec.ts cover 
 
 Local S4 verification passed 8 unit tests, 17 PostgreSQL and service integration tests and 18 browser tests. Chromium covered the verified editor and both engines covered payments and closed campaigns. A transient WebKit connection failure during the favourites test cleared on a full fresh run. Checked impact, campaign, story and editor at 320, 390, 768, 1024 and 1440 CSS pixels and reviewed both reference widths. Design checks, lint, type checks, production builds, repeat migration, six-profile restore and Docker build passed. Physical device and assistive checks remain open.
 
+Migration 0017 lists started coverage in account_animals for account navigation, including expired terms with empty history. The overview, switcher and plan cards combine coverage per animal. Agreement rows read their own paid window. Gift recipients see their gift dates separately. may_read_update still checks each post and attachment. The S5 database fixture in tests/integration/gifts.test.ts spans a gift, an overlapping month, a gap and a later month with Zurich daylight saving boundaries.
+
+The S5 browser journey in tests/browser/giving.spec.ts buys monthly sponsorships for both Lunas with the gift recipient's account. It checks full access after one term ends, then moves the synthetic gift into the past and verifies both periods, hidden gap and later posts, protected pagination, continued access to the other cat and existing private conversation. Both Chromium and WebKit passed. Plans were checked at five widths with captures at 390 and 1440.
+
 ## Resume here
 
-Continue with S5 mixed gift and monthly coverage, gaps, cancellation and revocation tests across account and direct media routes. Use the existing coverage and publication functions for every delivery path. See the register below for earlier gaps.
+Continue with S5 and D4 cancellation, revocation and direct media checks. Use the existing coverage and publication functions for every delivery path. See the register below for earlier gaps.
 
 
 1. **F4 implemented locally.** The updated [operator guide](../README.md) covers the supervised first key, second-key permission from a freshly verified session, sign-out and recovery. Migration 0001 adds credential, challenge, authorisation, audit and throttle records. The Chromium CDP test in tests/browser/editor.spec.ts exercises two independent virtual authenticators, OTP-only denial, rotation, cross-session replay, revocation and backup login. WebKit runs the OTP-only denial and supporter tests. Test installed physical devices and supervised recovery before rollout.
@@ -97,7 +101,7 @@ Paths are relative to the locale. Queued rows have no implementation evidence. T
 | install | /installieren | Queued | Implement screen contract |
 | missing | /[...missing] | Queued | Implement screen contract |
 | dashboard | /mein-bereich | Partial · Protected feed and impact link | Complete greeting |
-| plans | /mein-bereich/patenschaften | Local · D4 and G3 | Review overlap states |
+| plans | /mein-bereich/patenschaften | Local · S5 combined access and per-term states | Verify physical devices |
 | timeline | /mein-bereich/katzen/[animalId] | Local · S1 paginated shared and personal posts with video | Test long histories on devices |
 | video | /mein-bereich/medien/[attachmentId] | Local · Protected playback, transcript and retry | Check physical phones |
 | note | /mein-bereich/nachrichten/[entryId] | Partial · S1 direct-link isolation | Add private replies |
@@ -150,7 +154,7 @@ Queued items have no passing evidence. Use the acceptance example in the backlog
 | S2 | Ask privately | Local · Owner-only questions, reviewed staff replies, closure and authenticated email return · Check physical devices |
 | S3 | Control email | Local · Update and answer controls, language, failure states and essential notices tested · Add production delivery feedback |
 | S4 | Understand impact | Local · Payer periods, refunds, independent stories and campaign results · Verify assistive navigation |
-| S5 | End access consistently | Partial · Overlapping periods, expiry and note isolation tested · Gift isolation checked · Add mixed overlap cases |
+| S5 | End access consistently | Partial · Mixed terms, gaps and two animals · Verify cancellation and revocation |
 | S6 | Recover a failed renewal | Partial · First failure and paid history boundaries, payer recovery on both methods · Verify merchant handoff |
 | V1 | Import Instagram posts | Partial · Local input test only. Verify authorised API |
 | V2 | Match posts to animals and locations | Queued |

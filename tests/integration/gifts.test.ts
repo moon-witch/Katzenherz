@@ -110,3 +110,49 @@ test('G2 late redemption uses the original end and expired invitations fail', as
     expect(after.last).toBe(term.last)
   }
 })
+
+test('S5 mixed intervals retain the union of paid posts and exclude unpaid gaps', async () => {
+  const owner = await member()
+  const { buyer, id, token } = await purchase('2096-03-01', 3)
+  expect(await claim(sql, owner, id, token)).toBe(true)
+  const access = async (instant: string, published: string | null = null, person = owner) => {
+    const [row] = await sql`select has_access(${person},${animal},${published},${instant}) ok`
+    return row.ok
+  }
+  for (const start of ['2096-02-15T12:00Z', '2096-07-01T10:00Z']) {
+    const contract = await checkout(sql, owner, {
+      key: uuid(),
+      animal,
+      method: 'PayPal',
+      rappen: 1500,
+      campaign: null,
+      locale: 'de',
+      consent: true,
+    })
+    const event = uuid()
+    await sql`insert into local_provider_events(id,reference,intent,method,account,currency,amount,kind,period,occurred) values(${event},${uuid()},${contract},'PayPal','kh-local','CHF',1500,'paid',0,${start})`
+    await reconcile(sql, event)
+  }
+  const before = '2096-02-15T11:59:59Z'
+  for (const instant of [
+    '2096-02-15T12:00Z',
+    '2096-03-05',
+    '2096-05-31T21:59:59Z',
+    '2096-07-01T10:00Z',
+  ]) {
+    expect(await access(instant, before)).toBe(true)
+    expect(await access(instant, null, buyer)).toBe(false)
+  }
+  for (const instant of [before, '2096-05-31T22:00Z', '2096-08-01T10:00Z'])
+    expect(await access(instant)).toBe(false)
+  for (const [post, ok] of [
+    [before, false],
+    ['2096-02-15T12:00Z', true],
+    ['2096-03-05', true],
+    ['2096-05-31T21:59:59Z', true],
+    ['2096-05-31T22:00Z', false],
+    ['2096-07-01T10:00Z', true],
+    ['2096-08-01T10:00Z', false],
+  ] as const)
+    expect(await access('2096-09-01', post)).toBe(ok)
+})

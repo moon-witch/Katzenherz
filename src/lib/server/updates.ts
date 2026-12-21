@@ -55,7 +55,8 @@ export async function visible(
   if (!rows.length) {
     if (post || cursor !== undefined) error(404)
     if (animal) {
-      const [active] = await sql`select has_access(${user},${animal},null,now()) as ok`
+      const [active] =
+        await sql`select exists(select from account_animals where person=${user} and animal=${animal}) as ok`
       if (!active.ok) error(404)
     }
   }
