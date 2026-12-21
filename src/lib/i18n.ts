@@ -142,3 +142,31 @@ export const filters = {
     'Επαναφορά',
   ],
 }
+const germanGallery = {
+  previous: 'Vorherige Katze',
+  next: 'Nächste Katze',
+  profile: 'Geschichte lesen',
+  monthly: 'CHF 15 pro Monat',
+  mission: 'Wir unterstützen Menschen, die sich in Griechenland um Strassenkatzen kümmern.',
+  impact: 'Eine Patenschaft hilft bei Futter und medizinischer Versorgung.',
+}
+export const gallery: Record<Locale, typeof germanGallery> = {
+  de: germanGallery,
+  'de-CH': germanGallery,
+  en: {
+    previous: 'Previous cat',
+    next: 'Next cat',
+    profile: 'Read the story',
+    monthly: 'CHF 15 per month',
+    mission: 'We support people caring for street cats in Greece.',
+    impact: 'Sponsorship helps pay for food and medical care.',
+  },
+  el: {
+    previous: 'Προηγούμενη γάτα',
+    next: 'Επόμενη γάτα',
+    profile: 'Διαβάστε την ιστορία',
+    monthly: '15 CHF τον μήνα',
+    mission: 'Στηρίζουμε ανθρώπους που φροντίζουν αδέσποτες γάτες στην Ελλάδα.',
+    impact: 'Η αναδοχή βοηθά στην κάλυψη εξόδων για τροφή και ιατρική φροντίδα.',
+  },
+}

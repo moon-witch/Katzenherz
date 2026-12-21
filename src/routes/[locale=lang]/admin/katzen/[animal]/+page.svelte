@@ -30,6 +30,7 @@
     alt: 'Alternativtext',
     caption: 'Bildunterschrift',
     rights: 'Bildrechte',
+    featured: 'Reihenfolge',
     available: 'Patenschaft',
     listed: 'Sichtbarkeit',
   }
@@ -146,6 +147,19 @@
             maxlength="180"
           /></label
         >
+        <label
+          >Startseite und Galerie · Reihenfolge<input
+            type="number"
+            min="0"
+            max="99"
+            name="featured"
+            value={p.featured ?? 0}
+          /></label
+        >
+        <small
+          >0 für keine Auswahl. Die ersten drei offenen Profile erscheinen nach aufsteigender
+          Nummer.</small
+        >
         <label><input type="checkbox" name="rights" /> Ich darf dieses Foto veröffentlichen.</label>
         <label><input type="checkbox" name="listed" checked={p.listed} /> Öffentlich sichtbar</label
         >
@@ -180,7 +194,13 @@
     <p>
       {p.listed ? 'Öffentlich sichtbar' : 'Profil ausblenden'} · Keine Benachrichtigungen (0 E-Mails)
     </p>
-    <p>{p.available ? 'Patenschaft möglich' : 'Patenschaft geschlossen'}</p>
+    <p>
+      {p.available ? 'Patenschaft möglich' : 'Patenschaft geschlossen'} · {p.available &&
+      p.listed &&
+      p.featured
+        ? 'Startseite und Galerie, Rang ' + p.featured
+        : 'Keine Hervorhebung'}
+    </p>
     {#if data.prior}<p>
         Änderungen · {changed.map((k) => fieldNames[k]).join(', ') || 'Text unverändert'}
       </p>{/if}

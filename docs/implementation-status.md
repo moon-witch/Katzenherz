@@ -7,13 +7,13 @@ This is local development. No stage or release is approved. The first local demo
 ## Resume here
 
 1. **F4 implemented locally.** The updated [operator guide](../README.md) covers the supervised first key, second-key permission from a freshly verified session, sign-out and recovery. Migration 0001 adds credential, challenge, authorisation, audit and throttle records. The Chromium CDP test in tests/browser/editor.spec.ts exercises two independent virtual authenticators, OTP-only denial, rotation, cross-session replay, revocation and backup login. WebKit runs the OTP-only denial and supporter tests. Test installed physical devices and supervised recovery before rollout.
-2. **Ticket 4, D2/V4/D8.** Migration 0002 adds assets, versioned drafts and immutable publication records. The Chromium phone viewport test exercises the editor through publication, cross-context favourites, isolation and withdrawal. It rejects invalid media, anonymous preview ranges, missing permissions and stale approval. Repeated publication returns one audited revision. The editor can write de-CH, en and el versions or explicitly approve a labelled German fallback for each. The browser test checks English story and alt text and Greek fallback. Continue with the remaining gallery work. The bounded still-photo path runs in the web process. Large media, orphan collection, direct multipart and worker processing remain outstanding.
-3. Finish the approved gallery and mobile shell using cleared photos. Add remaining phase 2 routes, installed launch and the rest of the [delivery phases](technical-implementation-plan.md). The pilot and all launch gates remain outstanding.
+2. **Ticket 4, D2/V4/D8.** Migration 0002 adds assets, versioned drafts and immutable publication records. The Chromium phone viewport test exercises the editor through publication, cross-context favourites, isolation and withdrawal. It rejects invalid media, anonymous preview ranges, missing permissions and stale approval. Repeated publication returns one audited revision. The editor can write de-CH, en and el versions or explicitly approve a labelled German fallback for each. The browser test checks English story and alt text and Greek fallback. The same approval covers feature ordering for the gallery and home. The bounded still-photo path runs in the web process. Large media, orphan collection, direct multipart and worker processing remain outstanding.
+3. Complete gallery pagination, the association homepage narrative and remaining mobile shell destinations using cleared photos. Add remaining phase 2 routes, installed launch and the rest of the [delivery phases](technical-implementation-plan.md). The pilot and all launch gates remain outstanding.
 
 ## Evidence and limits
 
-- Design check unchanged at 219 tokens, 41 contrast pairs, 51 components and 46 screens. Opened the library and review index in Chromium, examined the six core references at both widths and exercised the prototype language review through the publication summary. The current UI has three navigation destinations, placeholder prints, a basic home, and no featured stack. No full visual or WCAG sign-off. The approved logo, font files and licences are copied to static. No archived photographs are published.
-- Frozen install, strict check, formatting, lint, web and worker production builds and local Docker image build exercised. CI configured, hosted run pending. Worker handles probes only. No recurring work, lease renewal, operational alerts or production delivery.
+- Design check unchanged at 219 tokens, 41 contrast pairs, 51 components and 46 screens. Opened the library and review index in Chromium, examined the six core references at both widths and exercised the prototype language review through the publication summary. The UI has a partial navigation shell and homepage. The stack appears for up to three published, listed and available profiles selected by the editor. Its tests use synthetic colours and check 0–3 cards, arrows, keyboard, horizontal drag and profile taps. The sponsorship checkout CTA depends on phase 3. No full visual or WCAG sign-off. The approved logo, font files and licences are copied to static. No archived photographs are published.
+- Frozen install, strict check, formatting, lint, web and worker production builds and local Docker image build exercised. Hosted CI passed the initial three commits. The translation commit timed out during WebKit sign-in. The latest browser helper checks the OTP request and waits for a new Mailpit message. Worker handles probes only. No recurring work, lease renewal, operational alerts or production delivery.
 - Fresh local PostgreSQL 17 migration, repeat migration and repeat seed passed. Local dump restored to a new disposable database with six matching profile rows. Garage 2.1.0 uses three private buckets with separate application credentials. Cross-bucket writes are denied. Real put, get and byte range passed. Test multipart, proxy and matched object restore before staging. Campaign, payment and entitlement fixtures await their schemas.
 - tests/unit covers locale-independent catalogue ordering, configuration, local Instagram input and fixed monthly validation. The handoff supersedes older variable-price proof examples. Both method names accept exactly 1500 rappen and reject 1499 and 1501 in the validator. No checkout or payment adapter is active. Association account owner must verify both recurring methods in authorised sandboxes, eligibility, costs, settlement and cancellation. Meta account approval and real import tests pending. No AI connection.
 - tests/integration covers Garage and job races, lease reclaim and retry exhaustion. tests/browser uses adapter-node, Better Auth, PostgreSQL and Mailpit. Login and catalogue checked at 320, 390, 768, 1024 and 1440 CSS pixels with reduced motion, Greek at 320 and focus checks. WebKit focus is set explicitly. Review the other layouts, keyboard flow, screen readers and physical phones separately.
@@ -25,8 +25,8 @@ Paths are relative to the locale. Queued rows have no implementation evidence. T
 
 | ID | Route | State and evidence | Next action |
 |---|---|---|---|
-| home | / | Partial · SSR shell | Add mission, approved prints and features |
-| stack | /katzen | Partial · D1/D8 browser | Implement deck gestures, feature selection and pagination |
+| home | / | Partial · SSR shell | Add team and impact sections with cleared content |
+| stack | /katzen | Partial · D1/D8 browser | Complete pagination, filters dialog and sponsorship CTA |
 | profile | /katzen/[id] | Partial · D1 browser | Add full photo rail and news |
 | checkout | /patenschaft/[animalId] | Queued | Implement screen contract |
 | about | /verein | Queued | Implement screen contract |
@@ -61,7 +61,7 @@ Paths are relative to the locale. Queued rows have no implementation evidence. T
 | admin | /admin | Partial · F4 virtual keys | Add resumable publishing tasks |
 | tasks | /admin/entwuerfe | Queued | Implement screen contract |
 | imports | /admin/instagram | Queued | Implement screen contract |
-| animals | /admin/katzen | Partial · D2 browser | Add featured ordering |
+| animals | /admin/katzen | Partial · D2 browser | Add list thumbnails and history |
 | edit | /admin/katzen/[animalId] | Partial · D2/V4 browser | Extend to video and revision restore |
 | pages | /admin/inhalte/[entryId] | Queued | Implement screen contract |
 | inbox | /admin/posteingang/[threadId] | Queued | Implement screen contract |
@@ -83,7 +83,7 @@ Queued items have no passing evidence. Use the acceptance example in the backlog
 | F3 | Supporters understand the journey | Partial · Prototype review only. Run user walkthrough |
 | F4 | Users have appropriate access | Partial · Two virtual keys and revocation. Test physical devices |
 | F5 | Team can deploy and recover | Partial · Local build and database restore. Rehearse object restore |
-| D1 | Find the right animal | Partial · Filter unit and browser tests. Complete deck and paging |
+| D1 | Find the right animal | Partial · Filter unit and browser tests. Complete paging and filters dialog |
 | D2 | Keep listings current | Partial · Publish and withdraw tested. Check payment conflicts |
 | D3 | Sponsor a cat | Partial · Validator only. Implement server quotes and provider proofs |
 | D4 | Manage renewals | Queued |
@@ -108,7 +108,7 @@ Queued items have no passing evidence. Use the acceptance example in the backlog
 | V5 | Serve four locales | Partial · Four UI catalogues. Complete translations and fallback review |
 | V6 | Continue work during outages | Queued |
 | W1 | Explore the association | Partial · SSR shell only. Add public content and navigation |
-| W2 | Install the website | Queued |
-| W3 | Publish from a phone | Queued |
+| W2 | Install the website | Partial · Verified editor launch routing. Add manifest and installation guidance |
+| W3 | Publish from a phone | Partial · Manual profile at 390px. Test installed devices, updates and video |
 | W4 | Protect shared phones | Partial · Sign-out and access denial tested. Test revocation and back navigation |
 | W5 | Capture offline and recover | Partial · Storage proof only. Build offline shell and resume |

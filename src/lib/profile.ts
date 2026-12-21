@@ -23,6 +23,7 @@ export function translationsFrom(data: FormData) {
   return translations
 }
 export const profile = z.object({
+  featured: z.coerce.number().int().min(0).max(99).default(0),
   translations: z.partialRecord(z.enum(alternatives), translation).default({}),
   name: z.string().trim().max(80),
   location: z.string().trim().min(1).max(100),
@@ -40,6 +41,7 @@ export const profile = z.object({
 })
 export type Profile = z.infer<typeof profile>
 export const blank: Profile = {
+  featured: 0,
   translations: {},
   name: '',
   location: '',

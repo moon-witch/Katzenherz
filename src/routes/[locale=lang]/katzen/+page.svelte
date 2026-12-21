@@ -1,7 +1,21 @@
 <script lang="ts">
+  import Deck from '$lib/Deck.svelte'
   import Card from '$lib/Card.svelte'
   import { filters, messages } from '$lib/i18n'
   let { data } = $props()
+  let selected = $state('')
+  let active = $derived(data.deck.find((c) => c.id === selected) ?? data.deck[0])
+  let matches = $derived(
+    Object.values(data.filters).some(Boolean)
+      ? data.cats
+      : data.cats.filter((cat) => cat.id !== active?.id),
+  )
+  export const snapshot = {
+    capture: () => selected,
+    restore: (id: string) => {
+      selected = id
+    },
+  }
   let t = $derived(messages[data.locale])
   let f = $derived(filters[data.locale])
   let choices = $derived([
@@ -21,7 +35,13 @@
   ])
 </script>
 
-<h1>{t.cats}</h1>
+{#if active}<Deck
+    cats={data.deck}
+    {active}
+    locale={data.locale}
+    choose={(id) => (selected = id)}
+  />{/if}
+<h1>{t.cats} <small>({matches.length})</small></h1>
 <form method="get" class="filters">
   <input
     name="q"
@@ -40,5 +60,5 @@
   <button>{t.filter}</button><a href={'/' + data.locale + '/katzen'}>{f[14]}</a>
 </form>
 <div class="grid">
-  {#each data.cats as cat (cat.id)}<Card {cat} locale={data.locale} />{:else}<p>{t.empty}</p>{/each}
+  {#each matches as cat (cat.id)}<Card {cat} locale={data.locale} />{:else}<p>{t.empty}</p>{/each}
 </div>

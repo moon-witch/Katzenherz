@@ -24,7 +24,7 @@
             autocomplete="email"
             required
             readonly={!!form?.email}
-            value={form?.email ?? ''}
+            value={form?.email}
           /></label
         >
         {#if form?.email}<label

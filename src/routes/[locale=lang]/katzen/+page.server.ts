@@ -1,10 +1,11 @@
-import { catalogue, toggle } from '$lib/server/catalogue'
+import { catalogue, toggle, featured } from '$lib/server/catalogue'
 import { filterCats } from '$lib/server/filter'
 import type { PageServerLoad } from './$types'
 export const load: PageServerLoad = async ({ locals, url }) => {
   const cats = await catalogue(locals)
   const today = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Zurich' }).format(new Date())
   return {
+    deck: featured(cats),
     cats: filterCats(cats, url.searchParams, locals.locale, today),
     locations: [...new Set(cats.map((c) => c.location))],
     filters: Object.fromEntries(url.searchParams),
