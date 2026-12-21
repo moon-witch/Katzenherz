@@ -1,0 +1,20 @@
+name: Private staging build inputs
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  archive:
+    if: github.ref == 'refs/heads/main' && github.event.repository.private
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: sh ops/staging-archive.sh > source.tar.gz
+      - uses: actions/upload-artifact@v4
+        with:
+          name: staging-${{ github.sha }}
+          path: source.tar.gz
+          retention-days: 1
+          compression-level: 0
+          if-no-files-found: error
