@@ -120,7 +120,11 @@
   }
   async function verify() {
     const response = await fetch('/api/session', { cache: 'no-store', redirect: 'error' })
-    if (!response.ok || (await response.json()).stamp !== data.stamp)
+    if (
+      !response.ok ||
+      (await response.json()).stamp !== data.stamp ||
+      (scope && (scope.editor !== data.owner || (await activeScope())?.token !== scope.token))
+    )
       throw Error('Zugang erneut prüfen.')
   }
   onMount(() => {
@@ -163,20 +167,20 @@
           files.push(new File([saved.file], kind, { type: saved.file.type }))
       }
       const id = crypto.randomUUID()
-      await capture(scope, text, files, id)
-      if (selected) await discard(scope.editor, scope.device, selected.id)
+      await capture(scope, text, files, id, selected?.id)
       form.reset()
-      if (navigator.onLine)
-        await refresh(id).catch(() => {
-          message = 'Zugang erneut prüfen.'
-        })
-      else {
-        selected = undefined
-        text = ''
+      selected = undefined
+      text = ''
+      animal = ''
+      receipt = ''
+      replacement = false
+      try {
         ids = await localIds(scope)
-        replacement = false
+        if (navigator.onLine) await refresh(id)
+        message = 'Auf diesem Gerät gespeichert'
+      } catch {
+        message = 'Auf diesem Gerät gespeichert · Zugang erneut prüfen.'
       }
-      message = 'Auf diesem Gerät gespeichert'
     } catch (e) {
       message =
         e instanceof Error && !(e instanceof DOMException)

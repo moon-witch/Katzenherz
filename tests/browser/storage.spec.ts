@@ -6,7 +6,10 @@ declare global {
     drafts: typeof drafts
   }
 }
-test('W5 storage proof only, offline Blob survives tab closure', async ({ page, context }) => {
+test('W5 offline Blob survives tab closure and stale saves cannot replace scoped work', async ({
+  page,
+  context,
+}) => {
   const content = buildSync({
     entryPoints: ['src/lib/offline/drafts.ts'],
     bundle: true,
@@ -45,4 +48,34 @@ test('W5 storage proof only, offline Blob survives tab closure', async ({ page, 
       ]
     }),
   ).toEqual(['fixture', [1], false])
+  await reopened.evaluate(async () => {
+    const { enrol, capture, checkpoint, localIds, recover, discard } = window.drafts
+    const scope = await enrol('editor')
+    const first = crypto.randomUUID(),
+      next = crypto.randomUUID()
+    await capture(scope, 'first', [], first)
+    await capture(scope, 'replacement', [], next, first)
+    async function blocked(action: Promise<void>) {
+      if (
+        await action.then(
+          () => true,
+          () => false,
+        )
+      )
+        throw Error('stale operation accepted')
+    }
+    await blocked(capture(scope, 'overwrite', [], next))
+    await blocked(capture(scope, 'stale', [], crypto.randomUUID(), first))
+    const other = await enrol('other')
+    if ((await localIds(other)).length) throw Error('cross-account read')
+    await blocked(capture(scope, 'wrong account', []))
+    const resumed = await enrol('editor')
+    const transfer = { animal: 'cat', parts: [] }
+    await blocked(checkpoint(scope, next, transfer))
+    if ((await recover(resumed.editor, resumed.device, next))?.text !== 'replacement')
+      throw Error('lost replacement')
+    await discard(resumed.editor, resumed.device, next)
+    await blocked(checkpoint(resumed, next, transfer))
+    if ((await localIds(resumed)).length) throw Error('resurrected work')
+  })
 })

@@ -39,9 +39,41 @@ async function transaction<T>(
     db.close()
   }
 }
-export async function persist(draft: LocalDraft) {
+export async function persist(draft: LocalDraft, scope?: Scope, previous?: string) {
+  async function write(record: unknown) {
+    if (!scope) return transaction('readwrite', (store) => store.add(record))
+    // Check ownership and replace the old key atomically. A quota failure or
+    // concurrent save keeps the winning copy and never revives a deleted note.
+    const db = await open()
+    try {
+      await new Promise<void>((resolve, reject) => {
+        const tx = db.transaction(['devices', 'drafts'], 'readwrite')
+        const store = tx.objectStore('drafts')
+        const key = previous && [scope.editor, scope.device, previous]
+        const existing = key ? store.getKey(key) : undefined
+        const active = tx.objectStore('devices').get('active')
+        tx.onabort = () => reject(tx.error ?? Error('Zugang oder Entwurf geändert.'))
+        tx.oncomplete = () => resolve()
+        active.onsuccess = () => {
+          if (active.result?.token !== scope.token || (existing && !existing.result)) {
+            tx.abort()
+            return
+          }
+          try {
+            store.add(record)
+            if (key) store.delete(key)
+          } catch (error) {
+            reject(error)
+            tx.abort()
+          }
+        }
+      })
+    } finally {
+      db.close()
+    }
+  }
   try {
-    await transaction('readwrite', (store) => store.put(draft))
+    await write(draft)
   } catch (error) {
     // Private WebKit contexts may reject IndexedDB Blobs. Bound the fallback copy.
     if (
@@ -57,7 +89,7 @@ export async function persist(draft: LocalDraft) {
         uploadedParts,
       })),
     )
-    await transaction('readwrite', (store) => store.put({ ...draft, media }))
+    await write({ ...draft, media })
   }
 }
 export async function recover(
@@ -135,7 +167,13 @@ export function localIds({ editor, device }: Scope) {
     s.getAllKeys(IDBKeyRange.bound([editor, device], [editor, device, []], false, true)),
   ).then((keys) => keys.map((key) => String((key as string[])[2])))
 }
-export async function capture(scope: Scope, text: string, files: File[], id = crypto.randomUUID()) {
+export async function capture(
+  scope: Scope,
+  text: string,
+  files: File[],
+  id = crypto.randomUUID(),
+  previous?: string,
+) {
   const kinds = files.map((f) => f.type.split('/')[0])
   if (
     !text.trim() ||
@@ -171,12 +209,7 @@ export async function capture(scope: Scope, text: string, files: File[], id = cr
     baseRevision: null,
     media: files.map((file) => ({ file, uploadedParts: [] })),
   }
-  if ((await activeScope())?.token !== scope.token) throw Error('Zugang erneut prüfen.')
-  await persist(draft)
-  if ((await activeScope())?.token !== scope.token) {
-    await discard(scope.editor, scope.device, id)
-    throw Error('Zugang erneut prüfen.')
-  }
+  await persist(draft, scope, previous)
 }
 
 // Never recreate a discarded record when an in-flight part finishes.
