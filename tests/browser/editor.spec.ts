@@ -332,6 +332,7 @@ async function journey(
   async function optOut(page: Page, category: string) {
     await page.goto(area + 'benachrichtigungen')
     await page.locator('[name=' + category + ']').uncheck()
+    if (category === 'personal') await page.locator('[name=language]').selectOption('en')
     await page.getByText('Einstellungen speichern').click()
     await expect(page).toHaveURL(/saved=1/)
   }
@@ -451,6 +452,24 @@ async function journey(
         await first.screenshot({ path: info.outputPath(name + width + '.png') })
     }
   }
+  await second.goto(area + 'fragen/' + animal)
+  await second.locator('[name=message]').fill('Was spielt Elio gerne?')
+  await second.getByText('Privat senden →').click()
+  await expect(second.getByText('Was spielt Elio gerne?')).toBeVisible()
+  const muted = second.url().split('/').pop()!
+  await editor.goto('/de/admin/posteingang/' + muted)
+  for (let n = 1; n <= 2; n++) {
+    await editor.locator('textarea').fill('Antwort ' + n)
+    await editor.getByText('Antwort prüfen').click()
+    const send = editor.locator('form[action="?/send"]')
+    await send.locator('[name=confirm]').check()
+    await send.locator('button').click()
+    await expect(editor.locator('.answer')).toHaveCount(n)
+    if (n === 1) await optOut(second, 'answers')
+  }
+  await expect(editor.getByText(/Kein Versand/)).toHaveCount(2)
+  await second.goto(area + 'fragen/' + animal + '/' + muted)
+  await expect(second.locator('.answer')).toHaveCount(2)
   await optOut(first, 'personal')
   await first.goto('/de/anmelden')
   await first.locator('[name=logout]').click()
@@ -462,9 +481,17 @@ async function journey(
       ).status(),
     ).toBe(404)
   }
-  execFileSync('pnpm', ['worker', '--drain'])
+  execFileSync('pnpm', ['worker', '--drain'], {
+    env: { ...process.env, ORIGIN: new URL(thread).origin },
+  })
   const sql = postgres(process.env.DATABASE_URL!)
   try {
+    const replies =
+      await sql`select m.question,n.state from notices n join question_messages m on m.id=n.target where n.purpose='answer' and m.question in (${muted},${thread.split('/').pop()!})`
+    expect(replies).toHaveLength(3)
+    expect(replies.filter((r) => r.question === muted)).toHaveLength(2)
+    for (const row of replies)
+      expect(row.state).toBe(row.question === muted ? 'suppressed' : 'accepted')
     const rows =
       await sql`select target,state from notices where target in (${shared},${personal},${id},${other})`
     expect(rows).toHaveLength(4)
@@ -473,6 +500,28 @@ async function journey(
   } finally {
     await sql.end()
   }
+  const api = 'http://127.0.0.1:58025/api/v1/'
+  const result = await (
+    await fetch(api + 'search?query=' + encodeURIComponent('to:' + email))
+  ).json()
+  const replies = result.messages.filter(
+    (m: { Subject: string }) => m.Subject === 'New reply in your account',
+  )
+  expect(replies).toHaveLength(1)
+  const mail = await (await fetch(api + 'message/' + replies[0].ID)).json()
+  const link = mail.Text.match(/https?:\/\/\S+/)[0]
+  expect(mail.Text.trim().replaceAll('\r', '')).toBe(
+    'KatzenHerz · New reply in your account\n' + link,
+  )
+  expect((await second.request.get(link)).status()).toBe(404)
+  await first.goto(link)
+  await expect(first).toHaveURL(/\/en\/anmelden\?answer=/)
+  await login(first, email)
+  await expect(first).toHaveURL(/#message-/)
+  await expect(first.locator('.answer:target')).toBeVisible()
+  await first.goto('/de/anmelden')
+  await first.locator('[name=logout]').click()
+  await expect(first).toHaveURL(/\/de$/)
 }
 
 async function farewell(

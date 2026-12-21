@@ -26,7 +26,7 @@
     {#if entries.length}
       <div class="paper">
         {#each entries as entry (entry.id)}
-          <div class={entry.answer ? 'answer' : 'speech'}>
+          <div id={'message-' + entry.id} class={entry.answer ? 'answer' : 'speech'}>
             <strong>{entry.answer ? 'KatzenHerz' : (asker ?? questions[locale].you)}</strong>
             <p dir="auto">{entry.body}</p>
             <small>{when(locale, entry.sent)}</small>

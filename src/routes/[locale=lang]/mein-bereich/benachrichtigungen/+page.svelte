@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { questions } from '$lib/questions'
   import { giving } from '$lib/giving'
   import { locales } from '$lib/i18n'
   import { page } from '$app/state'
@@ -38,6 +39,11 @@
         name="personal"
         checked={data.preferences.personal}
       />{labels[0]}</label
+    >
+    <label class="choice"
+      ><input type="checkbox" name="answers" checked={data.preferences.answers} />{questions[
+        data.locale
+      ].answers}</label
     >
     <label
       >{labels[1]}<select name="language" value={data.preferences.locale}

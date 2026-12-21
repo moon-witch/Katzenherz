@@ -1,4 +1,5 @@
-import { afterAll, expect, test } from 'vitest'
+import { afterAll, expect, test, vi } from 'vitest'
+import { deliver } from '../../src/lib/server/delivery'
 import postgres from 'postgres'
 import { local } from '../../ops/local'
 import { ask, history, conversations } from '../../src/lib/server/questions'
@@ -55,4 +56,37 @@ test('S2 replay, same-cat isolation, expired owner history and read-only closure
   await expect(
     sql`insert into question_messages(id,question,author,answer,body) values(${uuid()},${key},${user},false,'Test')`,
   ).rejects.toThrow('Cannot append')
+})
+
+const smtp = vi.hoisted(() => vi.fn())
+vi.mock('nodemailer', () => ({ createTransport: () => ({ sendMail: smtp }) }))
+test('S3 verifies the recipient and settings again and records SMTP failures without replay', async () => {
+  const { user } = await sponsor(),
+    other = await sponsor()
+  const thread = await ask(sql, user, animal, 'el', null, uuid(), 'Test')
+  async function dispatch(recipient: string, expected: string) {
+    const target = uuid(),
+      notice = uuid()
+    await sql`insert into question_messages(id,question,author,answer,body) values(${target},${thread},'00000000-0000-4000-8000-000000000001',true,'Test')`
+    await sql`insert into notices(id,operation,recipient,purpose,target) values(${notice},${'answer:' + target},${recipient},'answer',${target})`
+    await deliver(sql, 'notice:' + notice)
+    await deliver(sql, 'notice:' + notice)
+    const [row] = await sql`select state from notices where id=${notice}`
+    expect(row.state).toBe(expected)
+  }
+  await dispatch(other.user, 'suppressed')
+  smtp
+    .mockRejectedValueOnce(Object.assign(new Error('Rejected'), { responseCode: 550 }))
+    .mockRejectedValueOnce(new Error('Disconnected'))
+  await dispatch(user, 'failed')
+  await dispatch(user, 'uncertain')
+  await sql`insert into preferences(member,locale,answers) values(${user},'el',false)`
+  await dispatch(user, 'suppressed')
+  expect(smtp).toHaveBeenCalledTimes(2)
+  expect(smtp).toHaveBeenCalledWith(
+    expect.objectContaining({ subject: 'Νέα απάντηση στον λογαριασμό σας' }),
+  )
+  const [receipt] =
+    await sql`select state from notices where recipient=${user} and purpose='receipt'`
+  expect(receipt.state).toBe('queued')
 })

@@ -102,3 +102,7 @@ The archive at /de/aktuelles lists released memorials only. /de/erinnerung/<anim
 As a sponsor or eligible gift recipient open the cat’s timeline in /de/mein-bereich. Choose **Privat fragen**. Find conversations under /de/mein-bereich/fragen. Current coverage or grace permits starting a thread. Existing threads stay with the asker even after coverage expires. Another sponsor or a gift buyer cannot read or post in that conversation.
 
 In a separate verified editor session, open /de/admin/posteingang. Review the intended account and answer before sending. A newer message invalidates the review. The pending answer remains editable and is invisible to the asker. Close the conversation separately to make it read-only and discard any unsent answer. The inbox is separate from editorial content and AI tools.
+
+At /de/mein-bereich/benachrichtigungen choose the email language and manage shared updates, personal notes and replies separately. Reply email starts enabled. Switching it off also suppresses queued replies. Messages remain in the account and payment notices stay active.
+
+Run `pnpm worker --drain` with ORIGIN set to the local app origin. Open the generic notice in Mailpit while signed out. Sign in as the asker to return to the exact reply. The editor can check the email status in the thread. Accepted means the local mail server took the message. A permanent SMTP rejection is marked failed. Check uncertain handoffs manually before considering any resend.

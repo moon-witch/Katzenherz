@@ -1,0 +1,1 @@
+ALTER TABLE "preferences" ADD COLUMN "answers" boolean DEFAULT true NOT NULL;

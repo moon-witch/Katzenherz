@@ -22,6 +22,7 @@ test('D8 stack → login → saved across devices', async ({ browser, page }) =>
   await expect(page.locator('article')).toHaveCount(0)
   await page.goto('/de/anmelden')
   await page.locator('[name=logout]').click()
+  await expect(page).toHaveURL(/\/de$/)
   await page.goto('/de/mein-bereich/favoriten')
   await expect(page).toHaveURL(/anmelden$/)
   await second.close()

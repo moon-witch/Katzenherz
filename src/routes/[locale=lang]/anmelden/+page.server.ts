@@ -49,6 +49,8 @@ export const actions = {
       await locals.db.query.staff.findFirst({ where: (s, { eq }) => eq(s.userId, result.user.id) })
     )
       redirect(303, root + '/anmelden')
+    const answer = z.uuid().safeParse(url.searchParams.get('answer'))
+    if (answer.success) redirect(303, root + '/mein-bereich/antwort/' + answer.data)
     if (url.searchParams.get('gift') === 'buy') redirect(303, root + '/schenken')
     const claim = z.uuid().safeParse(url.searchParams.get('claim'))
     if (claim.success) redirect(303, root + '/einladung/' + claim.data)

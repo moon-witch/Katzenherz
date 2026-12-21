@@ -25,6 +25,7 @@ and (birth is null or birth<=${died}::date) returning id`
  from payment_orders o where o.id=g.contract and o.animal=${animal}`
   await tx`update notices set state='suppressed' where state='queued' and
  ((purpose='update' and target in (select id from supporter_updates where animal=${animal}))
+ or (purpose='answer' and target in (select m.id from question_messages m join questions q on m.question=q.id where q.animal=${animal}))
  or (purpose='failure' and target in (select id from payment_orders where animal=${animal})))`
   await tx`insert into followups(animal,contract,kind,contact)
  select o.animal,o.id,'sponsor',u.email from payment_orders o join mandates m on m.contract=o.id join users u on u.id=o.payer

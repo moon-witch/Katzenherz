@@ -1,3 +1,4 @@
+import { enqueue } from '$lib/server/payments'
 import { error, fail, isHttpError, redirect } from '@sveltejs/kit'
 import { requireEditor } from '$lib/server/editor'
 import { history, id, message } from '$lib/server/questions'
@@ -34,6 +35,11 @@ export const load: PageServerLoad = async ({ locals, params, url }) => {
     thread,
     row,
     entries: await history(sql, row.asker, row.animal, thread),
+    notices: Array.from(
+      await sql<
+        { state: string; sent: string }[]
+      >`select n.state,m.sent from question_messages m join notices n on m.id=n.target and n.purpose='answer' and n.recipient=${row.asker} where m.question=${thread} and m.answer order by m.sent desc`,
+    ),
     draft: draft ?? null,
     review: !!draft?.current && url.searchParams.get('step') === 'review',
   }
@@ -48,7 +54,7 @@ function action(step: 'review' | 'send' | 'close'): Actions[string] {
       await sql.begin(async (tx) => {
         const actor = await requireEditor(tx, locals)
         const [q] =
-          await tx`select q.version,q.asker,q.closed,u.email from questions q join users u on u.id=q.asker where q.id=${thread} for update of q for share of u`
+          await tx`select q.version,q.asker,q.closed,u.email,a.memorial from questions q join users u on u.id=q.asker join animals a on a.id=q.animal where q.id=${thread} for update of q for share of u,a`
         if (!q) error(404)
         const approval = step === 'send' ? id(fields.get('approval')) : null
         if (step !== 'review' && fields.get('confirm') !== step) error(422)
@@ -71,6 +77,13 @@ function action(step: 'review' | 'send' | 'close'): Actions[string] {
             await tx`select body from answer_reviews where question=${thread} and approval=${approval} and version=${q.version} and editor=${actor} and recipient=${q.asker} and address=${q.email}`
           if (!review) error(409)
           await tx`insert into question_messages(id,question,author,answer,body) values(${approval},${thread},${actor},true,${review.body})`
+          const [preference] =
+            await tx`select answers from preferences where member=${q.asker} for share`
+          const key = 'answer:' + approval
+          if (!q.memorial && preference?.answers !== false)
+            await enqueue(tx, q.asker, 'answer', approval, key)
+          else
+            await tx`insert into notices(operation,recipient,purpose,target,state) values(${key},${q.asker},'answer',${approval},'suppressed')`
         } else {
           await tx`update questions set closed=now(),"closedBy"=${actor},updated=now() where id=${thread}`
         }

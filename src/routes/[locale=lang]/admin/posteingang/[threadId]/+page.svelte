@@ -1,4 +1,13 @@
 <script lang="ts">
+  import { when } from '$lib/giving'
+  const states: Record<string, string> = {
+    accepted: 'An Mailserver übergeben',
+    queued: 'Vorgemerkt',
+    sending: 'Wird gesendet',
+    suppressed: 'Kein Versand',
+    failed: 'Versand fehlgeschlagen',
+    uncertain: 'Zustellung prüfen',
+  }
   import Conversation from '$lib/Conversation.svelte'
   let { data, form } = $props()
   let row = $derived(data.row),
@@ -50,6 +59,12 @@
         >
         <button>Frage abschließen</button>
       </form>
+    {/if}
+    {#if data.notices.length}
+      <h2>E-Mail-Hinweise</h2>
+      {#each data.notices as notice (notice)}<p>
+          {when(data.locale, notice.sent)} · {states[notice.state]}
+        </p>{/each}
     {/if}
     <small>Geschützter Posteingang · Keine KI-Verarbeitung</small>
   {/snippet}

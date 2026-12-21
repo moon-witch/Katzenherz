@@ -28,9 +28,15 @@ Migration 0009 adds private questions and message history. The account index and
 
 Migration 0010 adds protected answer reviews. The inbox prioritises unanswered questions. The editor confirms the recipient and exact text. Sending checks the version, recipient account, email and editor again, records one message and audits the operation. Tests in tests/browser/editor.spec.ts cover review invalidation on a new question, no draft visibility, repeated confirmation, protected inbox routes and read-only closure. Synthetic captures of the thread and inbox at 390 and 1440 complement fit checks at 320, 768 and 1024.
 
+Migration 0011 adds a separate reply preference enabled by default. The staff send transaction records one notice or suppression per answer. Dispatch checks the verified recipient, preference, language and private stop again. The email contains a generic subject and an opaque sign-in link. A signed-in owner returns to the exact message. Essential payment notices are independent. Staff can see the handoff status in the thread.
+
+The S2/S3 Chromium journey exercises duplicate confirmation, one English Mailpit message after a language change, sign-in return, denial for another sponsor and two muted replies that remain readable in the account. PostgreSQL tests simulate incorrect recipients, opt-out, a permanent SMTP rejection and an ambiguous disconnect. Mailpit acceptance provides no evidence of delivery beyond the local server. Production bounce handling remains open.
+
+Local S2/S3 verification passed 7 unit, 15 integration and 16 browser tests. The WebKit favourites test now waits for logout to finish before checking direct access. Chromium covered the staff passkey journey and both engines covered gift recipient isolation. Design verification, type and lint checks, app and worker builds, repeat migration, six-profile restore and Docker build passed. Physical device and screen reader checks remain open.
+
 ## Resume here
 
-Connect S2/S3 answer notices, language and opt-out controls and login return. Continue with protected video and remaining phase work. Use the existing coverage and publication functions for every delivery path. See the register below for earlier gaps.
+Continue with S1 protected video and remaining phase work. Use the existing coverage and publication functions for every delivery path. See the register below for earlier gaps.
 
 
 1. **F4 implemented locally.** The updated [operator guide](../README.md) covers the supervised first key, second-key permission from a freshly verified session, sign-out and recovery. Migration 0001 adds credential, challenge, authorisation, audit and throttle records. The Chromium CDP test in tests/browser/editor.spec.ts exercises two independent virtual authenticators, OTP-only denial, rotation, cross-session replay, revocation and backup login. WebKit runs the OTP-only denial and supporter tests. Test installed physical devices and supervised recovery before rollout.
@@ -77,13 +83,13 @@ Paths are relative to the locale. Queued rows have no implementation evidence. T
 | timeline | /mein-bereich/katzen/[animalId] | Partial · S1 shared and personal posts | Add video and pagination |
 | video | /mein-bereich/medien/[attachmentId] | Queued | Implement screen contract |
 | note | /mein-bereich/nachrichten/[entryId] | Partial · S1 direct-link isolation | Add private replies |
-| questions | /mein-bereich/fragen/[animalId] | Local · S2 own conversations | Test email return |
+| questions | /mein-bereich/fragen/[animalId] | Local · S2 owner-only threads and sign-in return | Check assistive navigation |
 | saved | /mein-bereich/favoriten | Partial · D8 browser | Complete card design and back-cache checks |
 | impact | /mein-bereich/wirkung | Queued | Implement screen contract |
 | gifts | /mein-bereich/geschenke | Local · G1/G2 buyer controls | Check print devices |
 | billing | /mein-bereich/zahlungen | Partial · D4 browser | Add provider notice controls |
 | retry | /mein-bereich/zahlungen/[agreementId] | Local · S6 payer status and recovery | Verify merchant handoff |
-| alerts | /mein-bereich/benachrichtigungen | Partial · S3 preferences and dispatch | Test bounce handling |
+| alerts | /mein-bereich/benachrichtigungen | Local · S3 independent settings, language and suppression | Test production bounces |
 | settings | /mein-bereich/konto | Queued | Implement screen contract |
 | admin | /admin | Partial · F4 virtual keys | Add resumable publishing tasks |
 | tasks | /admin/entwuerfe | Partial · Reviewed update drafts | Add other task types |
@@ -91,7 +97,7 @@ Paths are relative to the locale. Queued rows have no implementation evidence. T
 | animals | /admin/katzen | Partial · D2 browser | Add list thumbnails and history |
 | edit | /admin/katzen/[animalId] | Partial · D2/V4 browser | Extend to video and revision restore |
 | pages | /admin/inhalte/[entryId] | Queued | Implement screen contract |
-| inbox | /admin/posteingang/[threadId] | Local · S2 reviewed replies and closure | Add delivery status |
+| inbox | /admin/posteingang/[threadId] | Local · S2 reviewed replies, delivery status and closure | Check longer histories |
 | funds | /admin/beitraege | Local · D7 daily reports | Verify independent provider files |
 | cases | /admin/beitraege/[caseId] | Partial · D7 | Test staff reconciliation |
 | fundraiser | /admin/aktionen/[campaignId] | Queued | Implement screen contract |
@@ -123,8 +129,8 @@ Queued items have no passing evidence. Use the acceptance example in the backlog
 | G3 | End a gift predictably | Partial · Exclusive Zurich end, history and staff list · Verify operator recovery |
 | G4 | Handle a death sensitively | Local · Editor case, outage drill and separate memorial release · Verify merchant cancellations in staging |
 | S1 | Follow sponsored cats | Partial · Photos, text, personal notes, direct media and logout tested · Add video |
-| S2 | Ask privately | Partial · Owner-only questions, reviewed staff replies and closure · Add sign-in links |
-| S3 | Control email | Partial · Preview and dispatch opt-out checks, language and essential notices · Add answers and production feedback |
+| S2 | Ask privately | Local · Owner-only questions, reviewed staff replies, closure and authenticated email return · Check physical devices |
+| S3 | Control email | Local · Update and answer controls, language, failure states and essential notices tested · Add production delivery feedback |
 | S4 | Understand impact | Partial · Net payment history · Add periods and impact stories |
 | S5 | End access consistently | Partial · Overlapping periods, expiry and note isolation tested · Gift isolation checked · Add mixed overlap cases |
 | S6 | Recover a failed renewal | Partial · First failure and paid history boundaries, payer recovery on both methods · Verify merchant handoff |

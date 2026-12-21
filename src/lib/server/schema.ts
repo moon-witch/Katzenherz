@@ -301,6 +301,7 @@ export const preferences = pgTable('preferences', {
   member: owner().primaryKey(),
   shared: boolean().default(true).notNull(),
   personal: boolean().default(true).notNull(),
+  answers: boolean().default(true).notNull(),
   locale: text().notNull(),
   version: uuid().defaultRandom().notNull(),
 })
