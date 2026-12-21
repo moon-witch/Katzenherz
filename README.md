@@ -50,6 +50,10 @@ The dashboard and individual cat timelines show five permitted posts at a time, 
 
 Open /de/mein-bereich/wirkung after signing in. The default period starts on the first day of this month in Zurich. Choose inclusive start and end dates or the full history. The signed amounts use the provider settlement date, including refunds in a later period. Select an entry to open its order. New donations at /de/spenden or an open campaign belong to the signed-in payer. Guest payments remain separate even after sign-in. Gift contributions belong to the buyer.
 
+### Public impact stories
+
+Use a verified editor session at /de/admin/inhalte. Create a story with a German title, body, place, public byline and source. Only enter material cleared for public use. A photo is optional and requires alt text for every supplied language. Review all four language decisions and the public audience, inspect the preview and explicitly publish. The newest published story appears on the impact screen independently of payment amounts. Find the archive at /de/aktuelles. Saving a later edit keeps the prior published version visible until the new review and publication finish.
+
 ### Protected video
 
 In the same update editor, attach a short MP4 or WebM instead of a photo (8 MiB and 60 seconds maximum). Describe the poster, confirm usage rights and enter German captions as a transcript with one cue per line. Start with `00:00` and use ascending whole seconds within the clip.

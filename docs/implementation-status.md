@@ -44,9 +44,11 @@ S1 local verification passed 8 unit, 15 integration and 16 browser tests. In tes
 
 Migration 0014 enables signed-in one-time contributions alongside guest donations. Account history and /mein-bereich/wirkung use accepted CHF entries and provider dates in Europe/Zurich. The default is month to date. Custom ranges include both dates. A refund may produce a negative period. tests/integration/payments.test.ts checks payer and guest isolation, partial refunds, duplicate and rejected refunds, and a summer-time midnight boundary.
 
+Migration 0015 adds staff-written public stories. Each save creates a linked revision with a fresh version. Review checks source, rights, target, changes, public audience and languages. Preview and public pages share Story.svelte. The published_stories view exposes only the latest release per entry. The impact page links the newest release independently of the selected dates and contributions. The public archive includes dated stories and memorials. Publication sends no email.
+
 ## Resume here
 
-Continue with S4 staff stories and campaign results. Use the existing coverage and publication functions for every delivery path. See the register below for earlier gaps.
+Continue with S4 campaign results. Use the existing coverage and publication functions for every delivery path. See the register below for earlier gaps.
 
 
 1. **F4 implemented locally.** The updated [operator guide](../README.md) covers the supervised first key, second-key permission from a freshly verified session, sign-out and recovery. Migration 0001 adds credential, challenge, authorisation, audit and throttle records. The Chromium CDP test in tests/browser/editor.spec.ts exercises two independent virtual authenticators, OTP-only denial, rotation, cross-session replay, revocation and backup login. WebKit runs the OTP-only denial and supporter tests. Test installed physical devices and supervised recovery before rollout.
@@ -77,8 +79,8 @@ Paths are relative to the locale. Queued rows have no implementation evidence. T
 | crete | /arbeit/chania | Queued | Implement screen contract |
 | athens | /arbeit/peristeri | Queued | Implement screen contract |
 | help | /helfen | Queued | Implement screen contract |
-| news | /aktuelles | Partial · Released memorials | Add general stories |
-| story | /aktuelles/[slug] | Queued | Implement screen contract |
+| news | /aktuelles | Local · Dated stories and memorials | Add archive pagination |
+| story | /aktuelles/[slug] | Local · Reviewed article and optional photo | Add withdrawal |
 | memorial | /erinnerung/[slug] | Local · G4 reviewed publication | Add correction and withdrawal |
 | contact | /kontakt | Queued | Implement screen contract |
 | donate | /spenden | Partial · D5 browser | Add receipt delivery |
@@ -95,7 +97,7 @@ Paths are relative to the locale. Queued rows have no implementation evidence. T
 | note | /mein-bereich/nachrichten/[entryId] | Partial · S1 direct-link isolation | Add private replies |
 | questions | /mein-bereich/fragen/[animalId] | Local · S2 owner-only threads and sign-in return | Check assistive navigation |
 | saved | /mein-bereich/favoriten | Partial · D8 browser | Complete card design and back-cache checks |
-| impact | /mein-bereich/wirkung | Partial · Net history and periods | Link stories and campaigns |
+| impact | /mein-bereich/wirkung | Partial · Net history, periods and stories | Add campaign results |
 | gifts | /mein-bereich/geschenke | Local · G1/G2 buyer controls | Check print devices |
 | billing | /mein-bereich/zahlungen | Partial · D4 browser | Add provider notice controls |
 | retry | /mein-bereich/zahlungen/[agreementId] | Local · S6 payer status and recovery | Verify merchant handoff |
@@ -106,7 +108,7 @@ Paths are relative to the locale. Queued rows have no implementation evidence. T
 | imports | /admin/instagram | Queued | Implement screen contract |
 | animals | /admin/katzen | Partial · D2 browser | Add list thumbnails and history |
 | edit | /admin/katzen/[animalId] | Partial · D2/V4 browser | Extend to video and revision restore |
-| pages | /admin/inhalte/[entryId] | Queued | Implement screen contract |
+| pages | /admin/inhalte/[entryId] | Partial · Manual impact stories | Add site pages and gallery |
 | inbox | /admin/posteingang/[threadId] | Local · S2 reviewed replies, delivery status and closure | Check longer histories |
 | funds | /admin/beitraege | Local · D7 daily reports | Verify independent provider files |
 | cases | /admin/beitraege/[caseId] | Partial · D7 | Test staff reconciliation |
@@ -141,7 +143,7 @@ Queued items have no passing evidence. Use the acceptance example in the backlog
 | S1 | Follow sponsored cats | Local · Photos, clips, notes, pagination and direct media checks · Verify playback on physical devices |
 | S2 | Ask privately | Local · Owner-only questions, reviewed staff replies, closure and authenticated email return · Check physical devices |
 | S3 | Control email | Local · Update and answer controls, language, failure states and essential notices tested · Add production delivery feedback |
-| S4 | Understand impact | Partial · Payer periods and refunds · Add stories and campaign results |
+| S4 | Understand impact | Partial · Payer periods, refunds and stories · Add campaign results |
 | S5 | End access consistently | Partial · Overlapping periods, expiry and note isolation tested · Gift isolation checked · Add mixed overlap cases |
 | S6 | Recover a failed renewal | Partial · First failure and paid history boundaries, payer recovery on both methods · Verify merchant handoff |
 | V1 | Import Instagram posts | Partial · Local input test only. Verify authorised API |

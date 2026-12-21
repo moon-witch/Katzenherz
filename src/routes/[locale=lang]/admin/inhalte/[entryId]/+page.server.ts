@@ -1,0 +1,57 @@
+import { fail, error, isHttpError, redirect } from '@sveltejs/kit'
+import { isLocale } from '$lib/i18n'
+import { storyId, workingStory, changeStory, published } from '$lib/server/stories'
+import type { PageServerLoad, Actions } from './$types'
+export const load: PageServerLoad = async ({ locals, params, url }) => {
+  const fresh = params.entryId === 'neu'
+  const entry = fresh ? crypto.randomUUID() : storyId(params.entryId)
+  const draft = fresh ? null : await workingStory(locals.db.$client, entry)
+  if (!fresh && (!draft || draft.author !== locals.editor)) error(404)
+  const live = draft ? await published(locals.db.$client, entry) : null
+  const lang = url.searchParams.get('lang') ?? 'de',
+    step = url.searchParams.get('step')
+  return {
+    entry,
+    draft,
+    live,
+    lang: isLocale(lang) ? lang : ('de' as const),
+    step:
+      !draft || draft.published
+        ? 'edit'
+        : step === 'preview' && draft.approval
+          ? 'preview'
+          : step === 'review'
+            ? 'review'
+            : 'edit',
+  }
+}
+function action(step: 'save' | 'review' | 'publish'): Actions[string] {
+  return async ({ locals, params, request }) => {
+    const fields = await request.formData()
+    const entry = storyId(params.entryId === 'neu' ? fields.get('entry') : params.entryId)
+    try {
+      await changeStory(locals, entry, fields, step)
+    } catch (e) {
+      if (isHttpError(e) && [409, 422, 413].includes(e.status))
+        return fail(e.status, {
+          problem:
+            e.status === 409
+              ? 'Die Geschichte hat sich geändert. Bitte erneut prüfen.'
+              : 'Text, Quelle, Rechte, Foto und Sprachfassungen prüfen.',
+        })
+      throw e
+    }
+    const root = '/' + locals.locale
+    redirect(
+      303,
+      step === 'publish'
+        ? root + '/aktuelles/' + entry
+        : root + '/admin/inhalte/' + entry + '?step=' + (step === 'save' ? 'review' : 'preview'),
+    )
+  }
+}
+export const actions = {
+  save: action('save'),
+  review: action('review'),
+  publish: action('publish'),
+} satisfies Actions

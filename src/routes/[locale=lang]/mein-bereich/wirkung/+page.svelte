@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Story from '$lib/Story.svelte'
   import { impact } from '$lib/impact'
   import { giving, money, when } from '$lib/giving'
   import { messages } from '$lib/i18n'
@@ -40,6 +41,8 @@
   <aside>
     <h2>{t.help}</h2>
     <p>{t.together}</p>
+    {#if data.story}<Story item={data.story} {locale} card />{/if}
+    <a href={base + '/aktuelles'}>{t.news} →</a>
   </aside>
 </div>
 

@@ -435,3 +435,16 @@ export const answerReviews = pgTable('answer_reviews', {
   body: text().notNull(),
   approval: uuid().unique().defaultRandom().notNull(),
 })
+export const stories = pgTable('story_revisions', {
+  version: id(),
+  entry: uuid().notNull(),
+  previous: uuid(),
+  author: owner(),
+  content: jsonb().notNull(),
+  photo: uuid(),
+  checksum: text(),
+  approval: uuid().unique(),
+  review: jsonb(),
+  created: time().notNull().defaultNow(),
+  published: time(),
+})

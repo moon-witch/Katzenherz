@@ -1,6 +1,7 @@
 <script lang="ts">
   import '../../docs/design/design-tokens.css'
   import './app.css'
+  import { impact } from '$lib/impact'
   import { giving } from '$lib/giving'
   import { locales, messages } from '$lib/i18n'
   let { data, children } = $props()
@@ -34,13 +35,7 @@
   </nav>
   <details>
     <summary>{data.locale}</summary>
-    <a href={base + '/aktuelles'}
-      >{data.locale === 'en'
-        ? 'In memory'
-        : data.locale === 'el'
-          ? 'Στη μνήμη'
-          : 'In Erinnerung'}</a
-    >
+    <a href={base + '/aktuelles'}>{impact[data.locale].news}</a>
     {#if data.member}<a href={base + '/anmelden'}>{t.logout}</a
       >{/if}{#each locales as lang (lang)}<a href={'/' + lang + data.path}>{lang}</a>{/each}
   </details>

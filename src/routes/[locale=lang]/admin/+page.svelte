@@ -5,6 +5,7 @@
 <h1>Redaktion</h1>
 <a href={'/' + data.locale}>Zur Website →</a>
 <a class="action" href={'/' + data.locale + '/admin/katzen'}>Katzen verwalten →</a>
+<a href={'/' + data.locale + '/admin/inhalte'}>Website &amp; Sprachen →</a>
 <a href={'/' + data.locale + '/admin/beitraege'}>Beiträge &amp; Zahlungen →</a>
 <a class="action" href={'/' + data.locale + '/admin/entwuerfe'}>Private Neuigkeiten →</a>
 <a href={'/' + data.locale + '/admin/posteingang'}>Posteingang · {data.open} offen →</a>

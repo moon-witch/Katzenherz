@@ -246,6 +246,8 @@ test('D2 V4 D8 D3 D7 S1 S3 profile → favourite → sponsorship → private upd
   expect((await other.request.get(edit)).status()).toBe(403)
   await test.step('D3 D7 S1 S3 · sponsorship, reconciliation and protected publication', () =>
     journey(page, visitor, outsider, animal, email, photo, info))
+  await test.step('S4 staff story and independent impact', () =>
+    storyJourney(page, visitor, outsider, photo, capture))
   await page.goto('/de/katzen')
   await expect(page.locator('.front')).toContainText('Elio')
   await expect(page.locator('.arrow')).toHaveCount(0)
@@ -928,4 +930,88 @@ async function videoJourney(
     }
   }
   return last
+}
+
+async function storyJourney(
+  editor: Page,
+  visitor: Page,
+  payer: Page,
+  photo: Buffer,
+  capture: (name: string) => Promise<void>,
+) {
+  await editor.goto('/de/admin')
+  await editor.getByText('Website & Sprachen →').click()
+  await editor.getByText('Neue Geschichte →').click()
+  const title = 'Ein Winter in Chania'
+  const entry = await editor.locator('[name=entry]').inputValue()
+  const path = '/de/admin/inhalte/' + entry
+  const story = '/de/aktuelles/' + entry
+  const headers = { Origin: new URL(editor.url()).origin, Accept: 'text/html' }
+  expect((await payer.request.get(path)).status()).toBe(403)
+  for (const [key, value] of Object.entries({
+    title,
+    story: 'Erster Entwurf',
+    byline: 'Team Chania',
+    location: 'Kreta',
+    source: 'Feldbericht',
+    alt: 'Häuser im Hof',
+    caption: 'In Chania',
+  }))
+    await editor.locator('[name=' + key + ']').fill(value)
+  await editor
+    .locator('[name=photo]')
+    .setInputFiles({ name: 'story.jpg', mimeType: 'image/jpeg', buffer: photo })
+  await editor.getByText('Fassung en', { exact: true }).click()
+  await editor.locator('[name=en-title]').fill('Winter in Chania')
+  await editor.locator('[name=en-story]').fill('Our team visits the colony.')
+  await editor.locator('[name=en-alt]').fill('Shelters in the yard')
+  await editor.locator('[name=rights]').check()
+  await capture('pages')
+  await editor.getByText('Entwurf speichern und prüfen').click()
+  await review(editor)
+  const approval = async () => ({
+    approval: await editor.locator('[name=approval]').inputValue(),
+    version: await editor.locator('[name=version]').inputValue(),
+    confirm: 'publish',
+  })
+  const stale = await approval()
+  const send = (form: Record<string, string>) =>
+    editor.request.post(path + '?/publish', { form, headers, maxRedirects: 0 })
+  expect((await visitor.request.get(story)).status()).toBe(404)
+  expect(await (await visitor.request.get('/de/aktuelles')).text()).not.toContain(title)
+  expect(await (await payer.request.get('/de/mein-bereich/wirkung')).text()).not.toContain(title)
+  for (const suffix of ['', '?preview=1'])
+    expect((await visitor.request.get('/api/stories/' + stale.version + suffix)).status()).toBe(404)
+  await editor.getByText('Bearbeiten', { exact: true }).click()
+  await editor.locator('[name=story]').fill('Unser Team besucht die Kolonie.')
+  await editor.locator('[name=rights]').check()
+  await editor.getByText('Entwurf speichern und prüfen').click()
+  await expect(editor.getByRole('heading', { name: 'Prüfung', exact: true })).toBeVisible()
+  expect((await send(stale)).status()).toBe(409)
+  await review(editor)
+  const ready = await approval()
+  await editor.locator('a.lang').filter({ hasText: /^en$/ }).click()
+  await expect(editor.getByText('Winter in Chania', { exact: true })).toBeVisible()
+  await editor.getByText('Jetzt veröffentlichen').click()
+  await expect(editor).toHaveURL(new RegExp(story + '$'))
+  await capture('story')
+  expect((await send(ready)).status()).toBe(303)
+  await visitor.goto('/el/aktuelles/' + entry)
+  await expect(visitor.getByText('Στα γερμανικά')).toBeVisible()
+  await expect(visitor.getByText('Unser Team besucht die Kolonie.')).toBeVisible()
+  expect((await visitor.request.get('/api/stories/' + ready.version)).status()).toBe(200)
+  expect((await visitor.request.get('/api/stories/' + ready.version + '?preview=1')).status()).toBe(
+    404,
+  )
+  await payer.goto('/de/mein-bereich/wirkung')
+  await payer.getByText('Zum Bericht →').click()
+  await expect(payer).toHaveURL(new RegExp(story + '$'))
+  await editor.goto(path)
+  await editor.locator('[name=story]').fill('Unveröffentlichte Änderung')
+  await editor.locator('[name=rights]').check()
+  await editor.getByText('Entwurf speichern und prüfen').click()
+  await expect(editor.getByRole('heading', { name: 'Prüfung', exact: true })).toBeVisible()
+  await visitor.goto(story)
+  await expect(visitor.getByText('Unser Team besucht die Kolonie.')).toBeVisible()
+  expect(await visitor.content()).not.toContain('Unveröffentlichte Änderung')
 }
