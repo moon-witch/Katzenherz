@@ -1,6 +1,7 @@
 <script lang="ts">
   import '../../docs/design/design-tokens.css'
   import './app.css'
+  import { giving } from '$lib/giving'
   import { locales, messages } from '$lib/i18n'
   let { data, children } = $props()
   let t = $derived(messages[data.locale])
@@ -28,12 +29,13 @@
     {#if data.editor}<a href={base + '/admin'}>Redaktion</a>{/if}
     <a href={base + '/katzen'}>{t.cats}</a>
     <a href={base + '/mein-bereich/favoriten'}>♡ {t.saved}</a>
-    <a href={base + '/anmelden'}>{t.login}</a>
+    {#if !data.editor}<a href={base + '/spenden'}>{giving[data.locale].donate}</a>{/if}
+    <a href={base + (data.member ? '/mein-bereich' : '/anmelden')}>{t.login}</a>
   </nav>
   <details>
-    <summary>{data.locale}</summary>{#each locales as lang (lang)}<a href={'/' + lang + data.path}
-        >{lang}</a
-      >{/each}
+    <summary>{data.locale}</summary>
+    {#if data.member}<a href={base + '/anmelden'}>{t.logout}</a
+      >{/if}{#each locales as lang (lang)}<a href={'/' + lang + data.path}>{lang}</a>{/each}
   </details>
 </header>
 <main id="main">{@render children()}</main>

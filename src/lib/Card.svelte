@@ -1,6 +1,7 @@
 <script lang="ts">
+  import { giving } from './giving'
   import { mediaURL } from './profile'
-  import { messages, type Locale } from './i18n'
+  import { gallery, messages, type Locale } from './i18n'
   let {
     cat,
     locale,
@@ -52,6 +53,11 @@
       {#if locale !== cat.language}<p>{t.fallback}</p>{/if}
       {#if cat.personality}<strong lang={cat.language}>{cat.personality}</strong>{/if}
       <p lang={cat.language} class="story">{cat.story}</p>
+      {#if cat.available}<p>{gallery[locale].monthly}</p>
+        {#if preview}<button disabled>{giving[locale].sponsor}</button>{:else}
+          <a class="action" href={'/' + locale + '/patenschaft/' + cat.id}
+            >{giving[locale].sponsor}</a
+          >{/if}{/if}
     {/if}
     <form method="POST">
       <input type="hidden" name="id" value={cat.id} />

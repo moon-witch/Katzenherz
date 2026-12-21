@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { giving } from './giving'
   import type { Cat } from './server/catalogue'
   import { messages, gallery, type Locale } from './i18n'
   import { mediaURL } from './profile'
@@ -120,7 +121,10 @@
           {#if cat.language !== locale}<small>{t.fallback}</small>{/if}
           <p lang={cat.language}>{cat.personality || cat.story.split(/(?<=[.!?])\s/)[0]}</p>
           <p>{g.impact} <strong>{g.monthly}</strong></p>
-          <a class="action" href={'/' + locale + '/katzen/' + cat.id}>{g.profile} →</a>
+          <a class="action" href={'/' + locale + '/patenschaft/' + cat.id}
+            >{giving[locale].sponsor}</a
+          >
+          <a href={'/' + locale + '/katzen/' + cat.id}>{g.profile} →</a>
           <form method="POST">
             <input type="hidden" name="id" value={cat.id} /><button
               name={cat.saved ? 'remove' : 'save'}

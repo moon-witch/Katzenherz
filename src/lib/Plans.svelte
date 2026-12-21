@@ -1,0 +1,69 @@
+<script lang="ts">
+  import type { account } from './server/giving'
+  import { giving, money, when } from './giving'
+  import { messages, gallery, type Locale } from './i18n'
+  let {
+    data,
+    billing = false,
+  }: { data: Awaited<ReturnType<typeof account>> & { locale: Locale }; billing?: boolean } =
+    $props()
+  let t = $derived(giving[data.locale]),
+    base = $derived('/' + data.locale + '/mein-bereich')
+</script>
+
+{#if billing}<a href={base}>← {t.plans}</a>{/if}
+<h1>{billing ? t.billing : t.plans}</h1>
+<p>{t.local}</p>
+{#each data.plans as plan (plan.id)}
+  <section class="paper">
+    <h2>{plan.name ?? messages[data.locale].colony} · {plan.location}</h2>
+    <p>{plan.method} · {gallery[data.locale].monthly}</p>
+    <p>
+      {plan.state === 'active' && !plan.active ? t.failed : t[plan.state]} · {plan.grace &&
+      plan.state === 'active'
+        ? t.grace
+        : plan.state === 'active'
+          ? t.next
+          : t.until}
+      {when(data.locale, plan.grace && plan.state === 'active' ? plan.grace : plan.due)}
+    </p>
+    <a href={'/' + data.locale + '/beitrag/' + plan.id}>{t.reference} · {plan.id.slice(-8)}</a>
+    {#if billing && plan.state === 'active'}
+      <details>
+        <summary>{t.stop}</summary>
+        <form method="POST">
+          <input type="hidden" name="contract" value={plan.id} /><button
+            name="confirm"
+            value="cancel">{t.confirm}</button
+          >
+        </form>
+      </details>
+    {/if}
+  </section>
+{:else}<a href={'/' + data.locale + '/katzen'}>{messages[data.locale].cats} →</a>{/each}
+{#if billing}
+  <h2>{t.history}</h2>
+  {#each data.payments as payment (payment)}<p>
+      {payment.name} · {payment.method} · {when(data.locale, payment.booked)} · {money(
+        data.locale,
+        payment.amount,
+      )}
+    </p>{/each}
+  <p>{t.total} · {money(data.locale, data.total)}</p>
+{:else}
+  <a class="action" href={base + '/zahlungen'}>{t.billing} →</a>
+{/if}
+
+<style>
+  section {
+    margin-bottom: 1rem;
+  }
+  details[open] {
+    position: static;
+    box-shadow: none;
+    padding: 0;
+  }
+  summary {
+    color: var(--kh-palette-rose);
+  }
+</style>

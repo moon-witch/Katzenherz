@@ -1,0 +1,21 @@
+export { account as load } from '$lib/server/giving'
+import { member } from '$lib/server/giving'
+import { cancel, PaymentConflict } from '$lib/server/payments'
+import { error, redirect } from '@sveltejs/kit'
+import type { Actions } from './$types'
+import { z } from 'zod'
+export const actions = {
+  default: async ({ locals, request }) => {
+    const payer = member(locals)
+    const form = await request.formData()
+    if (form.get('confirm') !== 'cancel') error(400)
+    const id = z.uuid().safeParse(form.get('contract')).data ?? error(400)
+    try {
+      await cancel(locals.db.$client, payer, id)
+    } catch (e) {
+      if (e instanceof PaymentConflict) error(404)
+      throw e
+    }
+    redirect(303, '/' + locals.locale + '/mein-bereich/zahlungen')
+  },
+} satisfies Actions

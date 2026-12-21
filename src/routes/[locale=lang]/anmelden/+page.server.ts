@@ -49,6 +49,8 @@ export const actions = {
       await locals.db.query.staff.findFirst({ where: (s, { eq }) => eq(s.userId, result.user.id) })
     )
       redirect(303, root + '/anmelden')
+    const sponsor = z.uuid().safeParse(url.searchParams.get('sponsor'))
+    if (sponsor.success) redirect(303, root + '/patenschaft/' + sponsor.data)
     const intent = z.uuid().safeParse(url.searchParams.get('save'))
     if (intent.success) await save({ ...locals, member: result.user.id }, intent.data)
     redirect(303, root + '/mein-bereich/favoriten')

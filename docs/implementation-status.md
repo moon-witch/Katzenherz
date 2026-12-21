@@ -6,7 +6,7 @@ This is local development. No stage or release is approved. The first local demo
 
 ## Sponsorship milestone
 
-Migration 0003 adds the simulated provider journal, immutable CHF ledger, agreement mandates, individual paid periods, exceptions, campaign and delivery records. Only the local operator can append simulated events. PostgreSQL integration tests exercise equal-price PayPal and TWINT contracts, settlement races, duplicate external references, Zurich month-end clamping, failed first purchases, recovery, cancellation, guest refunds, closed targets and seven-day expiry. The next slice connects checkout, account management and exception review. Real merchant eligibility, authorisation, callback verification, provider scheduling and daily settlement reports remain external gates.
+Migration 0003 adds the simulated provider journal, immutable CHF ledger, agreement mandates, individual paid periods, exceptions, campaign and delivery records. Only the local operator can append simulated events. PostgreSQL integration tests exercise equal-price PayPal and TWINT contracts, settlement races, duplicate external references, Zurich month-end clamping, failed first purchases, recovery, cancellation, guest refunds, closed targets and seven-day expiry. The monthly checkout, guest association and campaign forms, owner-only status, cancellation, ledger and editor recheck pages use this journal. Payment submission is restricted to loopback origins. Real merchant eligibility, authorisation, callback verification, provider scheduling and daily settlement reports remain external gates.
 
 ## Resume here
 
@@ -16,7 +16,7 @@ Migration 0003 adds the simulated provider journal, immutable CHF ledger, agreem
 
 ## Evidence and limits
 
-- Design check unchanged at 219 tokens, 41 contrast pairs, 51 components and 46 screens. Opened the library and review index in Chromium, examined the six core references at both widths and exercised the prototype language review through the publication summary. The UI has a partial navigation shell and homepage. The stack appears for up to three published, listed and available profiles selected by the editor. Its tests use synthetic colours and check 0–3 cards, arrows, keyboard, horizontal drag and profile taps. The sponsorship checkout CTA depends on phase 3. No full visual or WCAG sign-off. The approved logo, font files and licences are copied to static. No archived photographs are published.
+- Design check unchanged at 219 tokens, 41 contrast pairs, 51 components and 46 screens. Opened the library and review index in Chromium, examined the six core references at both widths and exercised the prototype language review through the publication summary. The UI has a partial navigation shell and homepage. The stack appears for up to three published, listed and available profiles selected by the editor. Its tests use synthetic colours and check 0–3 cards, arrows, keyboard, horizontal drag and profile taps. The checkout action leads to the local monthly simulation. No full visual or WCAG sign-off. The approved logo, font files and licences are copied to static. No archived photographs are published.
 - Frozen install, strict check, formatting, lint, web and worker production builds and local Docker image build exercised. Hosted CI passed the initial three commits. The translation commit timed out during WebKit sign-in. The latest browser helper checks the OTP request and waits for a new Mailpit message. Worker handles probes only. No recurring work, lease renewal, operational alerts or production delivery.
 - Fresh local PostgreSQL 17 migration, repeat migration and repeat seed passed. Local dump restored to a new disposable database with six matching profile rows. Garage 2.1.0 uses three private buckets with separate application credentials. Cross-bucket writes are denied. Real put, get and byte range passed. Test multipart, proxy and matched object restore before staging. Synthetic campaign and payment fixtures run in disposable databases.
 - tests/unit covers locale-independent catalogue ordering, configuration, local Instagram input and fixed monthly validation. The handoff supersedes older variable-price proof examples. Both method names accept exactly 1500 rappen and reject 1499 and 1501 in the validator. Only the isolated local payment simulator is available. Association account owner must verify both recurring methods in authorised sandboxes, eligibility, costs, settlement and cancellation. Meta account approval and real import tests pending. No AI connection.
@@ -32,7 +32,7 @@ Paths are relative to the locale. Queued rows have no implementation evidence. T
 | home | / | Partial · SSR shell | Add team and impact sections with cleared content |
 | stack | /katzen | Partial · D1/D8 browser | Complete pagination, filters dialog and sponsorship CTA |
 | profile | /katzen/[id] | Partial · D1 browser | Add full photo rail and news |
-| checkout | /patenschaft/[animalId] | Queued | Implement screen contract |
+| checkout | /patenschaft/[animalId] | Partial · D3 browser | Verify sandbox handoff |
 | about | /verein | Queued | Implement screen contract |
 | work | /arbeit | Queued | Implement screen contract |
 | crete | /arbeit/chania | Queued | Implement screen contract |
@@ -42,15 +42,15 @@ Paths are relative to the locale. Queued rows have no implementation evidence. T
 | story | /aktuelles/[slug] | Queued | Implement screen contract |
 | memorial | /erinnerung/[slug] | Queued | Implement screen contract |
 | contact | /kontakt | Queued | Implement screen contract |
-| donate | /spenden | Queued | Implement screen contract |
-| campaign | /aktionen/[slug] | Queued | Implement screen contract |
+| donate | /spenden | Partial · D5 browser | Add receipt delivery |
+| campaign | /aktionen/[slug] | Partial · D6 browser | Add editorial management |
 | gift | /schenken | Queued | Implement screen contract |
 | login | /anmelden | Partial · F4/D8 browser | Test real-device recovery |
 | claim | /einladung/[token] | Queued | Implement screen contract |
 | install | /installieren | Queued | Implement screen contract |
 | missing | /[...missing] | Queued | Implement screen contract |
-| dashboard | /mein-bereich | Queued | Implement screen contract |
-| plans | /mein-bereich/patenschaften | Queued | Implement screen contract |
+| dashboard | /mein-bereich | Partial · Account summary | Add protected timeline |
+| plans | /mein-bereich/patenschaften | Partial · D4 | Extend to gifts |
 | timeline | /mein-bereich/katzen/[animalId] | Queued | Implement screen contract |
 | video | /mein-bereich/medien/[attachmentId] | Queued | Implement screen contract |
 | note | /mein-bereich/nachrichten/[entryId] | Queued | Implement screen contract |
@@ -58,7 +58,7 @@ Paths are relative to the locale. Queued rows have no implementation evidence. T
 | saved | /mein-bereich/favoriten | Partial · D8 browser | Complete card design and back-cache checks |
 | impact | /mein-bereich/wirkung | Queued | Implement screen contract |
 | gifts | /mein-bereich/geschenke | Queued | Implement screen contract |
-| billing | /mein-bereich/zahlungen | Queued | Implement screen contract |
+| billing | /mein-bereich/zahlungen | Partial · D4 browser | Add provider notice controls |
 | retry | /mein-bereich/zahlungen/[agreementId] | Queued | Implement screen contract |
 | alerts | /mein-bereich/benachrichtigungen | Queued | Implement screen contract |
 | settings | /mein-bereich/konto | Queued | Implement screen contract |
@@ -69,8 +69,8 @@ Paths are relative to the locale. Queued rows have no implementation evidence. T
 | edit | /admin/katzen/[animalId] | Partial · D2/V4 browser | Extend to video and revision restore |
 | pages | /admin/inhalte/[entryId] | Queued | Implement screen contract |
 | inbox | /admin/posteingang/[threadId] | Queued | Implement screen contract |
-| funds | /admin/beitraege | Queued | Implement screen contract |
-| cases | /admin/beitraege/[caseId] | Queued | Implement screen contract |
+| funds | /admin/beitraege | Partial · D7 | Add daily reports |
+| cases | /admin/beitraege/[caseId] | Partial · D7 | Test staff reconciliation |
 | fundraiser | /admin/aktionen/[campaignId] | Queued | Implement screen contract |
 | farewell | /admin/gedenken/[animalId] | Queued | Implement screen contract |
 | history | /admin/verlauf | Queued | Implement screen contract |
@@ -89,11 +89,11 @@ Queued items have no passing evidence. Use the acceptance example in the backlog
 | F5 | Team can deploy and recover | Partial · Local build and database restore. Rehearse object restore |
 | D1 | Find the right animal | Partial · Filter unit and browser tests. Complete paging and filters dialog |
 | D2 | Keep listings current | Partial · Publish and withdraw tested. Check payment conflicts |
-| D3 | Sponsor a cat | Partial · Validator only. Implement server quotes and provider proofs |
-| D4 | Manage renewals | Queued |
-| D5 | Donate once | Queued |
-| D6 | Run a campaign | Queued |
-| D7 | Resolve exceptions | Queued |
+| D3 | Sponsor a cat | Partial · Local PayPal and TWINT · Obtain merchant approval |
+| D4 | Manage renewals | Partial · Cancellation and renewal tests · Verify scheduling |
+| D5 | Donate once | Partial · Guest browser · Provider handoff pending |
+| D6 | Run a campaign | Partial · Seeded campaign totals and refunds · Build management |
+| D7 | Resolve exceptions | Partial · Cases and recheck · Add daily reconciliation |
 | D8 | Save favourites to an account | Partial · Browser journey passes. Published profile tested. Verify physical devices |
 | G1 | Give a fixed-term sponsorship | Queued |
 | G2 | Receive a gift privately | Queued |
@@ -102,9 +102,9 @@ Queued items have no passing evidence. Use the acceptance example in the backlog
 | S1 | Follow sponsored cats | Queued |
 | S2 | Ask privately | Queued |
 | S3 | Control email | Queued |
-| S4 | Understand impact | Queued |
-| S5 | End access consistently | Queued |
-| S6 | Recover a failed renewal | Queued |
+| S4 | Understand impact | Partial · Net payment history · Add periods and impact stories |
+| S5 | End access consistently | Partial · Coverage function · Test timeline access |
+| S6 | Recover a failed renewal | Partial · Grace boundary tests · Add recovery UI |
 | V1 | Import Instagram posts | Partial · Local input test only. Verify authorised API |
 | V2 | Match posts to animals and locations | Queued |
 | V3 | Maintain content through chat | Queued |

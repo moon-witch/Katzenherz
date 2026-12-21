@@ -32,7 +32,9 @@ From Redaktion open Katzen verwalten → Neue Katze anlegen. Enter a name or sel
 
 ## Simulated payments
 
-Only use synthetic records. The local operator command `pnpm provider <order-id> paid` records a simulated provider event and reconciles it. Replace paid with failed, timeout, mismatch, dispute, refund or cancelled to exercise those outcomes. Timeout leaves the event pending for a separate reconciliation. After an initial payment the next paid or failed event represents the next billing period. Use it only when due. These commands require the isolated Compose configuration. No real payment credentials, external webhooks or collection scheduler are enabled.
+Only use synthetic records. Choose a listed cat with open sponsorship, sign in and confirm the monthly agreement at /de/patenschaft/<animal-id>. Alternatively open /de/spenden for a guest payment to the association or winter campaign. Copy the reference on the pending status page. Refresh that page after running the operator command. Find contracts at /de/mein-bereich/zahlungen. A verified editor can review provider evidence and process pending timeout events at /de/admin/beitraege without initiating any debits.
+
+The local operator command `pnpm provider <order-id> paid` records a simulated provider event and reconciles it. Replace paid with failed, timeout, mismatch, dispute, refund or cancelled to exercise those outcomes. Timeout leaves the event pending for a separate reconciliation. After an initial payment the next paid or failed event represents the next billing period. Use it only when due. These commands require the isolated Compose configuration. No real payment credentials, external webhooks or collection scheduler are enabled.
 
 ## Verification
 
