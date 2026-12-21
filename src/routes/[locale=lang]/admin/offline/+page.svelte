@@ -1,11 +1,58 @@
 <script lang="ts">
   import { onMount } from 'svelte'
-  import { enrol, capture, localIds, type Scope } from '$lib/offline/drafts'
+  import {
+    enrol,
+    capture,
+    localIds,
+    recover,
+    discard,
+    activeScope,
+    type LocalDraft,
+    type Scope,
+  } from '$lib/offline/drafts'
   let { data } = $props()
   let scope = $state<Scope>(),
-    count = $state(0),
+    ids = $state<string[]>([]),
+    selected = $state.raw<LocalDraft>(),
+    text = $state(''),
     message = $state('Zugang wird geprüft …'),
     busy = $state(false)
+  async function refresh(id?: string) {
+    if (!scope) return
+    await verify()
+    ids = await localIds(scope)
+    const key = id ?? ids[0]
+    const entry = key ? await recover(scope.editor, scope.device, key) : undefined
+    if ((await activeScope())?.token !== scope.token) throw Error('Zugang erneut prüfen.')
+    selected = entry
+    text = entry?.text ?? ''
+    message = entry ? 'Nur auf diesem Gerät' : 'Bereit · Nur auf diesem Gerät'
+  }
+  async function choose(id: string) {
+    if (busy || !scope) return
+    if (text !== (selected?.text ?? '') && !confirm('Ungespeicherte Eingabe verwerfen?')) return
+    try {
+      await refresh(id)
+    } catch {
+      message = 'Zugang erneut prüfen.'
+    }
+  }
+  async function remove() {
+    if (
+      !scope ||
+      !selected ||
+      busy ||
+      !confirm('Lokale Arbeit verwerfen? Notiz, Fotos und Videos gehen verloren.')
+    )
+      return
+    try {
+      await verify()
+      await discard(scope.editor, scope.device, selected.id)
+      await refresh()
+    } catch {
+      message = 'Löschen nicht bestätigt.'
+    }
+  }
   async function verify() {
     const response = await fetch('/api/session', { cache: 'no-store', redirect: 'error' })
     if (!response.ok || (await response.json()).stamp !== data.stamp)
@@ -20,8 +67,7 @@
       if (!navigator.serviceWorker) throw Error('Offline-Start nicht verfügbar.')
       await navigator.serviceWorker.ready
       scope = await enrol(data.owner)
-      count = (await localIds(scope)).length
-      message = 'Bereit · Nur auf diesem Gerät'
+      await refresh()
     } catch {
       message = 'Zugang und Gerätespeicher prüfen.'
     }
@@ -34,15 +80,19 @@
     busy = true
     try {
       await navigator.storage?.persist?.().catch(() => false)
-      await capture(
-        scope,
-        String(fields.get('note')),
-        fields
-          .getAll('media')
-          .filter((file): file is File => file instanceof File && file.size > 0),
-      )
-      count = (await localIds(scope)).length
+      const files = fields
+        .getAll('media')
+        .filter((file): file is File => file instanceof File && file.size > 0)
+      for (const saved of selected?.media ?? []) {
+        const kind = saved.file.type.split('/')[0]
+        if (!files.some((file) => file.type.startsWith(kind + '/')))
+          files.push(new File([saved.file], kind, { type: saved.file.type }))
+      }
+      const id = crypto.randomUUID()
+      await capture(scope, text, files, id)
+      if (selected) await discard(scope.editor, scope.device, selected.id)
       form.reset()
+      await refresh(id)
       message = 'Auf diesem Gerät gespeichert'
     } catch (e) {
       message =
@@ -73,27 +123,65 @@
     Übertragung bestätigt ist. Browserdaten können gelöscht werden.
   </p>
   <section class="paper">
-    <strong>{count} ausstehend</strong>
+    {#if ids.length}
+      <div class="queue">
+        <strong>{ids.length} ausstehend</strong>
+        {#if ids.length > 1}<select
+            aria-label="Lokaler Entwurf"
+            value={selected?.id ?? ''}
+            onchange={(event) => choose(event.currentTarget.value)}
+            ><option value="">Neue Notiz</option>
+            {#each ids as id (id)}<option value={id}>Entwurf · {id.slice(-8)}</option
+              >{/each}</select
+          >{/if}
+        {#if selected}
+          <small
+            >Entwurf · {selected.id.slice(-8)}
+            {#each selected.media as m (m.file.type)}
+              · {m.file.type.startsWith('image/') ? 'Foto' : 'Video'} · {(
+                m.file.size / 1048576
+              ).toFixed(1)} MiB{/each}</small
+          >
+        {/if}
+      </div>
+    {/if}
     <p role="status">{message}</p>
-    <form onsubmit={save} autocomplete="off" method="POST">
-      <label>Notiz<textarea rows="3" name="note" required maxlength="8000"></textarea></label>
-      <label
-        >Foto oder Video hinzufügen<input
-          name="media"
-          type="file"
-          multiple
-          accept="image/jpeg,image/png,image/webp,video/mp4,video/webm,video/quicktime"
-        /></label
-      >
-      <small>Je ein Foto und Video bis 8 MiB.</small>
-      <button disabled={busy || !scope}>Auf diesem Gerät speichern</button>
-    </form>
+    {#key selected?.id}<form onsubmit={save} autocomplete="off" method="POST">
+        <label
+          >Notiz<textarea rows="3" name="note" bind:value={text} required maxlength="8000"
+          ></textarea></label
+        >
+        <label
+          >Foto oder Video hinzufügen<input
+            name="media"
+            type="file"
+            multiple
+            accept="image/jpeg,image/png,image/webp,video/mp4,video/webm,video/quicktime"
+          /></label
+        >
+        <small>Je ein Foto und Video bis 8 MiB.</small>
+        <button disabled={busy || !scope}>Auf diesem Gerät speichern</button>
+      </form>{/key}
+    {#if selected}
+      <button class="link" onclick={() => choose('')}>Neue Notiz</button>
+      <button class="link" onclick={remove}>Lokal verwerfen</button>
+    {:else if ids.length}
+      <button class="link" onclick={() => choose(ids[0])}>Entwurf öffnen</button>
+    {/if}
     <button class="link" onclick={checkSpace}>Speicher prüfen</button>
     <a href={'/' + data.locale + '/anmelden'}>Abmelden</a>
   </section>
 </div>
 
 <style>
+  .queue {
+    display: grid;
+    gap: 8px;
+    padding: 12px 0 18px;
+    border-bottom: 1px solid var(--kh-border-divider);
+    margin-bottom: 20px;
+  }
+
   .offline {
     max-width: 710px;
   }

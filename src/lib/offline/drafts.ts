@@ -100,18 +100,28 @@ export function discardDrafts(editor: string) {
 export type Scope = { editor: string; device: string; token: string }
 export async function enrol(editor: string) {
   const key = 'device:' + editor
-  const id = await transaction<string | undefined>('readonly', (s) => s.get(key), 'devices')
-  const device = id ?? crypto.randomUUID()
-  const scope = { editor, device, token: crypto.randomUUID() }
-  await transaction(
-    'readwrite',
-    (s) => {
-      s.put(device, key)
-      return s.put(scope, 'active')
-    },
-    'devices',
-  )
-  return scope
+  const db = await open()
+  try {
+    return await new Promise<Scope>((resolve, reject) => {
+      const tx = db.transaction('devices', 'readwrite')
+      const store = tx.objectStore('devices')
+      const device = store.get(key)
+      const active = store.get('active')
+      let scope: Scope
+      active.onsuccess = () => {
+        scope =
+          active.result?.editor === editor
+            ? active.result
+            : { editor, device: device.result ?? crypto.randomUUID(), token: crypto.randomUUID() }
+        store.put(scope.device, key)
+        store.put(scope, 'active')
+      }
+      tx.oncomplete = () => resolve(scope)
+      tx.onabort = () => reject(tx.error)
+    })
+  } finally {
+    db.close()
+  }
 }
 export function activeScope() {
   return transaction<Scope | undefined>('readonly', (s) => s.get('active'), 'devices')

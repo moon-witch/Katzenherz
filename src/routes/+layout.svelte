@@ -60,13 +60,20 @@
     />{/each}
 </svelte:head>
 <a class="skip" href="#main">{t.skip}</a>
-<header class={{ office }}>
+<header class={{ office, capturing: data.path === '/admin/offline' }}>
   <a class="brand" href={base}><img width="185" src="/logo.png" alt="KatzenHerz" /></a>
   {#if office}
     {#if data.path === '/admin'}
       <button class="choose" popovertarget="task-list">Aufgaben</button>
       <span class={['connection', { offline }]}>{offline ? 'Offline' : 'Online'}</span>
     {:else}<a href={data.chat ?? base + '/admin'}>Zum Chat</a>{/if}
+    {#if data.path === '/admin/offline'}<button
+        class="choose"
+        onclick={(event) => {
+          event.currentTarget.focus()
+          document.querySelector<HTMLDialogElement>('main .area dialog')?.showModal()
+        }}>☰ Redaktion</button
+      >{/if}
     <a href={base}>Zur Website</a>
   {:else}
     {#if data.chat && !data.path.startsWith('/admin')}<a
@@ -151,6 +158,16 @@
 {/if}
 
 <style>
+  @media (max-width: 1020px) {
+    header.capturing .toggle,
+    header.capturing + main :global(.area .mobile) {
+      display: none;
+    }
+    header.capturing + main {
+      padding-top: 16px;
+    }
+  }
+
   .choose {
     display: none;
     background: none;
