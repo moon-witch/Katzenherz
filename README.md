@@ -28,7 +28,7 @@ The seed inserts six synthetic records using stable IDs and leaves existing rows
 
 For a checkout predating migration 0002, add the six S3 bucket variables from .env.example to your local .env, run `sh ops/local.sh`, run `pnpm migrate` and restart the app. Older development volumes can still contain the original broad test key. The app uses separate bucket keys.
 
-From Redaktion open Katzen verwalten → Neue Katze anlegen. Enter a name or select Mitfutter-Katze, set a location, story, photo, rights, alt text and availability. The current photo path accepts single JPEG, PNG or WebP files up to 8 MiB and 30 megapixels. Use synthetic data or cleared media. Saving creates a private draft. Open it again from Katzen verwalten to continue. Confirm all review items, inspect the language previews, then use Jetzt veröffentlichen. Editing creates a fresh draft and requires renewed review. To withdraw a profile clear both visibility and sponsorship, review and confirm.
+From Redaktion open Katzen verwalten → Neue Katze anlegen. Enter a name or select Mitfutter-Katze, set a location, story, photo, rights, alt text and availability. The current photo path accepts single JPEG, PNG or WebP files up to 8 MiB and 30 megapixels. Use synthetic data or cleared media. Enter translated stories and alt text under Übersetzungen or leave a language empty to review a labelled German fallback. Saving creates a private draft. Open it again from Katzen verwalten to continue. Confirm all review items, inspect the language previews, then use Jetzt veröffentlichen. Editing creates a fresh draft and requires renewed review. To withdraw a profile clear both visibility and sponsorship, review and confirm.
 
 ## Verification
 

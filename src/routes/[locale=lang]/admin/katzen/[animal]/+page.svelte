@@ -2,7 +2,7 @@
   import { fromAction } from 'svelte/attachments'
   import { enhance } from '$app/forms'
   import { locales } from '$lib/i18n'
-  import { mediaURL, ready } from '$lib/profile'
+  import { mediaURL, ready, alternatives, decision, localCopy } from '$lib/profile'
   import Card from '$lib/Card.svelte'
   let { data, form } = $props()
   let p = $derived(data.content)
@@ -12,10 +12,13 @@
   let offline = $state(typeof navigator !== 'undefined' && !navigator.onLine)
   let changed = $derived(
     Object.keys(p).filter(
-      (k) => !data.prior || data.prior[k as keyof typeof p] !== p[k as keyof typeof p],
+      (k) =>
+        !data.prior ||
+        JSON.stringify(data.prior[k as keyof typeof p]) !== JSON.stringify(p[k as keyof typeof p]),
     ),
   )
   const fieldNames: Record<string, string> = {
+    translations: 'Übersetzungen',
     name: 'Name',
     location: 'Standort',
     birth: 'Geburtstag',
@@ -81,6 +84,50 @@
           >Geschichte auf Deutsch<textarea rows="6" name="story" maxlength="8000" value={p.story}
           ></textarea></label
         >
+
+        <strong>Übersetzungen</strong>
+        <small
+          >Für die deutsche Fassung mit Hinweis alle Felder der jeweiligen Sprache leer lassen.
+          Eigene Fassungen benötigen Geschichte und Alternativtext.</small
+        >
+        {#each alternatives as lang (lang)}
+          <details class="translation">
+            <summary>Fassung {lang}</summary>
+            <label
+              >Geschichte<textarea
+                {lang}
+                rows="4"
+                name={lang + '-story'}
+                maxlength="8000"
+                value={p.translations?.[lang]?.story ?? ''}
+              ></textarea></label
+            >
+            <label
+              >Alternativtext<input
+                {lang}
+                name={lang + '-alt'}
+                maxlength="300"
+                value={p.translations?.[lang]?.alt ?? ''}
+              /></label
+            >
+            <label
+              >Persönlichkeit<input
+                {lang}
+                name={lang + '-personality'}
+                maxlength="200"
+                value={p.translations?.[lang]?.personality ?? ''}
+              /></label
+            >
+            <label
+              >Bildunterschrift<input
+                {lang}
+                name={lang + '-caption'}
+                maxlength="180"
+                value={p.translations?.[lang]?.caption ?? ''}
+              /></label
+            >
+          </details>
+        {/each}
       </section>
       <section class="paper">
         {#if data.asset}<img src={mediaURL(data.asset, true)} alt={p.alt} />{/if}
@@ -124,7 +171,7 @@
       detail
       preview
       locale={data.lang}
-      cat={{ ...p, id: data.id, photo: data.asset, saved: false }}
+      cat={{ ...localCopy(p, data.lang), id: data.id, photo: data.asset, saved: false }}
     />
   {/if}
   <section class="paper">
@@ -183,26 +230,36 @@
           >
           <strong>Sprachfassungen</strong>
           {#each locales as lang (lang)}
+            {#if lang !== 'de' && p.translations?.[lang]}
+              <div {lang} class="story">
+                <strong>{lang} · {p.translations[lang]?.personality}</strong>
+                <p>{p.translations[lang]?.story}</p>
+                <p>{p.translations[lang]?.alt}</p>
+                <p>{p.translations[lang]?.caption}</p>
+              </div>
+            {/if}
             <label
-              ><input
-                required
-                name={lang}
-                type="checkbox"
-                value={lang === 'de' ? 'approved' : 'fallback'}
-              />
+              ><input required name={lang} type="checkbox" value={decision(p, lang)} />
               {lang} · {lang === 'de'
                 ? 'Deutschen Text freigeben'
-                : 'Deutsche Fassung mit Hinweis verwenden'}</label
+                : decision(p, lang) === 'approved'
+                  ? 'Übersetzung und Bildtexte freigeben'
+                  : 'Deutsche Fassung mit Hinweis verwenden'}</label
             >
           {/each}
           <button disabled={busy || offline}>Zur Vorschau</button>
         </form>
       {:else}<p role="alert">
           Bitte Name oder Mitfutter-Katze, Geschichte, Foto, Rechte und Alternativtext ergänzen.
-          Ausgeblendete Profile können keine Patenschaften anbieten.
+          Jede Übersetzung benötigt Geschichte und Alternativtext. Ausgeblendete Profile können
+          keine Patenschaften anbieten.
         </p>{/if}
     {:else}
-      <p>Deutsch geprüft · de-CH, en und el mit gekennzeichneter deutscher Fassung</p>
+      <p>
+        {#each locales as lang (lang)}{lang} · {decision(p, lang) === 'approved'
+            ? 'Geprüft'
+            : 'Deutsch mit Hinweis'}<br />{/each}
+      </p>
       <a href={path + '?step=review'}>Zurück zur Prüfung</a>
       <form method="POST" action="?/publish" {@attach fromAction(enhance, () => submit)}>
         <input type="hidden" name="version" value={data.version} />
@@ -216,6 +273,14 @@
 {/if}
 
 <style>
+  details.translation[open] {
+    position: static;
+    box-shadow: none;
+    padding: 0;
+  }
+  details.translation label {
+    margin-bottom: 10px;
+  }
   .columns {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));

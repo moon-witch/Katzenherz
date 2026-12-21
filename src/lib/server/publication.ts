@@ -1,7 +1,15 @@
 import { error } from '@sveltejs/kit'
 import type { TransactionSql } from 'postgres'
 import { z } from 'zod'
-import { profile, languageDecision, ready, blank, type Profile } from '../profile'
+import {
+  decision,
+  alternatives,
+  profile,
+  languageDecision,
+  ready,
+  blank,
+  type Profile,
+} from '../profile'
 import { requireEditor } from './editor'
 
 export const reviewSchema = z.object({
@@ -109,6 +117,7 @@ export async function reviewDraft(locals: App.Locals, id: string, version: strin
   await locals.db.$client.begin(async (tx) => {
     const { draft } = await lock(tx, locals, id)
     check(draft && draft.version === version && draft.asset && ready(draft.content))
+    check(alternatives.every((l) => review.languages[l] === decision(draft.content, l)))
     check(review.audience === (draft.content.listed ? 'public' : 'withdrawn'))
     await current(tx, id, draft.base)
     await tx`update profile_drafts set approval=gen_random_uuid(),review=${JSON.stringify(review)}::jsonb where animal=${id}`
@@ -126,6 +135,7 @@ export async function publish(locals: App.Locals, id: string, version: string, o
     await current(tx, id, draft.base)
     const p = profile.parse(draft.content)
     const review = reviewSchema.parse(draft.review)
+    check(alternatives.every((l) => review.languages[l] === decision(p, l)))
     check(ready(p) && review.audience === (p.listed ? 'public' : 'withdrawn'))
     const [media] =
       await tx`select from profile_assets where id=${draft.asset} and animal=${id} and author=${actor}`

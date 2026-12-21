@@ -1,3 +1,4 @@
+import type { Locale } from '../i18n'
 import { sql, and, eq, isNotNull } from 'drizzle-orm'
 import {
   animals as a,
@@ -9,7 +10,8 @@ import {
 import { error, redirect } from '@sveltejs/kit'
 import type { RequestEvent } from '@sveltejs/kit'
 import { z } from 'zod'
-export function catalogue({ db, member }: App.Locals) {
+export function catalogue({ db, member, locale }: App.Locals) {
+  const translation = sql`case when ${p.languages}->>${locale}::text='approved' then ${r.content}->'translations'->${locale}::text end`
   return db
     .select({
       id: a.id,
@@ -19,11 +21,14 @@ export function catalogue({ db, member }: App.Locals) {
       birth: a.birth,
       needs: a.needs,
       available: a.available,
-      story: p.story,
+      language: sql<Locale>`case when (${translation}) is null then 'de' else ${locale}::text end`,
+      story: sql<string>`coalesce((${translation})->>'story',${p.story})`,
       photo: p.photo,
-      alt: p.alt,
-      caption: sql<string | null>`${r.content}->>'caption'`,
-      personality: sql<string | null>`${r.content}->>'personality'`,
+      alt: sql<string | null>`coalesce((${translation})->>'alt',${p.alt})`,
+      caption: sql<string | null>`coalesce((${translation})->>'caption',${r.content}->>'caption')`,
+      personality: sql<
+        string | null
+      >`coalesce((${translation})->>'personality',${r.content}->>'personality')`,
       saved: sql<boolean>`${f.userId} is not null`,
     })
     .from(a)

@@ -7,7 +7,7 @@ This is local development. No stage or release is approved. The first local demo
 ## Resume here
 
 1. **F4 implemented locally.** The updated [operator guide](../README.md) covers the supervised first key, second-key permission from a freshly verified session, sign-out and recovery. Migration 0001 adds credential, challenge, authorisation, audit and throttle records. The Chromium CDP test in tests/browser/editor.spec.ts exercises two independent virtual authenticators, OTP-only denial, rotation, cross-session replay, revocation and backup login. WebKit runs the OTP-only denial and supporter tests. Test installed physical devices and supervised recovery before rollout.
-2. **Ticket 4, D2/V4/D8.** Migration 0002 adds assets, versioned drafts and immutable publication records. The Chromium phone viewport test exercises the editor through publication, cross-context favourites, isolation and withdrawal. It rejects invalid media, anonymous preview ranges, missing permissions and stale approval. Repeated publication returns one audited revision. German fallback is explicitly reviewed per locale. Continue with optional manual translations and the remaining gallery work. The bounded still-photo path runs in the web process. Large media, orphan collection, direct multipart and worker processing remain outstanding.
+2. **Ticket 4, D2/V4/D8.** Migration 0002 adds assets, versioned drafts and immutable publication records. The Chromium phone viewport test exercises the editor through publication, cross-context favourites, isolation and withdrawal. It rejects invalid media, anonymous preview ranges, missing permissions and stale approval. Repeated publication returns one audited revision. The editor can write de-CH, en and el versions or explicitly approve a labelled German fallback for each. The browser test checks English story and alt text and Greek fallback. Continue with the remaining gallery work. The bounded still-photo path runs in the web process. Large media, orphan collection, direct multipart and worker processing remain outstanding.
 3. Finish the approved gallery and mobile shell using cleared photos. Add remaining phase 2 routes, installed launch and the rest of the [delivery phases](technical-implementation-plan.md). The pilot and all launch gates remain outstanding.
 
 ## Evidence and limits
@@ -62,7 +62,7 @@ Paths are relative to the locale. Queued rows have no implementation evidence. T
 | tasks | /admin/entwuerfe | Queued | Implement screen contract |
 | imports | /admin/instagram | Queued | Implement screen contract |
 | animals | /admin/katzen | Partial · D2 browser | Add featured ordering |
-| edit | /admin/katzen/[animalId] | Partial · D2/V4 browser | Extend to translated copy and video |
+| edit | /admin/katzen/[animalId] | Partial · D2/V4 browser | Extend to video and revision restore |
 | pages | /admin/inhalte/[entryId] | Queued | Implement screen contract |
 | inbox | /admin/posteingang/[threadId] | Queued | Implement screen contract |
 | funds | /admin/beitraege | Queued | Implement screen contract |

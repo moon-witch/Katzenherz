@@ -8,6 +8,7 @@
     preview = false,
   }: {
     cat: {
+      language: Locale
       id: string
       name: string | null
       location: string
@@ -36,9 +37,9 @@
           ' 1200w'}
         sizes={detail ? '(max-width:760px) 92vw, 600px' : '(max-width:760px) 45vw, 310px'}
         alt={cat.alt ?? ''}
-        lang="de"
+        lang={cat.language}
       />
-      {#if detail && cat.caption}<p class="caption" lang="de">{cat.caption}</p>{/if}
+      {#if detail && cat.caption}<p class="caption" lang={cat.language}>{cat.caption}</p>{/if}
     {:else}<div class="photo">{t.photo}</div>{/if}
   </div>
   <div>
@@ -48,9 +49,9 @@
     {cat.location}
     {#if !cat.available}<p>{t.closed}</p>{/if}
     {#if detail}
-      {#if locale !== 'de'}<p>{t.fallback}</p>{/if}
-      {#if cat.personality}<strong lang="de">{cat.personality}</strong>{/if}
-      <p lang="de" class="story">{cat.story}</p>
+      {#if locale !== cat.language}<p>{t.fallback}</p>{/if}
+      {#if cat.personality}<strong lang={cat.language}>{cat.personality}</strong>{/if}
+      <p lang={cat.language} class="story">{cat.story}</p>
     {/if}
     <form method="POST">
       <input type="hidden" name="id" value={cat.id} />

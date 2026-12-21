@@ -1,6 +1,6 @@
 import { error, fail, redirect, isHttpError } from '@sveltejs/kit'
 import { z } from 'zod'
-import { blank, profile } from '$lib/profile'
+import { blank, profile, translationsFrom } from '$lib/profile'
 import {
   Conflict,
   workingCopy,
@@ -56,6 +56,7 @@ export const actions = {
     const id = uuid(params.animal === 'neu' ? data.get('id') : params.animal)
     const parsed = profile.safeParse({
       ...Object.fromEntries(data),
+      translations: translationsFrom(data),
       ...Object.fromEntries(
         ['care', 'colony', 'rights', 'listed', 'available'].map((k) => [k, data.has(k)]),
       ),
