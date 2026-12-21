@@ -1,0 +1,16 @@
+import { defineConfig } from '@playwright/test'
+export default defineConfig({
+  testDir: 'tests/browser',
+  timeout: 45000,
+  workers: 1,
+  projects: [
+    { name: 'chromium', use: { browserName: 'chromium' } },
+    { name: 'webkit', use: { browserName: 'webkit' } },
+  ],
+  use: { baseURL: 'http://localhost:54173' },
+  webServer: {
+    command: 'HOST=127.0.0.1 PORT=54173 ORIGIN=http://localhost:54173 pnpm start',
+    url: 'http://localhost:54173/de',
+    timeout: 25000,
+  },
+})

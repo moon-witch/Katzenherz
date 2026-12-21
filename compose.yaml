@@ -1,0 +1,24 @@
+name: katzenherz-dev
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: kh
+      POSTGRES_PASSWORD: localonly
+      POSTGRES_DB: kh
+    ports: ['127.0.0.1:55432:5432']
+    volumes: ['pg:/var/lib/postgresql/data']
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U kh -d kh']
+      interval: 2s
+      retries: 20
+  mailpit:
+    image: axllent/mailpit:v1.27.8
+    ports: ['127.0.0.1:51025:1025', '127.0.0.1:58025:8025']
+  garage:
+    image: dxflrs/garage:v2.1.0
+    ports: ['127.0.0.1:53900:3900']
+    volumes: ['./ops/garage.toml:/etc/garage.toml:ro', 'objects:/var/lib/garage']
+volumes:
+  pg:
+  objects:

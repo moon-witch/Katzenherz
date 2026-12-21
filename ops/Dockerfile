@@ -1,0 +1,18 @@
+FROM node:22.21.1-bookworm-slim AS build
+WORKDIR /app
+RUN npm install -g pnpm@10.34.10
+COPY package.json pnpm-lock.yaml ./
+RUN pnpm install --frozen-lockfile
+COPY *.config.* tsconfig.json ./
+COPY src src
+COPY static static
+COPY worker worker
+COPY docs/design/design-tokens.css docs/design/design-tokens.css
+RUN pnpm build && CI=true pnpm prune --prod
+FROM node:22.21.1-bookworm-slim
+WORKDIR /app
+COPY --from=build /app/build build
+COPY --from=build /app/node_modules node_modules
+COPY package.json ./
+USER node
+CMD ["node","build/index.js"]

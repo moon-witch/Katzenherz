@@ -1,3 +1,11 @@
 .idea/
 .DS_Store
 /docs/design/internal/
+node_modules/
+.svelte-kit/
+build/
+.env*
+!.env.example
+playwright-report/
+test-results/
+.local/

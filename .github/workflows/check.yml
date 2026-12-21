@@ -1,0 +1,20 @@
+name: checks
+on: [push, pull_request]
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+      - run: node docs/design/build-design.mjs --check
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm check && pnpm lint && pnpm test && pnpm build
+      - run: cp .env.example .env && sh ops/local.sh
+      - run: pnpm migrate && pnpm seed && pnpm migrate && pnpm seed
+      - run: pnpm worker --once && pnpm integration && sh ops/restore.sh
+      - run: pnpm exec playwright install --with-deps chromium webkit
+      - run: pnpm e2e

@@ -1,0 +1,22 @@
+{
+  "extends": "./.svelte-kit/tsconfig.json",
+  "compilerOptions": {
+    "strict": true,
+    "allowJs": true,
+    "skipLibCheck": true,
+    "moduleResolution": "bundler",
+    "esModuleInterop": true,
+    "resolveJsonModule": true
+  },
+  "include": [
+    ".svelte-kit/ambient.d.ts",
+    ".svelte-kit/non-ambient.d.ts",
+    ".svelte-kit/types/**/*.ts",
+    "src/**/*.ts",
+    "src/**/*.svelte",
+    "worker/**/*.ts",
+    "ops/**/*.ts",
+    "tests/**/*.ts",
+    "*.config.ts"
+  ]
+}

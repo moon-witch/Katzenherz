@@ -1,0 +1,9 @@
+**
+!package.json
+!pnpm-lock.yaml
+!*.config.*
+!tsconfig.json
+!src/**
+!static/**
+!worker/**
+!docs/design/design-tokens.css

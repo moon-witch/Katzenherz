@@ -1,0 +1,44 @@
+import { and, eq, isNotNull } from 'drizzle-orm'
+import { animals as a, profiles as p, locations as l, favourites as f } from './schema'
+import { error, redirect } from '@sveltejs/kit'
+import type { RequestEvent } from '@sveltejs/kit'
+import { z } from 'zod'
+export function catalogue({ db, member }: App.Locals) {
+  return db
+    .select({
+      id: a.id,
+      name: a.name,
+      location: l.name,
+      sex: a.sex,
+      birth: a.birth,
+      needs: a.needs,
+      available: a.available,
+      story: p.story,
+      saved: isNotNull(f.userId),
+    })
+    .from(a)
+    .innerJoin(p, eq(a.id, p.animalId))
+    .innerJoin(l, eq(a.locationId, l.id))
+    .leftJoin(
+      f,
+      and(eq(f.animalId, a.id), eq(f.userId, member ?? '00000000-0000-0000-0000-000000000000')),
+    )
+    .where(
+      and(eq(a.listed, true), eq(a.memorial, false), eq(p.current, true), isNotNull(p.publishedAt)),
+    )
+    .orderBy(a.id)
+}
+export async function save(locals: App.Locals, id: string) {
+  if (!locals.member) error(403)
+  if (!(await catalogue(locals)).some((cat) => cat.id === id)) error(404)
+  await locals.db.insert(f).values({ userId: locals.member, animalId: id }).onConflictDoNothing()
+}
+export async function toggle({ locals, request }: RequestEvent) {
+  const data = await request.formData()
+  const id = z.uuid().safeParse(data.get('id'))
+  if (!id.success) error(400)
+  if (!locals.member) redirect(303, '/' + locals.locale + '/anmelden?save=' + id.data)
+  if (data.has('remove'))
+    await locals.db.delete(f).where(and(eq(f.animalId, id.data), eq(f.userId, locals.member)))
+  else await save(locals, id.data)
+}
