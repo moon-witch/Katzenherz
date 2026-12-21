@@ -21,10 +21,7 @@
   <div>
     <h1>KatzenHerz <em>{t.title}</em></h1>
     <p>{t.intro}</p>
-    <figure class="print">
-      <Postcard scene={1} />
-      <figcaption>Chania ♡</figcaption>
-    </figure>
+    <Postcard scene="cali" />
   </div>
   <section class="paper">
     <h2>{t.phone}</h2>
@@ -60,17 +57,6 @@
   }
   .split {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  figure.print {
-    padding: 10px;
-    width: 94%;
-    margin: 24px auto 10px;
-  }
-  figcaption {
-    font:
-      700 1.65rem Caveat,
-      cursive;
-    text-align: center;
   }
   h2 {
     font:

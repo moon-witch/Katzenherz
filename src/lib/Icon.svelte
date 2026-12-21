@@ -1,0 +1,37 @@
+<script lang="ts">
+  const paths = {
+    arrow: 'M4 12h16m-7-7 7 7-7 7',
+    left: 'M20 12H4m7-7-7 7 7 7',
+    bowl: 'M2 12h20q-1 8-7 8H9q-6 0-7-8ZM5 11Q4 7 9 7Q11 2 15 7Q20 7 19 11',
+    care: 'M12 22S3 19 3 12V5l9-3 9 3v7q0 7-9 10ZM8 12h8m-4-4v8',
+    mail: 'M2 5h20v14H2zM2 5l10 8L22 5',
+    paw: 'M5 10c-3 0-4-6-1-6s4 6 1 6ZM10 7C7 7 6 1 9 1s4 6 1 6ZM15 7c-3 0-2-6 1-6s2 6-1 6ZM20 11c-3 0-2-6 1-6s2 6-1 6ZM6 14q6-10 12 0c5 7-1 9-6 6-5 3-11 1-6-6Z',
+    chat: 'M4 16A9 8 0 1 1 9 19L3 21Z M8 10h8m-8 4h5',
+    lock: 'M5 10h14v11H5zM8 10V7a4 4 0 0 1 8 0v3M12 15v2',
+    heart: 'M12 21 3 12C-2 5 7 0 12 7c5-7 14-2 9 5Z',
+    menu: 'M3 5h18M3 12h18M3 19h18',
+  }
+  let {
+    name,
+    size = 21,
+    filled = false,
+  }: { name: keyof typeof paths; size?: number; filled?: boolean } = $props()
+</script>
+
+<svg
+  aria-hidden="true"
+  viewBox="0 0 24 24"
+  width={size}
+  height={size}
+  stroke="currentColor"
+  fill={filled ? 'currentColor' : 'none'}
+  stroke-width="1.75"
+  stroke-linecap="round"
+  stroke-linejoin="round"><path d={paths[name]} /></svg
+>
+
+<style>
+  svg {
+    flex: none;
+  }
+</style>

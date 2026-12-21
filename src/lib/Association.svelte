@@ -1,6 +1,7 @@
 <script lang="ts">
   import { association } from './association'
   import { messages, type Locale } from './i18n'
+  import Icon from './Icon.svelte'
   import PageIntro from './PageIntro.svelte'
   import Postcard from './Postcard.svelte'
   let {
@@ -29,18 +30,18 @@
   <PageIntro fields={copy} {language} {locale} />
   <div class="tiles">
     {#if section === 'arbeit'}
-      {#each areas as area, i (area)}
+      {#each areas as area (area)}
         <a href={base + '/arbeit/' + area}
-          ><Postcard scene={i + 1} />
-          <h2>{t[area][4]} →</h2>
+          ><Postcard variant="tile" scene={area} />
+          <h2>{t[area][4]} <Icon name="arrow" /></h2>
           {t[area][5]}</a
         >
       {/each}
     {:else}
       {#each ['katzen', 'schenken', 'spenden'] as path, i (path)}
         <a href={base + '/' + path}
-          ><Postcard scene={i} />
-          <h2>{t.offers[2 * i]} →</h2>
+          ><Postcard variant="tile" scene={i === 0 ? 'pirate' : i === 1 ? 'cali' : 'team'} />
+          <h2>{t.offers[2 * i]} <Icon name="arrow" /></h2>
           {t.offers[2 * i + 1]}</a
         >
       {/each}
@@ -48,9 +49,7 @@
   </div>
 {:else}
   <div class="hero">
-    <div class="print">
-      <Postcard scene={about ? 0 : section === 'chania' ? 1 : 2} />{about ? 'KatzenHerz' : copy[4]} ♡
-    </div>
+    <Postcard variant="poster" scene={section === 'verein' ? 'team' : section} />
     <div>
       <PageIntro fields={copy} {language} {locale} />
       <a class="action" href={base + '/arbeit'}>{t.nav.arbeit} →</a>
@@ -84,35 +83,42 @@
 </section>
 
 <style>
+  .hero :global(h1) {
+    text-wrap: balance;
+  }
   .hero {
     background: var(--kh-palette-cream);
     border-radius: 24px;
-    padding: clamp(20px, 5vw, 68px);
+    padding: 5% 6%;
     display: grid;
     grid-template-columns: 1fr 1fr;
-    gap: 6%;
+    gap: 8%;
     align-items: center;
   }
-  .print {
-    padding: 12px;
-    text-align: center;
-    font:
-      700 1.65rem Caveat,
-      cursive;
-    order: 0;
+  @media (hover: hover) and (prefers-reduced-motion: no-preference) {
+    .tiles a:hover {
+      transform: translateY(-3px);
+    }
+  }
+  .tiles h2 {
+    display: flex;
+    justify-content: space-between;
+    font: 600 var(--kh-size-caption)/1 var(--kh-family-hand);
+    color: var(--kh-text-accent);
+    margin: 12px 6px 6px;
   }
   .tiles {
     display: grid;
     grid-auto-flow: column;
     grid-auto-columns: minmax(0, 1fr);
-    gap: 24px;
+    gap: 30px;
     margin-top: 32px;
   }
   .tiles a {
     display: block;
     background: white;
-    padding: 14px 14px 26px;
-    box-shadow: 0 6px 20px #4524081c;
+    padding: 10px 10px 20px;
+    box-shadow: var(--kh-shadow-print);
     border-radius: 6px;
     color: inherit;
     font-weight: 600;
@@ -121,9 +127,12 @@
     max-width: 720px;
     margin: 52px auto;
   }
+  section p {
+    font-size: var(--kh-size-lead);
+  }
   section h2 {
     font:
-      400 2.2rem/1.1 Georgia,
+      400 var(--kh-size-compact-section)/1.13 Georgia,
       serif;
     letter-spacing: -0.04em;
     color: inherit;
@@ -140,7 +149,7 @@
   }
   details {
     padding: 8px 18px;
-    background: var(--kh-palette-cream);
+    background: var(--kh-surface-private);
     border-radius: 14px;
     margin: 10px 0;
   }
@@ -149,6 +158,15 @@
     padding: 10px 0;
   }
   @media (max-width: 760px) {
+    section p {
+      font-size: 1rem;
+    }
+    .hero :global(h1) {
+      text-wrap: balance;
+    }
+    .hero {
+      padding: 8% 6% 5%;
+    }
     .hero,
     .tiles {
       grid-template-columns: 100%;
@@ -157,10 +175,6 @@
     }
     .tiles a {
       margin-right: 0;
-    }
-    .print {
-      width: 96%;
-      margin: 12px auto;
     }
     section {
       margin-top: 32px;

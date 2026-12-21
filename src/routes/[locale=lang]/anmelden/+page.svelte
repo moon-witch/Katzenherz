@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Postcard from '$lib/Postcard.svelte'
   import { pendingDrafts, discardDrafts } from '$lib/offline/drafts'
   import Passkey from '$lib/Passkey.svelte'
   import { page } from '$app/state'
@@ -38,7 +39,7 @@
 </script>
 
 <div class="split">
-  <div class="print"><div class="photo">{t.photo}</div></div>
+  <div class="moment"><Postcard scene="dora" /></div>
   <section>
     <h1>{t.welcome} <em>KatzenHerz</em></h1>
     {#if data.pending || data.member || data.editor}
@@ -79,3 +80,23 @@
       </form>{/if}
   </section>
 </div>
+
+<style>
+  h1 {
+    text-wrap: balance;
+    max-width: 10ch;
+  }
+  p {
+    font-size: var(--kh-size-lead);
+    margin-bottom: 32px;
+  }
+  @media (max-width: 760px) {
+    .moment {
+      order: 2;
+    }
+    p {
+      font-size: 1rem;
+      margin-bottom: 16px;
+    }
+  }
+</style>

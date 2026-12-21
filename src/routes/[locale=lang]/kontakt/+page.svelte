@@ -16,7 +16,7 @@
       fields={data.pages.kontakt?.fields ?? t.kontakt}
       language={data.pages.kontakt?.language ?? data.locale}
     />
-    <div class="print"><Postcard scene={1} /></div>
+    <Postcard scene="onkel" />
   </div>
   {#key form}
     <form method="POST" class="paper">
@@ -66,7 +66,7 @@
         <label
           >{labels[6]}<textarea
             name="message"
-            rows="5"
+            rows="3"
             required
             maxlength="2000"
             value={values?.message}
