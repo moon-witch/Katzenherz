@@ -3,7 +3,7 @@
   import './app.css'
   import { association, languages, sections } from '$lib/association'
   import { guard } from '$lib/session'
-  import { afterNavigate } from '$app/navigation'
+  import { afterNavigate, beforeNavigate } from '$app/navigation'
   import { page } from '$app/state'
   import { install } from '$lib/install'
   import { giving } from '$lib/giving'
@@ -17,7 +17,16 @@
     if (data.editor && dirty && !confirm(t.discardForm)) event.preventDefault()
   }
   let menu: HTMLElement
-  afterNavigate(() => {
+  // Let the router distinguish Back/Forward from hash and focus events.
+  beforeNavigate(({ type }) => {
+    if (type === 'popstate' && data.stamp)
+      document.documentElement.classList.add('session-traversal')
+  })
+  afterNavigate(({ type }) => {
+    if (type === 'popstate' && document.documentElement.classList.contains('session-traversal')) {
+      location.reload()
+      return
+    }
     dirty = false
     menu?.hidePopover?.()
     document.documentElement.lang = data.locale

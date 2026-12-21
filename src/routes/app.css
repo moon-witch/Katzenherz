@@ -266,6 +266,7 @@ button:disabled {
   }
 }
 
+html.session-traversal body,
 html.session-locked body > :not(.session-cover) {
   display: none !important;
 }

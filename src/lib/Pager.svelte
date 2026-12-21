@@ -14,8 +14,12 @@
 
 {#if older || newer}
   <nav aria-label={giving[locale].updates}>
-    {#if newer}<a rel="prev" href={'?newer=' + newer + '#updates'}>← {links[0]}</a>{/if}
-    {#if older}<a rel="next" href={'?older=' + older + '#updates'}>{links[1]} →</a>{/if}
+    {#if newer}<a data-sveltekit-reload rel="prev" href={'?newer=' + newer + '#updates'}
+        >← {links[0]}</a
+      >{/if}
+    {#if older}<a data-sveltekit-reload rel="next" href={'?older=' + older + '#updates'}
+        >{links[1]} →</a
+      >{/if}
   </nav>
 {/if}
 

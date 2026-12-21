@@ -58,12 +58,6 @@ export function guard(stamp: string, retry: string, offline: string) {
     ++sequence
     lock()
   }
-  function history(event: PopStateEvent) {
-    // Require a new document even for history entries from client-side navigation.
-    event.stopImmediatePropagation()
-    hide()
-    location.reload()
-  }
   if (channel)
     channel.onmessage = (event) => {
       if (event.data !== stamp) resume()
@@ -71,7 +65,7 @@ export function guard(stamp: string, retry: string, offline: string) {
   const events = new AbortController()
   const options = { signal: events.signal }
   window.addEventListener('pagehide', hide, options)
-  window.addEventListener('popstate', history, { ...options, capture: true })
+  window.addEventListener('popstate', resume, options)
   document.addEventListener('visibilitychange', resume, options)
   window.addEventListener('online', check, options)
   window.addEventListener('focus', check, options)

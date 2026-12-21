@@ -28,6 +28,18 @@ test('D8 stack → login → saved across devices', async ({ browser, page }) =>
   await expect(second).toHaveURL(/\/el$/)
   await expect(second.locator('header a[href*="/admin"]')).toHaveCount(0)
   await page.bringToFront()
+  await page.goto('/de/mein-bereich')
+  const settings = page.locator('main a[href="/de/mein-bereich/benachrichtigungen"]').first()
+  await settings.click()
+  await expect(page).toHaveURL(/benachrichtigungen$/)
+  const back = page.waitForResponse(
+    (response) =>
+      response.request().resourceType() === 'document' &&
+      new URL(response.url()).pathname === '/de/mein-bereich',
+  )
+  await page.goBack()
+  expect((await back).status()).toBe(200)
+  await expect(settings).toBeVisible()
   const ready = page.waitForResponse(
     (response) => response.url().endsWith('/api/session') && response.ok(),
   )
