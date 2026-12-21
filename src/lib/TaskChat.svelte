@@ -121,38 +121,40 @@
   </form>
 </div>
 <dialog bind:this={dialog} aria-label="Entwurf bearbeiten">
-  <form
-    method="POST"
-    action="?/revise"
-    enctype="multipart/form-data"
-    onsubmit={send}
-    {@attach fromAction(keyboard)}
-  >
-    {@render identity()}
-    <button type="button" class="close" onclick={() => dialog.close()}>Schliessen ×</button>
-    <h2>Entwurf · {task.name ?? 'Mitfutter-Katze'}</h2>
-    <label
-      >Nachricht<textarea name="story" rows="4" required maxlength="8000" value={task.story}
-      ></textarea></label
+  {#key task.version}
+    <form
+      method="POST"
+      action="?/revise"
+      enctype="multipart/form-data"
+      onsubmit={send}
+      {@attach fromAction(keyboard)}
     >
-    <WritingHelp
-      section="update"
-      language="de"
-      version={task.version}
-      task={task.id}
-      enabled={writing}
-    />
-    <MobileAttachments
-      draft={{ id: task.id, image: task.image, video: task.video, content: { alt: task.alt } }}
-    />
-    <p>
-      Speichern setzt die Freigabe zurück. Bei Medienwechsel Bildtexte und Rechte neu prüfen.
-      Übersetzungen vor Veröffentlichung abgleichen.
-    </p>
-    {#if problem}<p role="alert">{problem}</p>{/if}
-    <button disabled={busy || offline}>Entwurf speichern</button>
-    <a href={edit}>Sprachen, Rechte und Ziel bearbeiten →</a>
-  </form>
+      {@render identity()}
+      <button type="button" class="close" onclick={() => dialog.close()}>Schliessen ×</button>
+      <h2>Entwurf · {task.name ?? 'Mitfutter-Katze'}</h2>
+      <label
+        >Nachricht<textarea name="story" rows="4" required maxlength="8000" value={task.story}
+        ></textarea></label
+      >
+      <WritingHelp
+        section="update"
+        language="de"
+        version={task.version}
+        task={task.id}
+        enabled={writing}
+      />
+      <MobileAttachments
+        draft={{ id: task.id, image: task.image, video: task.video, content: { alt: task.alt } }}
+      />
+      <p>
+        Speichern setzt die Freigabe zurück. Bei Medienwechsel Bildtexte und Rechte neu prüfen.
+        Übersetzungen vor Veröffentlichung abgleichen.
+      </p>
+      {#if problem}<p role="alert">{problem}</p>{/if}
+      <button disabled={busy || offline}>Entwurf speichern</button>
+      <a href={edit}>Sprachen, Rechte und Ziel bearbeiten →</a>
+    </form>
+  {/key}
 </dialog>
 
 <style>

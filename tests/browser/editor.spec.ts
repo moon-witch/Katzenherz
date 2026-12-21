@@ -604,6 +604,13 @@ async function journey(
       await editor.screenshot({ path: info.outputPath('funds' + width + '.png') })
   }
   async function publish(story: string, personal: boolean) {
+    if (!personal) {
+      await editor.goto('/de/admin/entwuerfe/neu?animal=' + animal)
+      await editor.locator('[name=recipient]').selectOption({ label: 'Nur für ' + email })
+      await editor.locator('[name=story]').fill('Zweiter Entwurf zum selben Tier')
+      await editor.getByText('Entwurf speichern und prüfen').click()
+      await expect(editor).toHaveURL(/step=review/)
+    }
     await editor.goto('/de/admin/entwuerfe/neu?animal=' + animal)
     if (personal)
       await editor.locator('[name=recipient]').selectOption({ label: 'Nur für ' + email })
@@ -646,7 +653,33 @@ async function journey(
         if ([1440, 390].includes(width))
           await editor.screenshot({ path: info.outputPath('admin' + width + '.png') })
       }
-      await expect(editor.locator('form[name=note]').first()).toBeInViewport()
+      await expect(form).toBeInViewport()
+      await form.locator('textarea').fill('Noch nicht gespeichert')
+      const switchTo = async (label: string) => {
+        await editor.getByRole('button', { name: 'Aufgaben', exact: true }).click()
+        await editor.locator('#task-list .task').filter({ hasText: label }).click()
+      }
+      await switchTo('Persönlich')
+      await expect(preview).toContainText('Zweiter Entwurf zum selben Tier')
+      await expect(editor.getByText(note)).not.toBeVisible()
+      const otherNote = editor.locator('form[name=note]:visible textarea')
+      await expect(otherNote).toHaveValue('')
+      await otherNote.fill('Nur im zweiten Entwurf')
+      await editor.getByRole('button', { name: 'Notiz speichern' }).click()
+      await expect(editor.getByText('Nur im zweiten Entwurf')).toBeVisible()
+      await editor.getByRole('button', { name: 'Text, Foto oder Video bearbeiten' }).click()
+      const media = editor.getByRole('dialog', { name: 'Entwurf bearbeiten' })
+      await media
+        .locator('[name=camera]')
+        .setInputFiles({ name: 'camera.jpg', mimeType: 'image/jpeg', buffer: photo })
+      await media.getByText('Entwurf speichern', { exact: true }).click()
+      await expect(media).toBeHidden()
+      await preview.locator('img').evaluate((img: HTMLImageElement) => img.decode())
+      await switchTo('Privates Update')
+      await expect(form.locator('textarea')).toHaveValue('Noch nicht gespeichert')
+      await expect(editor.getByText('Nur im zweiten Entwurf')).not.toBeVisible()
+      await expect(editor.getByText(note)).toBeVisible()
+      await form.locator('textarea').fill('')
       await editor.getByRole('button', { name: 'Aufgaben', exact: true }).click()
       await editor.getByRole('link', { name: 'Alle Aufgaben →' }).click()
       const task = editor.locator('section a').filter({ hasText: 'Fortsetzen' }).first()
