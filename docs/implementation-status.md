@@ -116,7 +116,7 @@ Migration 0026 records request metadata and tokens. The verified page chat can r
 
 ## Staging infrastructure
 
-The project-scoped Coolify MCP endpoint authenticated and the empty Katzenherz staging environment was created and read back. The scoped overview lists no servers. Creating a service requires a server UUID and a destination UUID when several destinations exist. No service, domain, production setting or application credential was deployed. The private service blueprint in ops/staging.compose.yaml passed a disposable local Compose proof with random secrets, no published ports, an internal network, three healthy services, a PostgreSQL query, the SMTP greeting, a single Garage layout and scoped keys for three buckets. The disposable resources were removed. Confirm inline configs and generated secrets in Coolify before deployment. See the [operator guide](../README.md).
+The project-scoped Coolify MCP endpoint authenticated and the empty Katzenherz staging environment was created and read back. The operator supplied the server UUID. Coolify rejected creation of the stopped Compose service because the scoped credential needs a writable resource already on the target server or team-wide write access. A read-back confirmed zero resources. Keep project scope and create the first service in the dashboard using the operator guide. No service, domain, production setting or application credential was deployed. The private service blueprint in ops/staging.compose.yaml passed a disposable local Compose proof with random secrets, no published ports, an internal network, three healthy services, a PostgreSQL query, the SMTP greeting, a single Garage layout and scoped keys for three buckets. The disposable resources were removed. Confirm inline configs and generated secrets in Coolify before deployment. See the [operator guide](../README.md).
 
 ## W4 shared devices
 
@@ -128,7 +128,7 @@ Chromium virtual WebAuthn covers suspension, grant restoration, cancellation and
 
 ## Resume here
 
-Continue W5 with offline capture, scoped recovery and resumable uploads. Staging provisioning still needs the target server UUID. Repeat W2 on physical iPhone and Android devices when available. Live scheduling, independent merchant evidence and production notice timing remain open. See the register below for earlier gaps.
+Continue W5 with offline capture, scoped recovery and resumable uploads. Resume staging by inspecting the operator-created staging service before starting it. Repeat W2 on physical iPhone and Android devices when available. Live scheduling, independent merchant evidence and production notice timing remain open. See the register below for earlier gaps.
 
 
 1. **F4 implemented locally.** The updated [operator guide](../README.md) covers the supervised first key, second-key permission from a freshly verified session, sign-out and recovery. Migration 0001 adds credential, challenge, authorisation, audit and throttle records. The Chromium CDP test in tests/browser/editor.spec.ts exercises two independent virtual authenticators, OTP-only denial, rotation, cross-session replay, revocation and backup login. WebKit runs the OTP-only denial and supporter tests. Test installed physical devices and supervised recovery before rollout.
