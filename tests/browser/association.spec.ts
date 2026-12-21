@@ -98,6 +98,9 @@ test('W1 contact preserves input, binds confirmation and delivers once to Mailpi
   page,
 }) => {
   await page.goto('/en/kontakt')
+  // An SSR form can be visible while WebKit is still hydrating its controls.
+  const ready = page.locator('html[data-hydrated=true]')
+  await ready.waitFor()
   const text = 'Synthetic ' + crypto.randomUUID()
   const form = { name: 'Nora', email: 'nora@example.test', topic: '4', message: text }
   await page.fill('[name=name]', form.name)
@@ -110,6 +113,7 @@ test('W1 contact preserves input, binds confirmation and delivers once to Mailpi
     await page.locator('form button[value="' + step + '"]').click()
     expect((await response).status()).toBe(status)
     await page.waitForLoadState('load')
+    await ready.waitFor()
   }
   await page.fill('textarea', '   ')
   await submit('preview', 400)

@@ -38,6 +38,7 @@
     dirty = false
     menu?.hidePopover?.()
     document.documentElement.lang = data.locale
+    document.documentElement.dataset.hydrated = 'true'
   })
   let base = $derived('/' + data.locale)
 </script>

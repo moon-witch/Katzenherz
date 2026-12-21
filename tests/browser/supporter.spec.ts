@@ -81,9 +81,16 @@ test('D8 stack → login → saved across devices', async ({ browser, page }) =>
   )
   await expect(page.locator('main')).toBeVisible()
   await second.goto('/de/mein-bereich/konto')
+  const hydrated = second.locator('html[data-hydrated=true]')
+  await hydrated.waitFor()
   await second.locator('[name=displayName]').fill('   ')
   await second.locator('[name=language]').selectOption('el')
+  const invalid = second.waitForResponse(
+    (r) => r.request().method() === 'POST' && r.url().endsWith('/mein-bereich/konto'),
+  )
   await second.locator('main form.paper button').click()
+  expect((await invalid).status()).toBe(400)
+  await hydrated.waitFor()
   await expect(second.getByRole('alert')).toBeVisible()
   await expect(second.locator('[name=language]')).toHaveValue('el')
   await second.locator('[name=displayName]').fill('Lea')

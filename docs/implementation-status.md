@@ -187,6 +187,8 @@ See the [local guide](../README.md#offline-editor-capture) for setup and limits.
 - 83b18f2 and 6acb090 add migration 0031 and local import review. The synthetic feed exercises activation cutoff, paginated retry, deduplication, carousel order, Reel processing, aliases, conflict resolution, manual upload navigation and simulated reconnect. Chromium virtual WebAuthn verifies a private draft, a carousel split between two animals and audiences, a playable private Reel, duplicate rejection and dismissal. Imported public story photos require a rights and alt text save before review. No automatic publication or notification.
 - Compared settings and imports against site.html and both approved sizes. Checked horizontal fit at 320, 390, 768, 1024 and 1440 px. The UI shows synthetic account details, live queue counts, actual profile IDs, working navigation and an extra split control. All 184 images decoded in the paired gallery. Design baseline, production build, strict checks, lint, repeat migrations and seed, 11 unit, 28 integration and 34 browser cases passed locally.
 
+Two hosted WebKit runs failed at different steps in contact, settings and gift acceptance. The tests now wait for Svelte hydration before editing those forms and check the settings error response, chosen animal and gift claim redirect. All 34 cases passed again locally.
+
 See [operator notes](../README.md#instagram-review-with-local-examples). The fixture connection is local only. No live Meta access, device run or staging rollout in this session.
 
 ## Resume here
