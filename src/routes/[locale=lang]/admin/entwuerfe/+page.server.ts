@@ -10,10 +10,11 @@ export const load: PageServerLoad = async ({ locals }) => {
       name: string | null
       published: string | null
       personal: boolean
+      image: boolean
       media: number
       created: string
       location: string
     }[]
-  >`select u.id,a.name,l.name as location,u.created,((u.photo is not null)::int+(u.video is not null)::int) as media,u.published,u.recipient is not null as personal from supporter_updates u join animals a on a.id=u.animal join locations l on a."locationId"=l.id where u.author=${locals.editor} order by u.created desc`
+  >`select u.id,a.name,l.name as location,u.created,u.photo is not null as image,((u.photo is not null)::int+(u.video is not null)::int) as media,u.published,u.recipient is not null as personal from supporter_updates u join animals a on a.id=u.animal join locations l on a."locationId"=l.id where u.author=${locals.editor} order by u.created desc`
   return { animals: Array.from(animals), drafts: Array.from(drafts) }
 }

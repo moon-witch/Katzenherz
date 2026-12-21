@@ -312,7 +312,7 @@ test('W1 D2 V4 D8 D3 D7 S1 S3 profile → favourite → sponsorship → private 
   await verify(page)
   await capture('adminEmpty')
   await page.goto('/de/admin/entwuerfe')
-  await capture('tasks')
+  await capture('tasksEmpty')
   await page.goto('/de/admin')
   const reader = await browser.newPage()
   await test.step('W1 guided page edits, stale review and independent public releases', () =>
@@ -593,6 +593,17 @@ async function journey(
         if ([1440, 390].includes(width))
           await editor.screenshot({ path: info.outputPath('admin' + width + '.png') })
       }
+      await editor.getByRole('link', { name: 'Alle Aufgaben →' }).click()
+      const task = editor.locator('section a').filter({ hasText: 'Fortsetzen' }).first()
+      await expect(task).toContainText('Elio')
+      await task.locator('img').evaluate((img: HTMLImageElement) => img.decode())
+      for (const width of [1440, 390]) {
+        await editor.setViewportSize({ width, height: width === 1440 ? 960 : 844 })
+        await editor.evaluate(() => document.fonts.ready)
+        expect(await editor.evaluate(() => document.documentElement.scrollWidth)).toBe(width)
+        await editor.screenshot({ path: info.outputPath('tasks' + width + '.png') })
+      }
+      await editor.goto('/de/admin')
       await preview.getByRole('link', { name: 'Prüfen →' }).click()
       await expect(editor).toHaveURL(reviewUrl)
     }
