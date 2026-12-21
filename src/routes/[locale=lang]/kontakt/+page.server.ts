@@ -47,7 +47,12 @@ export const actions = {
     if (!proof) return fail(409, invalid)
     try {
       await createTransport({
-        ...mailpit(env),
+        ...mailpit({
+          ORIGIN: locals.origin,
+          SMTP_HOST: env.SMTP_HOST,
+          SMTP_PORT: env.SMTP_PORT,
+          KH_STAGE: env.KH_STAGE,
+        }),
         connectionTimeout: 3000,
         socketTimeout: 5000,
       }).sendMail({
