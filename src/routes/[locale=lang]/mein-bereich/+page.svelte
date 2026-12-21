@@ -1,6 +1,7 @@
 <script lang="ts">
   import { questions } from '$lib/questions'
   import { gifts } from '$lib/gifts'
+  import Pager from '$lib/Pager.svelte'
   import Update from '$lib/Update.svelte'
   import { giving } from '$lib/giving'
   import { messages } from '$lib/i18n'
@@ -35,10 +36,13 @@
   </section>
   <section>
     <h2>{t.updates}</h2>
-    {#each data.posts as post (post.id)}
-      <Update {post} locale={data.locale} />
-      <a href={base + '/nachrichten/' + post.id}>{post.name} · {t.updates} →</a>
-    {:else}<p>{t.empty}</p>{/each}
+    <div id="updates" tabindex="-1">
+      {#each data.posts as post (post.id)}
+        <Update {post} locale={data.locale} />
+        <a href={base + '/nachrichten/' + post.id}>{post.name} · {t.updates} →</a>
+      {:else}<p>{t.empty}</p>{/each}
+      <Pager older={data.older} newer={data.newer} locale={data.locale} />
+    </div>
   </section>
 </div>
 

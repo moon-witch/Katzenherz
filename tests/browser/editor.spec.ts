@@ -897,7 +897,7 @@ async function videoJourney(
       if (expected) expect((await res.body()).equals(expected)).toBe(true)
     }
     await first.goto(timeline)
-    await first.locator('a[href="' + viewer + post + '"]').click()
+    await first.locator('a.clip[href="' + viewer + post + '"]').click()
     const player = first.locator('video')
     await player.evaluate(async (v: HTMLVideoElement) => {
       v.muted = true

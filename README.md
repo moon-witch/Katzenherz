@@ -44,6 +44,8 @@ Open /de/mein-bereich as the sponsor for the timeline and notification settings.
 
 Run `pnpm build` then `pnpm worker --drain` to process due notices once, or keep `pnpm worker` running. Check local Mailpit. Optional messages contain no story, attachment or recipient list. Payment confirmations and failure notices are independent of update preferences. Accepted means handed to Mailpit. Review uncertain submissions manually before considering any resend. No external delivery is configured.
 
+The dashboard and individual cat timelines show five permitted posts at a time, newest first. Follow Older updates and Newer updates to page through them. A link contains a publication ID as the page boundary. If the boundary is no longer readable, reopen the timeline from the account. Switching cats starts on the newest page.
+
 ### Protected video
 
 In the same update editor, attach a short MP4 or WebM instead of a photo (8 MiB and 60 seconds maximum). Describe the poster, confirm usage rights and enter German captions as a transcript with one cue per line. Start with `00:00` and use ascending whole seconds within the clip.

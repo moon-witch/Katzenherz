@@ -53,6 +53,60 @@ test('D3 D4 checkout, owner-only pending return and independent cancellation', a
   await expect(page.locator('main section')).toContainText('Luna')
   const sql = postgres(process.env.DATABASE_URL!)
   try {
+    await test.step('S1 timeline and dashboard pagination', async () => {
+      const dashboard = '/de/mein-bereich'
+      const timeline = dashboard + '/katzen/' + cat
+      await page.goto(timeline)
+      await expect(page.locator('#updates article')).toHaveCount(0)
+      const [order] = await sql`select payer from payment_orders where id=${id}`
+      const author = '00000000-0000-4000-8000-000000000001'
+      const batch =
+        await sql`insert into supporter_updates(animal,author,recipient,content,published)
+      select ${cat},${author},${order.payer},jsonb_build_object('story','Beitrag '||n,'translations','{}'::jsonb),now()-interval '1 minute'
+      from generate_series(1,12) n returning id,content`
+      const [hidden] =
+        await sql`insert into supporter_updates(animal,author,recipient,content,published)
+      values(${cat},${author},${author},'{"story":"Geheim","translations":{}}',now()) returning id`
+      const stories = Array.from(batch)
+        .sort((a, b) => b.id.localeCompare(a.id))
+        .map((row) => row.content.story)
+      const entries = page.locator('#updates article .text p:last-child')
+      for (const path of [timeline, dashboard]) {
+        await page.goto(path)
+        await expect(entries).toHaveText(stories.slice(0, 5))
+        await expect(page.getByText('Geheim')).toHaveCount(0)
+        await expect(page.locator('[rel=prev]')).toHaveCount(0)
+        expect((await page.request.get(path + '?older=' + hidden.id)).status()).toBe(404)
+        expect((await page.request.get(path + '?older=bad')).status()).toBe(400)
+        expect(
+          (await page.request.get(path + '?newer=' + hidden.id + '&older=' + hidden.id)).status(),
+        ).toBe(400)
+        if (path === timeline) {
+          await sql`insert into supporter_updates(animal,author,recipient,content,published)
+      values(${cat},${author},${order.payer},'{"story":"Neuer Beitrag","translations":{}}',now())`
+        }
+        await page.locator('[rel=next]').click()
+        await expect(entries).toHaveText(stories.slice(5, 10))
+        await page.reload()
+        await expect(entries).toHaveText(stories.slice(5, 10))
+        await page.locator('[rel=next]').click()
+        await expect(entries).toHaveText(stories.slice(10))
+        await expect(page.locator('[rel=next]')).toHaveCount(0)
+        await page.locator('[rel=prev]').click()
+        await expect(entries).toHaveText(stories.slice(5, 10))
+        await page.locator('[rel=prev]').click()
+        await expect(entries).toHaveText(stories.slice(0, 5))
+        if (path === timeline) {
+          stories.unshift('Neuer Beitrag')
+          await page.goto(timeline.replace('/de/', '/el/'))
+          await page.locator('[rel=next]').click()
+          await expect(entries).toHaveText(stories.slice(5, 10))
+          await page.setViewportSize({ width: 320, height: 844 })
+          expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320)
+        }
+      }
+      await page.goto('/de/mein-bereich/zahlungen')
+    })
     await sql`update mandates set anchor=now()-interval '1 month 2 days',due=now()-interval '1 day' where contract=${id}`
     provider(id, 'failed')
     await page.reload()

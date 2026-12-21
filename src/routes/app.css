@@ -47,7 +47,7 @@ a:hover {
   top: 0;
 }
 header,
-nav {
+header nav {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -64,7 +64,7 @@ header {
 header img {
   display: block;
 }
-nav {
+header nav {
   flex: 1;
   font-size: 1rem;
   justify-content: flex-end;
@@ -181,7 +181,7 @@ button:hover,
   header img {
     width: 92px;
   }
-  nav {
+  header nav {
     position: fixed;
     inset: auto 0 0;
     justify-content: space-evenly;
@@ -193,7 +193,7 @@ button:hover,
     text-align: center;
     font-size: 0.86rem;
   }
-  nav a {
+  header nav a {
     max-width: 32%;
   }
 }
@@ -265,10 +265,10 @@ button:disabled {
   color: var(--kh-palette-rose);
 }
 @media (max-width: 1020px) {
-  nav {
+  header nav {
     gap: 4px;
   }
-  nav a {
+  header nav a {
     min-width: 0;
     font-size: clamp(0.72rem, 3vw, 0.94rem);
   }

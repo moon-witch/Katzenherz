@@ -38,9 +38,13 @@ Migration 0012 and worker/video.ts support one short private clip per shared or 
 
 The S1 Chromium test in tests/browser/editor.spec.ts replaces invalid media, publishes shared and personal synthetic clips through review, checks source metadata removal, byte ranges, captions, seeking, denial after coverage changes and logout, then recovers from interrupted playback. The unavailable viewer has a retry action alongside the transcript. Checked widths 320, 390, 768, 1024 and 1440 with synthetic colour bars. tests/unit/captions.test.ts covers cue boundaries and plain text escaping.
 
+Migration 0013 indexes both feeds by publication time and UUID. The dashboard and timeline each fetch up to six allowed rows, display five and use the extra row to decide whether another page exists. Each query validates the boundary and records against the same viewer and animal. The cat switcher lists current coverage. The per-page shortcuts point to the newest visible video and personal entry on that page.
+
+S1 local verification passed 8 unit, 15 integration and 16 browser tests. In tests/browser/giving.spec.ts Chromium and WebKit exercise empty feeds, equal timestamps, a new publication between pages, backward navigation, refresh, malformed and inaccessible boundaries and narrow Greek layouts. Reviewed the timeline and dashboard captures at 390 and 1440. The video journey runs in Chromium with a virtual editor authenticator. Design checks, strict checking, lint, repeat migration, six-profile database restore and production and Docker builds passed.
+
 ## Resume here
 
-Continue with S1 timeline and dashboard pagination and remaining phase work. Use the existing coverage and publication functions for every delivery path. See the register below for earlier gaps.
+Continue with S4 payer impact, date ranges, staff stories and campaign results. Use the existing coverage and publication functions for every delivery path. See the register below for earlier gaps.
 
 
 1. **F4 implemented locally.** The updated [operator guide](../README.md) covers the supervised first key, second-key permission from a freshly verified session, sign-out and recovery. Migration 0001 adds credential, challenge, authorisation, audit and throttle records. The Chromium CDP test in tests/browser/editor.spec.ts exercises two independent virtual authenticators, OTP-only denial, rotation, cross-session replay, revocation and backup login. WebKit runs the OTP-only denial and supporter tests. Test installed physical devices and supervised recovery before rollout.
@@ -82,9 +86,9 @@ Paths are relative to the locale. Queued rows have no implementation evidence. T
 | claim | /einladung/[token] | Local · G2 explicit claim | Verify installed handoff |
 | install | /installieren | Queued | Implement screen contract |
 | missing | /[...missing] | Queued | Implement screen contract |
-| dashboard | /mein-bereich | Partial · Protected feed | Add pagination |
+| dashboard | /mein-bereich | Partial · Protected paginated feed | Add impact links |
 | plans | /mein-bereich/patenschaften | Local · D4 and G3 | Review overlap states |
-| timeline | /mein-bereich/katzen/[animalId] | Partial · S1 shared and personal posts with video | Add pagination |
+| timeline | /mein-bereich/katzen/[animalId] | Local · S1 paginated shared and personal posts with video | Test long histories on devices |
 | video | /mein-bereich/medien/[attachmentId] | Local · Protected playback, transcript and retry | Check physical phones |
 | note | /mein-bereich/nachrichten/[entryId] | Partial · S1 direct-link isolation | Add private replies |
 | questions | /mein-bereich/fragen/[animalId] | Local · S2 owner-only threads and sign-in return | Check assistive navigation |
@@ -132,7 +136,7 @@ Queued items have no passing evidence. Use the acceptance example in the backlog
 | G2 | Receive a gift privately | Partial · Atomic claim and replacement tested · Verify installed handoff |
 | G3 | End a gift predictably | Partial · Exclusive Zurich end, history and staff list · Verify operator recovery |
 | G4 | Handle a death sensitively | Local · Editor case, outage drill and separate memorial release · Verify merchant cancellations in staging |
-| S1 | Follow sponsored cats | Partial · Photos, clips, private notes and direct media · Add pagination |
+| S1 | Follow sponsored cats | Local · Photos, clips, notes, pagination and direct media checks · Verify playback on physical devices |
 | S2 | Ask privately | Local · Owner-only questions, reviewed staff replies, closure and authenticated email return · Check physical devices |
 | S3 | Control email | Local · Update and answer controls, language, failure states and essential notices tested · Add production delivery feedback |
 | S4 | Understand impact | Partial · Net payment history · Add periods and impact stories |

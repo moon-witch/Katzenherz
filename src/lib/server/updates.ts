@@ -25,25 +25,48 @@ type Audience = {
   versions: string[]
 }
 export const uuid = (value: unknown) => z.uuid().safeParse(value).data ?? error(400)
+const pageSize = 5
 export async function visible(
   locals: App.Locals,
-  animal: string | null = null,
-  post: string | null = null,
+  options: { animal?: string; post?: string; search?: URLSearchParams },
 ) {
+  const { animal, post, search } = options
   const user = member(locals)
   const sql = locals.db.$client
+  const older = search?.getAll('older') ?? [],
+    newer = search?.getAll('newer') ?? []
+  if (older.length + newer.length > 1) error(400)
+  const backwards = newer.length > 0
+  const cursor = older[0] ?? newer[0]
+  const scope = animal ? sql`and u.animal=${animal}` : sql``
+  const order = backwards ? sql`u.published asc,u.id asc` : sql`u.published desc,u.id desc`
+  // Resolve the anchor inside the same permission check and preserve PostgreSQL microseconds.
+  const anchor =
+    cursor === undefined
+      ? sql``
+      : sql`and (u.published,u.id) ${backwards ? sql`>` : sql`<`} (
+ select u.published,u.id from supporter_updates u where u.id=${uuid(cursor)} ${scope} and may_read_update(${user},u))`
   const rows = await sql<
     Post[]
   >`select u.id,u.animal,a.name,u.content,u.photo is not null as image,u.video is not null as video,u.duration,u.recipient is not null as personal,u.published
- from supporter_updates u join animals a on u.animal=a.id where may_read_update(${user},u)
- and (${animal}::uuid is null or u.animal=${animal}) and (${post}::uuid is null or u.id=${post})
- order by u.published desc,u.id desc`
-  if (animal && !rows.length) {
-    const [active] = await sql`select has_access(${user},${animal},null,now()) as ok`
-    if (!active.ok) error(404)
+ from supporter_updates u join animals a on u.animal=a.id where u.published<=now() and may_read_update(${user},u)
+ ${scope} ${post ? sql`and u.id=${post}` : sql``} ${anchor}
+ order by ${order} limit ${pageSize + 1}`
+  if (!rows.length) {
+    if (post || cursor !== undefined) error(404)
+    if (animal) {
+      const [active] = await sql`select has_access(${user},${animal},null,now()) as ok`
+      if (!active.ok) error(404)
+    }
   }
-  if (post && !rows.length) error(404)
-  return Array.from(rows)
+  const extra = rows.length > pageSize
+  const posts = Array.from(rows).slice(0, pageSize)
+  if (backwards) posts.reverse()
+  return {
+    posts,
+    older: backwards || extra ? posts.at(-1)!.id : null,
+    newer: (backwards ? extra : cursor !== undefined) ? posts[0].id : null,
+  }
 }
 export async function readDraft(sql: Sql, author: string, id: string) {
   const [draft] = await sql<
