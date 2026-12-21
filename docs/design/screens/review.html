@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="de">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Alle Ansichten · KatzenHerz</title>
+<link rel="stylesheet" href="stories.css">
+<style>
+.group{background:#fffbf5;border-radius:20px;margin-top:24px;padding:18px 24px}
+.group a{color:#8f2f47;justify-content:start;padding:4px 8px;text-align:left}
+.group a:hover{text-decoration:underline}
+.group div{display:grid;grid-template-columns:repeat(auto-fit,minmax(168px,1fr))}
+.group h2{margin-bottom:10px}
+nav a{padding:0 6px}
+html{scroll-padding-top:18px}
+
+body{background:#f6eddf;color:#293f34}
+main{width:min(92%,1330px);margin:32px auto}
+h1{font:normal clamp(30px,4vw,56px) Georgia,serif;letter-spacing:-.05em}
+h2{font:normal clamp(26px,3vw,40px) Georgia,serif}
+nav,.heading{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin:20px 0}
+nav a,.links a{border-bottom:1px solid;color:#a3344c}
+section{margin:55px 0}
+.heading{justify-content:space-between}
+.compare{display:grid;grid-template-columns:3.34fr 1fr;gap:3%;align-items:start}
+.compare a,.compare img{display:block;width:100%;border-radius:8px;box-shadow:0 6px 16px #58381818}
+.links{display:flex;flex-wrap:wrap;gap:14px}
+@media(max-width:680px){.compare{display:flex;flex-direction:column-reverse;gap:18px}.compare a:last-child{max-width:390px;margin:auto}}
+</style>
+<main><h1>KatzenHerz <em>zum Ausprobieren</em></h1>
+<p>Öffne eine Ansicht oder wähle ein Bild zum Vergrößern. Alle Daten und Zahlungen im Prototyp sind Beispiele.</p>
+<nav id="groups" aria-label="Bereiche"></nav>
+<div id="directory"></div>
+</main>
+<script src="catalog.js"></script>
+<script>
+const groups={'Kernansichten':{home:'Startseite',stack:'Unsere Katzen',profile:'Pirates Profil',checkout:'Patenschaft',dashboard:'Mein Bereich',admin:'Redaktion'},...sections}
+Object.entries(groups).forEach(([name,entries],index)=>{
+ document.querySelector('#groups').insertAdjacentHTML('beforeend',`<a href="#group-${index}">${name} · ${Object.keys(entries).length}</a>`)
+ document.querySelector('#directory').insertAdjacentHTML('beforeend',`<div class="group" id="group-${index}"><h2>${name}</h2><div>${Object.entries(entries).map(([id,title])=>`<a href="#${id}">${title}</a>`).join('')}</div></div>`)
+ for(const [id,title] of Object.entries(entries)){
+ const prototype=index?hrefFor(id):id+'.html'
+ const extras=index?'':id==='admin'?'<a href="admin-review.png">Prüfung</a><a href="admin-preview-390.png">Freigabe auf dem Handy</a><a href="admin-preview-1440.png">Freigabe am Desktop</a>':'<a href="'+id+'-full.png">Ganze Seite auf dem Handy</a>'
+ document.querySelector('main').insertAdjacentHTML('beforeend',`<section id="${id}">
+ <small>${name}</small>
+ <div class="heading"><h2>${title}</h2><a class="action" href="${prototype}">Prototyp öffnen →</a></div>
+ <div class="compare">${[1440,390].map(w=>`<a href="${id}-${w}.png"><img loading="lazy" width="${w}" height="${w===390?844:960}" style="height:auto" src="${id}-${w}.png" alt="${title} · ${w} Pixel"></a>`).join('')}</div>
+ <div class="links"><a href="#group-${index}">Zur Übersicht</a>${extras}</div></section>`)
+ }
+})
+</script>
+</html>

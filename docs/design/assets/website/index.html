@@ -1,0 +1,34 @@
+<!doctype html><html lang="de"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' file:; style-src 'unsafe-inline'; script-src 'self' file: 'unsafe-inline'; connect-src 'none'">
+<title>KatzenHerz · Bildarchiv</title>
+<style>
+*{box-sizing:border-box}body{background:#fcf9f5;color:#382c29;font:1rem/1.5 system-ui;margin:4vw auto;padding:0 5%;max-width:1450px}h1{font:clamp(2rem,5vw,4rem) Georgia;margin:12px 0}strong,a{color:#8f364b}input,select,button{padding:12px;color:inherit;background:white;border:1px solid #97736c;border-radius:12px;font:inherit;max-width:100%}button{background:#903749;color:white;cursor:pointer}nav{display:flex;flex-wrap:wrap;gap:12px}main{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(230px,100%),1fr));gap:18px;margin-bottom:20px}article{padding:12px;border-radius:18px;background:white;overflow-wrap:anywhere}img{background:#f4ede7;width:100%;height:230px;object-fit:contain;border-radius:12px}small{display:block;color:#62504a}a{display:inline-block;padding:8px 0}button:disabled{opacity:.55}
+</style>
+<strong>KatzenHerz · 20.12.2026</strong><h1>Bildarchiv</h1>
+<p>Interne Sichtung · Rechte und Zuordnung vor Verwendung prüfen. Spendenbilder enthalten echte Zahlungsdaten.</p>
+<nav><select aria-label="Sammlung" id="group"></select><input id="query" type="search" placeholder="Name oder Dateiname" aria-label="Suche"><select aria-label="Bildformat" id="shape"><option>Alle Formate</option><option>Hochformat</option><option>Querformat</option><option>Quadratisch</option></select></nav>
+<p id="count" role="status"></p><main></main><button id="more">Weitere Bilder anzeigen</button>
+<script src="catalogue.js"></script><script>
+const el=id=>document.getElementById(id),g=el('group'),q=el('query'),s=el('shape'),grid=document.querySelector('main')
+for(const x of new Set(['Katzen',...images.map(a=>a[0])]))g.add(new Option(x))
+let matches=[],n=0
+function next(){
+ for(const [a,f,w,h,original,url] of matches.slice(n,n+24)){
+ const card=document.createElement('article'),link=document.createElement('a'),img=new Image(),label=document.createElement('strong'),meta=document.createElement('small')
+ label.textContent=f.startsWith('animals/')?f.split('/')[1]:a
+ img.loading='lazy';img.src=f;img.alt='Original öffnen · '+label.textContent+' · '+f.split('/').pop().slice(0,8)
+ link.href=f;link.target='_blank';link.append(img)
+ meta.textContent=w+' × '+h+' · '+f.split('/').pop().slice(0,8)
+ card.append(link,label,meta)
+ if(url){const source=document.createElement('a');source.href=url;source.target='_blank';source.rel='noreferrer';source.textContent='Zur Website ↗';card.append(source)}
+ grid.append(card)
+ }
+ n=grid.children.length;el('count').textContent=n+' von '+matches.length+' Bildern';el('more').hidden=n>=matches.length
+}
+function filter(){
+ matches=images.filter(([a,f,w,h,o])=>a===g.value&&(f+' '+o).toLowerCase().includes(q.value.trim().toLowerCase())&&(!s.selectedIndex||s.selectedIndex===(h>w?1:w>h?2:3)))
+ n=0;grid.replaceChildren();next()
+}
+for(const input of [g,q,s])input.oninput=filter
+el('more').onclick=next;filter()
+</script></html>

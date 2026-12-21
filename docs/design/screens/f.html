@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>KatzenHerz · Postkarten aus Griechenland</title>
+<link rel="stylesheet" href="stories.css">
+<link rel="stylesheet" href="post.css">
+</head>
+<body class="c post f">
+<a class="skip" href="#gallery">Zur Katzenauswahl</a>
+<header></header>
+<main>
+<section id="intro"></section>
+<section id="gallery" aria-label="Katzengalerie">
+<div id="tools">
+<label class="search"><input type="search" placeholder="Katze suchen" aria-label="Katze suchen"></label>
+<button id="filters">Filter</button>
+<label class="sort"><select aria-label="Sortieren nach"></select></label>
+</div>
+
+<div id="summary"><span role="status"></span><button id="clear" hidden>Alle anzeigen</button></div>
+<div id="results"></div>
+</section>
+<section id="info"></section>
+<footer>Designvorschau · Beispieldaten · Keine echten Zahlungen
+<nav aria-label="Entwürfe"><a href="index.html">A</a><a href="b.html">B</a><a href="c.html">C</a><a href="d.html">D</a><a href="e.html">E</a><a href="f.html">F</a></nav></footer>
+</main>
+<nav id="dock" aria-label="Schnellzugriff"></nav>
+<dialog aria-labelledby="dialogTitle"><button id="close" aria-label="Schließen"></button><div id="content"></div></dialog>
+<script src="gallery-data.js"></script>
+<script src="post.js"></script>
+<script src="stories.js"></script>
+</body></html>

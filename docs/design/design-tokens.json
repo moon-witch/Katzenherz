@@ -1,0 +1,66 @@
+{
+  "version": "1.0.0",
+  "breakpoints": {"twoCards":370,"split":761,"wideDeck":981,"desktop":1021,"shortDeckMaxHeight":820},
+  "tokens": {
+    "palette": {
+      "paper":"#fffbf5","white":"#ffffff","cream":"#f5e9d8","print":"#fffef9","postcard":"#f8eedf",
+      "sage":"#e5e9d9","blush":"#f3d9ce","gift":"#f4e5cf","pine":"#293f34","fern":"#546157",
+      "rose":"#a3344c","berry":"#87223c","wine":"#711b33","petal":"#fbeeea","powder":"#f7e5df",
+      "mist":"#edf1e8","divider":"#deded2","sand":"#e8dfd3","stone":"#77776f","ocean":"#086b9b",
+      "forest":"#245739","ochre":"#75460e","honey":"#fff0cc","brick":"#922738","shell":"#ffedf0",
+      "ice":"#e9f4fc","slate":"#244c68","muted":"#ebeae4","veil":"#170d19a1","scrim":"#12281ef0"
+    },
+    "surface": {
+      "canvas":"{palette.paper}","raised":"{palette.white}","feature":"{palette.cream}","photo":"{palette.print}",
+      "deck":"{palette.postcard}","deck-left":"{palette.sage}","deck-right":"{palette.blush}","gift":"{palette.gift}",
+      "selected":"{palette.petal}","highlight":"{palette.powder}","private":"{palette.mist}","disabled":"{palette.muted}",
+      "backdrop":"{palette.veil}","caption":"{palette.scrim}"
+    },
+    "text": {
+      "primary":"{palette.pine}","secondary":"{palette.fern}","accent":"{palette.rose}","inverse":"{palette.white}","disabled":"{palette.fern}"
+    },
+    "action":{"primary":"{palette.rose}","hover":"{palette.berry}","pressed":"{palette.wine}","on-primary":"{text.inverse}"},
+    "border":{"divider":"{palette.divider}","panel":"{palette.sand}","control":"{palette.stone}","selected":"{action.primary}","focus":"{palette.ocean}","width":"1px","focus-width":"3px","focus-gap":"3px"},
+    "status":{
+      "success":"{palette.forest}","success-bg":"{palette.mist}","warning":"{palette.ochre}","warning-bg":"{palette.honey}",
+      "error":"{palette.brick}","error-bg":"{palette.shell}","info":"{palette.slate}","info-bg":"{palette.ice}",
+      "offline":"{status.warning}","offline-bg":"{status.warning-bg}"
+    },
+    "family":{
+      "body":"Nunito, system-ui, sans-serif","display":"Georgia, 'Times New Roman', serif",
+      "hand":"Caveat, Georgia, serif","accent-el":"Georgia, 'Times New Roman', serif"
+    },
+    "weight":{"display":"400","body":"500","hand":"600","label":"700","action":"750","strong":"800"},
+    "size":{
+      "dock":"0.75rem","small":"0.875rem","label":"0.9375rem","body":"1rem","lead":"1.125rem","heading":"1.3125rem",
+      "entry":"1.75rem","section":"clamp(1.6875rem, 2.7vw, 2.5rem)","compact-section":"clamp(1.75rem, 2.4vw, 2.25rem)",
+      "page":"clamp(2.6875rem, 4.2vw, 4.125rem)","account":"clamp(2.375rem, 3.8vw, 3.375rem)",
+      "page-phone":"clamp(2.125rem, 10vw, 2.6875rem)","welcome":"clamp(2.75rem, 5vw, 4.875rem)",
+      "deck":"clamp(2.5rem, 4.1vw, 4rem)","deck-phone":"clamp(2rem, 8.35vw, 2.75rem)",
+      "caption":"clamp(1.375rem, 2.1vw, 2rem)","accent":"1.22em"
+    },
+    "leading":{"display":"1.06","section":"1.13","hand":"1","body":"1.55","control":"1.5","compact":"1.4"},
+    "tracking":{"display":"-0.045em","section":"-0.04em","hand":"-0.035em","body":"0em"},
+    "space":{"0":"0px","2":"0.125rem","4":"0.25rem","6":"0.375rem","8":"0.5rem","10":"0.625rem","12":"0.75rem","14":"0.875rem","16":"1rem","18":"1.125rem","20":"1.25rem","22":"1.375rem","24":"1.5rem","26":"1.625rem","28":"1.75rem","30":"1.875rem","32":"2rem","34":"2.125rem","40":"2.5rem","42":"2.625rem","48":"3rem","52":"3.25rem","56":"3.5rem","64":"4rem","68":"4.25rem"},
+    "radius":{"print":"3px","media":"10px","input":"12px","tile":"16px","entry":"18px","sheet":"22px","hero":"24px","dialog":"26px","pill":"9999px","circle":"50%"},
+    "shadow":{
+      "none":"none","print":"0 12px 24px -8px #45230a38, 0 2px 4px #47251022",
+      "deck":"0 2px 0 #e1d2bb, 0 6px 12px #50331d1a, 0 15px 26px -8px #55351729",
+      "pinned":"0 1px 1px #8c76535a, 0 7px 16px #56311922","sheet":"0 5px 16px #674d310c",
+      "entry":"0 4px 20px #5838180e","dock":"0 -4px 16px #30102012","floating":"0 3px 12px #37170521"
+    },
+    "layout":{
+      "page":"min(90%, 1250px)","reading":"680px","checkout":"1060px","editor":"940px","stream":"750px","rail":"220px",
+      "dialog":"470px","review":"730px","modal-height":"92dvh","header":"94px","header-tablet":"78px","header-phone":"68px",
+      "dock-clear":"calc(90px + env(safe-area-inset-bottom, 0px))","gap":"clamp(26px, 4vw, 62px)","prose":"64ch"
+    },
+    "icon":{"small":"17px","default":"21px","feature":"26px","stroke":"1.75","view":"24"},
+    "control":{"target":"44px","dock":"48px","primary":"50px","feature":"52px","choice":"21px","send":"46px","field":"50px"},
+    "layer":{"content":"0","deck":"2","chooser":"5","sticky":"10","dock":"20","toast":"30"},
+    "motion":{"instant":"0ms","feedback":"200ms","story":"260ms","zoom":"300ms","turn":"480ms","ease":"ease-out","deck":"cubic-bezier(.27,.58,.29,1)"},
+    "photo":{"profile":"1.12","profile-phone":"1.3","entry":"2.1","entry-phone":"1.25","poster":"1.32","poster-phone":"1.65","tile":"1.35","tilt":"-3deg","pinned":"-2.5deg"},
+    "button":{"bg":"{action.primary}","fg":"{action.on-primary}","radius":"{radius.pill}","height":"{control.primary}","pad-x":"{space.24}","pad-y":"{space.10}","gap":"{space.8}"},
+    "field":{"bg":"{surface.raised}","border":"{border.control}","radius":"{radius.input}","pad":"{space.12}","label-gap":"{space.6}"},
+    "sheet":{"bg":"{surface.raised}","border":"{border.panel}","radius":"{radius.sheet}","elevation":"{shadow.sheet}","pad":"clamp(20px, 2.3vw, 34px)","pad-phone":"{space.16}","gap":"{space.18}"}
+  }
+}

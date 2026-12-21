@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Unsere Katzen · KatzenHerz</title><link rel="stylesheet" href="gallery.css"></head>
+<body>
+<script>document.body.className=new URLSearchParams(location.search).get('design')==='b'?'b':'a'</script>
+<header><div class="wrap bar">
+<div class="logo"><img src="../assets/website/branding/logo.png" alt="KatzenHerz"></div>
+<nav><button data-demo>Startseite</button><a href="#cats" aria-current="page">Unsere Katzen</a><button data-demo>Über uns</button><button data-demo>Unsere Arbeit</button><button data-demo>Helfen</button><button data-demo>Aktuelles</button><button data-demo>Kontakt</button></nav>
+<button id="saved" aria-label="Favoriten anzeigen" aria-pressed="false" data-icon="heart"></button>
+<button data-demo class="give" data-icon="heart">Spenden</button><button data-demo class="account" data-icon="user" aria-label="Mein Bereich"></button><button id="menu" data-icon="menu" aria-label="Menü öffnen"></button>
+</div></header>
+<main>
+<section class="intro">
+<div class="art"><div class="shot first"></div><div class="shot second"></div><div class="stamp">KRETA<br>♡<br>ATHEN</div></div>
+<div class="wrap lead"><div class="kicker">KatzenHerz · Griechenland</div>
+<h1>Unsere Katzen<svg viewBox="0 0 62 62" aria-hidden="true"><path d="M22 51Q-2 7 11 8Q18 6 24 24C39 -12 70 3 22 51M22 52Q40 36 48 19"/></svg></h1>
+<p>Jede Katze hat ihre Geschichte. Mit einer Patenschaft wirst du ein Teil davon.</p>
+<div class="note">Mit Liebe aus Griechenland</div></div>
+</section>
+<div class="wrap" id="cats">
+<div class="tools">
+<label class="search" data-icon="search"><input type="search" aria-label="Katze suchen" placeholder="Katze suchen …" id="query"></label>
+<div id="fields"></div>
+<button id="filter" aria-label="Filter und Sortierung" data-icon="filter">Filter & Sortierung</button>
+</div>
+<div id="chips"></div>
+<section id="featured"><div class="heading"><h2>Im Mittelpunkt</h2><i data-icon="heart"></i></div><div class="grid" id="top"></div></section>
+<div class="heading"><h2 id="heading">Weitere Katzen</h2><span id="count" aria-live="polite"></span></div>
+<div class="grid" id="list"></div>
+<footer>Designstudie · Beispieldaten · Keine echten Zahlungen <a href="?design=a">A · Sonnenlicht</a><a href="?design=b">B · Fotoalbum</a></footer>
+</div></main>
+<dialog><button id="close" aria-label="Schließen" data-icon="x"></button><div id="panel"></div></dialog>
+<script src="gallery-data.js"></script><script src="gallery.js"></script></body></html>

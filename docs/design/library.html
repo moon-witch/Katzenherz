@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>KatzenHerz · Design library</title>
+<link rel="stylesheet" href="design-tokens.css">
+<link rel="stylesheet" href="library.css">
+<script defer src="library-data.js"></script>
+<script defer src="library.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to library</a>
+<header><a class="brand" href="screens/review.html"><img src="assets/website/branding/logo.png" alt="KatzenHerz screen review"></a>
+<nav aria-label="Library"><a href="#examples">Examples</a><a href="#components">Components</a><a href="#screens">Screens</a><a href="#tokens">Tokens</a><a href="#contrast">Contrast</a></nav>
+<a href="developer-handoff.md">Developer handoff ↗</a></header>
+<main id="main">
+<section class="hero">
+<div><p class="meta">KatzenHerz · Design library <span id="version"></span></p>
+<h1>One system for<br><em>46 screens</em></h1>
+<p>Explore the shared patterns behind the public website, supporter area and editorial workspace.</p>
+<a class="primary" href="#components">Browse components →</a>
+<a class="more" href="screens/review.html">Compare designs</a></div>
+<figure><img src="assets/website/animals/pirate/619b707c-e9ed-4cb3-9b6c-51b3f3c3ef87.jpg" alt="Pirate resting his head in a hand"><figcaption lang="de">Pirate in Peristeri ♡</figcaption></figure>
+</section>
+<section id="examples">
+<h2>Interactive examples</h2>
+<p>Try the controls with a keyboard. These isolated examples use the generated CSS tokens. No data leaves this page.</p>
+<div class="examples" lang="de">
+<article class="sheet">
+<h3>Patenschaft für Pirate</h3>
+<p>CHF 15 pro Monat · Monatlich kündbar</p>
+<fieldset><legend>Zahlungsart</legend>
+<label class="method"><input type="radio" name="via" value="PayPal" checked>PayPal</label>
+<label class="method"><input type="radio" name="via" value="TWINT">TWINT</label>
+</fieldset>
+<label class="check"><input type="checkbox" id="consent">Ich erlaube die monatliche Abbuchung von CHF 15 bis zu meiner Kündigung.</label>
+<button class="primary" id="pay" disabled aria-describedby="hint">Weiter zu PayPal</button>
+<small id="hint">Bitte bestätige zuerst die monatliche Abbuchung.</small>
+</article>
+<article class="sheet">
+<h3>Deine Favoriten</h3>
+<div class="animal"><img src="assets/website/animals/cali/8dcef411-cc0a-4e0a-988c-68c98de181f2.jpg" alt=""><div><strong>Cali</strong><small>Chania, Kreta</small></div>
+<button id="heart" aria-label="Cali als Favorit" aria-pressed="false">♡</button></div>
+<p role="status" id="saved">Noch keine Favoriten gespeichert.</p>
+<label for="state">Beispiel für einen Formularzustand</label>
+<select id="state"><option>Bereit</option><option>Wird gespeichert</option><option>Fehler</option><option>Gespeichert</option><option>Offline</option></select>
+<label for="sample">E-Mail-Adresse</label>
+<input id="sample" type="email" autocomplete="off" readonly value="lea@example.test" aria-describedby="message">
+<p id="message" role="status"></p>
+</article>
+</div>
+<dialog aria-labelledby="modalName" lang="de"><h2 id="modalName">Zahlung prüfen</h2><p id="details"></p><form method="dialog"><button class="primary">Zurück zum Beispiel</button></form></dialog>
+</section>
+<section id="components"><h2>Component library</h2>
+<p>Each entry links to the routes that use it. Base primitives are also inherited through composed patterns.</p>
+<div class="tools"><label>Find a component<input type="search" id="find" placeholder="Name, behaviour or state"></label>
+<label>Component family<select id="family"><option value="">All families</option></select></label></div>
+<p id="found" role="status"></p><div id="parts"></div>
+</section>
+<section id="screens"><h2>Screen index</h2>
+<p>Choose a screen to see its route, access checks, component contracts and both viewport references.</p>
+<label>Screen<select id="screen"></select></label>
+<div id="screenBody"></div></section>
+<section id="tokens"><h2>Design tokens</h2>
+<p><a href="design-tokens.json">JSON source</a> · <a href="design-tokens.css">CSS variables</a> · <a href="design-system.md">Visual specifications</a></p>
+<div id="swatches"></div>
+<label>Filter tokens<input type="search" placeholder="Try button, space, rose or #a3344c" id="tokenSearch"></label>
+<p id="matches" role="status"></p><dl id="values"></dl>
+</section>
+<section id="contrast"><h2>Contrast checks</h2><p>Calculated from opaque token pairs. The limits are 4.5:1 for text and 3:1 for control boundaries and focus rings.</p><div id="pairs"></div></section>
+</main><footer><a href="#main">Back to top ↑</a><a href="accessibility.md">Accessibility acceptance</a></footer>
+</body></html>
