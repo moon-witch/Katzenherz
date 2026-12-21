@@ -18,6 +18,8 @@
       ></span
     > Bearbeiten</a
   >
+  {#if item.live}<a href={'/' + data.locale + '/admin/gedenken/' + item.id}>Lebensstatus prüfen →</a
+    >{/if}
 {/each}
 
 <style>

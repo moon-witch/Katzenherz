@@ -82,3 +82,11 @@ After migration and build, keep `pnpm worker` running. It queues a journal sync 
 4. Open the link in a separate browser profile with JavaScript enabled. The browser exchanges the fragment for a 15-minute HTTP-only cookie. Sign in, using the invited email for scheduled gifts, and explicitly accept. Reopen the link if the cookie expires. The recipient sees the original dates under /de/mein-bereich/patenschaften. Eligibility begins at Zurich midnight on the start day and ends after the final displayed day. After expiry only shared posts published during coverage remain accessible.
 
 Keep links and card contents out of logs, issue reports and public screenshots. Only the local simulator and Mailpit are supported. Secret rotation requires replacing outstanding invitations.
+
+### Private life status and personal contact
+
+Use only disposable fixtures. Sign in as a verified editor and open /de/admin/katzen. Select **Lebensstatus prüfen** for the intended cat. Check the name, location and identifier against your source. The second step requires the date, last eight characters of the identifier and explicit confirmation. The private stop cannot be undone through this interface. The old listing disappears and no memorial is released.
+
+With any other worker stopped, run `KH_LOCAL_OUTAGE=TWINT pnpm worker --drain` to simulate one unavailable provider. The editor dashboard flags failed cancellations. Open the private case, check the contract and request another attempt. Run `pnpm worker --drain` without the outage flag and reload. The local adapter records a simulated confirmation for each contract. Confirmations are never inferred from a retry click. Review pending provider evidence under contributions.
+
+Record the agreed handling of each prepaid balance and the outcome of personal contact separately. For a personally shared gift, coordinate recipient outreach through the buyer. Keep notes minimal. These records are staff-only. No action sends a death announcement, transfers funds, issues a refund or enrols anyone in a replacement sponsorship.

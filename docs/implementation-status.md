@@ -20,9 +20,11 @@ The local G1–G3 journey is in tests/browser/giving.spec.ts. A payer chooses a 
 
 Migration 0007 introduces private cases and per-agreement follow-up records. The G4 PostgreSQL test covers concurrent stops, two methods, one scheduled gift, queued suppression, paid history, a provider outage and replay, and a late debit. The local worker records simulated cancellation confirmations through the existing provider journal. No real cancellation or personal message is sent.
 
+The G4 editor journey continues with Elio after the catalogue checks, leaving the other two profiles for the withdrawal test. A scheduled prepaid gift and two monthly sponsors are present. A wrong identifier leaves the listing intact. A verified stop hides it, the simulated TWINT outage appears on the staff dashboard and retry brings both agreements to confirmed cancellation. The editor records five synthetic outcomes and the test checks duplicate rejection and preserved sponsor access. The [operator guide](../README.md) describes the local drill.
+
 ## Resume here
 
-Connect the G4 editor case, operator retry, prepaid review and personal outreach before separate memorial publication. Continue with S2 private questions, protected video and remaining phase work. Use the existing coverage and publication functions for every delivery path. See the register below for earlier gaps.
+Implement the separate public memorial draft, review, preview and publication after the G4 private case. Continue with S2 private questions, protected video and remaining phase work. Use the existing coverage and publication functions for every delivery path. See the register below for earlier gaps.
 
 
 1. **F4 implemented locally.** The updated [operator guide](../README.md) covers the supervised first key, second-key permission from a freshly verified session, sign-out and recovery. Migration 0001 adds credential, challenge, authorisation, audit and throttle records. The Chromium CDP test in tests/browser/editor.spec.ts exercises two independent virtual authenticators, OTP-only denial, rotation, cross-session replay, revocation and backup login. WebKit runs the OTP-only denial and supporter tests. Test installed physical devices and supervised recovery before rollout.
@@ -87,7 +89,7 @@ Paths are relative to the locale. Queued rows have no implementation evidence. T
 | funds | /admin/beitraege | Local · D7 daily reports | Verify independent provider files |
 | cases | /admin/beitraege/[caseId] | Partial · D7 | Test staff reconciliation |
 | fundraiser | /admin/aktionen/[campaignId] | Queued | Implement screen contract |
-| farewell | /admin/gedenken/[animalId] | Queued | Implement screen contract |
+| farewell | /admin/gedenken/[animalId] | Local · G4 stop, retries and contact records | Add separate public review |
 | history | /admin/verlauf | Queued | Implement screen contract |
 | offline | /admin/offline | Queued | Implement screen contract |
 
@@ -113,7 +115,7 @@ Queued items have no passing evidence. Use the acceptance example in the backlog
 | G1 | Give a fixed-term sponsorship | Partial · One-time issuance, card download and local delivery tested · Verify real providers |
 | G2 | Receive a gift privately | Partial · Atomic claim and replacement tested · Verify installed handoff |
 | G3 | End a gift predictably | Partial · Exclusive Zurich end, history and staff list · Verify operator recovery |
-| G4 | Handle a death sensitively | Partial · Transactional stop and local worker tested · Add editor workflow |
+| G4 | Handle a death sensitively | Partial · Editor case and outage drill · Add separate memorial approval |
 | S1 | Follow sponsored cats | Partial · Photos, text, personal notes, direct media and logout tested · Add video |
 | S2 | Ask privately | Queued |
 | S3 | Control email | Partial · Preview and dispatch opt-out checks, language and essential notices · Add answers and production feedback |

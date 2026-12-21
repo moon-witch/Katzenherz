@@ -1,0 +1,167 @@
+<script lang="ts">
+  import { money, when } from '$lib/giving'
+  import { mediaURL } from '$lib/profile'
+  let { data, form } = $props()
+  let cat = $derived(data.cat),
+    root = $derived('/' + data.locale + '/admin'),
+    path = $derived(root + '/gedenken/' + data.animal)
+  const labels: Record<string, string> = {
+    sponsor: 'Patin oder Pate',
+    buyer: 'Schenkende Person',
+    recipient: 'Beschenkte Person',
+    balance: 'Restlaufzeit des Geschenks',
+    pending: 'Offene Zahlung',
+  }
+</script>
+
+<a href={root}>← Redaktion</a>
+<h1>Abschied von <em>{cat.name || 'Mitfutter-Katze'}</em></h1>
+<p>{cat.location} · {data.animal.slice(-8)} · Nur für die Redaktion</p>
+{#if form?.problem}<p role="alert">{form.problem}</p>{/if}
+{#if !cat.died}
+  <div class="split">
+    <section class="paper">
+      <h2>Privat erfassen</h2>
+      <p>
+        Das Profil wird ausgeblendet. Neue Patenschaften, Abbuchungen und Routinebenachrichtigungen
+        stoppen. Wir fordern alle Kündigungen an und sperren offene Einladungen.
+      </p>
+      <p>
+        Niemand erhält automatisch eine Todesnachricht. Die Gedenkseite wird separat freigegeben.
+      </p>
+      {#if !data.confirm && !form?.problem}<a class="action" href={path + '?step=confirm'}
+          >Todesfall prüfen</a
+        >
+      {:else}
+        <form method="POST" action="?/record">
+          <label>Todestag<input type="date" name="died" max={cat.today} required /></label>
+          <label
+            >Kennung {data.animal.slice(-8)} eingeben<input
+              name="identity"
+              required
+              autocomplete="off"
+            /></label
+          >
+          <label class="choice"
+            ><input name="confirm" type="checkbox" value="stop" required />Identität, Ort und
+            Todestag geprüft. Dieser Schritt kann hier nicht rückgängig gemacht werden.</label
+          >
+          <button>Todesfall verbindlich erfassen</button>
+          <a href={path}>Abbrechen</a>
+        </form>
+      {/if}
+    </section>
+    {#if cat.photo && cat.listed}<figure class="print">
+        <img src={mediaURL(cat.photo)} alt={cat.alt ?? ''} />
+        <figcaption>{cat.name} · {cat.location}</figcaption>
+      </figure>{/if}
+  </div>
+{:else}
+  <p>Privat erfasst · Todestag {cat.died} · Keine automatische Mitteilung</p>
+  <section class="paper">
+    <h2>Kündigungen</h2>
+    {#each data.agreements as plan (plan.contract)}
+      <div class="row">
+        <a href={root + '/beitraege/' + plan.contract}
+          >{plan.method} · {plan.contract.slice(-8)} →</a
+        >
+        {#if plan.state === 'cancelled'}<strong>Kündigung bestätigt</strong>
+        {:else}
+          {#if plan.failure || plan.attempts >= 5}<p role="alert">
+              {plan.method} · Kündigung fehlgeschlagen. Zuständige Person informieren und beim Anbieter
+              prüfen.
+            </p>{/if}
+          <p>
+            Bestätigung ausstehend · {plan.attempts >= 5
+              ? 'Automatische Versuche beendet'
+              : 'Nächste Prüfung ' + when(data.locale, plan.due)}
+          </p>
+          <form method="POST" action="?/retry">
+            <input type="hidden" name="contract" value={plan.contract} /><button
+              >Erneut anfordern</button
+            >
+          </form>
+        {/if}
+      </div>
+    {:else}<p>Keine Verträge.</p>{/each}
+    {#each data.pending as item (item.id)}<a href={root + '/beitraege/' + item.id}
+        >Offenen Zahlungseingang prüfen →</a
+      >{/each}
+  </section>
+  <h2>Geschenke und persönlicher Kontakt</h2>
+  <p>
+    Bitte zuerst persönlich Kontakt aufnehmen. Bei Geschenken die Übergabe mit der schenkenden
+    Person klären. Hier wird weder Geld übertragen noch eine Nachricht versendet.
+  </p>
+  <div class="grid">
+    {#each data.tasks as task (task.id)}
+      <section class="paper">
+        <h3>{labels[task.kind] ?? 'Zahlungsfall'} · {task.contract.slice(-8)}</h3>
+        {#if task.contact}<p>{task.contact}</p>{:else if task.kind === 'recipient'}<p>
+            Über die schenkende Person klären.
+          </p>{/if}
+        {#if task.start}<p>
+            {task.start} – {task.last} · Gesamtbetrag {money(data.locale, task.rappen)}
+          </p>{/if}
+        {#if task.reason}<p>{task.reason}</p>{/if}
+        <a href={root + '/beitraege/' + task.contract}>Beitrag prüfen →</a>
+        {#if task.completed}
+          <p>{task.resolution}</p>
+          <small>{task.editor} · {when(data.locale, task.completed)}</small>
+        {:else}
+          <form method="POST" action="?/complete">
+            <input type="hidden" name="task" value={task.id} />
+            <label
+              >Ergebnis dokumentieren<input
+                name="resolution"
+                required
+                maxlength="500"
+                autocomplete="off"
+              /></label
+            >
+            <label class="choice"
+              ><input name="confirm" value="done" type="checkbox" required />{task.kind ===
+              'balance'
+                ? 'Restlaufzeit geklärt'
+                : task.kind === 'pending' || task.reason
+                  ? 'Zahlung geklärt'
+                  : 'Persönlich erreicht'}</label
+            >
+            <button>Abschluss speichern</button>
+          </form>
+        {/if}
+      </section>
+    {:else}<p>Keine Aufgaben.</p>{/each}
+  </div>
+  <p role="status">
+    {cat.ready
+      ? 'Alle Aufgaben abgeschlossen.'
+      : 'Freigabe gesperrt, bis alle Aufgaben erledigt und Kündigungen bestätigt sind.'}
+  </p>
+{/if}
+
+<style>
+  figure img {
+    width: 100%;
+    display: block;
+  }
+  .row {
+    border-bottom: 1px solid var(--kh-palette-cream);
+    padding: 12px 0;
+  }
+  .row a,
+  .paper a:not(.action) {
+    color: var(--kh-palette-rose);
+    margin-right: 1rem;
+  }
+  h2 {
+    font:
+      400 2rem Georgia,
+      serif;
+    color: inherit;
+    letter-spacing: -0.04em;
+  }
+  .grid {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+  }
+</style>

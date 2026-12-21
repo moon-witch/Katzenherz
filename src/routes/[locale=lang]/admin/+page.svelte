@@ -7,6 +7,15 @@
 <a class="action" href={'/' + data.locale + '/admin/katzen'}>Katzen verwalten →</a>
 <a href={'/' + data.locale + '/admin/beitraege'}>Beiträge &amp; Zahlungen →</a>
 <a class="action" href={'/' + data.locale + '/admin/entwuerfe'}>Private Neuigkeiten →</a>
+{#if data.cases.length}<h2>Private Gedenkfälle</h2>
+  {#each data.cases as item (item.animal)}
+    {#if item.urgent}<p role="alert">Kündigung prüfen · {item.name} · {item.location}</p>{/if}
+    <a class="paper" href={'/' + data.locale + '/admin/gedenken/' + item.animal}
+      >{item.name || 'Mitfutter-Katze'} · {item.location} · {item.animal.slice(-8)} · {item.ready
+        ? 'Aufgaben abgeschlossen'
+        : 'In Bearbeitung'} →</a
+    >
+  {/each}{/if}
 <section class="paper">
   <h2>Zweites Gerät einrichten</h2>
   <p>

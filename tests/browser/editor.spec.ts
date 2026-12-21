@@ -290,7 +290,9 @@ test('D2 V4 D8 D3 D7 S1 S3 profile → favourite → sponsorship → private upd
   await expect(page).toHaveURL(new RegExp(live + '$'))
   await page.goto('/de/katzen?q=Elio')
   await expect(page.locator('.grid article')).toHaveCount(1)
-  for (const path of edits) {
+  await test.step('G4 private stop, cancellation escalation, gift and personal outreach', () =>
+    farewell(page, other, visitor, animal, capture))
+  for (const path of edits.slice(1)) {
     await page.goto(path)
     await page.locator('[name=listed]').uncheck()
     await page.locator('[name=available]').uncheck()
@@ -445,6 +447,99 @@ async function journey(
     expect(rows).toHaveLength(4)
     for (const row of rows)
       expect(row.state).toBe(row.target === personal ? 'suppressed' : 'accepted')
+  } finally {
+    await sql.end()
+  }
+}
+
+async function farewell(
+  editor: Page,
+  sponsor: Page,
+  visitor: Page,
+  animal: string,
+  capture: (name: string) => Promise<void>,
+) {
+  editor.setDefaultTimeout(10000)
+  const path = '/de/admin/gedenken/' + animal
+  const memorial = '/de/erinnerung/' + animal
+  const headers = { Origin: new URL(editor.url()).origin, Accept: 'text/html' }
+  await sponsor.goto('/de/schenken')
+  await sponsor.locator('[name=animal]').selectOption(animal)
+  await sponsor.locator('[name=sender]').fill('Test')
+  await sponsor.locator('[name=recipient]').fill('Lea')
+  await sponsor.locator('[value=scheduled]').check()
+  await sponsor.locator('[name=address]').fill(crypto.randomUUID() + '@example.test')
+  await sponsor.locator('[name=consent]').check()
+  await sponsor.getByText('Weiter →').click()
+  const gift = await sponsor.locator('code').innerText()
+  execFileSync('pnpm', ['provider', gift, 'paid'])
+  expect((await sponsor.request.get(path)).status()).toBe(403)
+  await editor.goto('/de/admin/katzen')
+  await editor.locator('a[href="' + path + '"]').click()
+  await capture('farewell')
+  await editor.getByText('Todesfall prüfen').click()
+  const date = editor.locator('[name=died]')
+  await date.fill((await date.getAttribute('max'))!)
+  await editor.locator('[name=identity]').fill('00000000')
+  await editor.locator('[name=confirm]').check()
+  await editor.getByText('Todesfall verbindlich erfassen').click()
+  await expect(editor.getByRole('alert')).toContainText('Kennung')
+  expect((await visitor.request.get('/de/katzen/' + animal)).status()).toBe(200)
+  await date.fill((await date.getAttribute('max'))!)
+  await editor.locator('[name=identity]').fill(animal.slice(-8))
+  await editor.locator('[name=confirm]').check()
+  await editor.getByText('Todesfall verbindlich erfassen').click()
+  await expect(editor.getByRole('status')).toContainText('Freigabe gesperrt')
+  expect((await visitor.request.get(memorial)).status()).toBe(404)
+  expect((await visitor.request.get('/de/katzen/' + animal)).status()).toBe(404)
+  expect((await sponsor.request.get('/de/patenschaft/' + animal)).status()).toBe(404)
+  await expect(editor.getByText('Bestätigung ausstehend', { exact: false })).toHaveCount(2)
+  const drain = (outage = '') =>
+    execFileSync('pnpm', ['worker', '--drain'], {
+      env: { ...process.env, KH_LOCAL_OUTAGE: outage },
+    })
+  drain('TWINT')
+  await editor.goto('/de/admin')
+  await expect(editor.getByRole('alert')).toContainText('Kündigung prüfen')
+  await editor.locator('a[href="' + path + '"]').click()
+  await expect(editor.getByRole('alert')).toContainText('TWINT')
+  await expect(editor.getByText('Kündigung bestätigt')).toHaveCount(1)
+  await capture('outage')
+  await editor.getByText('Erneut anfordern').click()
+  await expect(editor.getByRole('alert')).toHaveCount(0)
+  drain()
+  await editor.reload()
+  await expect(editor.getByText('Kündigung bestätigt')).toHaveCount(2)
+  const tasks = editor.locator('form[action="?/complete"]')
+  await expect(tasks).toHaveCount(5)
+  const task = await tasks.first().locator('[name=task]').inputValue()
+  for (let n = 5; n > 0; n--) {
+    const form = tasks.first()
+    await form.locator('[name=resolution]').fill('Synthetische Klärung ' + n)
+    await form.locator('[name=confirm]').check()
+    await form.locator('button').click()
+    await expect(tasks).toHaveCount(n - 1)
+  }
+  await expect(editor.getByRole('status')).toContainText('Alle Aufgaben abgeschlossen')
+  expect(
+    (
+      await editor.request.post(path + '?/complete', {
+        headers,
+        form: { task, confirm: 'done', resolution: 'Doppelt' },
+      })
+    ).status(),
+  ).toBe(409)
+  expect((await visitor.request.get(memorial)).status()).toBe(404)
+  await sponsor.goto('/de/mein-bereich/katzen/' + animal)
+  await expect(sponsor.getByText('Heute im Garten')).toBeVisible()
+  const sql = postgres(process.env.DATABASE_URL!)
+  try {
+    expect(
+      await sql`select from gifts where contract=${gift} and delivery='suppressed'`,
+    ).toHaveLength(1)
+    expect(
+      await sql`select from audit where target=${animal} and action='private-stop'`,
+    ).toHaveLength(1)
   } finally {
     await sql.end()
   }
