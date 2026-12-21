@@ -25,7 +25,9 @@
 
 <div class="finance">
   <a href={'/' + data.locale + '/mein-bereich'}>← {t.plans}</a>
-  <h1>{t.preferences}</h1>
+  <h1>
+    {#if data.locale.startsWith('de')}Deine <em>Nachrichten</em>{:else}{t.preferences}{/if}
+  </h1>
   <form method="POST" class="paper">
     <label class="choice"
       ><input type="checkbox" name="shared" checked={data.preferences.shared} />{t.updates}</label
@@ -39,7 +41,11 @@
     >
     <label
       >{labels[1]}<select name="language" value={data.preferences.locale}
-        >{#each locales as locale (locale)}<option>{locale}</option>{/each}</select
+        >{#each locales as locale (locale)}<option value={locale} lang={locale}
+            >{{ de: 'Deutsch', 'de-CH': 'Deutsch (Schweiz)', en: 'English', el: 'Ελληνικά' }[
+              locale
+            ]}</option
+          >{/each}</select
       ></label
     >
     <p>{labels[2]}</p>
@@ -47,3 +53,15 @@
     {#if page.url.searchParams.has('saved')}<p role="status">{labels[3]}</p>{/if}
   </form>
 </div>
+
+<style>
+  form {
+    max-width: 700px;
+  }
+  button {
+    width: 100%;
+  }
+  select {
+    width: 100%;
+  }
+</style>

@@ -10,6 +10,8 @@ Migration 0003 adds the simulated provider journal, immutable CHF ledger, agreem
 
 Migration 0004 adds protected text and photo posts, personal notes and notification preferences. The Chromium journey in tests/browser/editor.spec.ts continues the first milestone with a pending checkout, editor reconciliation and replay, second sponsor, stale preview rejection, shared and individual publication, thumbnail ranges, direct-link denial after logout and Mailpit processing. The worker rechecks eligibility and preferences before SMTP submission. The test verifies one shared notice, one suppressed personal notice and two payment confirmations. The editor uses a virtual authenticator. The payment events are synthetic.
 
+The account screen pass adds a compact dashboard, desktop navigation, a dedicated photo layout for the direct note and language names in preferences. Chromium captures dashboard, plans, billing, timeline, note and alerts at 390 and 1440 and checks horizontal fit at 320, 390, 768, 1024 and 1440. A billing link colour regression found during screenshot review has a computed-style check. Fixtures use synthetic solids. The partial shell omits unavailable destinations, the dashboard uses a generic heading, and the timeline lacks replies and video. Mobile, desktop and translated layouts still need full visual and accessibility review.
+
 ## Resume here
 
 Start with recovery for overdue agreements and daily reconciliation. Continue with gift entitlement, protected video, private questions, memorial handling and remaining phase work. Use the existing coverage and publication functions for every delivery path. See the register below for earlier gaps.

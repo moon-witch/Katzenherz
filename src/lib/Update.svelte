@@ -6,7 +6,8 @@
     post,
     locale,
     preview = false,
-  }: { post: Post; locale: Locale; preview?: boolean } = $props()
+    letter = false,
+  }: { post: Post; locale: Locale; preview?: boolean; letter?: boolean } = $props()
   let copy = $derived(copyFor(post.content, locale))
   let audience = $derived(
     locale === 'en'
@@ -17,37 +18,104 @@
   )
 </script>
 
-<article>
-  <small
-    >{post.published ? when(locale, post.published) : giving[locale].updates} · {audience[
-      post.personal ? 1 : 0
-    ]}</small
-  >
-  <h2>{post.name ?? messages[locale].colony}</h2>
-  {#if copy.language !== locale}<p>{messages[locale].fallback}</p>{/if}
-  <div lang={copy.language}>
-    {#if post.image}
-      <img src={'/api/updates/' + post.id + (preview ? '?preview=1' : '')} alt={copy.alt} />
-      {#if copy.caption}<small>{copy.caption}</small>{/if}
-    {/if}
-    <p>{copy.story}</p>
+<article class={{ letter: letter && post.image }}>
+  {#if post.image}
+    <figure>
+      <img
+        src={'/api/updates/' + post.id + (preview ? '?preview=1' : '')}
+        alt={copy.alt}
+        lang={copy.language}
+      />
+      {#if post.content.caption || letter}<figcaption lang={copy.language}>
+          {copy.caption || post.name}
+        </figcaption>{/if}
+    </figure>
+  {/if}
+  <div class="metadata">
+    <strong>{post.name ?? messages[locale].colony}</strong>
+    <small>{audience[post.personal ? 1 : 0]}</small>
+  </div>
+  <div class="text">
+    {#if post.published}<time datetime={post.published}>{when(locale, post.published)}</time
+      >{:else}{giving[locale].updates}{/if}
+    {#if copy.language !== locale}<p>{messages[locale].fallback}</p>{/if}
+    <p lang={copy.language}>{copy.story}</p>
   </div>
 </article>
 
 <style>
   article {
     margin: 1rem 0;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+  }
+  .metadata {
+    grid-row: 1;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  small {
+    border-radius: 24px;
+    padding: 4px 14px;
+    background: #edf1e8;
+  }
+  figure {
+    margin: 0;
   }
   img {
+    display: block;
     width: 100%;
     border-radius: 16px;
-    max-height: 70vh;
+    max-height: 58vh;
     object-fit: contain;
+    background: var(--kh-palette-paper);
+  }
+  figcaption,
+  time {
+    font-size: 0.9rem;
+    color: var(--kh-palette-fern);
   }
   p {
     white-space: pre-wrap;
+    margin: 8px 0;
   }
-  small {
-    color: var(--kh-palette-fern);
+  .letter {
+    background: none;
+    border: none;
+    box-shadow: none;
+    padding: 0;
+    gap: 1.6rem;
+  }
+  .letter figure {
+    background: white;
+    padding: 12px;
+    box-shadow: 0 6px 20px #4524081a;
+    transform: rotate(-3deg);
+    margin: 10px;
+  }
+  .letter figcaption {
+    text-align: center;
+    font:
+      700 1.6rem Caveat,
+      cursive;
+  }
+  .letter img {
+    border-radius: 2px;
+  }
+  .letter .metadata {
+    grid-row: auto;
+  }
+  @media (min-width: 800px) {
+    .letter {
+      grid-template-columns: 46% minmax(0, 1fr);
+      grid-template-rows: auto 1fr;
+    }
+    .letter figure {
+      grid-row: 1/3;
+      align-self: start;
+    }
   }
 </style>

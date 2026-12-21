@@ -1,4 +1,4 @@
-import { test, expect, type Page } from '@playwright/test'
+import { test, expect, type Page, type TestInfo } from '@playwright/test'
 import { execFileSync } from 'node:child_process'
 import { login } from './login'
 import postgres from 'postgres'
@@ -245,7 +245,7 @@ test('D2 V4 D8 D3 D7 S1 S3 profile → favourite → sponsorship → private upd
   await expect(outsider.locator('article')).toHaveCount(0)
   expect((await other.request.get(edit)).status()).toBe(403)
   await test.step('D3 D7 S1 S3 · sponsorship, reconciliation and protected publication', () =>
-    journey(page, visitor, outsider, animal, email, photo))
+    journey(page, visitor, outsider, animal, email, photo, info))
   await page.goto('/de/katzen')
   await expect(page.locator('.front')).toContainText('Elio')
   await expect(page.locator('.arrow')).toHaveCount(0)
@@ -314,6 +314,7 @@ async function journey(
   animal: string,
   email: string,
   photo: Buffer,
+  info: TestInfo,
 ) {
   const area = '/de/mein-bereich/'
   const timeline = area + 'katzen/' + animal
@@ -390,6 +391,29 @@ async function journey(
   expect((await second.request.get(direct)).status()).toBe(404)
   for (const query of ['', '?preview=1', '?w=480']) {
     expect((await second.request.get('/api/updates/' + personal + query)).status()).toBe(404)
+  }
+  for (const [name, path] of [
+    ['note', direct],
+    ['timeline', timeline],
+    ['dashboard', area.slice(0, -1)],
+    ['alerts', area + 'benachrichtigungen'],
+    ['plans', area + 'patenschaften'],
+    ['billing', area + 'zahlungen'],
+  ]) {
+    await first.goto(path)
+    await expect(first.locator('main h1')).toBeVisible()
+    if (name === 'plans')
+      await expect(first.locator('main .action')).toHaveCSS('color', 'rgb(255, 255, 255)')
+    for (const width of [1440, 320, 768, 1024, 390]) {
+      await first.setViewportSize({ width, height: width === 1440 ? 960 : 844 })
+      await first.evaluate(() => document.fonts.ready)
+      expect(
+        await first.evaluate(() => document.documentElement.scrollWidth),
+        name + ' width ' + width,
+      ).toBe(width)
+      if ([390, 1440].includes(width))
+        await first.screenshot({ path: info.outputPath(name + width + '.png') })
+    }
   }
   await optOut(first, 'personal')
   await first.goto('/de/anmelden')

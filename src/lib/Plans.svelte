@@ -59,6 +59,10 @@
   section {
     margin-bottom: 1rem;
   }
+  section a {
+    display: flex;
+    width: fit-content;
+  }
   details[open] {
     position: static;
     box-shadow: none;

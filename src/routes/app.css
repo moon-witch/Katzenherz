@@ -261,7 +261,7 @@ button:disabled {
   max-width: 820px;
   margin: auto;
 }
-.finance a {
+.finance a:not(.action) {
   color: var(--kh-palette-rose);
 }
 @media (max-width: 1020px) {
