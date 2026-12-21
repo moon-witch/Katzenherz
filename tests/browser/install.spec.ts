@@ -20,8 +20,19 @@ test('W2 one app identity, supported icons and a same-origin cold start', async 
     display: 'standalone',
   })
   const touch = await page.locator('link[rel=apple-touch-icon]').getAttribute('href')
+  const favicons = await page.locator('link[rel=icon]').evaluateAll((links) =>
+    links.map((link) => ({
+      src: link.getAttribute('href'),
+      sizes: link.getAttribute('sizes'),
+      purpose: 'favicon',
+    })),
+  )
   const sizes: string[] = []
-  for (const icon of [...manifest.icons, { src: touch, sizes: '180x180', purpose: 'apple' }]) {
+  for (const icon of [
+    ...favicons,
+    ...manifest.icons,
+    { src: touch, sizes: '180x180', purpose: 'apple' },
+  ]) {
     const url = new URL(icon.src, page.url())
     expect(url.origin).toBe(new URL(page.url()).origin)
     expect(url.pathname).toMatch(/^\/icons\/[\w-]+\.png$/)
@@ -29,19 +40,33 @@ test('W2 one app identity, supported icons and a same-origin cold start', async 
     expect(asset.headers()['content-type']).toContain('image/png')
     const image = sharp(await asset.body())
     const { width, height, hasAlpha } = await image.metadata()
-    expect(hasAlpha).toBe(false)
+    expect(hasAlpha).toBe(true)
+    const alpha = await image.clone().extractChannel('alpha').raw().toBuffer()
+    expect(alpha.some((a) => a > 100)).toBe(true)
+    expect(alpha.filter((a) => a === 0).length).toBeGreaterThan(alpha.length * 0.5)
+    expect(alpha[0]).toBe(0)
     expect(width).toBe(height)
     expect(icon.sizes).toBe(width + 'x' + height)
     sizes.push(icon.purpose + '-' + width)
     const bounds = await image
-      .trim({ background: 'white', threshold: 4 })
+      .trim({ threshold: 4, lineArt: true })
       .png()
       .toBuffer({ resolveWithObject: true })
     expect(bounds.info.width).toBeGreaterThan(width! * 0.6)
     if (icon.purpose === 'maskable')
       expect(Math.hypot(bounds.info.width, bounds.info.height)).toBeLessThan(width! * 0.8)
   }
-  expect(sizes).toEqual(expect.arrayContaining(['apple-180', 'any-192', 'any-512', 'maskable-512']))
+  expect(sizes).toEqual(
+    expect.arrayContaining([
+      'favicon-16',
+      'favicon-32',
+      'favicon-48',
+      'apple-180',
+      'any-192',
+      'any-512',
+      'maskable-512',
+    ]),
+  )
   if (browserName === 'chromium') {
     const cdp = await page.context().newCDPSession(page)
     const app = await cdp.send('Page.getAppManifest')
