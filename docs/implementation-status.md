@@ -126,7 +126,11 @@ The original three-service configuration was restored and restarted. All three c
 
 ### Staging deployment and verification
 
-Deployed commit `10cb1ed` to [the gated staging site](https://katzenherz-staging.moonwitch.art/de). The private Actions archive passed digest verification. The domainless kh-staging-image builder is stopped and the temporary download links were removed. The kh-staging-runtime service runs web and worker from the same server-local image on the dependency network. Both reported healthy after builder shutdown. Coolify retains the exited migration entry.
+The current staging release is `d2ab1a5`. The private archive matched the release digest and GitHub checks passed. The one-shot migration reported 32 migrations without reseeding. Removed the job and temporary build links. Web and worker reported healthy. HTTPS, the access gate and health checks passed.
+
+Desktop Chromium (1440 × 960) and mobile WebKit emulation (390 × 844) displayed the full transparent website logo. The manifest, logo and seven icon files matched the repository byte for byte. Inspected the heart and cats on contrasting backgrounds and verified the manifest in Chromium. Native launcher rendering on physical phones remains open.
+
+The initial deployment used commit `10cb1ed` on [the gated staging site](https://katzenherz-staging.moonwitch.art/de). The private Actions archive passed digest verification. The domainless kh-staging-image builder is stopped and the temporary download links were removed. The kh-staging-runtime service runs web and worker from the same server-local image on the dependency network. Both reported healthy after builder shutdown. Coolify retains the exited migration entry.
 
 The one-shot owner job applied 28 migrations and loaded six synthetic profiles. Web and worker use the restricted kh_runtime login. Migration secrets were removed from the runtime service. The worker completed probe, sync and settlement without recorded failures. HTTP redirected to trusted HTTPS, /healthz returned 200 and the staging gate returned 401 without credentials. Email stays inside Mailpit. Live checkout, external mail and real AI were left disabled on staging.
 
