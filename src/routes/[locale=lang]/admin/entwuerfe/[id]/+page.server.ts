@@ -14,7 +14,7 @@ export const load: PageServerLoad = async ({ locals, params, url }) => {
   if (!cat) error(404)
   const sponsors = await sql<
     { id: string; email: string }[]
-  >`select distinct u.id,u.email from users u join payment_orders o on o.payer=u.id where o.animal=${animal} and has_access(u.id,${animal},null,now()) order by u.email`
+  >`select distinct u.id,u.email from users u join supporters o on o.person=u.id where o.animal=${animal} and has_access(u.id,${animal},null,now()) order by u.email`
   const step = url.searchParams.get('step')
   const lang = url.searchParams.get('lang') ?? 'de'
   const delivery = await sql<

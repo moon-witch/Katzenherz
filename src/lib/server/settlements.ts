@@ -8,16 +8,16 @@ export async function scheduleChecks(sql: Sql) {
  on conflict(operation) do nothing`
 }
 
-export async function syncJournal(sql: Sql) {
+export async function syncJournal(sql: Sql, secret?: string) {
   const pending =
     await sql`select id from local_provider_events where processed is null order by occurred,id`
-  for (const row of pending) await reconcile(sql, row.id)
+  for (const row of pending) await reconcile(sql, row.id, secret)
 }
 
 // Use provider occurrence dates even when the booking arrives after midnight.
 // Rebuild previous days too, so a delayed callback corrects the report without changing history.
-export async function report(sql: Sql) {
-  await syncJournal(sql)
+export async function report(sql: Sql, secret?: string) {
+  await syncJournal(sql, secret)
   await sql.begin(async (tx) => {
     await tx`select pg_advisory_xact_lock(20261221)`
     await tx`with evidence as (

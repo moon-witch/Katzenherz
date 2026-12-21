@@ -14,9 +14,11 @@ The account screen pass adds a compact dashboard, desktop navigation, a dedicate
 
 Migration 0005 and the worker add a five-minute journal check and a Zurich daily settlement comparison for the local provider. Editor rechecks are audited. Reports group accepted bookings by event day, include refunds and open issues and rebuild earlier days for late events. Integration tests race refreshes, deduplicate callbacks and flag unmatched credits across a Zurich midnight. The simulation derives both views from the local journal. Independent merchant reports and live cancellation monitoring remain launch gates.
 
+Migration 0006 adds prepaid gift terms and claimed beneficiary coverage. The PostgreSQL suite in tests/integration/gifts.test.ts exercises all prices, racing claims, replacement, payment replay, a leap-day term, Zurich scheduling, expired and late redemption and personal delivery suppression. The invitation job contains identifiers only. Link verification uses a digest, and the worker derives the link using the server secret. Keep the web, worker and operator configuration consistent. Changing this secret requires replacement of outstanding links.
+
 ## Resume here
 
-Start with gifts and beneficiary entitlement. Continue with protected video, private questions, memorial handling and remaining phase work. Use the existing coverage and publication functions for every delivery path. See the register below for earlier gaps.
+Start with the buyer and recipient gift interfaces. Continue with protected video, private questions, memorial handling and remaining phase work. Use the existing coverage and publication functions for every delivery path. See the register below for earlier gaps.
 
 
 1. **F4 implemented locally.** The updated [operator guide](../README.md) covers the supervised first key, second-key permission from a freshly verified session, sign-out and recovery. Migration 0001 adds credential, challenge, authorisation, audit and throttle records. The Chromium CDP test in tests/browser/editor.spec.ts exercises two independent virtual authenticators, OTP-only denial, rotation, cross-session replay, revocation and backup login. WebKit runs the OTP-only denial and supporter tests. Test installed physical devices and supervised recovery before rollout.
@@ -104,9 +106,9 @@ Queued items have no passing evidence. Use the acceptance example in the backlog
 | D6 | Run a campaign | Partial · Seeded campaign totals and refunds · Build management |
 | D7 | Resolve exceptions | Partial · Local daily comparison and manual recheck · Obtain independent provider files |
 | D8 | Save favourites to an account | Partial · Browser journey passes. Published profile tested. Verify physical devices |
-| G1 | Give a fixed-term sponsorship | Queued |
-| G2 | Receive a gift privately | Queued |
-| G3 | End a gift predictably | Queued |
+| G1 | Give a fixed-term sponsorship | Partial · One-time issuance and local delivery tested · Add buyer interface |
+| G2 | Receive a gift privately | Partial · Atomic claim and replacement tested · Add invitation UI |
+| G3 | End a gift predictably | Partial · Exclusive Zurich end and history tested · Add staff search |
 | G4 | Handle a death sensitively | Queued |
 | S1 | Follow sponsored cats | Partial · Photos, text, personal notes, direct media and logout tested · Add video |
 | S2 | Ask privately | Queued |

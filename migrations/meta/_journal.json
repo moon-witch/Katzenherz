@@ -43,6 +43,13 @@
       "when": 1797854617225,
       "tag": "0005_settlement",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1797854762580,
+      "tag": "0006_gifts",
+      "breakpoints": true
     }
   ]
 }

@@ -1,3 +1,4 @@
+import { sendInvitation } from '../src/lib/server/gifts'
 import { report, scheduleChecks, syncJournal } from '../src/lib/server/settlements'
 import { deliver } from '../src/lib/server/delivery'
 import postgres from 'postgres'
@@ -15,6 +16,7 @@ try {
       nextCheck = Date.now() + 30000
     }
     const worked = await runNext(sql, async (kind, key) => {
+      if (kind === 'invite') return sendInvitation(sql, key)
       if (kind === 'sync') return syncJournal(sql)
       if (kind === 'settle') return report(sql)
       if (kind === 'notice') return deliver(sql, key)

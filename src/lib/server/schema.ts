@@ -328,3 +328,20 @@ export const settlementReports = pgTable('settlement_reports', {
   booked: text().notNull(),
   issues: jsonb().notNull(),
 })
+
+export const gifts = pgTable('gifts', {
+  contract: orderRef().primaryKey(),
+  startDay: date().notNull(),
+  endDay: date().notNull(),
+  months: integer().notNull(),
+  sender: text().notNull(),
+  recipient: text().notNull(),
+  message: text().notNull(),
+  email: text(),
+  issued: time(),
+  generation: uuid().defaultRandom().notNull(),
+  digest: text().unique(),
+  delivery: text().default('pending').notNull(),
+  beneficiary: uuid().references(() => user.id),
+  claimed: time(),
+})

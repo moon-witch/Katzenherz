@@ -59,10 +59,11 @@ async function audience(
   const [cat] =
     await tx`select a.name,l.name as location from animals a join locations l on l.id=a."locationId" where not a.memorial and a.id=${animal} for share`
   if (!cat) error(409)
-  const rows = await tx`select distinct o.payer,coalesce(p.version::text,'default') as version,
+  const rows =
+    await tx`select distinct o.person as payer,coalesce(p.version::text,'default') as version,
  coalesce(case when ${recipient}::uuid is null then p.shared else p.personal end,true) as opted
- from payment_orders o left join preferences p on p.member=o.payer
- where o.animal=${animal} and (${recipient}::uuid is null or o.payer=${recipient}) and has_access(o.payer,o.animal,null,now()) order by o.payer`
+ from supporters o left join preferences p on p.member=o.person
+ where o.animal=${animal} and (${recipient}::uuid is null or o.person=${recipient}) and has_access(o.person,o.animal,null,now()) order by o.person`
   if (recipient && !rows.length) error(409)
   return {
     animal: cat.name,

@@ -1,3 +1,4 @@
+import { env } from '$env/dynamic/private'
 import type { PageServerLoad, Actions } from './$types'
 import { z } from 'zod'
 import { error } from '@sveltejs/kit'
@@ -34,7 +35,7 @@ export const actions = {
     })
     const events =
       await sql`select id from local_provider_events where intent=${target} and processed is null order by occurred`
-    for (const event of events) await reconcile(sql, event.id)
+    for (const event of events) await reconcile(sql, event.id, env.BETTER_AUTH_SECRET)
     await sql`update payment_cases c set checked=now() from local_provider_events e where e.intent=${target} and e.id=c.event`
     return { count: events.length }
   },

@@ -1,3 +1,4 @@
+import { env } from '$env/dynamic/private'
 import { report } from '$lib/server/settlements'
 import { requireEditor } from '$lib/server/editor'
 import type { Actions } from './$types'
@@ -49,7 +50,7 @@ export const actions = {
       const actor = await requireEditor(tx, locals)
       await tx`insert into audit(actor,action,target,request) values(${actor},'settlement-review',${actor},${locals.requestId})`
     })
-    await report(sql)
+    await report(sql, env.BETTER_AUTH_SECRET)
     return { checked: true }
   },
 } satisfies Actions
