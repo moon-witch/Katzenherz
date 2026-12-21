@@ -100,7 +100,7 @@ The shared manifest uses /launch and the original logo in standard 192 and 512 p
 
 Tested a fresh disposable Android API 37 emulator with Chrome over local loopback. Chrome parsed the manifest without installability errors and offered Install. Added the icon, inspected the branding, opened the English public home in standalone mode and confirmed the installation screen recognised that mode. No physical iPhone or Android hardware verified.
 
-The production service worker handles only a same-origin GET navigation to /launch. On network failure it returns a content-free, no-store 503 in the browser language with a retry link. It writes no Cache Storage entries. Tested the installed Android emulator icon with the loopback connection disconnected, inspected the offline screen, restored the connection and retried into the localised public home. Chromium and WebKit repeat the offline and retry test. Verified editor routing with virtual credentials in Chromium, separately from the Android installation. W2 passed design checks, format, type checks, lint, 8 unit tests, 24 integration tests, 34 browser cases, production and Docker builds, repeat migrations and an isolated six-profile restore. The first slice’s remote WebKit job timed out waiting for the contact edit button. Its rerun passed contact but refreshed a second browser before the favourite removal was visible. The following two commits passed CI. Browser tests now check the contact response, preview text and removal result before continuing. Four repetitions per browser passed in separate disposable databases and the full 34-case suite passed again. Keep the existing login and contact rate limits when repeating tests.
+At W2 the production service worker handled only a same-origin GET navigation to /launch. On network failure it returns a content-free, no-store 503 in the browser language with a retry link. It writes no Cache Storage entries. Tested the installed Android emulator icon with the loopback connection disconnected, inspected the offline screen, restored the connection and retried into the localised public home. Chromium and WebKit repeat the offline and retry test. Verified editor routing with virtual credentials in Chromium, separately from the Android installation. W2 passed design checks, format, type checks, lint, 8 unit tests, 24 integration tests, 34 browser cases, production and Docker builds, repeat migrations and an isolated six-profile restore. The first slice’s remote WebKit job timed out waiting for the contact edit button. Its rerun passed contact but refreshed a second browser before the favourite removal was visible. The following two commits passed CI. Browser tests now check the contact response, preview text and removal result before continuing. Four repetitions per browser passed in separate disposable databases and the full 34-case suite passed again. Keep the existing login and contact rate limits when repeating tests.
 
 ## W3 mobile publishing
 
@@ -159,7 +159,7 @@ KH_VISUAL=1 pnpm e2e
 node ops/visual-review.mjs
 ```
 
-Open `.local/visual-review/index.html` locally. Keep this ignored folder private because the disposable test records include invitation links. It pairs 43 screens at 1440 × 960 and 390 × 844 with their approved images. Settings, imports and offline editing remain unimplemented. Screenshots document specific states and do not establish full visual or accessibility acceptance.
+Open `.local/visual-review/index.html` locally. Keep this ignored folder private because the disposable test records include invitation links. It pairs 44 screens at 1440 × 960 and 390 × 844 with their approved images. Settings and imports remain unimplemented. Screenshots document specific states and do not establish full visual or accessibility acceptance.
 
 ## Photo rail, dashboard and editor task chat
 
@@ -171,9 +171,19 @@ Open `.local/visual-review/index.html` locally. Keep this ignored folder private
 
 Compared profile, dashboard and admin against the approved desktop and phone images and prototypes. The captures use disposable data and vary in names, amounts, story length and task counts. Chat writing requests use the local provider substitute during tests. Suggestions appear after validation. Token streaming and crash recovery for unsent text remain open. See the [operator guide](../README.md) for controls.
 
+## W5 offline editor capture and recovery
+
+- 2181a65 and 2335aa6 add enrolled-device capture, neutral offline reopen, verified recovery and explicit discard. Visit the localised /admin/offline online with a verified passkey first. A disconnected reopen offers new capture and a pending count only. Saved notes and attachments live in versioned IndexedDB. A local device owner can access browser storage. Keep originals and use a trusted browser.
+- 114fe60 adds migration 0029, signed direct Garage parts, integrity checks and cleanup. ffbcd45 resumes from confirmed parts and creates one private supporter update per completed transfer. Editing after transfer starts uses a new identity. Existing server revisions cannot be overwritten. The worker releases completed temporary bytes and expires abandoned transfers after seven days.
+- b569009 makes replacement atomic and rejects stale writes after an account switch, concurrent edit or discard. Chromium and WebKit cover storage isolation and tab closure. Private WebKit may require the bounded ArrayBuffer fallback for Blobs, up to 16 MiB total.
+- Chromium virtual WebAuthn covers the enrolled offline shell, quota warning, recovery, cancellation and explicit discard. The end-to-end case saves a note, photo and two-part MP4 offline, closes and reopens, reconnects, interrupts part two, reloads and sends only that part again. Local Garage, PostgreSQL and FFmpeg produce one unpublished draft even after completion replay. The API denies a visitor, a stale stamp and conflicting device or content.
+- Compared the interrupted queue with the approved offline prototype and images at 1440 × 960 and 390 × 844. Progress reflects the actual file sizes. Additional fit checks cover 320, 768 and 1024 px. Both migrations, build, type checks, lint, 11 unit, 26 integration and 34 browser cases passed locally. The design baseline remains 219 tokens, 41 contrast pairs, 51 components and 46 screens.
+
+See the [local guide](../README.md#offline-editor-capture) for setup and limits. Resume and video status checks are manual. No disconnected browsing of saved work, background publication or remote wipe. This session did not deploy or test on physical phones.
+
 ## Resume here
 
-Continue W5 with offline capture, scoped recovery and resumable uploads. Staging is running with disposable data only. Revisit backups and recovery when the operator provides a separate destination. Repeat W2 on physical iPhone and Android devices when available. Live scheduling, independent merchant evidence and production notice timing remain open. See the register below for earlier gaps.
+Verify W5 on physical devices and isolated staging when its HTTPS Garage upload origin and CORS are available. Settings and imports are the remaining screens without implementation captures. Staging is running with disposable data only. Revisit backups and recovery when the operator provides a separate destination. Repeat W2 on physical iPhone and Android devices when available. Live scheduling, independent merchant evidence and production notice timing remain open. See the register below for earlier gaps.
 
 
 1. **F4 implemented locally.** The updated [operator guide](../README.md) covers the supervised first key, second-key permission from a freshly verified session, sign-out and recovery. Migration 0001 adds credential, challenge, authorisation, audit and throttle records. The Chromium CDP test in tests/browser/editor.spec.ts exercises two independent virtual authenticators, OTP-only denial, rotation, cross-session replay, revocation and backup login. WebKit runs the OTP-only denial and supporter tests. Test installed physical devices and supervised recovery before rollout.
@@ -187,7 +197,7 @@ Continue W5 with offline capture, scoped recovery and resumable uploads. Staging
 - Fresh local PostgreSQL 17 migration, repeat migration and repeat seed passed. Local dump restored to a new disposable database with six matching profile rows. Garage 2.1.0 uses three private buckets with separate application credentials. Cross-bucket writes are denied. Real put, get and byte range passed. Test multipart, proxy and matched object restore before staging. Synthetic campaign and payment fixtures run in disposable databases.
 - tests/unit covers locale-independent catalogue ordering, configuration, local Instagram input and fixed monthly validation. The handoff supersedes older variable-price proof examples. Both method names accept exactly 1500 rappen and reject 1499 and 1501 in the validator. Only the isolated local payment simulator is available. Association account owner must verify both recurring methods in authorised sandboxes, eligibility, costs, settlement and cancellation. Meta account approval and real import tests pending. No AI connection.
 - tests/integration covers Garage and job races, lease reclaim and retry exhaustion. tests/browser uses adapter-node, Better Auth, PostgreSQL and Mailpit. Login and catalogue checked at 320, 390, 768, 1024 and 1440 CSS pixels with reduced motion, Greek at 320 and focus checks. WebKit focus is set explicitly. Review the other layouts, keyboard flow, screen readers and physical phones separately.
-- W5 is an isolated IndexedDB module test injected by Playwright. A second open tab reads an offline checkpoint after the writer closes. WebKit rejected direct Blob persistence in the private context. A bounded fallback copies at most 8 MiB to ArrayBuffers. Larger failures propagate. W2 adds a neutral offline retry. Capture, upload resume and physical-device recovery remain open.
+- W5 now exercises the actual offline shell and direct multipart recovery locally. See the W5 section above for browser coverage and remaining device checks.
 
 ## Screen register
 
@@ -229,7 +239,7 @@ Paths are relative to the locale. Queued rows have no implementation evidence. T
 | alerts | /mein-bereich/benachrichtigungen | Local · S3 independent settings, language and suppression | Test production bounces |
 | settings | /mein-bereich/konto | Queued | Implement screen contract |
 | admin | /admin | Local · Task chat, notes, draft editor and page chat | Test physical keyboards and recovery |
-| tasks | /admin/entwuerfe | Partial · W3 animal lookup, attachment counts and review | Add upload checkpoints |
+| tasks | /admin/entwuerfe | Partial · W3 animal lookup, attachment counts and review | W5 checkpoints live in /admin/offline |
 | imports | /admin/instagram | Queued | Implement screen contract |
 | animals | /admin/katzen | Partial · D2 browser | Add list thumbnails and history |
 | edit | /admin/katzen/[animalId] | Partial · D2/V4 browser | Profile restore verified · Extend to video |
@@ -240,7 +250,7 @@ Paths are relative to the locale. Queued rows have no implementation evidence. T
 | fundraiser | /admin/aktionen/[campaignId] | Local · D6 draft, language review, preview, publication and closure | Verify installed devices |
 | farewell | /admin/gedenken/[animalId] | Local · G4 stop, retry, outreach and release | Verify operator handover |
 | history | /admin/verlauf | Local · V4 editor journey and delivery history | Check installed devices and assistive navigation |
-| offline | /admin/offline | Queued | Implement screen contract |
+| offline | /admin/offline | Local · W5 capture, scoped recovery and resumable transfer | Test installed phones and staging |
 
 ## Backlog register
 
@@ -281,4 +291,4 @@ Queued items have no passing evidence. Use the acceptance example in the backlog
 | W2 | Install the website | Local · Android emulator installation, offline retry, role checks and chat return. Verify physical iPhone and Android sessions |
 | W3 | Publish from a phone | Local · Installed Android emulator, combined media, audience and replay passed. Check physical capture and passkeys |
 | W4 | Protect shared phones | Local · Revocation, expiry, logout and back navigation covered. Check installed physical devices |
-| W5 | Capture offline and recover | Partial · Storage proof and neutral cold-start shell. Add account-scoped capture and upload resume |
+| W5 | Capture offline and recover | Local · Scoped capture, recovery and direct multipart resume. Verify physical devices and staging |

@@ -40,7 +40,18 @@ One manifest covers all languages. `pnpm icons` regenerates the PNG files in sta
 
 Open the installed icon to test /launch. A visitor, supporter or expired session goes to the last public language. An email-only editor must complete passkey verification. A verified editor opens the task chat or resumes a previously selected association page chat. Use **Zur Website** and **Zum Chat** to switch, with **Redaktion** available in the menu. Submit a draft before switching. The navigation hint preserves the selected section and writing language for that session. Explicit links and payment returns keep their own routes.
 
-After an online production build has registered its service worker, disconnect and open the installed icon. The offline screen uses the browser language and offers a retry. Reconnect and retry to recheck the session. This works only for /launch. Explicit URLs retain normal browser behaviour. No private page, media request, payment response or session is saved by the worker. Offline authoring and upload resume remain separate work.
+After an online production build registers its service worker, disconnect and open the installed icon. Without an enrolled editor the offline screen offers a retry in the browser language. Reconnect to recheck the session. Only /launch and the localised /admin/offline navigation have a fallback. The worker does not cache private pages, media requests, signed links, payments or sessions.
+
+## Offline editor capture
+
+1. Run the setup above through migration 0029. For existing local services run `pnpm exec tsx ops/upload-cors.ts` to update the staged bucket. With the example origin, stop the dev server and run `pnpm build && HOST=127.0.0.1 PORT=5173 pnpm start`. Run `pnpm worker` in another terminal.
+2. On a trusted device, verify the editor passkey and open /de/admin/offline online. Wait for **Bereit**. Disconnect and open the installed icon. Enter a note and optionally one JPEG, PNG or WebP and one MP4, MOV or WebM, up to 8 MiB each. Limit clips to 60 seconds. Save and wait for confirmation. Reopening offline shows a pending count and a blank form. Keep the originals until upload and processing succeed.
+3. Reconnect and return to /de/admin/offline in the same browser profile with the same verified editor. Choose the animal and start the transfer. After an interruption choose **Fortsetzen**. The app checks which parts arrived. For video, choose **Status prüfen** after the worker runs. If there is no continuous worker, use `pnpm worker --drain`.
+4. Open the private supporter update draft. Check rights, accessible descriptions, translations, audience and preview before explicit publication. Uploading creates a new draft and never publishes or overwrites a server revision.
+
+Only explicitly saved work survives a restart. Local browser storage can be evicted or cleared. It is not encrypted against someone with access to the browser profile. A disconnected device cannot receive a remote revocation until it reconnects. Signing out with pending work prompts for discard. Cancel to retain it and sync before signing out.
+
+For a separate deployment, configure `S3_UPLOAD_ENDPOINT` as a browser-reachable HTTPS S3 API origin alongside the internal `S3_ENDPOINT`. Preserve the signed host, path, query, method and body length through the proxy. Allow PUT from the exact application origin on the staged bucket, allow the content-type header and expose ETag. Keep admin ports and bucket credentials private. The Compose CORS helper is local only.
 
 ## Public association pages
 
