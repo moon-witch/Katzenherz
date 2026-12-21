@@ -95,6 +95,14 @@ Run `pnpm generate` after schema changes, inspect the SQL in migrations and appl
 
 See [implementation status](docs/implementation-status.md) for boundaries, evidence and next work.
 
+### Advance renewal email
+
+Run `pnpm migrate` and `pnpm build` before restarting the worker. The local worker scans on startup and every 30 seconds. Set `KH_RENEWAL_LEAD_HOURS` to an integer from 1 through 672. The default 72 hours is for simulation only. Confirm the contractual timing for each provider before enabling real delivery. A restart catches up within the remaining window up to but excluding the due instant. Changing the lead time affects new scheduling.
+
+Each verified payer gets one essential reminder per monthly agreement and due instant, regardless of optional update settings. The email includes CHF amount, method, short reference, Zurich time and a link to authenticated billing. Gifts and donations do not renew. A stop suppresses queued mail. Once SMTP handoff begins it cannot be recalled. Review uncertain delivery manually. This worker never initiates a debit.
+
+Run `pnpm e2e giving` to exercise the reminder with isolated checkouts and Mailpit. The test uses a due time twelve hours away, scans with six hours then twice with 24 hours, checks the single email and opens its billing link in authenticated and signed-out contexts.
+
 ### Failed renewal
 
 In /de/mein-bereich/zahlungen, open **Patenschaft kündigen** or **Einzug widerrufen** on one monthly agreement. Check the paid end date and confirm. Renewal eligibility and unpaid grace stop immediately for this agreement. A concurrent paid gift or another active agreement still gives access. With the worker paused the request remains pending. Run `pnpm worker --drain` and reload to see the simulated confirmation. An independent provider event can also stop the agreement.

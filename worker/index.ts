@@ -1,3 +1,4 @@
+import { scheduleRenewals } from '../src/lib/server/renewals'
 import { processVideo } from './video'
 import { requestCancellation } from '../src/lib/server/payments'
 import { sendInvitation } from '../src/lib/server/gifts'
@@ -7,7 +8,8 @@ import postgres from 'postgres'
 import { setTimeout as delay } from 'node:timers/promises'
 import { runNext } from '../src/lib/server/jobs'
 import { workerConfig } from '../src/lib/server/config'
-const sql = postgres(workerConfig.parse(process.env).DATABASE_URL)
+const config = workerConfig.parse(process.env)
+const sql = postgres(config.DATABASE_URL)
 let running = true,
   nextCheck = 0
 for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, () => (running = false))
@@ -15,6 +17,7 @@ try {
   do {
     if (Date.now() >= nextCheck) {
       await scheduleChecks(sql)
+      await scheduleRenewals(sql, config.KH_RENEWAL_LEAD_HOURS)
       nextCheck = Date.now() + 30000
     }
     const worked = await runNext(sql, async (kind, key) => {

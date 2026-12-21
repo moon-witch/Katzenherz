@@ -62,9 +62,13 @@ The local S5 and D4 checks cover both methods, overlapping paid periods, stopped
 
 Local verification passed 8 unit tests, 21 PostgreSQL and service integration tests and 18 browser tests. Chromium and WebKit exercised the payer and gift journeys. The verified editor used Chromium with virtual passkeys. Billing and Greek keyboard confirmation were checked at 320, 390, 768, 1024 and 1440 CSS pixels with capture review at 390 and 1440. Design checks, lint, type checks, production builds, repeat migration, six-profile restore and Docker build passed. Physical device, assistive technology and live provider checks remain open.
 
+Migration 0019 stores the exact due instant on renewal notices, enforces one record per agreement and due instant, and indexes upcoming active mandates. The worker atomically queues notice and job in a configurable window. The local default is 72 elapsed hours. Delivery locks the mandate before claiming the notice and rechecks the verified payer, current language, paid order, future due instant, absence of failure, stop events and private life status. Optional preferences do not disable essential reminders. Queued stops suppress reminders and interrupted SMTP handoffs are never automatically resent.
+
+D4 worker verification passed 8 unit tests, 23 service and database tests and 6 giving browser tests. Both Chromium and WebKit checked the advance window, repeated scans, one Mailpit message and authenticated billing. Integration tests cover overlapping scans, distinct dates, Greek delivery after preference changes, stale jobs, ambiguous SMTP, payer stops, provider stops and private life status.
+
 ## Resume here
 
-Continue with D4 advance renewal notices in the local worker. Define a configurable lead time, deduplicate per agreement and due date, and recheck eligibility before delivery. Exercise cancellation and revocation while a notice is queued. Live scheduling, independent merchant evidence and production notice timing remain open. See the register below for earlier gaps.
+Continue with D4 staff verification of advance notices and a browser test of cancellation and revocation while a reminder is queued. Live scheduling, independent merchant evidence and production notice timing remain open. See the register below for earlier gaps.
 
 
 1. **F4 implemented locally.** The updated [operator guide](../README.md) covers the supervised first key, second-key permission from a freshly verified session, sign-out and recovery. Migration 0001 adds credential, challenge, authorisation, audit and throttle records. The Chromium CDP test in tests/browser/editor.spec.ts exercises two independent virtual authenticators, OTP-only denial, rotation, cross-session replay, revocation and backup login. WebKit runs the OTP-only denial and supporter tests. Test installed physical devices and supervised recovery before rollout.
@@ -115,7 +119,7 @@ Paths are relative to the locale. Queued rows have no implementation evidence. T
 | saved | /mein-bereich/favoriten | Partial · D8 browser | Complete card design and back-cache checks |
 | impact | /mein-bereich/wirkung | Local · Payer periods, history, stories and campaign results | Check long histories |
 | gifts | /mein-bereich/geschenke | Local · G1/G2 buyer controls | Check print devices |
-| billing | /mein-bereich/zahlungen | Partial · D4 cancellation and revocation, provider acknowledgement | Add advance notices |
+| billing | /mein-bereich/zahlungen | Partial · D4 cancellation and revocation, provider acknowledgement | Verify queued stops in browser |
 | retry | /mein-bereich/zahlungen/[agreementId] | Local · S6 payer status and recovery | Verify merchant handoff |
 | alerts | /mein-bereich/benachrichtigungen | Local · S3 independent settings, language and suppression | Test production bounces |
 | settings | /mein-bereich/konto | Queued | Implement screen contract |
@@ -147,7 +151,7 @@ Queued items have no passing evidence. Use the acceptance example in the backlog
 | D1 | Find the right animal | Partial · Filter unit and browser tests. Complete paging and filters dialog |
 | D2 | Keep listings current | Partial · Publish and withdraw tested. Check payment conflicts |
 | D3 | Sponsor a cat | Partial · Local PayPal and TWINT · Obtain merchant approval |
-| D4 | Manage renewals | Partial · Independent stops, confirmation and outage drill · Add advance notices |
+| D4 | Manage renewals | Partial · Independent stops, confirmation and outage drill · Verify queued stops in browser |
 | D5 | Donate once | Partial · Guest and payer donations · Provider handoff pending |
 | D6 | Run a campaign | Partial · Public results, reports and closed checkout · Build management |
 | D7 | Resolve exceptions | Partial · Local daily comparison and manual recheck · Obtain independent provider files |

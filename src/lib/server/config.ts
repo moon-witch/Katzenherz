@@ -1,6 +1,14 @@
 import { z } from 'zod'
-export const workerConfig = z.object({ DATABASE_URL: z.url({ protocol: /^postgres(ql)?$/ }) })
-export const webConfig = workerConfig.extend({
+const database = z.object({ DATABASE_URL: z.url({ protocol: /^postgres(ql)?$/ }) })
+export const workerConfig = database.extend({
+  KH_RENEWAL_LEAD_HOURS: z.coerce
+    .number()
+    .int()
+    .min(1)
+    .max(28 * 24)
+    .default(72),
+})
+export const webConfig = database.extend({
   ORIGIN: z.url({ protocol: /^https?$/ }).refine((value) => new URL(value).origin === value),
   BETTER_AUTH_SECRET: z.string().min(32),
   SMTP_HOST: z.string().min(1),

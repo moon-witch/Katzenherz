@@ -1,4 +1,6 @@
-import { afterAll, expect, test } from 'vitest'
+import { scheduleRenewals } from '../../src/lib/server/renewals'
+import { deliver } from '../../src/lib/server/delivery'
+import { afterAll, expect, test, vi } from 'vitest'
 import postgres from 'postgres'
 import { local } from '../../ops/local'
 import { checkout, cancel, reconcile, requestCancellation } from '../../src/lib/server/payments'
@@ -285,4 +287,84 @@ test('D4 provider stop closes grace and blocks out-of-order activation', async (
   expect(await reconcile(sql, await event(pending, 'revoked'))).toBe('unexpected-cancellation')
   expect(await reconcile(sql, await event(pending, 'paid'))).toBe('late-or-unexpected')
   expect(await sql`select from mandates where contract=${pending}`).toHaveLength(0)
+})
+
+const smtp = vi.hoisted(() => vi.fn())
+vi.mock('nodemailer', () => ({ createTransport: () => ({ sendMail: smtp }) }))
+
+async function upcoming(user: string, method = 'TWINT') {
+  const contract = await checkout(sql, user, quote(method))
+  await reconcile(sql, await event(contract, 'paid', 0, new Date().toISOString()))
+  await sql`update mandates set due=now()+interval '12 hours' where contract=${contract}`
+  return contract
+}
+const reminders = (contract: string) => sql`select n.id,n.state,j.operation from notices n
+join jobs j on j.operation='notice:'||n.id where n.target=${contract} and n.purpose='renewal' order by n.created`
+
+test('D4 concurrent scans, current language, essential reminder, replay and distinct next date', async () => {
+  const user = await member()
+  const one = await upcoming(user),
+    two = await upcoming(user, 'PayPal')
+  await scheduleRenewals(sql, 24)
+  expect(await reminders(one)).toHaveLength(0)
+  await sql`update users set "emailVerified"=true where id=${user}`
+  await scheduleRenewals(sql, 6)
+  expect(await reminders(one)).toHaveLength(0)
+  await Promise.all([24, 72, 48].map((hours) => scheduleRenewals(sql, hours)))
+  await scheduleRenewals(sql, 24)
+  expect(await reminders(one)).toHaveLength(1)
+  expect(await reminders(two)).toHaveLength(1)
+  await sql`insert into preferences(member,locale,shared,personal,answers) values(${user},'el',false,false,false)`
+  smtp.mockResolvedValueOnce({ accepted: [user + '@example.test'] })
+  const [notice] = await reminders(one)
+  await deliver(sql, notice.operation)
+  await deliver(sql, notice.operation)
+  expect(smtp).toHaveBeenCalledTimes(1)
+  expect(smtp).toHaveBeenCalledWith(
+    expect.objectContaining({
+      to: user + '@example.test',
+      subject: 'Επόμενη μηνιαία πληρωμή',
+      text: expect.stringContaining('/el/mein-bereich/zahlungen'),
+    }),
+  )
+  expect((await reminders(one))[0].state).toBe('accepted')
+  await sql`update mandates set due=due+interval '1 hour' where contract=${one}`
+  await scheduleRenewals(sql, 24)
+  expect(await reminders(one)).toHaveLength(2)
+  smtp.mockRejectedValueOnce(Error('Disconnected'))
+  const next = (await reminders(one))[1]
+  await deliver(sql, next.operation)
+  await scheduleRenewals(sql, 24)
+  await deliver(sql, next.operation)
+  expect((await reminders(one)).map((n) => n.state)).toEqual(['accepted', 'uncertain'])
+  expect(smtp).toHaveBeenCalledTimes(2)
+})
+
+test('D4 stops suppress queued advance notices and stale jobs cannot deliver', async () => {
+  const user = await member()
+  await sql`update users set "emailVerified"=true where id=${user}`
+  const ids = await Promise.all(Array.from({ length: 8 }, () => upcoming(user)))
+  const [first, second, external, changed, overdue, failed, unverified, pending] = ids
+  await scheduleRenewals(sql, 24)
+  await cancel(sql, user, first)
+  await cancel(sql, user, second, 'revoke')
+  await reconcile(sql, await event(external, 'revoked'))
+  for (const id of [first, second, external])
+    expect((await reminders(id))[0].state).toBe('suppressed')
+  await sql`update mandates set due=due+interval '5 days' where contract=${changed}`
+  await sql`update mandates set due=now() where contract=${overdue}`
+  await sql`update mandates set failure=now() where contract=${failed}`
+  await event(pending, 'cancelled')
+  smtp.mockClear()
+  for (const id of [...ids.filter((x) => x !== unverified), unverified]) {
+    if (id === unverified) await sql`update users set "emailVerified"=false where id=${user}`
+    const [job] = await reminders(id)
+    await deliver(sql, job.operation)
+    expect((await reminders(id))[0].state).toBe('suppressed')
+  }
+  await scheduleRenewals(sql, 24)
+  expect(smtp).not.toHaveBeenCalled()
+  expect(await sql`select from notices where purpose='renewal' and recipient=${user}`).toHaveLength(
+    ids.length,
+  )
 })

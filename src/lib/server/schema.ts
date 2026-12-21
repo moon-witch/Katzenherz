@@ -291,6 +291,7 @@ export const exceptions = pgTable('payment_cases', {
   checked: time(),
 })
 export const notices = pgTable('notices', {
+  renewalDue: time(),
   id: id(),
   operation: text().unique().notNull(),
   recipient: owner(),

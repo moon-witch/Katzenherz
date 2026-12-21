@@ -8,6 +8,9 @@ test.each(['PayPal', 'TWINT'])('D3 fixed price for %s', (method) => {
 test('separate environment requirements', () => {
   const env = { DATABASE_URL: 'postgres://localhost/db' }
   expect(webConfig.safeParse(env).success).toBe(false)
-  expect(workerConfig.safeParse(env).success).toBe(true)
+  expect(workerConfig.parse(env).KH_RENEWAL_LEAD_HOURS).toBe(72)
+  expect(workerConfig.parse({ ...env, KH_RENEWAL_LEAD_HOURS: '24' }).KH_RENEWAL_LEAD_HOURS).toBe(24)
+  for (const value of ['0', '-1', '1.5', '673', 'NaN'])
+    expect(workerConfig.safeParse({ ...env, KH_RENEWAL_LEAD_HOURS: value }).success).toBe(false)
   expect(workerConfig.safeParse({}).success).toBe(false)
 })

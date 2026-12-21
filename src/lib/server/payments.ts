@@ -107,7 +107,7 @@ export async function cancel(
     }
     await tx`update mandates set state='cancelling',cancelled=now(),"stopKind"=${kind} where contract=${contract}`
     await tx`insert into jobs(operation,kind) values(${'stop:' + contract},'stop') on conflict(operation) do nothing`
-    await tx`update notices set state='suppressed' where target=${contract} and purpose='failure' and state='queued'`
+    await tx`update notices set state='suppressed' where target=${contract} and purpose in ('failure','renewal') and state='queued'`
     await tx`insert into audit(actor,action,target,request)values(${payer},${'mandate-' + kind},${contract},${request})`
   })
 }
@@ -162,7 +162,7 @@ export async function reconcile(db: Sql, event: string, secret?: string) {
       }
       if (m.state === 'cancelled') return finish('duplicate-stop')
       await tx`update mandates set state='cancelled',cancelled=coalesce(cancelled,now()),confirmed=clock_timestamp(),"stopKind"=${e.kind === 'revoked' ? 'revoke' : 'cancel'} where contract=${o.id}`
-      await tx`update notices set state='suppressed' where target=${o.id} and purpose='failure' and state='queued'`
+      await tx`update notices set state='suppressed' where target=${o.id} and purpose in ('failure','renewal') and state='queued'`
       return finish(e.kind)
     }
     const gift = o.animal && o.rappen !== 1500

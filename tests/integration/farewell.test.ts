@@ -2,6 +2,7 @@ import { afterAll, expect, test } from 'vitest'
 import postgres from 'postgres'
 import { local } from '../../ops/local'
 import { checkout, reconcile, requestCancellation } from '../../src/lib/server/payments'
+import { scheduleRenewals } from '../../src/lib/server/renewals'
 import { stop } from '../../src/lib/server/farewell'
 import { claim, invitation, sendInvitation } from '../../src/lib/server/gifts'
 if (!/\/kh_test_[a-f0-9]{32}$/.test(local.DATABASE_URL)) throw Error('Use pnpm integration')
@@ -51,8 +52,13 @@ test('G4 private stop, queued deliveries, cancellation outage, replay and late d
   const [post] =
     await sql`insert into supporter_updates(animal,author,content,published) values(${animal},${actor},'{}',now()) returning id`
   await sql`insert into notices(operation,recipient,purpose,target) values(${uuid()},${a},'update',${post.id})`
+  await sql`update mandates set due=now()+interval '2 hours' where contract in (${one},${two})`
+  await scheduleRenewals(sql, 24)
   const record = () => sql.begin((tx) => stop(tx, animal, actor, today, uuid()))
   expect((await Promise.all([record(), record()])).filter(Boolean)).toHaveLength(1)
+  expect(
+    await sql`select from notices where purpose='renewal' and target in (${one},${two},${gift}) and state='suppressed'`,
+  ).toHaveLength(2)
   await expect(checkout(sql, a, { ...quote, key: uuid() })).rejects.toThrow()
   expect(await claim(sql, recipient, gift, invitation(gift, generation))).toBe(false)
   await sendInvitation(sql, 'invite:' + gift + ':' + generation)

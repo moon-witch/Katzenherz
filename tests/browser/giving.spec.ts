@@ -17,7 +17,8 @@ test('D3 D4 checkout, owner-only pending return and independent cancellation', a
   await page.setViewportSize({ width: 390, height: 844 })
   await page.goto('/de/katzen/' + cat)
   await page.getByText('Patenschaft übernehmen').click()
-  await login(page, crypto.randomUUID() + '@example.test')
+  const email = crypto.randomUUID() + '@example.test'
+  await login(page, email)
   await expect(page).toHaveURL(new RegExp('/de/patenschaft/' + cat + '$'))
   await expect(page.getByText('CHF 15 pro Monat')).toBeVisible()
   for (const width of [1440, 320, 768, 1024, 390]) {
@@ -106,6 +107,48 @@ test('D3 D4 checkout, owner-only pending return and independent cancellation', a
         }
       }
       await page.goto('/de/mein-bereich/zahlungen')
+    })
+    await test.step('D4 advance notice arrives once and links to billing', async () => {
+      const [plan] =
+        await sql`update mandates set due=now()+interval '12 hours' where contract=${id} returning due`
+      const drain = (hours: string) =>
+        execFileSync('pnpm', ['worker', '--drain'], {
+          env: { ...process.env, ORIGIN: origin, KH_RENEWAL_LEAD_HOURS: hours },
+        })
+      drain('6')
+      expect(await sql`select from notices where target=${id} and purpose='renewal'`).toHaveLength(
+        0,
+      )
+      drain('24')
+      drain('24')
+      expect(
+        await sql`select from notices where target=${id} and purpose='renewal' and state='accepted'`,
+      ).toHaveLength(1)
+      const api = 'http://127.0.0.1:58025/api/v1/'
+      const result = await (
+        await fetch(api + 'search?query=' + encodeURIComponent('to:' + email))
+      ).json()
+      const reminders = result.messages.filter(
+        (m: { Subject: string }) => m.Subject === 'Nächste monatliche Zahlung',
+      )
+      expect(reminders).toHaveLength(1)
+      const mail = await (await fetch(api + 'message/' + reminders[0].ID)).json()
+      expect(mail.Text).toMatch(/15,00\s*CHF/)
+      expect(mail.Text).toContain(method + ' · #' + id.slice(-8))
+      expect(mail.Text).toContain(
+        new Intl.DateTimeFormat('de', {
+          dateStyle: 'long',
+          timeStyle: 'short',
+          timeZone: 'Europe/Zurich',
+        }).format(new Date(plan.due)),
+      )
+      expect(mail.Text).not.toContain(id)
+      const link = mail.Text.match(/https?:\/\/\S+/)[0]
+      expect(link).toBe(origin + '/de/mein-bereich/zahlungen')
+      await outsider.goto(link)
+      await expect(outsider).toHaveURL(/anmelden$/)
+      await page.goto(link)
+      await expect(page.locator('main section')).toContainText(id.slice(-8))
     })
     await sql`update mandates set anchor=now()-interval '1 month 2 days',due=now()-interval '1 day' where contract=${id}`
     provider(id, 'failed')
