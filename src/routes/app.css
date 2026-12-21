@@ -1,10 +1,12 @@
 @font-face {
   font-family: Nunito;
+  font-display: swap;
   src: url('/fonts/Nunito.ttf');
   font-weight: 200 1000;
 }
 @font-face {
   font-family: Caveat;
+  font-display: swap;
   src: url('/fonts/Caveat.ttf');
   font-weight: 400 700;
 }
@@ -19,9 +21,7 @@ body {
   margin: 0;
   color: var(--kh-palette-pine);
   background: var(--kh-palette-paper);
-  font:
-    600 1.05rem/1.5 Nunito,
-    sans-serif;
+  font: var(--kh-weight-body) var(--kh-size-body)/var(--kh-leading-body) var(--kh-family-body);
   overflow-wrap: anywhere;
 }
 :focus-visible {
@@ -35,7 +35,7 @@ summary {
   min-height: 44px;
   text-decoration: none;
   color: inherit;
-  font-weight: 800;
+  font-weight: 750;
   cursor: pointer;
 }
 a:hover {
@@ -59,11 +59,11 @@ header nav {
 }
 main,
 header {
-  width: min(1240px, 92%);
+  width: var(--kh-layout-page);
   margin: auto;
 }
 header {
-  height: 92px;
+  min-height: var(--kh-layout-header);
 }
 header img {
   display: block;
@@ -77,39 +77,38 @@ details {
   position: relative;
 }
 main {
-  padding: 32px 0 calc(120px + env(safe-area-inset-bottom));
+  padding: 30px 0 50px;
 }
 h1 {
-  font:
-    400 clamp(2.4rem, 5vw, 4rem)/1 Georgia,
-    serif;
-  letter-spacing: -0.05em;
+  font: 400 var(--kh-size-page)/var(--kh-leading-display) var(--kh-family-display);
+  letter-spacing: var(--kh-tracking-display);
   margin: 0 0 1rem;
 }
 em,
 h2 {
-  font:
-    700 1.15em/1 Caveat,
-    cursive;
+  font: 600 var(--kh-size-accent)/1 var(--kh-family-hand);
+  letter-spacing: var(--kh-tracking-hand);
   color: var(--kh-palette-rose);
 }
 h2 {
-  font-size: 2rem;
+  font: 400 var(--kh-size-compact-section)/1.13 var(--kh-family-display);
+  color: inherit;
+  letter-spacing: var(--kh-tracking-section);
   margin: 0.5rem 0;
 }
 .split {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 5%;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--kh-layout-gap);
   align-items: start;
 }
 .paper,
 article {
   background: white;
-  border: 1px solid var(--kh-palette-cream);
-  border-radius: 24px;
-  padding: clamp(16px, 2.4vw, 32px);
-  box-shadow: 0 6px 20px #45240809;
+  border: 1px solid var(--kh-sheet-border);
+  border-radius: var(--kh-sheet-radius);
+  padding: var(--kh-sheet-pad);
+  box-shadow: var(--kh-sheet-elevation);
 }
 .photo {
   background: var(--kh-palette-cream);
@@ -128,16 +127,17 @@ article {
 }
 form {
   display: grid;
-  gap: 16px;
+  gap: var(--kh-sheet-gap);
 }
+textarea,
 input,
 select,
 button,
 .action {
   font: inherit;
   width: 100%;
-  border: 1px solid var(--kh-palette-fern);
-  border-radius: 14px;
+  border: 1px solid var(--kh-field-border);
+  border-radius: var(--kh-field-radius);
   padding: 12px;
   background: white;
   color: inherit;
@@ -152,7 +152,7 @@ button,
   text-align: center;
   justify-content: center;
   border-radius: 40px;
-  font-weight: 800;
+  font-weight: 750;
   min-height: 50px;
 }
 button:hover,
@@ -167,7 +167,7 @@ button:hover,
 }
 @media (max-width: 1020px) {
   header {
-    height: 68px;
+    min-height: var(--kh-layout-header-tablet);
   }
   header img {
     width: 92px;
@@ -177,10 +177,10 @@ button:hover,
     inset: auto 0 0;
     justify-content: space-evenly;
     gap: 4px;
-    padding: 8px max(4px, env(safe-area-inset-right)) calc(8px + env(safe-area-inset-bottom))
+    padding: 6px max(4px, env(safe-area-inset-right)) calc(6px + env(safe-area-inset-bottom))
       max(4px, env(safe-area-inset-left));
     background: white;
-    z-index: 2;
+    z-index: var(--kh-layer-dock);
     box-shadow: 0 -4px 12px #45240809;
     text-align: center;
     font-size: 0.86rem;
@@ -193,7 +193,8 @@ button:hover,
   .split {
     display: flex;
     flex-direction: column;
-    gap: 2rem;
+    gap: 24px;
+    align-items: stretch;
   }
   .print {
     order: 2;
@@ -203,7 +204,7 @@ button:hover,
     padding-top: 16px;
   }
   h1 {
-    font-size: 2.7rem;
+    font-size: var(--kh-size-page-phone);
   }
 }
 @media (min-width: 370px) and (max-width: 760px) {
@@ -274,4 +275,29 @@ html.session-locked body > :not(.session-cover) {
   max-width: 28rem;
   margin: 20vh auto;
   padding: 1.5rem;
+}
+
+label {
+  font-weight: 700;
+}
+label :is(input:not([type='checkbox'], [type='radio']), select, textarea) {
+  margin-top: var(--kh-field-label-gap);
+  font-weight: 500;
+}
+:lang(el) em {
+  font-family: var(--kh-family-accent-el);
+}
+@media (max-width: 1020px) {
+  main {
+    padding-top: 14px;
+    padding-bottom: var(--kh-layout-dock-clear);
+  }
+}
+@media (max-width: 760px) {
+  header {
+    min-height: var(--kh-layout-header-phone);
+  }
+  .paper {
+    padding: var(--kh-sheet-pad-phone);
+  }
 }

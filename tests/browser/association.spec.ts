@@ -40,13 +40,13 @@ test('W1 mobile menu, desktop destinations and deep links in every locale', asyn
     await expect(page.locator('h1')).toHaveText(association[lang].chania[0])
     await page.setViewportSize({ width: 1440, height: 960 })
     for (const key of sections) {
-      await page.locator('header nav a[href="' + base + '/' + key + '"]').click()
+      await page.locator('footer nav a[href="' + base + '/' + key + '"]').click()
       await expect(page.locator('h1')).toHaveText(association[lang][key][0])
-      await expect(page.locator('header nav [aria-current]')).toHaveText(association[lang].nav[key])
+      await expect(page.locator('footer nav [aria-current]')).toHaveText(association[lang].nav[key])
     }
   }
   await page.goto('/el/katzen?q=Luna&location=Athen')
-  await page.locator('header button').click()
+  await page.locator('footer button').click()
   await page.locator('#menu [hreflang=en]').click()
   await expect(page).toHaveURL(/en\/katzen\?q=Luna&location=Athen$/)
   await expect(page.locator('main [name=q]')).toHaveValue('Luna')

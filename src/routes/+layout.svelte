@@ -16,6 +16,9 @@
   function leaveEditor(event: MouseEvent) {
     if (data.editor && dirty && !confirm(t.discardForm)) event.preventDefault()
   }
+  let area = $derived(data.path.split('/')[1])
+  let office = $derived(data.editor && area === 'admin')
+  let saved = $derived(data.path === '/mein-bereich/favoriten')
   let menu: HTMLElement
   // Let the router distinguish Back/Forward from hash and focus events.
   beforeNavigate(({ type }) => {
@@ -50,41 +53,54 @@
     />{/each}
 </svelte:head>
 <a class="skip" href="#main">{t.skip}</a>
-<header>
-  <a href={base}><img width="112" src="/logo.png" alt="KatzenHerz" /></a>
-  <nav aria-label="KatzenHerz">
-    {#if data.chat && !data.path.startsWith('/admin')}<a data-sveltekit-reload href={data.chat}
-        >{install[data.locale].chat}</a
+<header class={{ office }}>
+  <a class="brand" href={base}><img width="185" src="/logo.png" alt="KatzenHerz" /></a>
+  {#if office}
+    <a href={data.chat ?? base + '/admin'}>Zum Chat</a>
+    <a href={base}>Zur Website</a>
+  {:else}
+    <nav aria-label="KatzenHerz">
+      {#if data.chat && !data.path.startsWith('/admin')}<a data-sveltekit-reload href={data.chat}
+          >{install[data.locale].chat}</a
+        >
+      {:else if data.editor}<a href={base + '/admin'}>Redaktion</a>{/if}
+      <a class="cats" aria-current={area === 'katzen' ? 'page' : undefined} href={base + '/katzen'}
+        ><svg viewBox="0 0 24 24" aria-hidden="true"
+          ><path d="M4 13V4l5 4h6l5-4v9a8 7 0 0 1-16 0M9 13h.1M15 13h.1M11 16h2" /></svg
+        >{t.cats}</a
       >
-    {:else if data.editor}<a href={base + '/admin'}>Redaktion</a>{/if}
-    <a href={base + '/katzen'}
-      ><svg viewBox="0 0 24 24" aria-hidden="true"
-        ><path d="M4 13V4l5 4h6l5-4v9a8 7 0 0 1-16 0M9 13h.1M15 13h.1M11 16h2" /></svg
-      >{t.cats}</a
-    >
-    {#each sections as key (key)}<a
-        class="wide"
-        aria-current={data.path.split('/')[1] === key ? 'page' : undefined}
-        href={base + '/' + key}>{copy.nav[key]}</a
-      >{/each}
-    <a href={base + '/mein-bereich/favoriten'}
-      ><svg viewBox="0 0 24 24" aria-hidden="true"
-        ><path d="M12 21 3 12C-2 5 7 0 12 7c5-7 14-2 9 5Z" /></svg
-      >{t.saved}</a
-    >
-    {#if !data.editor}<a class="give" href={base + '/spenden'}
+      <a class="wide" aria-current={area === 'helfen' ? 'page' : undefined} href={base + '/helfen'}
+        >{copy.offers[0]}</a
+      >
+      <a class="wide" aria-current={area === 'verein' ? 'page' : undefined} href={base + '/verein'}
+        >{copy.nav.verein}</a
+      >
+      <a
+        class="saved"
+        aria-current={saved ? 'page' : undefined}
+        href={base + '/mein-bereich/favoriten'}
+        ><svg viewBox="0 0 24 24" aria-hidden="true"
+          ><path d="M12 21 3 12C-2 5 7 0 12 7c5-7 14-2 9 5Z" /></svg
+        >{t.saved}</a
+      >
+      <a
+        class="give"
+        aria-current={area === 'spenden' ? 'page' : undefined}
+        href={base + '/spenden'}
         ><svg viewBox="0 0 24 24" aria-hidden="true"
           ><path d="M3 8h18v5H3zM5 13v8h14v-8M12 21V8C1 8 7-3 12 8c5-11 11 0 0 0" /></svg
         >{giving[data.locale].donate}</a
-      >{/if}
-    <a href={base + (data.member ? '/mein-bereich' : '/anmelden')}
-      ><svg viewBox="0 0 24 24" aria-hidden="true"
-        ><circle cx="12" cy="7" r="4" /><path d="M4 21a8 8 0 0 1 16 0" /></svg
-      >{t.login}</a
-    >
-  </nav>
+      >
+      <a
+        aria-current={area === 'mein-bereich' && !saved ? 'page' : undefined}
+        href={base + (data.member ? '/mein-bereich' : '/anmelden')}
+        ><svg viewBox="0 0 24 24" aria-hidden="true"
+          ><circle cx="12" cy="7" r="4" /><path d="M4 21a8 8 0 0 1 16 0" /></svg
+        >{t.login}</a
+      >
+    </nav>{/if}
   <button class="toggle" aria-label={copy.menu} popovertarget="menu"
-    ><span aria-hidden="true">☰</span> {data.locale}</button
+    ><span aria-hidden="true">☰</span></button
   >
   <div id="menu" popover="auto" bind:this={menu}>
     <a href={base}>{copy.home}</a>
@@ -106,18 +122,118 @@
       >{/each}
   </div>
 </header>
-<main id="main">{@render children()}</main>
+<main id="main" class={{ opening: !area }}>{@render children()}</main>
+{#if !office}
+  <footer>
+    <button class="toggle" aria-label={copy.menu} popovertarget="menu"
+      >{copy.language} · {languages[data.locale]}</button
+    >
+    <nav aria-label={copy.menu}>
+      {#each sections as key (key)}
+        <a aria-current={area === key ? 'page' : undefined} href={base + '/' + key}
+          >{copy.nav[key]}</a
+        >
+      {/each}
+    </nav>
+  </footer>
+{/if}
 
 <style>
   header {
-    gap: 1rem;
+    gap: 6%;
+  }
+  .office {
+    gap: 24px;
+    border-bottom: 1px solid var(--kh-border-divider);
+  }
+  .office .brand {
+    margin-right: auto;
+  }
+  .brand {
+    position: relative;
+    overflow: hidden;
+    width: 124px;
+    height: 80px;
+    flex: none;
+    mix-blend-mode: multiply;
+  }
+  .brand img {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+  }
+  footer {
+    width: var(--kh-layout-page);
+    margin: 56px auto 0;
+    padding: 24px 0;
+    border-top: 1px solid var(--kh-border-divider);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    font-size: var(--kh-size-small);
+  }
+  footer nav {
+    display: flex;
+    flex-wrap: wrap;
+    color: var(--kh-text-accent);
+  }
+  main.opening {
+    padding-top: 12px;
+  }
+  @media (min-width: 1021px) {
+    header:not(.office) .toggle,
+    .cats svg {
+      display: none;
+    }
+    .saved {
+      margin-left: auto;
+    }
+    header nav {
+      justify-content: flex-start;
+    }
+    .give {
+      min-height: 50px;
+    }
+  }
+  @media (max-width: 1020px) {
+    footer {
+      margin-bottom: var(--kh-layout-dock-clear);
+    }
+    footer button.toggle {
+      display: none;
+    }
+    .brand {
+      width: 100px;
+      height: 66px;
+    }
+    .brand img {
+      width: 148px;
+    }
+    header {
+      gap: 4px;
+    }
+    .office .brand {
+      display: none;
+    }
+    .office .toggle {
+      order: -1;
+    }
+    .office {
+      gap: 6px;
+      font-size: 14px;
+    }
+    main.opening {
+      padding-top: 2px;
+    }
   }
   nav {
-    gap: clamp(10px, 1.3vw, 24px);
-    font-size: 0.92rem;
+    gap: clamp(16px, 2.4vw, 36px);
+    font-size: var(--kh-size-label);
   }
   nav a {
-    gap: 5px;
+    gap: 8px;
     text-align: center;
     line-height: 1.2;
   }
@@ -135,13 +251,12 @@
     order: 1;
     background: var(--kh-palette-rose);
     color: white;
-    padding: 0 18px;
+    padding: 10px 24px;
     border-radius: 30px;
   }
-  [aria-current] {
+  [aria-current]:not(.give) {
     color: var(--kh-palette-rose);
-    text-decoration: underline;
-    text-underline-offset: 5px;
+    box-shadow: inset 0 -2px;
   }
   .toggle {
     width: auto;
@@ -178,7 +293,7 @@
   .toggle:hover {
     background: var(--kh-palette-cream);
   }
-  @media (max-width: 1279px) {
+  @media (max-width: 1020px) {
     nav .wide {
       display: none;
     }
@@ -188,9 +303,17 @@
       gap: 4px;
     }
     nav a {
+      gap: 2px;
+      min-height: 48px;
+      font-size: var(--kh-size-dock);
       flex-direction: column;
       justify-content: center;
       flex: 1;
+    }
+    [aria-current]:not(.give),
+    .give[aria-current] {
+      box-shadow: none;
+      color: var(--kh-text-accent);
     }
     .give {
       order: 0;
