@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { partSize } from '$lib/offline/transfer'
+  import { transfer, progress } from '$lib/offline/sync'
   import { onMount } from 'svelte'
   import {
     enrol,
@@ -17,6 +19,58 @@
     text = $state(''),
     message = $state('Zugang wird geprüft …'),
     busy = $state(false)
+  let animal = $state(''),
+    replacement = $state(false),
+    receipt = $state('')
+  let controller = $state.raw<AbortController>()
+  let target = $derived(data.animals.find((a) => a.id === animal))
+  let percent = $derived(selected ? progress(selected, selected.transfer?.parts ?? []) : 0)
+  function pause() {
+    controller?.abort()
+  }
+  async function sync() {
+    if (!selected || !scope || busy || !animal || text !== selected.text || replacement) return
+    const draft = selected
+    busy = true
+    receipt = ''
+    message = 'Zugang wird geprüft …'
+    controller = new AbortController()
+    try {
+      await verify()
+      const answer = await transfer(
+        scope,
+        draft,
+        animal,
+        data.stamp,
+        controller.signal,
+        (parts) => {
+          selected = { ...draft, transfer: { animal, parts } }
+          message = 'Wird übertragen …'
+        },
+      )
+      await verify()
+      if (answer.status === 'ready') {
+        await discard(scope.editor, scope.device, draft.id)
+        await refresh('')
+        message = 'Entwurf gespeichert · Nicht veröffentlicht'
+      } else
+        message =
+          answer.status === 'processing'
+            ? 'Video wird geprüft. Status erneut abrufen.'
+            : 'Video abgelehnt. Im Entwurf ersetzen.'
+      receipt = answer.draft
+    } catch (e) {
+      message =
+        controller.signal.aborted || e instanceof TypeError
+          ? 'Unterbrochen'
+          : e instanceof Error
+            ? e.message
+            : 'Übertragung unterbrochen.'
+    } finally {
+      controller = undefined
+      busy = false
+    }
+  }
   async function refresh(id?: string) {
     if (!scope) return
     await verify()
@@ -25,12 +79,23 @@
     const entry = key ? await recover(scope.editor, scope.device, key) : undefined
     if ((await activeScope())?.token !== scope.token) throw Error('Zugang erneut prüfen.')
     selected = entry
+    receipt = ''
+    replacement = false
+    animal = entry?.transfer?.animal ?? ''
     text = entry?.text ?? ''
-    message = entry ? 'Nur auf diesem Gerät' : 'Bereit · Nur auf diesem Gerät'
+    message = entry?.transfer
+      ? 'Unterbrochen'
+      : entry
+        ? 'Nur auf diesem Gerät'
+        : 'Bereit · Nur auf diesem Gerät'
   }
   async function choose(id: string) {
     if (busy || !scope) return
-    if (text !== (selected?.text ?? '') && !confirm('Ungespeicherte Eingabe verwerfen?')) return
+    if (
+      (replacement || text !== (selected?.text ?? '')) &&
+      !confirm('Ungespeicherte Eingabe verwerfen?')
+    )
+      return
     try {
       await refresh(id)
     } catch {
@@ -60,12 +125,16 @@
   }
   onMount(() => {
     void start()
+    return pause
   })
   async function start() {
     try {
       await verify()
       if (!navigator.serviceWorker) throw Error('Offline-Start nicht verfügbar.')
-      await navigator.serviceWorker.ready
+      await Promise.race([
+        navigator.serviceWorker.ready,
+        new Promise((_, reject) => setTimeout(reject, 8000)),
+      ])
       scope = await enrol(data.owner)
       await refresh()
     } catch {
@@ -75,6 +144,11 @@
   async function save(event: SubmitEvent & { currentTarget: HTMLFormElement }) {
     event.preventDefault()
     if (!scope || busy) return
+    if (
+      selected?.transfer &&
+      !confirm('Als neuen Entwurf speichern? Eine bereits übertragene Fassung bleibt bestehen.')
+    )
+      return
     const form = event.currentTarget
     const fields = new FormData(form)
     busy = true
@@ -92,7 +166,16 @@
       await capture(scope, text, files, id)
       if (selected) await discard(scope.editor, scope.device, selected.id)
       form.reset()
-      await refresh(id)
+      if (navigator.onLine)
+        await refresh(id).catch(() => {
+          message = 'Zugang erneut prüfen.'
+        })
+      else {
+        selected = undefined
+        text = ''
+        ids = await localIds(scope)
+        replacement = false
+      }
       message = 'Auf diesem Gerät gespeichert'
     } catch (e) {
       message =
@@ -115,18 +198,31 @@
   }
 </script>
 
+<svelte:window onoffline={pause} onpagehide={pause} />
+<svelte:document
+  onvisibilitychange={() => {
+    if (document.hidden) pause()
+  }}
+/>
 <svelte:head><title>Offline · KatzenHerz</title></svelte:head>
 <div class="offline">
   <h1>Arbeiten ohne <em>Verbindung</em></h1>
   <p>
-    Öffne die App bei fehlender Verbindung über das App-Symbol. Behalte die Originale, bis die
-    Übertragung bestätigt ist. Browserdaten können gelöscht werden.
+    {#if selected}{ids.length} ausstehend · Originale bis zur Bestätigung behalten. Browserdaten können
+      gelöscht werden.
+    {:else}Offline über das App-Symbol öffnen. Browserdaten können gelöscht werden. Originale bis
+      zur Bestätigung behalten.{/if}
   </p>
   <section class="paper">
     {#if ids.length}
       <div class="queue">
-        <strong>{ids.length} ausstehend</strong>
+        <strong
+          >{target
+            ? (target.name ?? 'Mitfutter-Katze') + ' · ' + target.location
+            : 'Nur auf diesem Gerät'} · {selected?.id.slice(-8)}</strong
+        >
         {#if ids.length > 1}<select
+            disabled={busy}
             aria-label="Lokaler Entwurf"
             value={selected?.id ?? ''}
             onchange={(event) => choose(event.currentTarget.value)}
@@ -135,36 +231,79 @@
               >{/each}</select
           >{/if}
         {#if selected}
-          <small
-            >Entwurf · {selected.id.slice(-8)}
-            {#each selected.media as m (m.file.type)}
-              · {m.file.type.startsWith('image/') ? 'Foto' : 'Video'} · {(
-                m.file.size / 1048576
-              ).toFixed(1)} MiB{/each}</small
-          >
+          <small>
+            {#each selected.media as m, i (m.file.type)}
+              <span
+                >{m.file.type.startsWith('image/') ? 'Foto' : 'Video'} · {(m.file.size / 1048576)
+                  .toFixed(1)
+                  .replace('.', ',')} MiB
+                {#if selected.transfer}
+                  · {selected.transfer.parts[i].length}/{Math.ceil(m.file.size / partSize)}{/if}
+              </span>
+            {/each}
+          </small>
         {/if}
       </div>
     {/if}
-    <p role="status">{message}</p>
+    {#if selected}
+      <progress aria-label="Upload" max="100" value={percent}></progress>
+    {/if}
+    <p role="status">{message}{selected?.transfer ? ' · ' + percent + ' %' : ''}</p>
+    {#if receipt}<a href={'/' + data.locale + '/admin/entwuerfe/' + receipt}>Entwurf öffnen →</a
+      >{/if}
     {#key selected?.id}<form onsubmit={save} autocomplete="off" method="POST">
         <label
-          >Notiz<textarea rows="3" name="note" bind:value={text} required maxlength="8000"
+          >Notiz<textarea
+            rows="3"
+            name="note"
+            disabled={busy}
+            bind:value={text}
+            required
+            maxlength="8000"
           ></textarea></label
         >
         <label
           >Foto oder Video hinzufügen<input
             name="media"
+            disabled={busy}
+            onchange={(event) => (replacement = !!event.currentTarget.files?.length)}
             type="file"
             multiple
             accept="image/jpeg,image/png,image/webp,video/mp4,video/webm,video/quicktime"
           /></label
         >
-        <small>Je ein Foto und Video bis 8 MiB.</small>
-        <button disabled={busy || !scope}>Auf diesem Gerät speichern</button>
+        {#if !selected || replacement || text !== selected.text}
+          <small
+            >Je ein Foto und Video bis 8 MiB. Eine neue Datei ersetzt die bisherige desselben Typs.</small
+          >
+          <button disabled={busy || !scope}>Auf diesem Gerät speichern</button>
+        {/if}
       </form>{/key}
     {#if selected}
-      <button class="link" onclick={() => choose('')}>Neue Notiz</button>
-      <button class="link" onclick={remove}>Lokal verwerfen</button>
+      {#if !replacement && text === selected.text}
+        {#if !selected.transfer}<label
+            >Ziel für den privaten Entwurf
+            <select bind:value={animal} disabled={busy || !!selected.transfer}>
+              <option value="">Katze auswählen</option>
+              {#each data.animals as cat (cat.id)}
+                <option value={cat.id}
+                  >{cat.name ?? 'Mitfutter-Katze'} · {cat.location} · {cat.id.slice(-8)}</option
+                >
+              {/each}
+            </select></label
+          >
+        {/if}
+        {#if controller}<button class="send" onclick={pause}>Pausieren</button>
+        {:else}<button class="send" disabled={busy || !animal} onclick={sync}
+            >{receipt
+              ? 'Status prüfen'
+              : selected.transfer
+                ? 'Fortsetzen'
+                : 'Verbindung wiederherstellen'}</button
+          >{/if}
+      {/if}
+      <button class="link" disabled={busy} onclick={() => choose('')}>Neue Notiz</button>
+      <button class="link" disabled={busy} onclick={remove}>Lokal verwerfen</button>
     {:else if ids.length}
       <button class="link" onclick={() => choose(ids[0])}>Entwurf öffnen</button>
     {/if}
@@ -174,6 +313,23 @@
 </div>
 
 <style>
+  progress {
+    width: 100%;
+    accent-color: var(--kh-text-accent);
+  }
+  select {
+    margin-top: 6px;
+  }
+  form {
+    margin-bottom: 18px;
+  }
+  .queue span {
+    display: inline-block;
+    margin-right: 8px;
+  }
+  .send {
+    margin-top: 4px;
+  }
   .queue {
     display: grid;
     gap: 8px;
@@ -221,6 +377,7 @@
     }
     section {
       padding: 18px;
+      margin-top: 18px;
     }
   }
 </style>

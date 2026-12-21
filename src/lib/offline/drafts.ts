@@ -4,6 +4,7 @@ export interface LocalDraft {
   id: string
   baseRevision: string | null
   text: string
+  transfer?: { animal: string; parts: import('./transfer').Part[][] }
   media: { file: Blob; uploadedParts: number[] }[]
 }
 function open(): Promise<IDBDatabase> {
@@ -175,5 +176,38 @@ export async function capture(scope: Scope, text: string, files: File[], id = cr
   if ((await activeScope())?.token !== scope.token) {
     await discard(scope.editor, scope.device, id)
     throw Error('Zugang erneut prüfen.')
+  }
+}
+
+// Never recreate a discarded record when an in-flight part finishes.
+export async function checkpoint(
+  scope: Scope,
+  id: string,
+  transfer: NonNullable<LocalDraft['transfer']>,
+) {
+  const db = await open()
+  try {
+    await new Promise<void>((resolve, reject) => {
+      const tx = db.transaction(['devices', 'drafts'], 'readwrite')
+      tx.onabort = () => reject(new Error('Zugang oder Entwurf geändert.'))
+      tx.oncomplete = () => resolve()
+      const active = tx.objectStore('devices').get('active')
+      const store = tx.objectStore('drafts')
+      const get = store.get([scope.editor, scope.device, id])
+      get.onsuccess = () => {
+        const entry = get.result
+        if (
+          !entry ||
+          active.result?.token !== scope.token ||
+          (entry.transfer && entry.transfer.animal !== transfer.animal)
+        ) {
+          tx.abort()
+          return
+        }
+        store.put({ ...entry, transfer })
+      }
+    })
+  } finally {
+    db.close()
   }
 }

@@ -8,11 +8,16 @@ const map = await readFile('docs/design/screen-map.md', 'utf8')
 const ids = [...map.matchAll(/^\| ([a-z]+) \| \//gm)].map((m) => m[1])
 if (new Set(ids).size !== 46) throw Error('Check screen-map.md')
 const core = new Set(['home', 'stack', 'profile', 'checkout', 'dashboard', 'admin'])
-const pending = new Set(['imports', 'offline', 'settings'])
+const pending = new Set(['imports', 'settings'])
 const files = (await readdir('test-results', { recursive: true })).filter((f) =>
   f.includes('-chromium/'),
 )
-const sources = { login: 'anmelden', cases: 'renewalCase', campaign: 'campaignLive' }
+const sources = {
+  offline: 'paused',
+  login: 'anmelden',
+  cases: 'renewalCase',
+  campaign: 'campaignLive',
+}
 await mkdir(root, { recursive: true })
 const sections = []
 for (const id of ids) {
