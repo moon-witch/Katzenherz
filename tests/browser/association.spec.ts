@@ -1,0 +1,131 @@
+import { test, expect } from '@playwright/test'
+import { locales } from '../../src/lib/i18n'
+import { association, sections } from '../../src/lib/association'
+test('W1 mobile menu, desktop destinations and deep links in every locale', async ({ page }) => {
+  test.setTimeout(90000)
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  for (const [i, lang] of locales.entries()) {
+    const next = locales[(i + 1) % locales.length]
+    const base = '/' + lang
+    await page.setViewportSize({ width: 390, height: 844 })
+    await page.goto(base + '/arbeit/peristeri?ref=test#main')
+    const toggle = page.locator('header button')
+    await expect(toggle).toHaveAccessibleName(association[lang].menu)
+    await expect(page.locator('link[rel=alternate]')).toHaveCount(4)
+    await expect(page.locator('link[rel=canonical]')).toHaveAttribute(
+      'href',
+      'http://localhost:54173' + base + '/arbeit/peristeri',
+    )
+    await toggle.press('Enter')
+    await expect(page.locator('#menu')).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(page.locator('#menu')).toBeHidden()
+    await toggle.click()
+    for (const key of sections)
+      await expect(page.locator('#menu a[href="' + base + '/' + key + '"]')).toHaveText(
+        association[lang].nav[key],
+      )
+    await page.locator('#menu [hreflang="' + next + '"]').click()
+    await expect(page).toHaveURL(
+      'http://localhost:54173/' + next + '/arbeit/peristeri?ref=test#main',
+    )
+    await expect(page.locator('html')).toHaveAttribute('lang', next)
+    await page.goto('/')
+    await expect(page).toHaveURL('http://localhost:54173/' + next)
+    await page.goto(base)
+    await toggle.click()
+    await page.locator('#menu a[href="' + base + '/arbeit"]').click()
+    await expect(page.locator('#menu')).toBeHidden()
+    await page.locator('main a[href="' + base + '/arbeit/chania"]').click()
+    await expect(page.locator('h1')).toHaveText(association[lang].chania[0])
+    await page.setViewportSize({ width: 1440, height: 960 })
+    for (const key of sections) {
+      await page.locator('header nav a[href="' + base + '/' + key + '"]').click()
+      await expect(page.locator('h1')).toHaveText(association[lang][key][0])
+      await expect(page.locator('header nav [aria-current]')).toHaveText(association[lang].nav[key])
+    }
+  }
+  await page.goto('/el/katzen?q=Luna&location=Athen')
+  await page.locator('header button').click()
+  await page.locator('#menu [hreflang=en]').click()
+  await expect(page).toHaveURL(/en\/katzen\?q=Luna&location=Athen$/)
+  await expect(page.locator('main [name=q]')).toHaveValue('Luna')
+})
+test('W1 public screens fit the dock and help routes stay separate', async ({ page }, info) => {
+  test.setTimeout(90000)
+  const routes = {
+    home: '',
+    about: '/verein',
+    work: '/arbeit',
+    crete: '/arbeit/chania',
+    athens: '/arbeit/peristeri',
+    news: '/aktuelles',
+    contact: '/kontakt',
+    help: '/helfen',
+  }
+  for (const lang of ['de', 'el']) {
+    for (const [screen, path] of Object.entries(routes)) {
+      await page.goto('/' + lang + path)
+      await page.evaluate(() => document.fonts.ready)
+      for (const width of [320, 390, 768, 1024, 1440]) {
+        await page.setViewportSize({ width, height: width === 1440 ? 960 : 844 })
+        expect(
+          await page.evaluate(() => document.documentElement.scrollWidth),
+          screen + lang + width,
+        ).toBeLessThanOrEqual(width)
+        if (info.project.name === 'chromium' && lang === 'de' && [390, 1440].includes(width))
+          await page.screenshot({ path: info.outputPath(screen + width + '.png') })
+      }
+    }
+  }
+  const links = page.locator('main .tiles a')
+  await expect(links).toHaveCount(3)
+  for (const [i, key] of ['katzen', 'schenken', 'spenden'].entries())
+    await expect(links.nth(i)).toHaveAttribute('href', '/el/' + key)
+  await page.locator('main summary').last().press('Enter')
+  await expect(page.locator('main details a')).toHaveAttribute('href', '/el/kontakt')
+  expect((await page.request.get('/el/arbeit/other')).status()).toBe(404)
+})
+test('W1 contact preserves input, binds confirmation and delivers once to Mailpit', async ({
+  page,
+}) => {
+  await page.goto('/en/kontakt')
+  const text = 'Synthetic ' + crypto.randomUUID()
+  const form = { name: 'Nora', email: 'nora@example.test', topic: '4', message: text }
+  await page.fill('[name=name]', form.name)
+  await page.fill('[name=email]', form.email)
+  await page.selectOption('[name=topic]', form.topic)
+  await page.fill('textarea', '   ')
+  await page.click('[value=preview]')
+  await expect(page.getByRole('alert')).toBeVisible()
+  await expect(page.locator('[name=email]')).toHaveValue(form.email)
+  await page.fill('textarea', text)
+  await page.click('[value=preview]')
+  await expect(page.locator('form')).toContainText('Existing sponsorship')
+  await page.click('[value=edit]')
+  await expect(page.locator('textarea')).toHaveValue(text)
+  await page.click('[value=preview]')
+  const token = await page.locator('[name=token]').inputValue()
+  const post = (message: string) =>
+    page.request.post('/en/kontakt', {
+      headers: { Origin: new URL(page.url()).origin, Accept: 'text/html' },
+      form: { ...form, message, token, step: 'send' },
+    })
+  expect((await post('changed')).status()).toBe(409)
+  await page.click('[value=send]')
+  await expect(page.locator('form [role=status]')).toContainText('accepted')
+  expect((await post(text)).status()).toBe(409)
+  await expect
+    .poll(
+      async () =>
+        (
+          await (
+            await fetch(
+              'http://127.0.0.1:58025/api/v1/search?query=' +
+                encodeURIComponent('to:contact@example.test ' + text.split(' ')[1]),
+            )
+          ).json()
+        ).messages.length,
+    )
+    .toBe(1)
+})

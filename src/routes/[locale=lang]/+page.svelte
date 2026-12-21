@@ -1,7 +1,12 @@
 <script lang="ts">
+  import Postcard from '$lib/Postcard.svelte'
+  import { association } from '$lib/association'
   import { gallery, messages } from '$lib/i18n'
   import { mediaURL } from '$lib/profile'
   let { data } = $props()
+  const links = ['verein', 'arbeit', 'helfen'] as const
+  let site = $derived(association[data.locale])
+  let base = $derived('/' + data.locale)
   let t = $derived(messages[data.locale])
 </script>
 
@@ -15,6 +20,11 @@
         </a>
       {/each}
     </div>
+  {:else}
+    <div class="album">
+      <a href={base + '/arbeit/chania'}><Postcard scene={1} /><span>Chania ♡</span></a>
+      <a href={base + '/arbeit/peristeri'}><Postcard scene={2} /><span>Peristeri ♡</span></a>
+    </div>
   {/if}
   <div>
     <h1>
@@ -22,10 +32,70 @@
     </h1>
     <p>{gallery[data.locale].mission}</p>
     <a class="action" href={'/' + data.locale + '/katzen'}>{t.cats} →</a>
+    <a class="donate" href={base + '/spenden'}>♡ {site.offers[4]}</a>
   </div>
+</section>
+<section class="mission">
+  <h2>{site.impact}</h2>
+  <p>{site.arbeit[3]}</p>
+  <div class="grid">
+    {#each links as key (key)}
+      <a class="paper" href={base + '/' + key}><strong>{site.nav[key]} →</strong>{site[key][1]}</a>
+    {/each}
+  </div>
+  <a href={base + '/aktuelles'}>{site.nav.aktuelles} →</a>
+  <a href={base + '/kontakt'}>{site.nav.kontakt} →</a>
 </section>
 
 <style>
+  .mission {
+    margin-top: 48px;
+    text-align: center;
+  }
+  .mission h2 {
+    color: inherit;
+    font:
+      400 2.2rem Georgia,
+      serif;
+  }
+  .mission .grid {
+    grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr));
+  }
+  .mission .paper {
+    display: block;
+    text-align: left;
+    font-weight: 600;
+  }
+  .mission strong {
+    display: block;
+    font:
+      700 1.8rem Caveat,
+      cursive;
+    margin-bottom: 8px;
+  }
+  .mission > a,
+  .mission strong,
+  .donate {
+    color: var(--kh-palette-rose);
+    padding: 4px 12px;
+  }
+  .mission > a {
+    margin-top: 20px;
+  }
+  .hero > div:last-child {
+    max-width: 530px;
+  }
+  @media (min-width: 761px) {
+    .hero .action {
+      width: auto;
+      padding-inline: 24px;
+    }
+  }
+  @media (max-width: 760px) {
+    .hero {
+      text-align: center;
+    }
+  }
   .hero {
     border-radius: 24px;
     padding: clamp(20px, 5vw, 76px);
@@ -63,6 +133,12 @@
   }
   .album a:focus-visible {
     z-index: 2;
+  }
+  .album :global(svg) {
+    aspect-ratio: 0.86;
+    object-fit: cover;
+    height: auto;
+    background: var(--kh-palette-cream);
   }
   .album img {
     width: 100%;

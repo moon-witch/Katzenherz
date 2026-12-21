@@ -30,6 +30,12 @@ For a checkout predating migration 0002, add the six S3 bucket variables from .e
 
 From Redaktion open Katzen verwalten → Neue Katze anlegen. Enter a name or select Mitfutter-Katze, set a location, story, photo, rights, alt text and availability. The current photo path accepts single JPEG, PNG or WebP files up to 8 MiB and 30 megapixels. Use synthetic data or cleared media. Enter translated stories and alt text under Übersetzungen or leave a language empty to review a labelled German fallback. A positive feature rank selects the profile for the gallery once published and open for sponsorship. The lowest three ranks appear first, with stable IDs breaking ties. The homepage uses up to two prints. Saving creates a private draft. Open it again from Katzen verwalten to continue. Confirm all review items, inspect the language previews, then use Jetzt veröffentlichen. Editing creates a fresh draft and requires renewed review. To withdraw a profile clear both visibility and sponsorship, review and confirm.
 
+## Public association pages
+
+Start at /de/verein or open /en/arbeit/peristeri directly. The menu switches between de, de-CH, en and el while keeping the route, query and fragment. The root remembers a previous language choice. Find both locations under /arbeit, giving options under /helfen and approved news and memorials under /aktuelles. The illustrations are original placeholders for cleared photographs. Location pages link available, listed profiles with an exact matching location name and show open association campaigns.
+
+Use only synthetic input at /de/kontakt. Review the message, then confirm within ten minutes. The test form sends plain text to contact@example.test in local Mailpit. Never enter payment details. Run `pnpm build && pnpm e2e association` to exercise all four languages and the local contact flow.
+
 ## Editorial history
 
 Open /de/admin/verlauf after editor passkey verification. Review a release under **Ansehen** or open the profile’s **Versionsverlauf**. For an older Milo revision in the browser fixture, choose **Als Entwurf öffnen**. Check the original photograph, rights and translations again, save the draft, complete the review and preview and explicitly publish. Until then the public profile stays unchanged. Restoration cannot overwrite another draft, cross animals or reactivate an animal under a private life-status stop. The new publication records both its immediate predecessor and its restoration source.

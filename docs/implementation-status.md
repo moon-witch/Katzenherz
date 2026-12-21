@@ -84,9 +84,13 @@ Migration 0023 extends /admin/verlauf to stories and campaigns. The detail compa
 
 V4 verification passed locally with design validation, formatting, type checks, lint, 8 unit tests, 24 integration tests, the production build, Docker image and 18 browser cases. The editor uses a Chromium virtual authenticator. Chromium and WebKit cover the supporter regression journeys. Reviewed the history captures at 390 and 1440 pixels. The shared navigation and full delivery labels differ from the study. Physical devices, production email and assistive technology remain unverified.
 
+## W1 public association pages
+
+The shared shell provides a keyboard-accessible menu, desktop destinations and a four-item phone dock. A language switch keeps the route, query and fragment. The home page links the two locations when no featured photos exist. About, work, both locations, help, news and contact use four local catalogues. Contact rechecks the reviewed fields and consumes a ten-minute proof once before Mailpit handoff. No external recipients are enabled. tests/browser/association.spec.ts covers both browser engines, all languages, the help routes, changed and replayed contact submissions and 320, 390, 768, 1024 and 1440 widths. Reviewed the eight German screen captures at both reference sizes. Original illustrations stand in for uncleared photography. Confirm local names, contact details, wording and translations before release.
+
 ## Resume here
 
-Continue with W1 public association pages and locale-aware navigation. Start with a direct link and a language switch in each of the four locales. Live scheduling, independent merchant evidence and production notice timing remain open. See the register below for earlier gaps.
+Continue W1 with independently editable association pages, review, preview and publication. Live scheduling, independent merchant evidence and production notice timing remain open. See the register below for earlier gaps.
 
 
 1. **F4 implemented locally.** The updated [operator guide](../README.md) covers the supervised first key, second-key permission from a freshly verified session, sign-out and recovery. Migration 0001 adds credential, challenge, authorisation, audit and throttle records. The Chromium CDP test in tests/browser/editor.spec.ts exercises two independent virtual authenticators, OTP-only denial, rotation, cross-session replay, revocation and backup login. WebKit runs the OTP-only denial and supporter tests. Test installed physical devices and supervised recovery before rollout.
@@ -108,19 +112,19 @@ Paths are relative to the locale. Queued rows have no implementation evidence. T
 
 | ID | Route | State and evidence | Next action |
 |---|---|---|---|
-| home | / | Partial · SSR shell | Add team and impact sections with cleared content |
+| home | / | Local · W1 mission, team and location links | Verify cleared photography |
 | stack | /katzen | Partial · D1/D8 browser | Complete pagination, filters dialog and sponsorship CTA |
 | profile | /katzen/[id] | Partial · D1 browser | Add full photo rail and news |
 | checkout | /patenschaft/[animalId] | Partial · D3 browser | Verify sandbox handoff |
-| about | /verein | Queued | Implement screen contract |
-| work | /arbeit | Queued | Implement screen contract |
-| crete | /arbeit/chania | Queued | Implement screen contract |
-| athens | /arbeit/peristeri | Queued | Implement screen contract |
-| help | /helfen | Queued | Implement screen contract |
+| about | /verein | Local · W1 Chromium and WebKit | Confirm team copy |
+| work | /arbeit | Local · W1 Chromium and WebKit | Clear location photos |
+| crete | /arbeit/chania | Local · W1 Chromium and WebKit | Verify local listings |
+| athens | /arbeit/peristeri | Local · W1 Chromium and WebKit | Verify local listings |
+| help | /helfen | Local · W1 Chromium and WebKit | Test existing donor walkthrough |
 | news | /aktuelles | Local · Dated stories and memorials | Add archive pagination |
 | story | /aktuelles/[slug] | Local · Reviewed article and optional photo | Add withdrawal |
 | memorial | /erinnerung/[slug] | Local · G4 reviewed publication | Add correction and withdrawal |
-| contact | /kontakt | Queued | Implement screen contract |
+| contact | /kontakt | Local · W1 Chromium and WebKit | Verify real routing and privacy review |
 | donate | /spenden | Partial · D5 browser | Add receipt delivery |
 | campaign | /aktionen/[slug] | Local · D6 purpose, net results, closure, reports and refunds | Verify live provider evidence |
 | gift | /schenken | Local · G1 card preview | Verify physical devices |
@@ -190,7 +194,7 @@ Queued items have no passing evidence. Use the acceptance example in the backlog
 | V4 | Retain editorial control | Local · Profile, story and campaign restoration, fresh approval and mail history tested. Repeat with imported content when V1–V3 land |
 | V5 | Serve four locales | Partial · Four UI catalogues. Complete translations and fallback review |
 | V6 | Continue work during outages | Queued |
-| W1 | Explore the association | Partial · SSR shell only. Add public content and navigation |
+| W1 | Explore the association | Partial · Four-language navigation and public pages tested. Add independent reviewed edits |
 | W2 | Install the website | Partial · Verified editor launch routing. Add manifest and installation guidance |
 | W3 | Publish from a phone | Partial · Manual profile and updates at 390px. Test installed devices and video |
 | W4 | Protect shared phones | Partial · Sign-out and access denial tested. Test revocation and back navigation |

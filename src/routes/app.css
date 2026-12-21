@@ -72,19 +72,6 @@ header nav {
 details {
   position: relative;
 }
-details[open] {
-  background: white;
-  padding: 10px;
-  position: absolute;
-  right: 4%;
-  top: 12px;
-  z-index: 3;
-  box-shadow: 0 6px 20px #45240819;
-}
-details a {
-  display: block;
-  padding: 10px;
-}
 main {
   padding: 32px 0 calc(120px + env(safe-area-inset-bottom));
 }

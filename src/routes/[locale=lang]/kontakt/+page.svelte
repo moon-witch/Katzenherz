@@ -1,0 +1,100 @@
+<script lang="ts">
+  import { association } from '$lib/association'
+  import PageIntro from '$lib/PageIntro.svelte'
+  import Postcard from '$lib/Postcard.svelte'
+  let { data, form } = $props()
+  let t = $derived(association[data.locale])
+  let labels = $derived(t.form)
+  let values = $derived(form?.values)
+</script>
+
+<svelte:head><title>{t.nav.kontakt} · KatzenHerz</title></svelte:head>
+<div class="split">
+  <div>
+    <PageIntro title={t.kontakt[0]} intro={t.kontakt[1]} />
+    <div class="print"><Postcard scene={1} /></div>
+  </div>
+  {#key form}
+    <form method="POST" class="paper">
+      {#if form?.state === 'sent'}<p role="status">{labels[12]}</p>
+      {:else if form?.state === 'preview' && values}
+        <h2>{labels[8]}</h2>
+        <p>{values.name}<br />{values.email}<br />{labels[Number(values.topic)]}</p>
+        <p>{values.message}</p>
+        {#each Object.entries(values) as [key, value] (key)}<input
+            type="hidden"
+            name={key}
+            {value}
+          />{/each}
+        <input type="hidden" name="token" value={form.token} />
+        <button name="step" value="edit">{labels[9]}</button>
+        <button name="step" value="send">{labels[10]}</button>
+      {:else}
+        {#if form && form.state !== 'edit'}<p role="alert">
+            {labels[form.state === 'failed' ? 13 : 11]}
+          </p>{/if}
+        <label
+          >{labels[0]}<input
+            name="name"
+            autocomplete="name"
+            maxlength="100"
+            required
+            value={values?.name}
+          /></label
+        >
+        <label
+          >{labels[1]}<input
+            name="email"
+            type="email"
+            autocomplete="email"
+            maxlength="254"
+            required
+            value={values?.email}
+          /></label
+        >
+        <label
+          >{labels[2]}<select name="topic"
+            >{#each [3, 4, 5] as i (i)}<option selected={values?.topic === String(i)} value={i}
+                >{labels[i]}</option
+              >{/each}</select
+          ></label
+        >
+        <label
+          >{labels[6]}<textarea
+            name="message"
+            rows="5"
+            required
+            maxlength="2000"
+            value={values?.message}
+          ></textarea></label
+        >
+        <small>{labels[7]}</small>
+        <button name="step" value="preview">{labels[8]} →</button>
+      {/if}
+    </form>
+  {/key}
+</div>
+
+<style>
+  textarea {
+    font: inherit;
+    color: inherit;
+    width: 100%;
+    padding: 12px;
+    border: 1px solid var(--kh-palette-fern);
+    border-radius: 14px;
+    resize: vertical;
+  }
+  form,
+  .split > div {
+    min-width: 0;
+    width: 100%;
+  }
+  form p {
+    white-space: pre-wrap;
+    margin: 0;
+  }
+  label {
+    font-weight: 800;
+  }
+</style>

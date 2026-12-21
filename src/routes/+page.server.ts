@@ -1,2 +1,7 @@
 import { redirect } from '@sveltejs/kit'
-export const load = () => redirect(307, '/de')
+import { isLocale } from '$lib/i18n'
+import type { PageServerLoad } from './$types'
+export const load: PageServerLoad = ({ cookies }) => {
+  const locale = cookies.get('kh-locale') ?? ''
+  redirect(307, '/' + (isLocale(locale) ? locale : 'de'))
+}
