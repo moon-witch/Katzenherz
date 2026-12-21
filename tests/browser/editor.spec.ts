@@ -310,7 +310,7 @@ test('W1 D2 V4 D8 D3 D7 S1 S3 profile → favourite → sponsorship → private 
   operator('enrol', id)
   await register(page)
   await verify(page)
-  await capture('admin')
+  await capture('adminEmpty')
   await page.goto('/de/admin/entwuerfe')
   await capture('tasks')
   await page.goto('/de/admin')
@@ -579,6 +579,23 @@ async function journey(
     await editor.locator('[name=alt]').fill('Elio am Fenster')
     await editor.locator('[name=rights]').check()
     await editor.getByText('Entwurf speichern und prüfen').click()
+    if (!personal) {
+      await expect(editor.getByRole('heading', { name: 'Prüfung', exact: true })).toBeVisible()
+      const reviewUrl = editor.url()
+      await editor.goto('/de/admin')
+      const preview = editor.locator('article.draft')
+      await expect(preview).toContainText(story)
+      await preview.locator('img').evaluate((img: HTMLImageElement) => img.decode())
+      for (const width of [1440, 320, 768, 1024, 390]) {
+        await editor.setViewportSize({ width, height: width === 1440 ? 960 : 844 })
+        await editor.evaluate(() => document.fonts.ready)
+        expect(await editor.evaluate(() => document.documentElement.scrollWidth)).toBe(width)
+        if ([1440, 390].includes(width))
+          await editor.screenshot({ path: info.outputPath('admin' + width + '.png') })
+      }
+      await preview.getByRole('link', { name: 'Prüfen →' }).click()
+      await expect(editor).toHaveURL(reviewUrl)
+    }
     await review(editor)
     const draft = editor.url().split('?')[0]
     const post = draft.split('/').pop()!

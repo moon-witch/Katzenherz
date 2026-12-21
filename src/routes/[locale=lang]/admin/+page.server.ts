@@ -31,5 +31,20 @@ export const load: PageServerLoad = async ({ locals }) => {
   const [count] = await locals.db.$client<
     { open: number }[]
   >`select count(*)::int as open from questions q join question_messages m on m.id=q.version where q.closed is null and not m.answer`
-  return { cases: Array.from(rows), open: count.open }
+  const drafts = await locals.db.$client<
+    {
+      id: string
+      name: string | null
+      location: string
+      personal: boolean
+      image: boolean
+      story: string
+      alt: string
+    }[]
+  >`select u.id,a.name,l.name location,u.recipient is not null as personal,u.photo is not null as image,
+    left(u.content->>'story',320) story,u.content->>'alt' alt
+    from supporter_updates u join animals a on a.id=u.animal join locations l on l.id=a."locationId"
+    where u.author=${locals.editor} and u.published is null and not a.memorial
+    order by u.created desc,u.id limit 5`
+  return { drafts: Array.from(drafts), cases: Array.from(rows), open: count.open }
 }

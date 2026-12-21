@@ -1,11 +1,29 @@
 <script lang="ts">
   import Icon from '$lib/Icon.svelte'
   let { data, form } = $props()
+  let selected = $state('')
+  let active = $derived(data.drafts.find((d) => d.id === selected) ?? data.drafts[0])
+  let tasks = $derived('/' + data.locale + '/admin/entwuerfe')
 </script>
 
 <div class="workspace">
   <aside>
     <h2>Aufgaben</h2>
+    {#each data.drafts as item (item.id)}
+      <button
+        class="task"
+        aria-pressed={active?.id === item.id}
+        onclick={() => (selected = item.id)}
+      >
+        {#if item.image}<img src={'/api/updates/' + item.id + '?preview=1'} alt="" />{/if}
+        <span
+          ><strong>{item.name ?? 'Mitfutter-Katze'}</strong><br />{item.location} · {item.personal
+            ? 'Persönlich'
+            : 'Privates Update'}</span
+        >
+      </button>
+    {/each}
+    <a class="all" href={tasks}>Alle Aufgaben →</a>
 
     <a href={'/' + data.locale + '/admin/katzen'}>Katzen verwalten →</a>
   </aside>
@@ -17,6 +35,25 @@
         Posteingang · {data.open} offen · Gedenkfälle · {data.cases.length}
       </div>
     </div>
+    {#if active}
+      <article class="paper draft">
+        <div>
+          <strong>Entwurf · {active.name ?? 'Mitfutter-Katze'}</strong>
+          <small>{active.personal ? 'Persönlich' : 'Für Paten'}</small>
+        </div>
+        <div class="summary">
+          {#if active.image}<img
+              src={'/api/updates/' + active.id + '?preview=1'}
+              alt={active.alt}
+            />{/if}
+          <p>{active.story}</p>
+        </div>
+        <div>
+          <span>{active.location} · {active.id.slice(-8)}</span>
+          <a class="action" href={tasks + '/' + active.id + '?step=review'}>Prüfen →</a>
+        </div>
+      </article>
+    {/if}
     <section class="paper">
       <h2>Redaktion</h2>
       <a class="action" href={data.chat ?? '/' + data.locale + '/admin/seiten/verein'}
@@ -70,6 +107,72 @@
     border-radius: 16px;
     background: white;
     border: 1px solid var(--kh-border-panel);
+  }
+  .task,
+  .draft div {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    justify-content: space-between;
+  }
+  .task {
+    justify-content: flex-start;
+    margin: 10px 0;
+    width: 100%;
+    text-align: left;
+    font-size: 14px;
+    font-weight: 500;
+    padding: 10px;
+    background: white;
+    color: inherit;
+    border: 1px solid var(--kh-border-panel);
+    border-radius: 16px;
+  }
+  .task[aria-pressed='true'],
+  .task:hover {
+    background: var(--kh-surface-selected);
+    border-color: var(--kh-text-accent);
+  }
+  .task img {
+    width: 54px;
+    height: 54px;
+    border-radius: 50%;
+    object-fit: cover;
+  }
+  aside .all {
+    color: var(--kh-text-accent);
+    background: none;
+    border: 0;
+  }
+  .draft div {
+    flex-wrap: wrap;
+  }
+  .draft small {
+    background: var(--kh-surface-highlight);
+    padding: 4px 10px;
+    border-radius: 14px;
+  }
+  .draft .summary {
+    margin: 24px 0;
+    justify-content: start;
+    gap: 6%;
+  }
+  .summary img {
+    width: 40%;
+    aspect-ratio: 1.35;
+    object-fit: cover;
+    border: 7px solid white;
+    box-shadow: 0 6px 16px #39230820;
+    transform: rotate(-4deg);
+  }
+  .summary p {
+    flex: 1;
+    overflow-wrap: anywhere;
+    white-space: pre-line;
+  }
+  .draft .action {
+    width: auto;
+    padding-inline: 24px;
   }
   aside a:hover {
     background: var(--kh-surface-selected);
@@ -131,6 +234,24 @@
     aside {
       padding: 0 0 16px;
       border: 0;
+    }
+    .summary img {
+      width: 100%;
+      transform: none;
+      border: none;
+      box-shadow: none;
+      border-radius: 12px;
+    }
+    .draft .summary {
+      display: block;
+    }
+    aside:has(.task) :is(.task, h2) {
+      display: none;
+    }
+    aside:has(.task) {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
     }
     aside h2 {
       font-size: 24px;
