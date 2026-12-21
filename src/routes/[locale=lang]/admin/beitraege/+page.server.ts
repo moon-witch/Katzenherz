@@ -1,3 +1,6 @@
+import { report } from '$lib/server/settlements'
+import { requireEditor } from '$lib/server/editor'
+import type { Actions } from './$types'
 import type { PageServerLoad } from './$types'
 export const load: PageServerLoad = async ({ locals, url }) => {
   const query = url.searchParams.get('q')?.trim() ?? ''
@@ -17,5 +20,36 @@ export const load: PageServerLoad = async ({ locals, url }) => {
   const unmatched = await locals.db.$client<
     { intent: string; reason: string }[]
   >`select e.intent,c.reason from payment_cases c join local_provider_events e on c.event=e.id where c.reason='unmatched'`
-  return { query, items: Array.from(rows), unmatched: Array.from(unmatched) }
+  const reports = await locals.db.$client<
+    {
+      day: string
+      checked: string
+      provider: string
+      booked: string
+      issues: { reference: string; reason: string; amount: number }[]
+      open: boolean
+    }[]
+  >`select *, day=(now() at time zone 'Europe/Zurich')::date as open from settlement_reports order by day desc`
+  const [sync] = await locals.db.$client<
+    { last: string | null; next: string; failed: number }[]
+  >`select max(done) as last,coalesce(min(due) filter(where done is null and attempts<5),to_timestamp((floor(extract(epoch from now())/300)+1)*300)) as next,count(*) filter(where attempts>=5 and done is null)::int as failed from jobs where kind in ('sync','settle')`
+  return {
+    reports: Array.from(reports),
+    sync,
+    query,
+    items: Array.from(rows),
+    unmatched: Array.from(unmatched),
+  }
 }
+
+export const actions = {
+  default: async ({ locals }) => {
+    const sql = locals.db.$client
+    await sql.begin(async (tx) => {
+      const actor = await requireEditor(tx, locals)
+      await tx`insert into audit(actor,action,target,request) values(${actor},'settlement-review',${actor},${locals.requestId})`
+    })
+    await report(sql)
+    return { checked: true }
+  },
+} satisfies Actions

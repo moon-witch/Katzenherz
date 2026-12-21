@@ -344,6 +344,17 @@ async function journey(
   await expect(first.getByText('Zahlung bestätigt')).toBeVisible()
   const other = await sponsor(second, 'TWINT')
   execFileSync('pnpm', ['provider', other, 'paid'])
+  await editor.goto('/de/admin/beitraege')
+  await editor.getByText('Jetzt abgleichen').click()
+  await expect(editor.getByRole('status')).toContainText('Abgleich abgeschlossen')
+  await expect(editor.locator('section')).toContainText('Gebucht')
+  for (const width of [1440, 320, 768, 1024, 390]) {
+    await editor.setViewportSize({ width, height: width === 1440 ? 960 : 844 })
+    await editor.evaluate(() => document.fonts.ready)
+    expect(await editor.evaluate(() => document.documentElement.scrollWidth)).toBe(width)
+    if ([390, 1440].includes(width))
+      await editor.screenshot({ path: info.outputPath('funds' + width + '.png') })
+  }
   async function publish(story: string, personal: boolean) {
     await editor.goto('/de/admin/entwuerfe/neu?animal=' + animal)
     if (personal)

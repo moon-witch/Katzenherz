@@ -148,3 +148,22 @@ test('S5 expired shared history uses the union of paid periods, personal notes s
     sql`update supporter_updates set recipient=null where id=${note.id}`,
   ).rejects.toThrow('immutable')
 })
+
+test('D7 missed settlement, refund and unmatched evidence on Zurich days', async () => {
+  const { report, scheduleChecks } = await import('../../src/lib/server/settlements')
+  const id = await checkout(sql, null, { ...quote(), animal: null })
+  const ref = uuid()
+  await event(id, 'paid', 0, '2019-04-01T22:30Z', ref)
+  await event(id, 'paid', 0, '2019-04-01T22:31Z', ref)
+  await event(id, 'refund', 0, '2019-04-02T22:30Z')
+  await sql`insert into local_provider_events(id,reference,intent,method,account,currency,amount,kind,period,occurred) values(${uuid()},${uuid()},${uuid()},'TWINT','kh-local','CHF',1500,'paid',0,'2019-04-02T22:31Z')`
+  await Promise.all([report(sql), report(sql)])
+  await Promise.all([scheduleChecks(sql), scheduleChecks(sql)])
+  expect(await sql`select from jobs where kind='settle'`).toHaveLength(1)
+  const days =
+    await sql`select provider,booked,jsonb_array_length(issues) as issues from settlement_reports where day between '2019-04-02' and '2019-04-03' order by day`
+  expect(Array.from(days)).toEqual([
+    { provider: '1500', booked: '1500', issues: 0 },
+    { provider: '0', booked: '-1500', issues: 1 },
+  ])
+})

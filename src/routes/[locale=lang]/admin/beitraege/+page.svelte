@@ -1,11 +1,34 @@
 <script lang="ts">
-  import { money } from '$lib/giving'
-  let { data } = $props()
+  import { money, when } from '$lib/giving'
+  let { data, form } = $props()
 </script>
 
 <div class="finance">
   <h1>Beiträge &amp; <em>Zahlungen</em></h1>
   <p>Lokale Simulation · Nur Redaktion</p>
+  <section class="paper">
+    <h2>Tagesabgleich</h2>
+    <p>
+      Letzter Lauf · {data.sync.last ? when(data.locale, data.sync.last) : 'Ausstehend'}<br
+      />Nächste Prüfung · {when(data.locale, data.sync.next)} (Worker)
+    </p>
+    {#if data.sync.failed}<p role="alert">{data.sync.failed} Prüfungen fehlgeschlagen</p>{/if}
+    <form method="POST"><button>Jetzt abgleichen</button></form>
+    {#if form?.checked}<p role="status">Abgleich abgeschlossen</p>{/if}
+    {#each data.reports as day (day.day)}
+      <h3>{day.day} {day.open ? '· Vorläufig' : ''}</h3>
+      <p>
+        Anbieter · {money(data.locale, Number(day.provider))}<br />Gebucht · {money(
+          data.locale,
+          Number(day.booked),
+        )}<br />Stand · {when(data.locale, day.checked)}
+      </p>
+      {#each day.issues as issue (issue)}<p role="alert">
+          <a href={'?q=' + encodeURIComponent(issue.reference)}>{issue.reference}</a> · {issue.reason}
+          · {money(data.locale, issue.amount)}
+        </p>{/each}
+    {/each}
+  </section>
   <form method="get">
     <label>Referenz suchen<input type="search" name="q" value={data.query} /></label><button
       >Suchen</button

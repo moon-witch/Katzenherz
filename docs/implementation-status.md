@@ -12,9 +12,11 @@ Migration 0004 adds protected text and photo posts, personal notes and notificat
 
 The account screen pass adds a compact dashboard, desktop navigation, a dedicated photo layout for the direct note and language names in preferences. Chromium captures dashboard, plans, billing, timeline, note and alerts at 390 and 1440 and checks horizontal fit at 320, 390, 768, 1024 and 1440. A billing link colour regression found during screenshot review has a computed-style check. Fixtures use synthetic solids. The partial shell omits unavailable destinations, the dashboard uses a generic heading, and the timeline lacks replies and video. Mobile, desktop and translated layouts still need full visual and accessibility review.
 
+Migration 0005 and the worker add a five-minute journal check and a Zurich daily settlement comparison for the local provider. Editor rechecks are audited. Reports group accepted bookings by event day, include refunds and open issues and rebuild earlier days for late events. Integration tests race refreshes, deduplicate callbacks and flag unmatched credits across a Zurich midnight. The simulation derives both views from the local journal. Independent merchant reports and live cancellation monitoring remain launch gates.
+
 ## Resume here
 
-Start with daily reconciliation. Continue with gift entitlement, protected video, private questions, memorial handling and remaining phase work. Use the existing coverage and publication functions for every delivery path. See the register below for earlier gaps.
+Start with gifts and beneficiary entitlement. Continue with protected video, private questions, memorial handling and remaining phase work. Use the existing coverage and publication functions for every delivery path. See the register below for earlier gaps.
 
 
 1. **F4 implemented locally.** The updated [operator guide](../README.md) covers the supervised first key, second-key permission from a freshly verified session, sign-out and recovery. Migration 0001 adds credential, challenge, authorisation, audit and throttle records. The Chromium CDP test in tests/browser/editor.spec.ts exercises two independent virtual authenticators, OTP-only denial, rotation, cross-session replay, revocation and backup login. WebKit runs the OTP-only denial and supporter tests. Test installed physical devices and supervised recovery before rollout.
@@ -76,7 +78,7 @@ Paths are relative to the locale. Queued rows have no implementation evidence. T
 | edit | /admin/katzen/[animalId] | Partial · D2/V4 browser | Extend to video and revision restore |
 | pages | /admin/inhalte/[entryId] | Queued | Implement screen contract |
 | inbox | /admin/posteingang/[threadId] | Queued | Implement screen contract |
-| funds | /admin/beitraege | Partial · D7 | Add daily reports |
+| funds | /admin/beitraege | Local · D7 daily reports | Verify independent provider files |
 | cases | /admin/beitraege/[caseId] | Partial · D7 | Test staff reconciliation |
 | fundraiser | /admin/aktionen/[campaignId] | Queued | Implement screen contract |
 | farewell | /admin/gedenken/[animalId] | Queued | Implement screen contract |
@@ -100,7 +102,7 @@ Queued items have no passing evidence. Use the acceptance example in the backlog
 | D4 | Manage renewals | Partial · Cancellation and renewal tests · Verify scheduling |
 | D5 | Donate once | Partial · Guest browser · Provider handoff pending |
 | D6 | Run a campaign | Partial · Seeded campaign totals and refunds · Build management |
-| D7 | Resolve exceptions | Partial · Cases and recheck · Add daily reconciliation |
+| D7 | Resolve exceptions | Partial · Local daily comparison and manual recheck · Obtain independent provider files |
 | D8 | Save favourites to an account | Partial · Browser journey passes. Published profile tested. Verify physical devices |
 | G1 | Give a fixed-term sponsorship | Queued |
 | G2 | Receive a gift privately | Queued |

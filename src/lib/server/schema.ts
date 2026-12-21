@@ -320,3 +320,11 @@ export const updates = pgTable('supporter_updates', {
   published: time(),
   created: time().notNull().defaultNow(),
 })
+
+export const settlementReports = pgTable('settlement_reports', {
+  day: date().primaryKey(),
+  checked: time().notNull(),
+  provider: text().notNull(),
+  booked: text().notNull(),
+  issues: jsonb().notNull(),
+})

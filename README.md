@@ -69,3 +69,7 @@ See [implementation status](docs/implementation-status.md) for boundaries, evide
 ### Failed renewal
 
 On a due local monthly agreement run `pnpm provider <order-id> failed`. In billing, open the status check for that agreement. A repeated check reads the same provider journal and never starts another debit. Use `pnpm provider <order-id> timeout` to simulate a settled renewal with a missing callback, then refresh status. The browser suite uses a disposable overdue fixture. Payment method changes and live authorisation remain outside the simulator.
+
+### Local settlement reports
+
+After migration and build, keep `pnpm worker` running. It queues a journal sync every five minutes and a report each Zurich day. A stopped worker catches up on the next boot. `pnpm worker --drain` handles currently due work. At /de/admin/beitraege a verified editor can run a fresh comparison, inspect discrepancies and search references. The current day is provisional. The local report uses simulated provider evidence, includes refunds and preserves the immutable ledger. Production requires independent settlement files.

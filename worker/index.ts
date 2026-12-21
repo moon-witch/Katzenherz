@@ -1,14 +1,22 @@
+import { report, scheduleChecks, syncJournal } from '../src/lib/server/settlements'
 import { deliver } from '../src/lib/server/delivery'
 import postgres from 'postgres'
 import { setTimeout as delay } from 'node:timers/promises'
 import { runNext } from '../src/lib/server/jobs'
 import { workerConfig } from '../src/lib/server/config'
 const sql = postgres(workerConfig.parse(process.env).DATABASE_URL)
-let running = true
+let running = true,
+  nextCheck = 0
 for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, () => (running = false))
 try {
   do {
+    if (Date.now() >= nextCheck) {
+      await scheduleChecks(sql)
+      nextCheck = Date.now() + 30000
+    }
     const worked = await runNext(sql, async (kind, key) => {
+      if (kind === 'sync') return syncJournal(sql)
+      if (kind === 'settle') return report(sql)
       if (kind === 'notice') return deliver(sql, key)
       if (kind !== 'probe') throw Error('Unsupported job')
     })
