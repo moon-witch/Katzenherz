@@ -82,6 +82,17 @@ test('S3 verifies the recipient and settings again and records SMTP failures wit
     await deliver(sql, 'notice:' + notice)
     const [row] = await sql`select state from notices where id=${notice}`
     expect(row.state).toBe(expected)
+    const entries =
+      await sql`select state from editorial_dispatch where notice=${notice} order by at`
+    expect(entries.map((e) => e.state)).toEqual(
+      expected === 'suppressed' ? ['queued', expected] : ['queued', 'sending', expected],
+    )
+    await expect(sql`update notices set state='queued' where id=${notice}`).rejects.toThrow(
+      'Invalid editorial delivery',
+    )
+    await expect(sql`delete from editorial_dispatch where notice=${notice}`).rejects.toThrow(
+      'Immutable editorial delivery',
+    )
   }
   await dispatch(other.user, 'suppressed')
   smtp

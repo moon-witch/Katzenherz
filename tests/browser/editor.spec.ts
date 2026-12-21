@@ -514,9 +514,29 @@ async function journey(
       ).status(),
     ).toBe(404)
   }
+  const log = '/de/admin/verlauf?revision='
+  expect((await second.request.get(log + shared)).status()).toBe(403)
+  await editor.goto(log + shared)
+  await expect(editor.locator('ol li')).toHaveText([/Vorgemerkt/])
+  await expect(editor.locator('main form')).toHaveCount(0)
   execFileSync('pnpm', ['worker', '--drain'], {
     env: { ...process.env, ORIGIN: new URL(thread).origin },
   })
+  await editor.reload()
+  await expect(editor.locator('ol li')).toHaveText([
+    /Vorgemerkt/,
+    /Wird gesendet/,
+    /An Mailserver übergeben/,
+  ])
+  await editor.goto(log + personal)
+  await expect(editor.locator('ol li')).toHaveText([/Vorgemerkt/, /Kein Versand/])
+  await editor.goto('/de/admin/verlauf?entity=' + muted)
+  await expect(editor.locator('.record')).toHaveCount(2)
+  await editor.locator('.record').first().getByText('Ansehen →').click()
+  await expect(editor.locator('main')).toContainText('Kein Versand')
+  expect(await editor.content()).not.toContain('Was spielt Elio gerne?')
+  await editor.getByText('Zum privaten Gespräch →').click()
+  await expect(editor).toHaveURL(new RegExp(muted + '$'))
   const sql = postgres(process.env.DATABASE_URL!)
   try {
     const replies =

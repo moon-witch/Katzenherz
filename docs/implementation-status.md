@@ -78,9 +78,11 @@ D6 verification passed 8 unit, 24 integration and 18 browser tests. Chromium wit
 
 Migration 0021 protects profile publications and records the restoration source separately from the live predecessor. Verified editors can inspect the newest releases first under /admin/verlauf and filter by animal. Restoring a historical version copies content and the original staged asset while resetting rights and review. A stale base, another animal, an existing draft or a private stop blocks the operation. Fresh approval is bound to the new draft version. Tests restore Milo after a new edit, check stale approval, replay, privacy, the public result and the audit chain.
 
+Migration 0022 adds an append-only transition log for update and reply notifications. Existing records keep their known state with an unknown transition time. /admin/verlauf shows published updates, staff answers and memorial releases read-only. The detail separates publication approval from SMTP acceptance and suppression. It links to the private inbox without copying conversation text or recipient addresses. Integration tests exercise failed and uncertain SMTP handoff, replay, suppression and rejection of log edits. The editor journey checks queued, sending, accepted and suppressed notices across a real Mailpit drain.
+
 ## Resume here
 
-Continue with V4 delivery history for private updates and staff replies and extend editorial history beyond profiles. Live scheduling, independent merchant evidence and production notice timing remain open. See the register below for earlier gaps.
+Continue with V4 revision history and restore for published stories and campaigns. Live scheduling, independent merchant evidence and production notice timing remain open. See the register below for earlier gaps.
 
 
 1. **F4 implemented locally.** The updated [operator guide](../README.md) covers the supervised first key, second-key permission from a freshly verified session, sign-out and recovery. Migration 0001 adds credential, challenge, authorisation, audit and throttle records. The Chromium CDP test in tests/browser/editor.spec.ts exercises two independent virtual authenticators, OTP-only denial, rotation, cross-session replay, revocation and backup login. WebKit runs the OTP-only denial and supporter tests. Test installed physical devices and supervised recovery before rollout.
@@ -146,7 +148,7 @@ Paths are relative to the locale. Queued rows have no implementation evidence. T
 | cases | /admin/beitraege/[caseId] | Local · D4 reminder history, D7 recheck and stop retry | Verify merchant outage procedures |
 | fundraiser | /admin/aktionen/[campaignId] | Local · D6 draft, language review, preview, publication and closure | Verify installed devices |
 | farewell | /admin/gedenken/[animalId] | Local · G4 stop, retry, outreach and release | Verify operator handover |
-| history | /admin/verlauf | Partial · Profile history and restore | Add delivery history |
+| history | /admin/verlauf | Partial · Profile restore and delivery history | Extend to stories and campaigns |
 | offline | /admin/offline | Queued | Implement screen contract |
 
 ## Backlog register
@@ -181,7 +183,7 @@ Queued items have no passing evidence. Use the acceptance example in the backlog
 | V1 | Import Instagram posts | Partial · Local input test only. Verify authorised API |
 | V2 | Match posts to animals and locations | Queued |
 | V3 | Maintain content through chat | Queued |
-| V4 | Retain editorial control | Partial · Profile restore and fresh approval tested. Add delivery history |
+| V4 | Retain editorial control | Partial · Profile restore, fresh approval and mail history tested. Extend to stories and campaigns |
 | V5 | Serve four locales | Partial · Four UI catalogues. Complete translations and fallback review |
 | V6 | Continue work during outages | Queued |
 | W1 | Explore the association | Partial · SSR shell only. Add public content and navigation |

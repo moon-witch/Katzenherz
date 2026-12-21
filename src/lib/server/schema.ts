@@ -477,3 +477,12 @@ export const campaignRevisions = pgTable('campaign_revisions', {
   created: time().notNull().defaultNow(),
   published: time(),
 })
+
+export const editorialDispatch = pgTable('editorial_dispatch', {
+  id: id(),
+  notice: uuid()
+    .notNull()
+    .references(() => notices.id),
+  state: text().notNull(),
+  at: time(),
+})
