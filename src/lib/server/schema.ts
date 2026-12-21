@@ -539,3 +539,48 @@ export const transfers = pgTable('editor_transfers', {
     .references(() => updates.id),
   updated: time().notNull().defaultNow(),
 })
+
+export const instagramAccount = pgTable('instagram_account', {
+  handle: text().primaryKey(),
+  activated: time().notNull(),
+  synced: time(),
+  denied: boolean().default(false).notNull(),
+  cursor: text(),
+})
+export const instagramPosts = pgTable('instagram_posts', {
+  source: text().primaryKey(),
+  handle: text()
+    .notNull()
+    .references(() => instagramAccount.handle),
+  posted: time().notNull(),
+  kind: text().notNull(),
+  caption: text().notNull(),
+  media: text().array().notNull(),
+  closed: time(),
+  reviewer: uuid().references(() => user.id),
+})
+export const instagramTargets = pgTable(
+  'instagram_targets',
+  {
+    draft: uuid().primaryKey(),
+    source: text()
+      .notNull()
+      .references(() => instagramPosts.source),
+    animal: uuid()
+      .notNull()
+      .references(() => animals.id),
+    destination: text().notNull(),
+    position: integer().notNull(),
+  },
+  (t) => [uniqueIndex('instagram_assignment').on(t.source, t.animal, t.destination)],
+)
+export const instagramAliases = pgTable(
+  'instagram_aliases',
+  {
+    animal: uuid()
+      .notNull()
+      .references(() => animals.id),
+    alias: text().notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.animal, t.alias] })],
+)
