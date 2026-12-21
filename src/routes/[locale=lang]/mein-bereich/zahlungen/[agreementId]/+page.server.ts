@@ -17,10 +17,10 @@ async function agreement(locals: App.Locals, raw: string) {
       due: string
       state: 'active' | 'cancelling' | 'cancelled'
       period: number
-      memorial: boolean
+      recoverable: boolean
     }[]
   >`
-select o.id,a.name,o.method,m.failure+interval '168 hours' deadline,now()>=m.failure+interval '168 hours' expired,m.due,m.state,m.period,a.memorial
+select o.id,a.name,o.method,m.failure+interval '168 hours' deadline,now()>=m.failure+interval '168 hours' expired,m.due,m.state,m.period,(m.failure is not null and not a.memorial and m.state='active') as recoverable
 from payment_orders o join mandates m on m.contract=o.id join animals a on a.id=o.animal where o.payer=${user} and o.id=${id}`
   return plan ?? error(404)
 }
@@ -31,13 +31,7 @@ export const actions = {
   default: async ({ locals, params, request }) => {
     const plan = await agreement(locals, params.agreementId)
     const fields = await request.formData()
-    if (
-      plan.state !== 'active' ||
-      plan.memorial ||
-      !plan.deadline ||
-      fields.get('period') !== String(plan.period)
-    )
-      error(409)
+    if (!plan.recoverable || fields.get('period') !== String(plan.period)) error(409)
     const sql = locals.db.$client
     const pending =
       await sql`select id from local_provider_events where intent=${plan.id} and processed is null order by occurred,id`

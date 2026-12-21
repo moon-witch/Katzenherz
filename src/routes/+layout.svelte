@@ -34,6 +34,13 @@
   </nav>
   <details>
     <summary>{data.locale}</summary>
+    <a href={base + '/aktuelles'}
+      >{data.locale === 'en'
+        ? 'In memory'
+        : data.locale === 'el'
+          ? 'Στη μνήμη'
+          : 'In Erinnerung'}</a
+    >
     {#if data.member}<a href={base + '/anmelden'}>{t.logout}</a
       >{/if}{#each locales as lang (lang)}<a href={'/' + lang + data.path}>{lang}</a>{/each}
   </details>

@@ -494,6 +494,16 @@ async function farewell(
   expect((await visitor.request.get('/de/katzen/' + animal)).status()).toBe(404)
   expect((await sponsor.request.get('/de/patenschaft/' + animal)).status()).toBe(404)
   await expect(editor.getByText('Bestätigung ausstehend', { exact: false })).toHaveCount(2)
+  const buyerPage = await sponsor.request.get('/de/mein-bereich/geschenke')
+  expect(buyerPage.status()).toBe(200)
+  expect(await buyerPage.text()).not.toMatch(/memorial|Einladung ersetzen|Todesfall/)
+  const draft = path + '/seite'
+  expect((await editor.request.get(draft)).status()).toBe(409)
+  expect(
+    (
+      await editor.request.post(draft + '?/save', { headers, form: { version: '', story: 'Test' } })
+    ).status(),
+  ).toBe(409)
   const drain = (outage = '') =>
     execFileSync('pnpm', ['worker', '--drain'], {
       env: { ...process.env, KH_LOCAL_OUTAGE: outage },
@@ -532,8 +542,78 @@ async function farewell(
   expect((await visitor.request.get(memorial)).status()).toBe(404)
   await sponsor.goto('/de/mein-bereich/katzen/' + animal)
   await expect(sponsor.getByText('Heute im Garten')).toBeVisible()
+  await sponsor.goto('/de/mein-bereich/zahlungen')
+  const order = await sponsor.locator('section a[href*="/beitrag/"]').first().getAttribute('href')
+  const recovery = await sponsor.request.get(
+    '/de/mein-bereich/zahlungen/' + order!.split('/').pop(),
+  )
+  expect(recovery.status()).toBe(200)
+  expect(await recovery.text()).not.toMatch(/memorial|Todesfall/)
+  await sponsor.goto('/de/mein-bereich/katzen/' + animal)
+  await editor.getByText('Gedenkseite vorbereiten').click()
+  const image = '/api/gedenken/' + animal
+  expect((await visitor.request.get(image + '?preview=1')).status()).toBe(404)
+  expect((await sponsor.request.get(draft)).status()).toBe(403)
+  await editor
+    .locator('[name=story]')
+    .fill('Sein Lieblingsplatz am Fenster bleibt uns in Erinnerung.')
+  await editor.locator('[name=photo]').check()
+  await editor.locator('[name=rights]').check()
+  await editor.locator('[name=en-story]').fill('We remember his sunny window seat.')
+  await editor.locator('[name=en-alt]').fill('Elio by the window')
+  await editor.getByText('Entwurf speichern und prüfen').click()
+  await review(editor)
+  await editor.locator('.languages').getByText('en', { exact: true }).click()
+  await expect(editor.locator('.tribute')).toContainText('sunny window')
+  expect((await visitor.request.get(image)).status()).toBe(404)
+  expect((await visitor.request.get(memorial)).status()).toBe(404)
+  const version = await editor.locator('[name=version]').inputValue()
+  const publish = (approval: string) =>
+    editor.request.post(draft + '?/publish', {
+      headers,
+      form: { version, approval, confirm: 'publish' },
+      maxRedirects: 0,
+    })
+  const stale = await editor.locator('[name=approval]').inputValue()
+  execFileSync('pnpm', ['provider', gift, 'dispute'])
+  expect((await publish(stale)).status()).toBe(409)
+  await editor.goto(path)
+  await expect(tasks).toHaveCount(1)
+  await tasks.locator('[name=resolution]').fill('Testfall geprüft und geklärt')
+  await tasks.locator('[name=confirm]').check()
+  await tasks.locator('button').click()
+  await expect(tasks).toHaveCount(0)
+  expect((await publish(stale)).status()).toBe(409)
+  await editor.goto(draft + '?step=review')
+  await review(editor)
+  const approval = await editor.locator('[name=approval]').inputValue()
+  await editor.getByText('Jetzt veröffentlichen').click()
+  await expect(editor).toHaveURL(new RegExp(memorial + '$'))
+  await capture('memorial')
+  expect((await publish(approval)).status()).toBe(303)
+  await visitor.goto('/de/aktuelles')
+  await visitor.locator('a[href="' + memorial + '"]').click()
+  await expect(visitor.getByText(/Sein Lieblingsplatz/)).toBeVisible()
+  expect((await visitor.request.get(image)).status()).toBe(200)
+  expect((await visitor.request.get(image + '?preview=1')).status()).toBe(404)
+  expect(await visitor.content()).not.toMatch(
+    /Synthetische Klärung|Heute im Garten|persönlicher Gruss|@example.test|patenschaft\//,
+  )
+  await visitor.goto('/el/erinnerung/' + animal)
+  await expect(visitor.locator('.tribute p[lang=de]')).toBeVisible()
+  await visitor.goto('/en/erinnerung/' + animal)
+  await expect(visitor.locator('.tribute img')).toHaveAttribute('alt', 'Elio by the window')
+  expect((await sponsor.request.get('/de/patenschaft/' + animal)).status()).toBe(404)
+  await sponsor.reload()
+  await expect(sponsor.getByText('Heute im Garten')).toBeVisible()
   const sql = postgres(process.env.DATABASE_URL!)
   try {
+    expect(
+      await sql`select from audit where target=${version} and action='memorial-publish'`,
+    ).toHaveLength(1)
+    expect(await sql`select from notices where target=${version} or target=${animal}`).toHaveLength(
+      0,
+    )
     expect(
       await sql`select from gifts where contract=${gift} and delivery='suppressed'`,
     ).toHaveLength(1)

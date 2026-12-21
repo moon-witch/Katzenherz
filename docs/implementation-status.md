@@ -22,9 +22,11 @@ Migration 0007 introduces private cases and per-agreement follow-up records. The
 
 The G4 editor journey continues with Elio after the catalogue checks, leaving the other two profiles for the withdrawal test. A scheduled prepaid gift and two monthly sponsors are present. A wrong identifier leaves the listing intact. A verified stop hides it, the simulated TWINT outage appears on the staff dashboard and retry brings both agreements to confirmed cancellation. The editor records five synthetic outcomes and the test checks duplicate rejection and preserved sponsor access. The [operator guide](../README.md) describes the local drill.
 
+Migration 0008 adds versioned memorial drafts and a single immutable release per animal. The verified editor must explicitly review the public audience, source, photo rights, language decisions and completed case. The tests/browser/editor.spec.ts journey introduces a dispute during preview, rejects release before and after case resolution until re-review, checks replay and the single audit record, and verifies the archive, public photo, English alt text and Greek fallback. It also checks denial of public access to the previous profile and preview media, supporter access to the earlier private post and the absence of the internal life-status flag in billing and gift responses. Captures use a synthetic flat colour at 390 and 1440 with fit checks at 320, 768 and 1024. The news archive currently contains memorials only. Published corrections, physical-device review, real merchant cancellation and external alerting remain open. No real people were contacted.
+
 ## Resume here
 
-Implement the separate public memorial draft, review, preview and publication after the G4 private case. Continue with S2 private questions, protected video and remaining phase work. Use the existing coverage and publication functions for every delivery path. See the register below for earlier gaps.
+Start with S2 private supporter questions and staff replies. Test thread isolation and eligible answer notifications. Continue with protected video and remaining phase work. Use the existing coverage and publication functions for every delivery path. See the register below for earlier gaps.
 
 
 1. **F4 implemented locally.** The updated [operator guide](../README.md) covers the supervised first key, second-key permission from a freshly verified session, sign-out and recovery. Migration 0001 adds credential, challenge, authorisation, audit and throttle records. The Chromium CDP test in tests/browser/editor.spec.ts exercises two independent virtual authenticators, OTP-only denial, rotation, cross-session replay, revocation and backup login. WebKit runs the OTP-only denial and supporter tests. Test installed physical devices and supervised recovery before rollout.
@@ -55,9 +57,9 @@ Paths are relative to the locale. Queued rows have no implementation evidence. T
 | crete | /arbeit/chania | Queued | Implement screen contract |
 | athens | /arbeit/peristeri | Queued | Implement screen contract |
 | help | /helfen | Queued | Implement screen contract |
-| news | /aktuelles | Queued | Implement screen contract |
+| news | /aktuelles | Partial · Released memorials | Add general stories |
 | story | /aktuelles/[slug] | Queued | Implement screen contract |
-| memorial | /erinnerung/[slug] | Queued | Implement screen contract |
+| memorial | /erinnerung/[slug] | Local · G4 reviewed publication | Add correction and withdrawal |
 | contact | /kontakt | Queued | Implement screen contract |
 | donate | /spenden | Partial · D5 browser | Add receipt delivery |
 | campaign | /aktionen/[slug] | Partial · D6 browser | Add editorial management |
@@ -89,7 +91,7 @@ Paths are relative to the locale. Queued rows have no implementation evidence. T
 | funds | /admin/beitraege | Local · D7 daily reports | Verify independent provider files |
 | cases | /admin/beitraege/[caseId] | Partial · D7 | Test staff reconciliation |
 | fundraiser | /admin/aktionen/[campaignId] | Queued | Implement screen contract |
-| farewell | /admin/gedenken/[animalId] | Local · G4 stop, retries and contact records | Add separate public review |
+| farewell | /admin/gedenken/[animalId] | Local · G4 stop, retry, outreach and release | Verify operator handover |
 | history | /admin/verlauf | Queued | Implement screen contract |
 | offline | /admin/offline | Queued | Implement screen contract |
 
@@ -115,7 +117,7 @@ Queued items have no passing evidence. Use the acceptance example in the backlog
 | G1 | Give a fixed-term sponsorship | Partial · One-time issuance, card download and local delivery tested · Verify real providers |
 | G2 | Receive a gift privately | Partial · Atomic claim and replacement tested · Verify installed handoff |
 | G3 | End a gift predictably | Partial · Exclusive Zurich end, history and staff list · Verify operator recovery |
-| G4 | Handle a death sensitively | Partial · Editor case and outage drill · Add separate memorial approval |
+| G4 | Handle a death sensitively | Local · Editor case, outage drill and separate memorial release · Verify merchant cancellations in staging |
 | S1 | Follow sponsored cats | Partial · Photos, text, personal notes, direct media and logout tested · Add video |
 | S2 | Ask privately | Queued |
 | S3 | Control email | Partial · Preview and dispatch opt-out checks, language and essential notices · Add answers and production feedback |

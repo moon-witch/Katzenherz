@@ -370,3 +370,26 @@ export const followups = pgTable(
   },
   (t) => [uniqueIndex('followup_once').on(t.contract, t.kind)],
 )
+
+export const memorials = pgTable(
+  'memorials',
+  {
+    version: id(),
+    animal: uuid()
+      .notNull()
+      .references(() => farewells.animal),
+    author: owner(),
+    created: time().notNull().defaultNow(),
+    previous: uuid(),
+    content: jsonb().notNull(),
+    photo: uuid(),
+    review: jsonb(),
+    approval: uuid().unique(),
+    published: time(),
+  },
+  (t) => [
+    uniqueIndex('one_memorial')
+      .on(t.animal)
+      .where(sql`${t.published} is not null`),
+  ],
+)

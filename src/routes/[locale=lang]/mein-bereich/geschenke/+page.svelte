@@ -20,7 +20,7 @@
         <p>{item.expired ? t.expired : item.claimed ? t.claimed : t[item.delivery]}</p>
         {#if item.link}<label>{t.link}<input readonly value={item.link} /></label>
           <p>{t.share}</p>{/if}
-        {#if !item.expired && !item.claimed && !item.memorial && item.delivery !== 'sending'}
+        {#if item.replaceable}
           <form method="POST">
             <input type="hidden" name="id" value={item.id} />
             <input type="hidden" name="generation" value={item.generation} />

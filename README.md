@@ -90,3 +90,9 @@ Use only disposable fixtures. Sign in as a verified editor and open /de/admin/ka
 With any other worker stopped, run `KH_LOCAL_OUTAGE=TWINT pnpm worker --drain` to simulate one unavailable provider. The editor dashboard flags failed cancellations. Open the private case, check the contract and request another attempt. Run `pnpm worker --drain` without the outage flag and reload. The local adapter records a simulated confirmation for each contract. Confirmations are never inferred from a retry click. Review pending provider evidence under contributions.
 
 Record the agreed handling of each prepaid balance and the outcome of personal contact separately. For a personally shared gift, coordinate recipient outreach through the buyer. Keep notes minimal. These records are staff-only. No action sends a death announcement, transfers funds, issues a refund or enrols anyone in a replacement sponsorship.
+
+### Separate memorial publication
+
+Open the case from /de/admin after all cancellations, payment checks, gift decisions and contacts are complete. Choose **Gedenkseite vorbereiten**. Write new public text. Optionally select the existing profile photograph, confirm reuse rights and provide alt text. Review each language or approve the labelled German fallback. Check the preview and explicitly publish. A new payment case invalidates the previous review even after the additional task is closed.
+
+The archive at /de/aktuelles lists released memorials only. /de/erinnerung/<animal-id> shows the approved tribute. No private story or contact record is copied there. The public image has a dedicated route. The previous listing, invitations and checkout remain closed. Publication is final in this local implementation. There is no correction or withdrawal interface for a published memorial yet.

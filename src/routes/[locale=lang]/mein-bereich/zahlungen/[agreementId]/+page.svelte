@@ -24,7 +24,7 @@
     </section>
     <div class="paper">
       <h2>CHF 15 · {plan.method}</h2>
-      {#if plan.deadline && plan.state === 'active' && !plan.memorial}
+      {#if plan.deadline && plan.recoverable}
         <p>{t.grace} {when(data.locale, plan.deadline)}</p>
         <p>{info}</p>
         {#if plan.expired}<strong>{t.failed}</strong>{/if}
@@ -34,7 +34,7 @@
         {#if form?.checked}<p role="status">{t.pending}</p>{/if}
       {:else}
         <p role="status">
-          {plan.state === 'active' && !plan.memorial ? t.next : t.until}
+          {plan.state === 'active' ? t.next : t.until}
           {when(data.locale, plan.due)}
         </p>
       {/if}

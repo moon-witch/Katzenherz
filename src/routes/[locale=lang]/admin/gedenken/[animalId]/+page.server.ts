@@ -16,11 +16,12 @@ export const load: PageServerLoad = async ({ locals, params, url }) => {
       ready: boolean
       photo: string | null
       alt: string | null
+      published: boolean
       listed: boolean
     }[]
   >`
  select a.name,l.name location,f.died::text,(now() at time zone 'Europe/Zurich')::date::text today,
- farewell_ready(a.id) ready,p.photo,p.alt,a.listed from animals a join locations l on a."locationId"=l.id
+ exists(select from memorials where animal=a.id and published is not null) as published,farewell_ready(a.id) ready,p.photo,p.alt,a.listed from animals a join locations l on a."locationId"=l.id
  left join profiles p on p."animalId"=a.id and p.current and p.rights and p."publishedAt" is not null
  left join farewells f on a.id=f.animal where a.id=${animal} and (not a.memorial or f.animal is not null)`
   if (!cat) error(404)
