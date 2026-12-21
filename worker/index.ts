@@ -1,3 +1,4 @@
+import { requestCancellation } from '../src/lib/server/farewell'
 import { sendInvitation } from '../src/lib/server/gifts'
 import { report, scheduleChecks, syncJournal } from '../src/lib/server/settlements'
 import { deliver } from '../src/lib/server/delivery'
@@ -16,6 +17,7 @@ try {
       nextCheck = Date.now() + 30000
     }
     const worked = await runNext(sql, async (kind, key) => {
+      if (kind === 'stop') return requestCancellation(sql, key, process.env.KH_LOCAL_OUTAGE)
       if (kind === 'invite') return sendInvitation(sql, key)
       if (kind === 'sync') return syncJournal(sql)
       if (kind === 'settle') return report(sql)

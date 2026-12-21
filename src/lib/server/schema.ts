@@ -345,3 +345,28 @@ export const gifts = pgTable('gifts', {
   beneficiary: uuid().references(() => user.id),
   claimed: time(),
 })
+
+export const farewells = pgTable('farewells', {
+  animal: uuid()
+    .primaryKey()
+    .references(() => animals.id),
+  actor: owner(),
+  recorded: time().notNull().defaultNow(),
+  died: date().notNull(),
+})
+export const followups = pgTable(
+  'followups',
+  {
+    id: id(),
+    animal: uuid()
+      .notNull()
+      .references(() => farewells.animal),
+    contract: orderRef(),
+    kind: text().notNull(),
+    contact: text(),
+    resolution: text(),
+    actor: uuid().references(() => user.id),
+    completed: time(),
+  },
+  (t) => [uniqueIndex('followup_once').on(t.contract, t.kind)],
+)

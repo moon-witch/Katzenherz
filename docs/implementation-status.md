@@ -18,9 +18,11 @@ Migration 0006 adds prepaid gift terms and claimed beneficiary coverage. The Pos
 
 The local G1–G3 journey is in tests/browser/giving.spec.ts. A payer chooses a second animal, gives six prepaid months, downloads a PNG, replaces the personal link and sees the claim status. Another browser opens the invitation, signs in, explicitly accepts and reads a protected post. The buyer is denied that timeline and the recipient is denied the order. The public path carries an order UUID. JavaScript submits the fragment secret in a same-origin form, then the server uses a short-lived HTTP-only cookie. A verified editor sees outstanding delivery and expiry dates. Scheduled Mailpit acceptance is tested separately. The gift, buyer, claim, retry and funds screens have width checks and synthetic screenshots. Cleared photography, installed-device sharing, print output and accessibility review remain outstanding.
 
+Migration 0007 introduces private cases and per-agreement follow-up records. The G4 PostgreSQL test covers concurrent stops, two methods, one scheduled gift, queued suppression, paid history, a provider outage and replay, and a late debit. The local worker records simulated cancellation confirmations through the existing provider journal. No real cancellation or personal message is sent.
+
 ## Resume here
 
-Start with G4 private life-status handling, cancellation monitoring, stopped invitations, prepaid review and personal outreach before separate memorial publication. Continue with S2 private questions, protected video and remaining phase work. Use the existing coverage and publication functions for every delivery path. See the register below for earlier gaps.
+Connect the G4 editor case, operator retry, prepaid review and personal outreach before separate memorial publication. Continue with S2 private questions, protected video and remaining phase work. Use the existing coverage and publication functions for every delivery path. See the register below for earlier gaps.
 
 
 1. **F4 implemented locally.** The updated [operator guide](../README.md) covers the supervised first key, second-key permission from a freshly verified session, sign-out and recovery. Migration 0001 adds credential, challenge, authorisation, audit and throttle records. The Chromium CDP test in tests/browser/editor.spec.ts exercises two independent virtual authenticators, OTP-only denial, rotation, cross-session replay, revocation and backup login. WebKit runs the OTP-only denial and supporter tests. Test installed physical devices and supervised recovery before rollout.
@@ -111,7 +113,7 @@ Queued items have no passing evidence. Use the acceptance example in the backlog
 | G1 | Give a fixed-term sponsorship | Partial · One-time issuance, card download and local delivery tested · Verify real providers |
 | G2 | Receive a gift privately | Partial · Atomic claim and replacement tested · Verify installed handoff |
 | G3 | End a gift predictably | Partial · Exclusive Zurich end, history and staff list · Verify operator recovery |
-| G4 | Handle a death sensitively | Queued |
+| G4 | Handle a death sensitively | Partial · Transactional stop and local worker tested · Add editor workflow |
 | S1 | Follow sponsored cats | Partial · Photos, text, personal notes, direct media and logout tested · Add video |
 | S2 | Ask privately | Queued |
 | S3 | Control email | Partial · Preview and dispatch opt-out checks, language and essential notices · Add answers and production feedback |

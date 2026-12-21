@@ -50,6 +50,13 @@
       "when": 1797854762580,
       "tag": "0006_gifts",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1797856916033,
+      "tag": "0007_farewells",
+      "breakpoints": true
     }
   ]
 }

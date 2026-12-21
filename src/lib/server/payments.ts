@@ -102,10 +102,14 @@ export async function reconcile(db: Sql, event: string, secret?: string) {
     if (!e) throw new PaymentConflict()
     if (e.processed) return String(e.result)
     async function finish(result: string, review = false) {
-      if (review) await tx`insert into payment_cases(event,reason) values(${event},${result})`
+      if (review) {
+        await tx`insert into payment_cases(event,reason) values(${event},${result})`
+        await tx`insert into followups(animal,contract,kind) select f.animal,o.id,${'case:' + event} from payment_orders o join farewells f on f.animal=o.animal where o.id=${e.intent}`
+      }
       await tx`update local_provider_events set processed=now(),result=${result} where id=${event}`
       return result
     }
+    await tx`select from animals a join payment_orders o on o.animal=a.id where o.id=${e.intent} for update of a`
     const [o] = await tx`select * from payment_orders where id=${e.intent} for update`
     if (!o) return finish('unmatched', true)
     const [m] = await tx`select * from mandates where contract=${o.id} for update`
