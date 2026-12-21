@@ -239,7 +239,16 @@ test('F4 admin two supervised passkeys, rotation, replay, revocation and backup'
     await sql`update elevated set verified=now()-interval '9 hours'`
     const pending = await second.request.get('/launch', { maxRedirects: 0 })
     expect(pending.headers().location).toBe('/de/anmelden')
-    await sql`update staff set active=false`
+    await sql`update elevated set verified=now()`
+    expect((await second.request.get('/de/admin')).status()).toBe(200)
+    operator('suspend')
+    expect((await second.request.get('/launch', { maxRedirects: 0 })).headers().location).toBe(
+      '/de',
+    )
+    await sql`update staff set active=true`
+    expect(
+      await sql`select id from sessions where "userId" in(select "userId" from staff)`,
+    ).toHaveLength(0)
     expect((await second.request.get('/de/admin')).status()).toBe(403)
   } finally {
     await sql`update staff set active=true`

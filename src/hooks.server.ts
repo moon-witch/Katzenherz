@@ -46,7 +46,7 @@ export const handle: Handle = async ({ event, resolve }) => {
     !locals.editor &&
     (event.route.id?.includes('/admin') || event.url.pathname.startsWith('/api/admin/'))
   )
-    return new Response(null, { status: 403 })
+    return new Response(null, { status: 403, headers: { 'cache-control': 'private, no-store' } })
   if (
     locals.editorPending &&
     event.route.id !== '/[locale=lang]/anmelden' &&

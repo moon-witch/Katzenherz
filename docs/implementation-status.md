@@ -112,11 +112,15 @@ The first W3 CI run observed English on the final Greek WebKit launch despite co
 
 ## Admin writing assistance
 
-Migration 0026 records request metadata and tokens. The verified page chat can request a short introduction from OpenAI using only separately submitted public notes, section and language. One strict Responses function invokes a private in-memory MCP tool. Human acceptance changes the current field only. The SDK and tool have synthetic unit coverage. The browser test exercises a provider failure, successful suggestion, explicit replacement, accounting and continued manual publishing. The API key passed a read-only model check. Billable generation and real content remain unverified. Local checks included repeat migrations, isolated restore and a scan of the built output for both operator keys.
+Migration 0026 records request metadata and tokens. The verified page chat can request a short introduction from OpenAI using only separately submitted public notes, section and language. One strict Responses function invokes a private in-memory MCP tool. Human acceptance changes the current field only. The SDK and tool have synthetic unit coverage. The browser test exercises a provider failure, successful suggestion, explicit replacement, accounting and continued manual publishing. The API key passed a read-only model check. One approved billable synthetic generation succeeded through the actual SDK and MCP tool with gpt-4.1-mini, 140 input tokens and 80 output tokens. No real content was submitted. Local checks included repeat migrations, isolated restore and a scan of the built output for both operator keys.
 
 ## Staging infrastructure
 
 The project-scoped Coolify MCP endpoint authenticated and the empty Katzenherz staging environment was created and read back. The scoped overview lists no servers. Creating a service requires a server UUID and a destination UUID when several destinations exist. No service, domain, production setting or application credential was deployed. The private service blueprint in ops/staging.compose.yaml passed a disposable local Compose proof with random secrets, no published ports, an internal network, three healthy services, a PostgreSQL query, the SMTP greeting, a single Garage layout and scoped keys for three buckets. The disposable resources were removed. Confirm inline configs and generated secrets in Coolify before deployment. See the [operator guide](../README.md).
+
+## W4 shared devices
+
+Migration 0027 invalidates sessions on staff grant changes, including reactivation. Session removal cascades to editor verification, challenges and enrolment grants. The local operator can revoke sessions or suspend the synthetic staff account. Sign-out deletes the session and clears invitation, guest donation and chat cookies. The staff integration test, operator suspension, two-key journey, build, type, lint and unit checks passed.
 
 ## Resume here
 

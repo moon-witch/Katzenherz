@@ -20,6 +20,8 @@ Open [the catalogue](http://localhost:5173/de/katzen). Save Luna in Athen, enter
 3. Sign in by email on a second device or isolated browser with an independent authenticator. Enter its request ID in the first verified editor workspace within five minutes of verification. Allow registration, then register and verify on the new device. A synchronised copy of one key cannot count twice.
 4. Use `pnpm editor list` to identify a lost key and `pnpm editor revoke <credential-id>` to disable it and revoke all editor sessions. Sign in with the backup and authorise a replacement. If neither key remains, the local operator must verify identity under supervision before revoking both and restarting enrolment. No email-only reset is provided.
 
+For shared-device incidents, `pnpm editor revoke-sessions` ends every session for the local synthetic editor and retains their keys. `pnpm editor suspend` withdraws the staff grant and invalidates sessions. Restoring a grant requires a fresh login. Use `pnpm editor revoke <credential-id>` for a lost key. These operator commands are restricted to the disposable local database.
+
 Keep the same origin. On localhost, passkeys apply to the local host and the browser checks the configured origin. Test physical devices only in an isolated HTTPS environment.
 
 The seed inserts six synthetic records using stable IDs and leaves existing rows alone. Four are listed, one is a memorial and one is unpublished. The two Lunas have different locations. The Patras Luna has no known birth date. Nino is closed. Test profiles have no approved photography.

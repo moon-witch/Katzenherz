@@ -8,12 +8,22 @@ export const load: PageServerLoad = ({ locals }) => ({
   enrolId: locals.editorPending ? locals.sid : null,
 })
 export const actions = {
-  default: async ({ locals, request, getClientAddress, url }) => {
+  default: async ({ locals, request, getClientAddress, url, cookies }) => {
     const data = await request.formData()
     const headers = request.headers
     const root = '/' + locals.locale
     if (data.has('logout')) {
+      if (locals.sid) {
+        const sql = locals.db.$client
+        if (data.get('logout') === 'all')
+          await sql`delete from sessions where "userId"=${locals.user}`
+        else await sql`delete from sessions where id=${locals.sid} and "userId"=${locals.user}`
+      }
       await locals.auth.api.signOut({ headers })
+      for (const { name } of cookies.getAll()) {
+        if (name === 'kh-chat' || name.startsWith('kh-invite-') || name.startsWith('kh-donation-'))
+          cookies.delete(name, { path: '/', secure: url.protocol === 'https:' })
+      }
       redirect(303, root)
     }
     const sql = locals.db.$client
