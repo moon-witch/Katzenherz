@@ -2,7 +2,7 @@
 
 [Local setup and commands](../README.md) · [Acceptance criteria](delivery-backlog.md) · [Route contracts](design/screen-map.md) · [Technical tickets](technical-implementation-plan.md)
 
-This is local development. No stage or release is approved. The first local demonstration starts with a supervised editor passkey and a manually entered profile. A supporter can filter the catalogue, choose a heart, sign in with a Mailpit code, see the favourite in another authenticated context and remove it. A different account sees its own records only.
+Local development and isolated staging are active. Production remains out of scope. The first local demonstration starts with a supervised editor passkey and a manually entered profile. A supporter can filter the catalogue, choose a heart, sign in with a Mailpit code, see the favourite in another authenticated context and remove it. A different account sees its own records only.
 
 ## Sponsorship milestone
 
@@ -120,7 +120,15 @@ The operator created kh-staging-dependencies under Katzenherz → staging. The s
 
 PostgreSQL 17 accepted an authenticated query. Mailpit answered the SMTP greeting and HTTP health check without sending mail. Garage 2.1.0 uses a single node, layout version 1 and 1 GB of assigned capacity, matching the local proof. Each of kh-staged, kh-private and kh-public has website access disabled and one distinct read/write key without owner access. Six S3 credential entries are stored at staging environment scope. Each bucket passed a signed synthetic write, read, delete and absence check. All six cross-bucket reads returned 403.
 
-The original three-service configuration was restored and restarted. All three containers reported healthy, all buckets were empty and all assignments persisted. The temporary Unix socket, setup configuration, service-level setup variables and two disabled probes were removed from the configuration. Coolify still lists an exited, excluded setup entry. The scoped interface does not expose removal of individual child records. See the [operator guide](../README.md) before connecting application services.
+The original three-service configuration was restored and restarted. All three containers reported healthy, all buckets were empty and all assignments persisted. The temporary Unix socket, setup configuration, service-level setup variables and two disabled probes were removed from the configuration. Coolify still lists an exited, excluded setup entry. The scoped interface does not expose removal of individual child records. See the [operator guide](../README.md#updating-the-existing-stage) for future deployments.
+
+### Staging deployment and verification
+
+Deployed commit `10cb1ed` to [the gated staging site](https://katzenherz-staging.moonwitch.art/de). The private Actions archive passed digest verification. The domainless kh-staging-image builder is stopped and the temporary download links were removed. The kh-staging-runtime service runs web and worker from the same server-local image on the dependency network. Both reported healthy after builder shutdown. Coolify retains the exited migration entry.
+
+The one-shot owner job applied 28 migrations and loaded six synthetic profiles. Web and worker use the restricted kh_runtime login. Migration secrets were removed from the runtime service. The worker completed probe, sync and settlement without recorded failures. HTTP redirected to trusted HTTPS, /healthz returned 200 and the staging gate returned 401 without credentials. Email stays inside Mailpit. Live checkout, external mail and real AI were left disabled on staging.
+
+At 390 × 844 Chromium and WebKit each signed in via a synthetic Mailpit code, persisted a favourite through reload, received 403 on an editor page, signed out and returned to login from a protected page. WebKit passed on retry after waiting for the favourite to render before reloading. Revoked the interrupted session and confirmed zero remaining sessions. Removed the temporary database probe. Local checks, lint, build and all 34 browser tests passed. CI passed for the deployed commit. No production changes. Staging backup and restore checks were explicitly deferred.
 
 ## W4 shared devices
 
@@ -132,7 +140,7 @@ Chromium virtual WebAuthn covers suspension, grant restoration, cancellation and
 
 ## Resume here
 
-Continue W5 with offline capture, scoped recovery and resumable uploads. Staging dependencies are running. Before deploying the web and worker images, address the local-only mail guard, staging migration runner, private network attachment, canonical HTTPS origin, backups and recovery checks. Repeat W2 on physical iPhone and Android devices when available. Live scheduling, independent merchant evidence and production notice timing remain open. See the register below for earlier gaps.
+Continue W5 with offline capture, scoped recovery and resumable uploads. Staging is running with disposable data only. Revisit backups and recovery when the operator provides a separate destination. Repeat W2 on physical iPhone and Android devices when available. Live scheduling, independent merchant evidence and production notice timing remain open. See the register below for earlier gaps.
 
 
 1. **F4 implemented locally.** The updated [operator guide](../README.md) covers the supervised first key, second-key permission from a freshly verified session, sign-out and recovery. Migration 0001 adds credential, challenge, authorisation, audit and throttle records. The Chromium CDP test in tests/browser/editor.spec.ts exercises two independent virtual authenticators, OTP-only denial, rotation, cross-session replay, revocation and backup login. WebKit runs the OTP-only denial and supporter tests. Test installed physical devices and supervised recovery before rollout.
