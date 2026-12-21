@@ -124,3 +124,47 @@ export const favourites = pgTable(
   },
   (t) => [primaryKey({ columns: [t.userId, t.animalId] })],
 )
+
+const sessionRef = () =>
+  uuid()
+    .notNull()
+    .references(() => session.id, { onDelete: 'cascade' })
+export const passkeys = pgTable('passkeys', {
+  id: text().primaryKey(),
+  userId: owner(),
+  publicKey: text().unique().notNull(),
+  counter: integer().notNull(),
+  created: time().notNull().defaultNow(),
+  revoked: time(),
+})
+export const enrolments = pgTable('enrolments', {
+  session: sessionRef().primaryKey(),
+  expires: time().notNull(),
+  approvedBy: text().references(() => passkeys.id),
+})
+export const challenges = pgTable('challenges', {
+  session: sessionRef().primaryKey(),
+  challenge: text().notNull(),
+  registration: boolean().notNull(),
+  expires: time().notNull(),
+})
+export const elevated = pgTable('elevated', {
+  session: sessionRef().primaryKey(),
+  credential: text()
+    .notNull()
+    .references(() => passkeys.id),
+  verified: time().notNull().defaultNow(),
+})
+export const throttle = pgTable('throttle', {
+  key: text().primaryKey(),
+  hits: integer().notNull(),
+  expires: time().notNull(),
+})
+export const audit = pgTable('audit', {
+  id: id(),
+  actor: owner(),
+  action: text().notNull(),
+  target: text().notNull(),
+  at: time().defaultNow().notNull(),
+  request: uuid().notNull(),
+})

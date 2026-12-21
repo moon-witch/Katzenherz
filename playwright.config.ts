@@ -5,7 +5,7 @@ export default defineConfig({
   workers: 1,
   projects: [
     { name: 'chromium', use: { browserName: 'chromium' } },
-    { name: 'webkit', use: { browserName: 'webkit' } },
+    { name: 'webkit', testIgnore: /editor.spec.ts/, use: { browserName: 'webkit' } },
   ],
   use: { baseURL: 'http://localhost:54173' },
   webServer: {

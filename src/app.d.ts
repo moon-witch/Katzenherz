@@ -4,6 +4,10 @@ declare global {
   namespace App {
     interface Locals extends ReturnType<typeof services> {
       locale: Locale
+      editor: string | null
+      sid: string
+      user: string
+      requestId: string
       member: string | null
       editorPending: boolean
     }

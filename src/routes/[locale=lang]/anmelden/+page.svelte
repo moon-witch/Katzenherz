@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Passkey from '$lib/Passkey.svelte'
   import { page } from '$app/state'
   import { messages } from '$lib/i18n'
   let { data, form } = $props()
@@ -9,8 +10,9 @@
   <div class="print"><div class="photo">{t.photo}</div></div>
   <section>
     <h1>{t.welcome} <em>KatzenHerz</em></h1>
-    {#if data.pending || data.member}
-      {#if data.pending}<p>{t.pending}</p>{/if}
+    {#if data.pending || data.member || data.editor}
+      {#if data.enrolId}<p>{t.pending}</p>
+        <Passkey id={data.enrolId} locale={data.locale} />{/if}
       <form method="POST"><button name="logout">{t.logout}</button></form>
     {:else}
       <p>{t.intro}</p>

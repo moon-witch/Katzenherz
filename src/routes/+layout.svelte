@@ -25,6 +25,7 @@
 <header>
   <a href={base}><img width="112" src="/logo.png" alt="KatzenHerz" /></a>
   <nav>
+    {#if data.editor}<a href={base + '/admin'}>Redaktion</a>{/if}
     <a href={base + '/katzen'}>{t.cats}</a>
     <a href={base + '/mein-bereich/favoriten'}>♡ {t.saved}</a>
     <a href={base + '/anmelden'}>{t.login}</a>

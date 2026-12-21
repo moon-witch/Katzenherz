@@ -1,3 +1,4 @@
+import { passkeyPlugin } from './passkeys'
 import { webConfig } from './config'
 import { drizzle } from 'drizzle-orm/postgres-js'
 import { betterAuth } from 'better-auth'
@@ -39,6 +40,7 @@ export function services(env: NodeJS.ProcessEnv) {
           })
         },
       }),
+      passkeyPlugin(db.$client, config.ORIGIN),
       sveltekitCookies(getRequestEvent),
     ],
   })

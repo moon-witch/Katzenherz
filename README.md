@@ -11,7 +11,16 @@ pnpm seed
 pnpm dev
 ```
 
-Open [the catalogue](http://localhost:5173/de/katzen). Save Luna in Athen, enter a synthetic address such as lea@example.test, then read the six-digit code at [Mailpit](http://127.0.0.1:58025). Open a separate browser profile, visit /de/anmelden and use a new code with the same address. Check /de/mein-bereich/favoriten in both sessions. Compare with another test address. Use Mein Bereich to sign out. The seeded editor@example.test stops at the passkey requirement. No editor operation is enabled.
+Open [the catalogue](http://localhost:5173/de/katzen). Save Luna in Athen, enter a synthetic address such as lea@example.test, then read the six-digit code at [Mailpit](http://127.0.0.1:58025). Open a separate browser profile, visit /de/anmelden and use a new code with the same address. Check /de/mein-bereich/favoriten in both sessions. Compare with another test address. Use Mein Bereich to sign out. Editor operations require a second factor.
+
+## Supervised local editor setup
+
+1. On localhost open /de/anmelden as editor@example.test. Enter the Mailpit code, expand Gerät einrichten and copy the displayed request ID. Use only a supervised synthetic account.
+2. On the operator terminal run `pnpm editor enrol <request-id>`. This first-key grant is tied to the pending session and expires after five minutes. Choose Schlüssel registrieren, then Mit Sicherheitsschlüssel bestätigen.
+3. Sign in by email on a second device or isolated browser with an independent authenticator. Enter its request ID in the first verified editor workspace within five minutes of verification. Allow registration, then register and verify on the new device. A synchronised copy of one key cannot count twice.
+4. Use `pnpm editor list` to identify a lost key and `pnpm editor revoke <credential-id>` to disable it and revoke all editor sessions. Sign in with the backup and authorise a replacement. If neither key remains, the local operator must verify identity under supervision before revoking both and restarting enrolment. No email-only reset is provided.
+
+Keep the same origin. On localhost, passkeys apply to the local host and the browser checks the configured origin. Test physical devices only in an isolated HTTPS environment.
 
 The seed inserts six synthetic records using stable IDs and leaves existing rows alone. Four are listed, one is a memorial and one is unpublished. The two Lunas have different locations. The Patras Luna has no known birth date. Nino is closed. Test profiles have no approved photography.
 
@@ -31,7 +40,7 @@ pnpm e2e
 docker build -f ops/Dockerfile -t katzenherz-local:dev .
 ```
 
-Playwright starts the built server on localhost port 54173. Tests write local accounts, mail, jobs and synthetic objects. The restore check creates a fresh database in the local container, compares profile counts and removes only its own successful restore. It does not back up Garage. Stop local services with `docker compose stop`. Volumes persist.
+The pnpm e2e wrapper creates a fresh local test database, migrates and seeds it, runs Playwright and drops only that generated database. Playwright starts the built server on localhost port 54173. Tests write local accounts, mail, jobs and synthetic objects. The restore check creates a fresh database in the local container, compares profile counts and removes only its own successful restore. It does not back up Garage. Stop local services with `docker compose stop`. Volumes persist.
 
 Run `pnpm generate` after schema changes, inspect the SQL in migrations and apply with `pnpm migrate`. Run `pnpm format` to format application files. For the built app stop Vite and run `HOST=127.0.0.1 PORT=5173 pnpm start`. In another terminal run `pnpm worker` for the polling process. The image commands are `node build/index.js` and `node build/worker.mjs`. No production configuration is supplied.
 

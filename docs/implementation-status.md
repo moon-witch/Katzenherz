@@ -6,7 +6,7 @@ This is local development. No stage or release is approved. The first demonstrat
 
 ## Resume here
 
-1. **Ticket 3, F4.** Keep the deny-all admin gate in src/hooks.server.ts until both real passkey paths work. Add the next reviewed Drizzle migration for credential IDs, public keys, counters, revocation, short-lived supervised enrolment grants and single-use challenges bound to the OTP session. Implement SimpleWebAuthn verification with user verification, expected origin and RP ID, rotate the session, check current staff access on each operation and test two distinct credentials, replay, loss and revocation. Replace process-local throttles with shared rate controls. No general Better Auth API routes are exposed.
+1. **F4 implemented locally.** The updated [operator guide](../README.md) covers the supervised first key, second-key permission from a freshly verified session, sign-out and recovery. Migration 0001 adds credential, challenge, authorisation, audit and throttle records. The Chromium CDP test in tests/browser/editor.spec.ts exercises two independent virtual authenticators, OTP-only denial, rotation, cross-session replay, revocation and backup login. WebKit runs the OTP-only denial and supporter tests. Test installed physical devices and supervised recovery before rollout.
 2. **Ticket 4, D2/V4.** Implement manual draft capture and separate staged, original and derivative media permissions. Add immutable revisions, explicit language decisions, rights and alt review, shared profile preview, stale conflict handling, unique publication operation and audit. Test a new profile through D8. Never make an existing seed or admin URL confer privileges.
 3. Finish the approved gallery and mobile shell using cleared photos. Add remaining phase 2 routes, installed launch and the rest of the [delivery phases](technical-implementation-plan.md). The pilot and all launch gates remain outstanding.
 
@@ -41,7 +41,7 @@ Paths are relative to the locale. Queued rows have no implementation evidence. T
 | donate | /spenden | Queued | Implement screen contract |
 | campaign | /aktionen/[slug] | Queued | Implement screen contract |
 | gift | /schenken | Queued | Implement screen contract |
-| login | /anmelden | Partial · F4/D8 browser | Complete passkey gate and recovery |
+| login | /anmelden | Partial · F4/D8 browser | Test real-device recovery |
 | claim | /einladung/[token] | Queued | Implement screen contract |
 | install | /installieren | Queued | Implement screen contract |
 | missing | /[...missing] | Queued | Implement screen contract |
@@ -58,7 +58,7 @@ Paths are relative to the locale. Queued rows have no implementation evidence. T
 | retry | /mein-bereich/zahlungen/[agreementId] | Queued | Implement screen contract |
 | alerts | /mein-bereich/benachrichtigungen | Queued | Implement screen contract |
 | settings | /mein-bereich/konto | Queued | Implement screen contract |
-| admin | /admin | Blocked · F4 denial tested | Verify passkeys before enabling workspace |
+| admin | /admin | Partial · F4 virtual keys | Add resumable publishing tasks |
 | tasks | /admin/entwuerfe | Queued | Implement screen contract |
 | imports | /admin/instagram | Queued | Implement screen contract |
 | animals | /admin/katzen | Queued | Implement screen contract |
@@ -81,7 +81,7 @@ Queued items have no passing evidence. Use the acceptance example in the backlog
 | F1 | Association can collect recurring payments | Partial · Fixed price unit test only. Obtain sandbox evidence |
 | F2 | Volunteers can supply launch content | Partial · Synthetic profiles only. Clear and enter content |
 | F3 | Supporters understand the journey | Partial · Prototype review only. Run user walkthrough |
-| F4 | Users have appropriate access | Partial · OTP and denial browser tests. Complete ticket 3 |
+| F4 | Users have appropriate access | Partial · Two virtual keys and revocation. Test physical devices |
 | F5 | Team can deploy and recover | Partial · Local build and database restore. Rehearse object restore |
 | D1 | Find the right animal | Partial · Filter unit and browser tests. Complete deck and paging |
 | D2 | Keep listings current | Partial · Seed visibility and closed state. Implement ticket 4 |

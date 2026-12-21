@@ -4,5 +4,6 @@ export const load: LayoutServerLoad = ({ locals, url }) => ({
   path: url.pathname.slice(locals.locale.length + 1),
   origin: locals.origin,
   member: !!locals.member,
+  editor: !!locals.editor,
   pending: locals.editorPending,
 })

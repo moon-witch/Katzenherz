@@ -8,6 +8,13 @@
       "when": 1797850106445,
       "tag": "0000_kind_gabe_jones",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1797850825756,
+      "tag": "0001_editor",
+      "breakpoints": true
     }
   ]
 }

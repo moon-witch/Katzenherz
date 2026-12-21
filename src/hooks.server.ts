@@ -1,3 +1,4 @@
+import { verified } from '$lib/server/editor'
 import type { Handle } from '@sveltejs/kit'
 import { env } from '$env/dynamic/private'
 import { services } from '$lib/server/services'
@@ -8,20 +9,46 @@ export const handle: Handle = async ({ event, resolve }) => {
   const locals = event.locals
   Object.assign(locals, (instance ??= services(env)))
   locals.locale = isLocale(locale) ? locale : 'de'
+  locals.editor = null
+  locals.user = ''
+  locals.sid = ''
+  locals.requestId = crypto.randomUUID()
+  if (
+    isLocale(locale) &&
+    event.request.method === 'GET' &&
+    event.cookies.get('kh-locale') !== locale
+  )
+    event.cookies.set('kh-locale', locale, {
+      path: '/',
+      sameSite: 'lax',
+      secure: event.url.protocol === 'https:',
+      maxAge: 31536000,
+    })
   locals.member = null
   locals.editorPending = false
   const session = await locals.auth.api.getSession({ headers: event.request.headers })
   if (session?.user.emailVerified) {
+    locals.user = session.user.id
+    locals.sid = session.session.id
     const grant = await locals.db.query.staff.findFirst({
       where: (s, { eq }) => eq(s.userId, session.user.id),
     })
-    if (grant) locals.editorPending = true
+    if (grant?.active && (await verified(locals.db.$client, locals.sid, locals.user)))
+      locals.editor = locals.user
+    else if (grant) locals.editorPending = true
     else locals.member = session.user.id
   }
-  event.setHeaders({ 'cache-control': 'private, no-store', 'x-request-id': crypto.randomUUID() })
-  if (event.route.id?.includes('/admin') || event.url.pathname.startsWith('/api/admin/'))
+  event.setHeaders({ 'cache-control': 'private, no-store', 'x-request-id': locals.requestId })
+  if (
+    !locals.editor &&
+    (event.route.id?.includes('/admin') || event.url.pathname.startsWith('/api/admin/'))
+  )
     return new Response(null, { status: 403 })
-  if (locals.editorPending && event.route.id !== '/[locale=lang]/anmelden') {
+  if (
+    locals.editorPending &&
+    event.route.id !== '/[locale=lang]/anmelden' &&
+    event.route.id !== '/api/passkey'
+  ) {
     return new Response(null, {
       status: 303,
       headers: { location: '/' + locals.locale + '/anmelden', 'cache-control': 'no-store' },

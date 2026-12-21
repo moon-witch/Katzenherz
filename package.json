@@ -16,7 +16,8 @@
     "lint": "prettier --check . && eslint src worker tests ops",
     "test": "vitest run tests/unit",
     "integration": "vitest run tests/integration",
-    "e2e": "playwright test",
+    "e2e": "tsx ops/e2e.ts",
+    "editor": "tsx ops/editor.ts",
     "generate": "drizzle-kit generate",
     "migrate": "tsx ops/migrate.ts",
     "seed": "tsx ops/seed.ts"
