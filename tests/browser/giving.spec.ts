@@ -1,3 +1,4 @@
+import { onlyReminder, queueReminder, verifySuppression } from './renewals'
 import postgres from 'postgres'
 import { test, expect, type Page, type TestInfo } from '@playwright/test'
 import { execFileSync } from 'node:child_process'
@@ -124,26 +125,18 @@ test('D3 D4 checkout, owner-only pending return and independent cancellation', a
       expect(
         await sql`select from notices where target=${id} and purpose='renewal' and state='accepted'`,
       ).toHaveLength(1)
-      const api = 'http://127.0.0.1:58025/api/v1/'
-      const result = await (
-        await fetch(api + 'search?query=' + encodeURIComponent('to:' + email))
-      ).json()
-      const reminders = result.messages.filter(
-        (m: { Subject: string }) => m.Subject === 'Nächste monatliche Zahlung',
-      )
-      expect(reminders).toHaveLength(1)
-      const mail = await (await fetch(api + 'message/' + reminders[0].ID)).json()
-      expect(mail.Text).toMatch(/15,00\s*CHF/)
-      expect(mail.Text).toContain(method + ' · #' + id.slice(-8))
-      expect(mail.Text).toContain(
+      const body = await onlyReminder(email, id)
+      expect(body).toMatch(/15,00\s*CHF/)
+      expect(body).toContain(method + ' · #' + id.slice(-8))
+      expect(body).toContain(
         new Intl.DateTimeFormat('de', {
           dateStyle: 'long',
           timeStyle: 'short',
           timeZone: 'Europe/Zurich',
         }).format(new Date(plan.due)),
       )
-      expect(mail.Text).not.toContain(id)
-      const link = mail.Text.match(/https?:\/\/\S+/)[0]
+      expect(body).not.toContain(id)
+      const link = body.match(/https?:\/\/\S+/)![0]
       expect(link).toBe(origin + '/de/mein-bereich/zahlungen')
       await outsider.goto(link)
       await expect(outsider).toHaveURL(/anmelden$/)
@@ -168,15 +161,23 @@ test('D3 D4 checkout, owner-only pending return and independent cancellation', a
     await page.locator('form button').click()
     await expect(page.getByRole('heading', { name: /Zahlung bestätigt/ })).toBeVisible()
     expect(await sql`select from ledger where intent=${id} and accepted`).toHaveLength(2)
+    const queued = await queueReminder(sql, id)
     await page.getByText('← Zahlungen und Laufzeiten').click()
     await expect(page).toHaveURL(/zahlungen$/)
+    // WebKit can otherwise replay the recovery POST when refreshing billing.
+    const refreshed = await page.reload()
+    expect(refreshed?.request().method()).toBe('GET')
+    expect(refreshed?.status()).toBe(200)
+    await page.getByText('Patenschaft kündigen').click()
+    await page.getByText('Kündigung bestätigen').click()
+    await expect(page.getByText(/Kündigung angefragt/)).toBeVisible()
+    await verifySuppression(sql, queued.id)
+    execFileSync('pnpm', ['worker', '--drain'])
+    await verifySuppression(sql, queued.id)
+    await onlyReminder(email, id)
   } finally {
     await sql.end()
   }
-  await page.getByText('Patenschaft kündigen').click()
-  await page.getByText('Kündigung bestätigen').click()
-  await expect(page.getByText(/Kündigung angefragt/)).toBeVisible()
-  execFileSync('pnpm', ['worker', '--drain'])
   await page.reload()
   await expect(page.getByText(/Gekündigt/)).toBeVisible()
   await expect(page.getByText(/Vom Anbieter bestätigt/)).toBeVisible()
@@ -401,11 +402,19 @@ async function mixed(
     await summary.press('Enter')
     await expect(row.getByText('Επιβεβαίωση ανάκλησης')).toBeVisible()
     await capture(page, 'revokeGreek')
+    const stopped = await queueReminder(sql, month)
+    const active = await queueReminder(sql, other)
     await page.goto(billing)
     await row.getByText('Einzug widerrufen', { exact: true }).click()
     await row.getByText('Widerruf bestätigen').click()
     await expect(row).toContainText('Widerruf angefragt')
+    await verifySuppression(sql, stopped.id)
     execFileSync('pnpm', ['worker', '--drain'])
+    await verifySuppression(sql, stopped.id)
+    expect(await sql`select from notices where id=${active.id} and state='accepted'`).toHaveLength(
+      1,
+    )
+    await onlyReminder(active.email, other)
     await page.reload()
     await expect(row).toContainText('Einzug widerrufen und bestätigt')
     await expect(row.locator('details')).toHaveCount(0)

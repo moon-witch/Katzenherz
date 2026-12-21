@@ -33,7 +33,10 @@ export const load: PageServerLoad = async ({ locals, params }) => {
       checked: string | null
     }[]
   >`select e.reference,e.result,e.kind,e.occurred,e.amount,e.currency,c.reason,c.checked from local_provider_events e left join payment_cases c on c.event=e.id where e.intent=${item.id} order by occurred`
-  return { item, events: Array.from(events) }
+  const reminders = await sql<{ id: string; due: string; created: string; state: string }[]>`
+    select id,"renewalDue" due,created,state from notices
+    where target=${item.id} and purpose='renewal' order by "renewalDue" desc`
+  return { item, events: Array.from(events), reminders: Array.from(reminders) }
 }
 export const actions = {
   default: async ({ locals, params, request }) => {

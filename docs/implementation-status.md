@@ -66,9 +66,13 @@ Migration 0019 stores the exact due instant on renewal notices, enforces one rec
 
 D4 worker verification passed 8 unit tests, 23 service and database tests and 6 giving browser tests. Both Chromium and WebKit checked the advance window, repeated scans, one Mailpit message and authenticated billing. Integration tests cover overlapping scans, distinct dates, Greek delivery after preference changes, stale jobs, ambiguous SMTP, payer stops, provider stops and private life status.
 
+Verified payment cases now show each advance notice’s scheduled payment date, queue time and delivery state. Only the editor can see the history. The giving journey queues a second reminder after payment recovery, cancels before delivery, and separately revokes one of two agreements. It checks suppression before and after the worker runs and verifies the other agreement’s short reference in Mailpit. The Chromium editor journey checks the transition from queued to suppressed on a private stop. Reviewed the case at 390 and 1440 with layout checks at 320, 768 and 1024. The local editor shell and simulated provider references differ from the study.
+
+D4 milestone verification passed 8 unit, 23 integration and 18 browser tests, including WebKit and Chromium billing refresh after recovery. WebKit initially returned 400 on refresh. The recovery link now opens billing with a fresh GET and the test checks GET and 200 on reload. Design validation, formatting, lint, type checks, production build, repeat migration and isolated six-profile restore passed. A missing Docker cache snapshot cleared on a clean build and the subsequent incremental image build passed. Physical device and assistive checks remain open.
+
 ## Resume here
 
-Continue with D4 staff verification of advance notices and a browser test of cancellation and revocation while a reminder is queued. Live scheduling, independent merchant evidence and production notice timing remain open. See the register below for earlier gaps.
+Continue with D6 campaign management on the fundraiser screen. Let the verified editor define purpose, target and end date and verify closure, late payment review and refunds against the existing public results. Live scheduling, independent merchant evidence and production notice timing remain open. See the register below for earlier gaps.
 
 
 1. **F4 implemented locally.** The updated [operator guide](../README.md) covers the supervised first key, second-key permission from a freshly verified session, sign-out and recovery. Migration 0001 adds credential, challenge, authorisation, audit and throttle records. The Chromium CDP test in tests/browser/editor.spec.ts exercises two independent virtual authenticators, OTP-only denial, rotation, cross-session replay, revocation and backup login. WebKit runs the OTP-only denial and supporter tests. Test installed physical devices and supervised recovery before rollout.
@@ -119,7 +123,7 @@ Paths are relative to the locale. Queued rows have no implementation evidence. T
 | saved | /mein-bereich/favoriten | Partial · D8 browser | Complete card design and back-cache checks |
 | impact | /mein-bereich/wirkung | Local · Payer periods, history, stories and campaign results | Check long histories |
 | gifts | /mein-bereich/geschenke | Local · G1/G2 buyer controls | Check print devices |
-| billing | /mein-bereich/zahlungen | Partial · D4 cancellation and revocation, provider acknowledgement | Verify queued stops in browser |
+| billing | /mein-bereich/zahlungen | Local · D4 independent stops, advance notices and provider acknowledgement | Confirm merchant timing |
 | retry | /mein-bereich/zahlungen/[agreementId] | Local · S6 payer status and recovery | Verify merchant handoff |
 | alerts | /mein-bereich/benachrichtigungen | Local · S3 independent settings, language and suppression | Test production bounces |
 | settings | /mein-bereich/konto | Queued | Implement screen contract |
@@ -131,7 +135,7 @@ Paths are relative to the locale. Queued rows have no implementation evidence. T
 | pages | /admin/inhalte/[entryId] | Partial · Manual impact stories | Add site pages and gallery |
 | inbox | /admin/posteingang/[threadId] | Local · S2 reviewed replies, delivery status and closure | Check longer histories |
 | funds | /admin/beitraege | Local · D7 daily reports and pending stops | Verify independent provider files |
-| cases | /admin/beitraege/[caseId] | Local · D7 staff recheck and failed stop retry | Verify merchant outage procedures |
+| cases | /admin/beitraege/[caseId] | Local · D4 reminder history, D7 recheck and stop retry | Verify merchant outage procedures |
 | fundraiser | /admin/aktionen/[campaignId] | Queued | Implement screen contract |
 | farewell | /admin/gedenken/[animalId] | Local · G4 stop, retry, outreach and release | Verify operator handover |
 | history | /admin/verlauf | Queued | Implement screen contract |
@@ -151,7 +155,7 @@ Queued items have no passing evidence. Use the acceptance example in the backlog
 | D1 | Find the right animal | Partial · Filter unit and browser tests. Complete paging and filters dialog |
 | D2 | Keep listings current | Partial · Publish and withdraw tested. Check payment conflicts |
 | D3 | Sponsor a cat | Partial · Local PayPal and TWINT · Obtain merchant approval |
-| D4 | Manage renewals | Partial · Independent stops, confirmation and outage drill · Verify queued stops in browser |
+| D4 | Manage renewals | Local · Advance notices, deduplication, independent stops and outage drill · Verify live provider timing and delivery |
 | D5 | Donate once | Partial · Guest and payer donations · Provider handoff pending |
 | D6 | Run a campaign | Partial · Public results, reports and closed checkout · Build management |
 | D7 | Resolve exceptions | Partial · Local daily comparison and manual recheck · Obtain independent provider files |

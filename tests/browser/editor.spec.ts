@@ -2,6 +2,7 @@ import { test, expect, type Page, type TestInfo } from '@playwright/test'
 import { execFileSync } from 'node:child_process'
 import { login } from './login'
 import postgres from 'postgres'
+import { queueReminder } from './renewals'
 import sharp from 'sharp'
 function operator(...args: string[]) {
   if (!process.env.DATABASE_URL?.match(/\/kh_test_[a-f0-9]{32}$/)) throw Error('Use pnpm e2e')
@@ -573,6 +574,19 @@ async function farewell(
   await sponsor.getByText('Weiter →').click()
   const gift = await sponsor.locator('code').innerText()
   execFileSync('pnpm', ['provider', gift, 'paid'])
+  const db = postgres(process.env.DATABASE_URL!)
+  try {
+    const [order] =
+      await db`select m.contract from mandates m join payment_orders o on o.id=m.contract where o.animal=${animal} and o.method='TWINT'`
+    await queueReminder(db, order.contract)
+    const detail = '/de/admin/beitraege/' + order.contract
+    expect((await sponsor.request.get(detail)).status()).toBe(403)
+    await editor.goto(detail)
+    await expect(editor.getByText('Vorgemerkt')).toBeVisible()
+    await capture('renewalCase')
+  } finally {
+    await db.end()
+  }
   expect((await sponsor.request.get(path)).status()).toBe(403)
   await editor.goto('/de/admin/katzen')
   await editor.locator('a[href="' + path + '"]').click()
@@ -617,6 +631,7 @@ async function farewell(
   await capture('outage')
   await editor.goto('/de/admin/beitraege')
   await editor.getByRole('link', { name: /Kündigung · TWINT/ }).click()
+  await expect(editor.getByText('Kein Versand')).toBeVisible()
   await editor.getByText('Erneut anfordern').click()
   await expect(editor.getByRole('status')).toContainText('Erneut eingeplant')
   await editor.goto(path)

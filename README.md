@@ -103,6 +103,8 @@ Each verified payer gets one essential reminder per monthly agreement and due in
 
 Run `pnpm e2e giving` to exercise the reminder with isolated checkouts and Mailpit. The test uses a due time twelve hours away, scans with six hours then twice with 24 hours, checks the single email and opens its billing link in authenticated and signed-out contexts.
 
+The same browser journey pauses the scheduler before SMTP delivery to cancel one renewal and revoke another. It checks that an independent agreement still receives its email. Verified editors can inspect **Vorabhinweise** on /de/admin/beitraege/[caseId] for the charge date, queue time and delivery state. “An Mailserver übergeben” confirms SMTP acceptance only. A case refresh cannot resend a reminder.
+
 ### Failed renewal
 
 In /de/mein-bereich/zahlungen, open **Patenschaft kündigen** or **Einzug widerrufen** on one monthly agreement. Check the paid end date and confirm. Renewal eligibility and unpaid grace stop immediately for this agreement. A concurrent paid gift or another active agreement still gives access. With the worker paused the request remains pending. Run `pnpm worker --drain` and reload to see the simulated confirmation. An independent provider event can also stop the agreement.

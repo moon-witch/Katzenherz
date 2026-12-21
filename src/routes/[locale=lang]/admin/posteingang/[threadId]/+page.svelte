@@ -1,13 +1,6 @@
 <script lang="ts">
   import { when } from '$lib/giving'
-  const states: Record<string, string> = {
-    accepted: 'An Mailserver übergeben',
-    queued: 'Vorgemerkt',
-    sending: 'Wird gesendet',
-    suppressed: 'Kein Versand',
-    failed: 'Versand fehlgeschlagen',
-    uncertain: 'Zustellung prüfen',
-  }
+  import { states } from '$lib/noticeStates'
   import Conversation from '$lib/Conversation.svelte'
   let { data, form } = $props()
   let row = $derived(data.row),
