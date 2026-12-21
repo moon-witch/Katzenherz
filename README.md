@@ -73,3 +73,12 @@ On a due local monthly agreement run `pnpm provider <order-id> failed`. In billi
 ### Local settlement reports
 
 After migration and build, keep `pnpm worker` running. It queues a journal sync every five minutes and a report each Zurich day. A stopped worker catches up on the next boot. `pnpm worker --drain` handles currently due work. At /de/admin/beitraege a verified editor can run a fresh comparison, inspect discrepancies and search references. The current day is provisional. The local report uses simulated provider evidence, includes refunds and preserves the immutable ledger. Production requires independent settlement files.
+
+### Prepaid gifts
+
+1. Open /de/schenken and use a synthetic supporter account. Select a cat, a start date and a term of 3, 6 or 12 months. The prepaid totals are CHF 45, 90 and 180. Preview the personalised card and choose personal sharing or delivery by email on the start date.
+2. Submit the one-time payment. Run `pnpm provider <order-id> paid` and refresh the pending page. Visit /de/mein-bereich/geschenke to download the PNG or use the browser print dialog for PDF. There is no renewal.
+3. For personal sharing, privately copy the complete link, including the fragment. Anyone holding it can claim once. Replacing an unclaimed invitation invalidates the previous link. For scheduled delivery use a synthetic Mailpit address. Keep the worker running with the same local origin and secret. Inspect delivery status in the buyer account or open gifts in /de/admin/beitraege as a verified editor.
+4. Open the link in a separate browser profile with JavaScript enabled. The browser exchanges the fragment for a 15-minute HTTP-only cookie. Sign in, using the invited email for scheduled gifts, and explicitly accept. Reopen the link if the cookie expires. The recipient sees the original dates under /de/mein-bereich/patenschaften. Eligibility begins at Zurich midnight on the start day and ends after the final displayed day. After expiry only shared posts published during coverage remain accessible.
+
+Keep links and card contents out of logs, issue reports and public screenshots. Only the local simulator and Mailpit are supported. Secret rotation requires replacing outstanding invitations.

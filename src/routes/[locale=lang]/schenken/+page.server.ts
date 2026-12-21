@@ -1,0 +1,53 @@
+import { error, fail, redirect } from '@sveltejs/kit'
+import { z } from 'zod'
+import { catalogue } from '$lib/server/catalogue'
+import { checkout, PaymentConflict } from '$lib/server/payments'
+import { member } from '$lib/server/giving'
+import { limit } from '$lib/server/editor'
+import type { Actions, PageServerLoad } from './$types'
+export const load: PageServerLoad = async ({ locals }) => {
+  if (!locals.member) redirect(303, '/' + locals.locale + '/anmelden?gift=buy')
+  const [day] = await locals.db.$client<
+    { today: string }[]
+  >`select (now() at time zone 'Europe/Zurich')::date::text today`
+  const cats = (await catalogue(locals))
+    .filter((c) => c.available)
+    .map(({ id, name, photo, location }) => ({ id, name, photo, location }))
+  return { today: day.today, cats, key: crypto.randomUUID() }
+}
+export const actions = {
+  default: async ({ locals, request, getClientAddress }) => {
+    const payer = member(locals)
+    if (!['localhost', '127.0.0.1'].includes(new URL(locals.origin).hostname)) error(503)
+    const sql = locals.db.$client
+    if ((await limit(sql, 'checkout', getClientAddress(), 60, 600)).blocked) error(429)
+    const f = await request.formData()
+    if (!['personal', 'scheduled'].includes(String(f.get('mode'))))
+      return fail(400, { invalid: true })
+    let id: string
+    try {
+      id = await checkout(sql, payer, {
+        key: f.get('key'),
+        animal: f.get('animal'),
+        campaign: null,
+        method: f.get('method'),
+        rappen: Number(f.get('rappen')),
+        locale: locals.locale,
+        consent: f.has('consent'),
+        gift: {
+          months: Number(f.get('months')),
+          start: f.get('start'),
+          sender: f.get('sender'),
+          recipient: f.get('recipient'),
+          message: f.get('message'),
+          email: f.get('mode') === 'scheduled' ? f.get('address') : null,
+        },
+      })
+    } catch (e) {
+      if (e instanceof PaymentConflict || e instanceof z.ZodError)
+        return fail(400, { invalid: true })
+      throw e
+    }
+    redirect(303, '/' + locals.locale + '/beitrag/' + id)
+  },
+} satisfies Actions

@@ -16,9 +16,11 @@ Migration 0005 and the worker add a five-minute journal check and a Zurich daily
 
 Migration 0006 adds prepaid gift terms and claimed beneficiary coverage. The PostgreSQL suite in tests/integration/gifts.test.ts exercises all prices, racing claims, replacement, payment replay, a leap-day term, Zurich scheduling, expired and late redemption and personal delivery suppression. The invitation job contains identifiers only. Link verification uses a digest, and the worker derives the link using the server secret. Keep the web, worker and operator configuration consistent. Changing this secret requires replacement of outstanding links.
 
+The local G1–G3 journey is in tests/browser/giving.spec.ts. A payer chooses a second animal, gives six prepaid months, downloads a PNG, replaces the personal link and sees the claim status. Another browser opens the invitation, signs in, explicitly accepts and reads a protected post. The buyer is denied that timeline and the recipient is denied the order. The public path carries an order UUID. JavaScript submits the fragment secret in a same-origin form, then the server uses a short-lived HTTP-only cookie. A verified editor sees outstanding delivery and expiry dates. Scheduled Mailpit acceptance is tested separately. The gift, buyer, claim, retry and funds screens have width checks and synthetic screenshots. Cleared photography, installed-device sharing, print output and accessibility review remain outstanding.
+
 ## Resume here
 
-Start with the buyer and recipient gift interfaces. Continue with protected video, private questions, memorial handling and remaining phase work. Use the existing coverage and publication functions for every delivery path. See the register below for earlier gaps.
+Start with G4 private life-status handling, cancellation monitoring, stopped invitations, prepaid review and personal outreach before separate memorial publication. Continue with S2 private questions, protected video and remaining phase work. Use the existing coverage and publication functions for every delivery path. See the register below for earlier gaps.
 
 
 1. **F4 implemented locally.** The updated [operator guide](../README.md) covers the supervised first key, second-key permission from a freshly verified session, sign-out and recovery. Migration 0001 adds credential, challenge, authorisation, audit and throttle records. The Chromium CDP test in tests/browser/editor.spec.ts exercises two independent virtual authenticators, OTP-only denial, rotation, cross-session replay, revocation and backup login. WebKit runs the OTP-only denial and supporter tests. Test installed physical devices and supervised recovery before rollout.
@@ -55,20 +57,20 @@ Paths are relative to the locale. Queued rows have no implementation evidence. T
 | contact | /kontakt | Queued | Implement screen contract |
 | donate | /spenden | Partial · D5 browser | Add receipt delivery |
 | campaign | /aktionen/[slug] | Partial · D6 browser | Add editorial management |
-| gift | /schenken | Queued | Implement screen contract |
+| gift | /schenken | Local · G1 card preview | Verify physical devices |
 | login | /anmelden | Partial · F4/D8 browser | Test real-device recovery |
-| claim | /einladung/[token] | Queued | Implement screen contract |
+| claim | /einladung/[token] | Local · G2 explicit claim | Verify installed handoff |
 | install | /installieren | Queued | Implement screen contract |
 | missing | /[...missing] | Queued | Implement screen contract |
 | dashboard | /mein-bereich | Partial · Protected feed | Add pagination |
-| plans | /mein-bereich/patenschaften | Partial · D4 | Extend to gifts |
+| plans | /mein-bereich/patenschaften | Local · D4 and G3 | Review overlap states |
 | timeline | /mein-bereich/katzen/[animalId] | Partial · S1 shared and personal posts | Add video and pagination |
 | video | /mein-bereich/medien/[attachmentId] | Queued | Implement screen contract |
 | note | /mein-bereich/nachrichten/[entryId] | Partial · S1 direct-link isolation | Add private replies |
 | questions | /mein-bereich/fragen/[animalId] | Queued | Implement screen contract |
 | saved | /mein-bereich/favoriten | Partial · D8 browser | Complete card design and back-cache checks |
 | impact | /mein-bereich/wirkung | Queued | Implement screen contract |
-| gifts | /mein-bereich/geschenke | Queued | Implement screen contract |
+| gifts | /mein-bereich/geschenke | Local · G1/G2 buyer controls | Check print devices |
 | billing | /mein-bereich/zahlungen | Partial · D4 browser | Add provider notice controls |
 | retry | /mein-bereich/zahlungen/[agreementId] | Local · S6 payer status and recovery | Verify merchant handoff |
 | alerts | /mein-bereich/benachrichtigungen | Partial · S3 preferences and dispatch | Test bounce handling |
@@ -106,15 +108,15 @@ Queued items have no passing evidence. Use the acceptance example in the backlog
 | D6 | Run a campaign | Partial · Seeded campaign totals and refunds · Build management |
 | D7 | Resolve exceptions | Partial · Local daily comparison and manual recheck · Obtain independent provider files |
 | D8 | Save favourites to an account | Partial · Browser journey passes. Published profile tested. Verify physical devices |
-| G1 | Give a fixed-term sponsorship | Partial · One-time issuance and local delivery tested · Add buyer interface |
-| G2 | Receive a gift privately | Partial · Atomic claim and replacement tested · Add invitation UI |
-| G3 | End a gift predictably | Partial · Exclusive Zurich end and history tested · Add staff search |
+| G1 | Give a fixed-term sponsorship | Partial · One-time issuance, card download and local delivery tested · Verify real providers |
+| G2 | Receive a gift privately | Partial · Atomic claim and replacement tested · Verify installed handoff |
+| G3 | End a gift predictably | Partial · Exclusive Zurich end, history and staff list · Verify operator recovery |
 | G4 | Handle a death sensitively | Queued |
 | S1 | Follow sponsored cats | Partial · Photos, text, personal notes, direct media and logout tested · Add video |
 | S2 | Ask privately | Queued |
 | S3 | Control email | Partial · Preview and dispatch opt-out checks, language and essential notices · Add answers and production feedback |
 | S4 | Understand impact | Partial · Net payment history · Add periods and impact stories |
-| S5 | End access consistently | Partial · Overlapping periods, expiry and note isolation tested · Add gifts and multi-animal cases |
+| S5 | End access consistently | Partial · Overlapping periods, expiry and note isolation tested · Gift isolation checked · Add mixed overlap cases |
 | S6 | Recover a failed renewal | Partial · First failure and paid history boundaries, payer recovery on both methods · Verify merchant handoff |
 | V1 | Import Instagram posts | Partial · Local input test only. Verify authorised API |
 | V2 | Match posts to animals and locations | Queued |

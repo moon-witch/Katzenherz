@@ -1,11 +1,16 @@
 <script lang="ts">
+  import { gifts } from '$lib/gifts'
   import Update from '$lib/Update.svelte'
   import { giving } from '$lib/giving'
   import { messages } from '$lib/i18n'
   let { data } = $props()
   let t = $derived(giving[data.locale]),
     base = $derived('/' + data.locale + '/mein-bereich')
-  let cats = $derived([...new Map(data.plans.map((p) => [p.animal, p])).values()])
+  let cats = $derived([
+    ...new Map(
+      [...data.plans, ...data.received.filter((g) => g.started)].map((p) => [p.animal, p] as const),
+    ).values(),
+  ])
 </script>
 
 <div class="top">
@@ -23,6 +28,7 @@
       <a href={'/' + data.locale + '/katzen'}>{messages[data.locale].cats} →</a>
     {/each}
     <a href={base + '/patenschaften'}>{t.plans} →</a>
+    <a href={base + '/geschenke'}>{gifts[data.locale].mine} →</a>
     <a href={base + '/zahlungen'}>{t.billing} →</a>
   </section>
   <section>

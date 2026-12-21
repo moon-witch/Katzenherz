@@ -1,7 +1,9 @@
 <script lang="ts">
   import { giving, money, when } from '$lib/giving'
+  import { gifts } from '$lib/gifts'
   import { gallery, messages } from '$lib/i18n'
   let { data } = $props()
+  let gift = $derived(!!data.order.animal && data.order.rappen !== 1500)
   let o = $derived(data.order),
     t = $derived(giving[data.locale]),
     base = $derived('/' + data.locale)
@@ -10,7 +12,9 @@
 <section class="paper">
   <h1>{t[o.status]}</h1>
   <h2>{o.name ?? (o.animal ? messages[data.locale].colony : t.association)} {o.location ?? ''}</h2>
-  <p>{o.method} · {o.animal ? gallery[data.locale].monthly : money(data.locale, o.rappen)}</p>
+  <p>
+    {o.method} · {o.animal && !gift ? gallery[data.locale].monthly : money(data.locale, o.rappen)}
+  </p>
   {#if o.due}<p>{o.state === 'active' ? t.next : t.until} · {when(data.locale, o.due)}</p>{/if}
   <p>{t.local}</p>
   <p>{t.reference} <code>{o.id}</code></p>
@@ -22,10 +26,18 @@
   {#if o.status === 'failed'}<a
       class="action"
       href={base +
-        (o.animal ? '/patenschaft/' + o.animal : o.slug ? '/aktionen/' + o.slug : '/spenden')}
-      >{t.retry}</a
+        (gift
+          ? '/schenken'
+          : o.animal
+            ? '/patenschaft/' + o.animal
+            : o.slug
+              ? '/aktionen/' + o.slug
+              : '/spenden')}>{t.retry}</a
     >{/if}
-  {#if o.animal}<a href={base + '/mein-bereich/zahlungen'}>{t.billing} →</a>{/if}
+  {#if gift}<p>{gifts[data.locale].once}</p>
+    {#if o.status === 'paid'}<a class="action" href={base + '/mein-bereich/geschenke'}
+        >{gifts[data.locale].mine} →</a
+      >{/if}{:else if o.animal}<a href={base + '/mein-bereich/zahlungen'}>{t.billing} →</a>{/if}
 </section>
 
 <style>

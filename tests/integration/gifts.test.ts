@@ -84,6 +84,11 @@ test('G1 scheduled once and bound to verified recipient, claim preserves dates',
   await sendInvitation(sql, key)
   const [gift] = await sql`select delivery from gifts where contract=${id}`
   expect(gift.delivery).toBe('accepted')
+  const mail = await fetch(
+    'http://127.0.0.1:58025/api/v1/search?query=' +
+      encodeURIComponent('to:' + user + '@example.test'),
+  )
+  expect((await mail.json()).messages).toHaveLength(1)
   expect(await claim(sql, await member(), id, token)).toBe(false)
   expect(await claim(sql, user, id, token)).toBe(true)
   const [after] = await sql`select "endDay"::text as last from gifts where contract=${id}`

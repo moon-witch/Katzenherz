@@ -4,6 +4,9 @@ import { requireEditor } from '$lib/server/editor'
 import type { Actions } from './$types'
 import type { PageServerLoad } from './$types'
 export const load: PageServerLoad = async ({ locals, url }) => {
+  const gifts = await locals.db.$client<
+    { id: string; delivery: string; expires: string }[]
+  >`select o.id,g.delivery,(g."endDay"-1)::text expires from gifts g join payment_orders o on o.id=g.contract where g.issued is not null and g.claimed is null and o.status='paid' order by g."endDay"`
   const query = url.searchParams.get('q')?.trim() ?? ''
   const rows = await locals.db.$client<
     {
@@ -35,6 +38,7 @@ export const load: PageServerLoad = async ({ locals, url }) => {
     { last: string | null; next: string; failed: number }[]
   >`select max(done) as last,coalesce(min(due) filter(where done is null and attempts<5),to_timestamp((floor(extract(epoch from now())/300)+1)*300)) as next,count(*) filter(where attempts>=5 and done is null)::int as failed from jobs where kind in ('sync','settle')`
   return {
+    gifts: Array.from(gifts),
     reports: Array.from(reports),
     sync,
     query,

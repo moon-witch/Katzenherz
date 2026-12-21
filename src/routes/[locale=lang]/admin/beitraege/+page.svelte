@@ -29,6 +29,11 @@
         </p>{/each}
     {/each}
   </section>
+  {#if data.gifts.length}<h2>Offene Geschenke</h2>
+    {#each data.gifts as gift (gift.id)}<p>
+        <a href={'/' + data.locale + '/admin/beitraege/' + gift.id}>{gift.id.slice(-8)} →</a> · {gift.delivery}
+        · bis {gift.expires}
+      </p>{/each}{/if}
   <form method="get">
     <label>Referenz suchen<input type="search" name="q" value={data.query} /></label><button
       >Suchen</button

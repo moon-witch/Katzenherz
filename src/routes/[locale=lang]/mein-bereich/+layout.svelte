@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { gifts } from '$lib/gifts'
   import { messages } from '$lib/i18n'
   import { giving } from '$lib/giving'
   let { data, children } = $props()
@@ -9,6 +10,7 @@
     ['', m.login],
     ['/patenschaften', t.plans],
     ['/favoriten', m.saved],
+    ['/geschenke', gifts[data.locale].mine],
     ['/zahlungen', t.billing],
     ['/benachrichtigungen', t.preferences],
   ])

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { dates, gifts } from './gifts'
   import type { account } from './server/giving'
   import { giving, money, when } from './giving'
   import { messages, gallery, type Locale } from './i18n'
@@ -14,6 +15,18 @@
 {#if billing}<a href={base}>← {t.plans}</a>{/if}
 <h1>{billing ? t.billing : t.plans}</h1>
 <p>{t.local}</p>
+{#if !billing}
+  {#each data.received as gift (gift)}
+    <section class="paper">
+      <h2>{gift.name ?? messages[data.locale].colony} · {gift.location}</h2>
+      <p>{gifts[data.locale].received} · {dates(data.locale, gift.start, gift.months)}</p>
+      {#if gift.expired}<p>{gifts[data.locale].expired}</p>{/if}
+      {#if gift.started}<a href={base + '/katzen/' + gift.animal}>{t.updates} →</a>{:else}<p>
+          {gifts[data.locale].notice}
+        </p>{/if}
+    </section>
+  {/each}
+{/if}
 {#each data.plans as plan (plan.id)}
   <section class="paper">
     <h2>{plan.name ?? messages[data.locale].colony} · {plan.location}</h2>

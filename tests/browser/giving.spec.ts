@@ -1,5 +1,5 @@
 import postgres from 'postgres'
-import { test, expect } from '@playwright/test'
+import { test, expect, type Page, type TestInfo } from '@playwright/test'
 import { execFileSync } from 'node:child_process'
 import { login } from './login'
 
@@ -13,6 +13,7 @@ test('D3 D4 checkout, owner-only pending return and independent cancellation', a
   page,
   browserName,
 }, info) => {
+  test.setTimeout(110000)
   await page.setViewportSize({ width: 390, height: 844 })
   await page.goto('/de/katzen/' + cat)
   await page.getByText('Patenschaft übernehmen').click()
@@ -80,6 +81,8 @@ test('D3 D4 checkout, owner-only pending return and independent cancellation', a
   provider(id, 'cancelled')
   await page.reload()
   await expect(page.getByText(/Gekündigt/)).toBeVisible()
+  await test.step('G1 G2 G3 one-time gift, replacement and recipient-only access', () =>
+    giftJourney(page, outsider, method, info))
   await outsider.close()
 })
 test('D5 D6 guest campaign settlement and refund', async ({ page, browser }) => {
@@ -101,3 +104,91 @@ test('D5 D6 guest campaign settlement and refund', async ({ page, browser }) => 
   await expect(page.getByText('Erstattet')).toBeVisible()
   await outsider.close()
 })
+async function giftJourney(buyer: Page, recipient: Page, method: string, info: TestInfo) {
+  async function capture(page: Page, name: string) {
+    for (const width of [1440, 320, 768, 1024, 390]) {
+      await page.setViewportSize({ width, height: width === 1440 ? 960 : 844 })
+      await page.evaluate(() => {
+        window.scrollTo(0, 0)
+        return document.fonts.ready
+      })
+      expect(
+        await page.evaluate(() => document.documentElement.scrollWidth),
+        name + ' width ' + width,
+      ).toBe(width)
+      if ([390, 1440].includes(width))
+        await page.screenshot({ path: info.outputPath(name + width + '.png') })
+    }
+  }
+  const animal = '00000000-0000-4000-8000-000000000011'
+  const timeline = '/de/mein-bereich/katzen/' + animal
+  await recipient.goto('/de/schenken')
+  await expect(recipient).toHaveURL(/anmelden\?gift=buy/)
+  await buyer.goto('/de/schenken')
+  await buyer.locator('[name=animal]').selectOption(animal)
+  await buyer.locator('[name=sender]').fill('Lea')
+  await buyer.locator('[name=recipient]').fill('Μία')
+  await buyer.locator('textarea').fill('Für dich und Luna.')
+  await buyer.locator('[name=method]').selectOption(method)
+  await buyer.locator('[name=months]').selectOption({ index: 1 })
+  await expect(buyer.locator('[name=rappen]')).toHaveValue('9000')
+  await buyer.locator('[name=consent]').check()
+  await capture(buyer, 'gift')
+  await buyer.getByText('Weiter →').click()
+  await expect(buyer.getByText('Bestätigung ausstehend')).toBeVisible()
+  const payment = buyer.url()
+  const sql = postgres(process.env.DATABASE_URL!)
+  try {
+    await sql`insert into supporter_updates(animal,author,content,published)
+   values(${animal},'00000000-0000-4000-8000-000000000001','{"story":"Luna aus Patras","translations":{}}',now())`
+  } finally {
+    await sql.end()
+  }
+  const id = await buyer.locator('code').innerText()
+  provider(id, 'paid')
+  await buyer.reload()
+  await buyer.getByText('Meine Geschenke →').click()
+  await expect(buyer.getByText('Für dich und Luna.')).toBeVisible()
+  await capture(buyer, 'gifts')
+  const file = buyer.waitForEvent('download')
+  await buyer.getByText('Karte herunterladen').click()
+  expect((await file).suggestedFilename()).toBe('KatzenHerz.png')
+  const link = buyer.locator('input[readonly]')
+  const old = await link.inputValue()
+  await buyer.locator('[name=confirm]').check()
+  await buyer.getByText('Einladung ersetzen').click()
+  await expect.poll(async () => (await link.inputValue()) !== old).toBe(true)
+  const fresh = await link.inputValue()
+  const opened = recipient.waitForResponse(
+    (r) => r.request().method() === 'POST' && r.url().endsWith('?/open'),
+  )
+  await recipient.goto(old)
+  await opened
+  await recipient.waitForURL((u) => !u.hash && u.pathname.includes('/einladung/'))
+  await expect(recipient.locator('main')).toContainText('nicht verfügbar')
+  await recipient.goto('/de')
+  await recipient.goto(fresh)
+  await expect(recipient.locator('main')).toContainText('Für dich und Luna.')
+  await capture(recipient, 'claim')
+  await recipient.locator('main a.action').click()
+  await login(recipient, crypto.randomUUID() + '@example.test')
+  await expect(recipient.getByText('Geschenk annehmen →')).toBeVisible()
+  expect((await recipient.request.get(timeline)).status()).toBe(404)
+  await recipient.getByText('Geschenk annehmen →').click()
+  await expect(recipient.getByText(/Geschenkpatenschaft/)).toBeVisible()
+  await expect(recipient.locator('main')).not.toContainText('CHF 90')
+  expect((await recipient.request.get(payment)).status()).toBe(404)
+  await recipient.goto(timeline)
+  await expect(recipient.getByText('Luna aus Patras').first()).toBeVisible()
+  expect((await buyer.request.get(timeline)).status()).toBe(404)
+  await buyer.reload()
+  await expect(buyer.getByText('Eingelöst')).toBeVisible()
+  await expect(link).toHaveCount(0)
+  const replay = recipient.waitForResponse(
+    (r) => r.request().method() === 'POST' && r.url().endsWith('?/open'),
+  )
+  await recipient.goto(fresh)
+  await replay
+  await recipient.waitForLoadState()
+  await expect(recipient.locator('main')).toContainText('nicht verfügbar')
+}

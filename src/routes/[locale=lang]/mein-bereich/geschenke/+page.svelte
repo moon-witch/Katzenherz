@@ -1,0 +1,46 @@
+<script lang="ts">
+  import GiftCard from '$lib/GiftCard.svelte'
+  import { gifts } from '$lib/gifts'
+  import { money, giving } from '$lib/giving'
+  import { messages } from '$lib/i18n'
+  let { data } = $props()
+  let t = $derived(gifts[data.locale])
+</script>
+
+<div class="finance">
+  <a href={'/' + data.locale + '/mein-bereich'}>← {messages[data.locale].login}</a>
+  <h1>{t.mine}</h1>
+  <a href={'/' + data.locale + '/schenken'}>{t.give} →</a>
+  {#each data.items as item (item.id)}
+    <section class="split">
+      <div><GiftCard card={item} locale={data.locale} download /></div>
+      <div class="paper">
+        <h2>{item.name}</h2>
+        <p>{money(data.locale, item.rappen)} · {t.once}</p>
+        <p>{item.expired ? t.expired : item.claimed ? t.claimed : t[item.delivery]}</p>
+        {#if item.link}<label>{t.link}<input readonly value={item.link} /></label>
+          <p>{t.share}</p>{/if}
+        {#if !item.expired && !item.claimed && !item.memorial && item.delivery !== 'sending'}
+          <form method="POST">
+            <input type="hidden" name="id" value={item.id} />
+            <input type="hidden" name="generation" value={item.generation} />
+            <label class="choice"
+              ><input type="checkbox" name="confirm" required />{t.confirm}</label
+            >
+            <button>{t.replace}</button>
+          </form>
+        {/if}
+      </div>
+    </section>
+  {:else}<p>{giving[data.locale].empty}</p>{/each}
+</div>
+
+<style>
+  .split {
+    margin: 1rem 0;
+  }
+  .split > * {
+    min-width: 0;
+    width: 100%;
+  }
+</style>

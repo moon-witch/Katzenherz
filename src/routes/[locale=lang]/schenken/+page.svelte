@@ -1,0 +1,98 @@
+<script lang="ts">
+  import { gifts } from '$lib/gifts'
+  import GiftCard from '$lib/GiftCard.svelte'
+  import { giving, money } from '$lib/giving'
+  import { messages } from '$lib/i18n'
+  import { untrack } from 'svelte'
+  let { data, form } = $props()
+  let t = $derived(gifts[data.locale]),
+    g = $derived(giving[data.locale])
+  let animal = $state(untrack(() => data.cats[0]?.id)),
+    start = $state(untrack(() => data.today)),
+    months = $state(3),
+    sender = $state(''),
+    recipient = $state(''),
+    message = $state(''),
+    mode = $state('personal')
+  let cat = $derived(data.cats.find((c) => c.id === animal))
+</script>
+
+<h1>{t.title}</h1>
+<p>{t.once} · {g.local}</p>
+{#if form?.invalid}<p role="alert">{g.invalid}</p>{/if}
+{#if cat}
+  <div class="split">
+    <div>
+      <GiftCard card={{ ...cat, months, start, sender, recipient, message }} locale={data.locale} />
+    </div>
+    <form method="POST" class="paper">
+      <input type="hidden" name="key" value={data.key} />
+      <label
+        >{t.cat}<select name="animal" bind:value={animal}
+          >{#each data.cats as c (c.id)}<option value={c.id}
+              >{c.name ?? messages[data.locale].colony} · {c.location}</option
+            >{/each}</select
+        ></label
+      >
+      <label
+        >{t.term}<select name="months" bind:value={months}
+          >{#each [3, 6, 12] as n (n)}<option value={n}>{n} {t.months} · CHF {n * 15}</option
+            >{/each}</select
+        ></label
+      >
+      <label
+        >{t.start}<input
+          name="start"
+          type="date"
+          required
+          min={data.today}
+          bind:value={start}
+        /></label
+      >
+      <label>{t.from}<input name="sender" maxlength="64" required bind:value={sender} /></label>
+      <label>{t.to}<input name="recipient" maxlength="64" required bind:value={recipient} /></label>
+      <label
+        >{t.message}<textarea name="message" maxlength="400" rows="3" bind:value={message}
+        ></textarea></label
+      >
+      <label class="choice"
+        ><input name="mode" type="radio" value="personal" bind:group={mode} />{t.share}</label
+      >
+      <label class="choice"
+        ><input name="mode" type="radio" value="scheduled" bind:group={mode} />{t.scheduled}</label
+      >
+      {#if mode === 'scheduled'}<label
+          >{messages[data.locale].email}<input name="address" type="email" required /></label
+        >{/if}
+      <label
+        >{g.method}<select name="method"><option>PayPal</option><option>TWINT</option></select
+        ></label
+      >
+      <input type="hidden" name="rappen" value={months * 1500} />
+      <label class="choice"
+        ><input name="consent" type="checkbox" required />{t.once} · {money(
+          data.locale,
+          months * 1500,
+        )}</label
+      >
+      <button>{g.submit} →</button>
+    </form>
+  </div>
+{:else}<p>{g.closed}</p>{/if}
+
+<style>
+  .split {
+    align-items: start;
+  }
+  .split > * {
+    min-width: 0;
+    width: 100%;
+  }
+  textarea {
+    width: 100%;
+    display: block;
+    font: inherit;
+    border-radius: 12px;
+    padding: 10px;
+  }
+</style>
