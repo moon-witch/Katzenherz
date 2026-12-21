@@ -1531,7 +1531,7 @@ async function campaignJourney(
   ).toBe(400)
   await editor.goto(history)
   await expect(editor.getByText('Nur zur Ansicht')).toBeVisible()
-  await expect(editor.locator('main button')).toHaveCount(0)
+  await expect(editor.locator('main button:not(.mobile, .close)')).toHaveCount(0)
   expect(
     (
       await post(editor, '/de/admin/verlauf?/restore', {

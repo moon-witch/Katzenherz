@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { mediaURL } from '$lib/profile'
   import { coverage } from '$lib/coverage'
   import { impact } from '$lib/impact'
   import { questions } from '$lib/questions'
@@ -13,27 +14,33 @@
 </script>
 
 <div class="top">
-  <h1>{messages[data.locale].login}</h1>
+  <h1>
+    {#if data.locale.startsWith('de')}Schön, dass du <em>da bist!</em>{:else}{messages[data.locale]
+        .login}{/if}
+  </h1>
   <a href={base + '/benachrichtigungen'}>{t.preferences} →</a>
 </div>
 <div class="columns">
   <section>
     <h2>{t.plans}</h2>
-    {#each data.cats as cat (cat.id)}
-      <a class="cat" href={base + '/katzen/' + cat.id}>
-        <span
-          >{cat.name ?? messages[data.locale].colony}<small
-            >{cat.location} · {cat.active ? t.active : coverage[data.locale].history}</small
-          ></span
-        > →
-      </a>
-    {:else}
-      <a href={'/' + data.locale + '/katzen'}>{messages[data.locale].cats} →</a>
-    {/each}
+    <div class="switcher">
+      {#each data.cats as cat (cat.id)}
+        <a class="cat" href={base + '/katzen/' + cat.id}>
+          {#if cat.photo}<img src={mediaURL(cat.photo, false, 480)} alt="" />{/if}
+          <span
+            >{cat.name ?? messages[data.locale].colony}<small
+              >{cat.location} · {cat.active ? t.active : coverage[data.locale].history}</small
+            ></span
+          > →
+        </a>
+      {:else}
+        <a href={'/' + data.locale + '/katzen'}>{messages[data.locale].cats} →</a>
+      {/each}
+    </div>
     <a href={base + '/patenschaften'}>{t.plans} →</a>
     <a href={base + '/fragen'}>{questions[data.locale].list} →</a>
     <a href={base + '/geschenke'}>{gifts[data.locale].mine} →</a>
-    <a class="cat" href={base + '/wirkung'}
+    <a class="impact" href={base + '/wirkung'}
       ><span
         >{impact[data.locale].link}<small
           >{impact[data.locale].all} · {money(data.locale, data.total)}</small
@@ -55,6 +62,58 @@
 </div>
 
 <style>
+  .switcher img {
+    width: 64px;
+    height: 64px;
+    object-fit: cover;
+    border-radius: 50%;
+  }
+  h1 {
+    font-size: var(--kh-size-account);
+  }
+  .switcher .cat {
+    padding: 10px 12px;
+    gap: 14px;
+  }
+  .cat span {
+    flex: 1;
+  }
+  .impact {
+    margin-top: 20px;
+    padding: 24px;
+    border-radius: 24px;
+    background: var(--kh-surface-feature);
+  }
+  @media (max-width: 760px) {
+    h1 {
+      font-size: var(--kh-size-page-phone);
+    }
+    .switcher {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .switcher .cat {
+      flex: auto;
+      gap: 6px;
+    }
+    .switcher img {
+      width: 42px;
+      height: 42px;
+    }
+    .switcher small {
+      display: none;
+    }
+    .columns section:first-child {
+      display: contents;
+    }
+    .columns section:last-child {
+      grid-row: 4;
+    }
+    .columns {
+      gap: 4px;
+    }
+  }
   .top,
   .cat {
     display: flex;

@@ -61,6 +61,18 @@
 </div>
 
 <style>
+  form.paper {
+    max-width: 710px;
+    margin-top: 32px;
+  }
+  .choice,
+  .choice:has(input:checked) {
+    min-height: 44px;
+    background: transparent;
+    margin: 0;
+    padding: 0;
+    border: none;
+  }
   form {
     max-width: 700px;
   }

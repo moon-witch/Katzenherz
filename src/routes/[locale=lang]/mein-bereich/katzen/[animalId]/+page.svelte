@@ -115,6 +115,9 @@
     }
   }
   @media (max-width: 959px) {
+    aside {
+      grid-row: 2;
+    }
     section.paper {
       display: flex;
       align-items: center;

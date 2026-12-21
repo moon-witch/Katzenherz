@@ -120,11 +120,18 @@
 <style>
   .animals {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 16px;
     margin-bottom: 1.5rem;
   }
+  @media (max-width: 760px) {
+    .animals {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
   .animals a {
+    box-shadow: var(--kh-shadow-print);
+    border-radius: 4px;
     display: grid;
     gap: 8px;
     align-content: start;
@@ -136,6 +143,7 @@
     object-fit: cover;
   }
   .animals strong {
+    font: 600 var(--kh-size-caption)/1 var(--kh-family-hand);
     color: var(--kh-palette-rose);
   }
   section {

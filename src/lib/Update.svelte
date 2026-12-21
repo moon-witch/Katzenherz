@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Icon from './Icon.svelte'
   import Clip from './Clip.svelte'
   import { copyFor, type Post } from './updates'
   import { messages, type Locale } from './i18n'
@@ -47,7 +48,7 @@
   {/if}
   <div class="metadata">
     <strong>{post.name ?? messages[locale].colony}</strong>
-    <small>{audience[post.personal ? 1 : 0]}</small>
+    <small><Icon name="lock" size={15} />{audience[post.personal ? 1 : 0]}</small>
   </div>
   <div class="text">
     {#if post.published}<time datetime={post.published}>{when(locale, post.published)}</time
@@ -71,6 +72,9 @@
     padding: 8px 14px;
   }
   article {
+    border-radius: 18px;
+    padding: 22px;
+    box-shadow: var(--kh-shadow-entry);
     margin: 1rem 0;
     display: grid;
     grid-template-columns: minmax(0, 1fr);
@@ -84,6 +88,9 @@
     gap: 12px;
   }
   small {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
     border-radius: 24px;
     padding: 4px 14px;
     background: #edf1e8;
@@ -107,6 +114,19 @@
   p {
     white-space: pre-wrap;
     margin: 8px 0;
+  }
+  article:not(.letter) img {
+    aspect-ratio: var(--kh-photo-entry);
+    object-fit: cover;
+    border-radius: 10px;
+  }
+  @media (max-width: 760px) {
+    article {
+      padding: 14px;
+    }
+    article:not(.letter) img {
+      aspect-ratio: var(--kh-photo-entry-phone);
+    }
   }
   .letter {
     background: none;
