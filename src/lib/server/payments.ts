@@ -24,8 +24,10 @@ async function available(tx: TransactionSql, target: Target, renewal = false) {
     return !!cat
   }
   if (target.campaign) {
-    const [campaign] =
-      await tx`select from campaigns where id=${target.campaign} and open and closes>now() for update`
+    // A competing publication or closure can hold this lock past the deadline.
+    await tx`select from campaigns where id=${target.campaign} for update`
+    const [campaign] = await tx`select from campaigns where id=${target.campaign}
+      and released is not null and open and closes>clock_timestamp()`
     return !!campaign
   }
   return true
@@ -174,6 +176,7 @@ export async function reconcile(db: Sql, event: string, secret?: string) {
           m.period + 1 === e.period &&
           new Date(e.occurred) >= new Date(m.due)
     const eligible =
+      e.kind !== 'refund' &&
       matches &&
       o.rappen === e.amount &&
       validPeriod &&

@@ -368,3 +368,38 @@ test('D4 stops suppress queued advance notices and stale jobs cannot deliver', a
     ids.length,
   )
 })
+
+test('D6 lock waits respect the deadline and closed refunds cannot overdraw', async () => {
+  const slug = uuid()
+  const [c] =
+    await sql`insert into campaigns(slug,title,purpose,target,closes,open) values(${slug},'Test','Test',100000,now()+interval '1 hour',true) returning id`
+  const create = () => checkout(sql, null, { ...quote(), animal: null, campaign: c.id })
+  const paid = await create(),
+    late = await create()
+  await reconcile(sql, await event(paid, 'paid'))
+  const pending = await event(late, 'paid')
+  let attempted!: Promise<unknown>, settled!: Promise<string>
+  await sql.begin(async (tx) => {
+    await tx`update campaigns set closes=clock_timestamp()+interval '250 milliseconds' where id=${c.id}`
+    attempted = expect(create()).rejects.toThrow()
+    settled = reconcile(sql, pending)
+    await tx`select pg_sleep(0.35)`
+  })
+  await attempted
+  expect(await settled).toBe('late-or-unexpected')
+  expect(await sql`select from payment_cases where event=${pending}`).toHaveLength(1)
+  const ref = uuid()
+  const refund = async (amount: number, key = uuid()) =>
+    reconcile(sql, await event(paid, 'refund', 0, undefined, key, amount))
+  expect((await Promise.all([refund(500, ref), refund(500, ref)])).sort()).toEqual([
+    'duplicate',
+    'refund',
+  ])
+  expect(await refund(1001)).not.toBe('refund')
+  expect((await results(sql, slug))[0]).toMatchObject({ total: 1000, refunds: 500, open: false })
+  expect(await refund(1000)).toBe('refund')
+  expect((await results(sql, slug))[0]).toMatchObject({ total: 0, refunds: 1500, settled: 1500 })
+  expect(await sql`select from payment_orders where id=${paid} and status='refunded'`).toHaveLength(
+    1,
+  )
+})

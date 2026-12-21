@@ -70,6 +70,8 @@ Verified payment cases now show each advance notice’s scheduled payment date, 
 
 D4 milestone verification passed 8 unit, 23 integration and 18 browser tests, including WebKit and Chromium billing refresh after recovery. WebKit initially returned 400 on refresh. The recovery link now opens billing with a fresh GET and the test checks GET and 200 on reload. Design validation, formatting, lint, type checks, production build, repeat migration and isolated six-profile restore passed. A missing Docker cache snapshot cleared on a clean build and the subsequent incremental image build passed. Physical device and assistive checks remain open.
 
+D6 checkout and settlement recheck the campaign deadline against the database clock after acquiring the campaign lock. The local adapter accepts partial campaign refunds in rappen with an explicit reference. Tests cover a queued checkout across the deadline, late settlement, duplicate and excessive refunds and full reversal in parts.
+
 ## Resume here
 
 Continue with D6 campaign management on the fundraiser screen. Let the verified editor define purpose, target and end date and verify closure, late payment review and refunds against the existing public results. Live scheduling, independent merchant evidence and production notice timing remain open. See the register below for earlier gaps.
