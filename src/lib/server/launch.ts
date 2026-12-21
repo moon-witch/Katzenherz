@@ -25,3 +25,11 @@ export function chatTarget(locals: App.Locals, cookies: Cookies) {
     return base + section + '?lang=' + lang
   return base + 'verein'
 }
+
+export function sessionStamp(locals: App.Locals) {
+  if (!locals.sid) return ''
+  const role = locals.editor ? 'editor' : locals.member ? 'member' : 'pending'
+  return createHash('sha256')
+    .update(role + ':' + locals.sid)
+    .digest('hex')
+}

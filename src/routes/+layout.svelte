@@ -2,6 +2,7 @@
   import '../../docs/design/design-tokens.css'
   import './app.css'
   import { association, languages, sections } from '$lib/association'
+  import { guard } from '$lib/session'
   import { afterNavigate } from '$app/navigation'
   import { page } from '$app/state'
   import { install } from '$lib/install'
@@ -10,8 +11,14 @@
   let { data, children } = $props()
   let t = $derived(messages[data.locale])
   let copy = $derived(association[data.locale])
+  $effect(() => guard(data.stamp, install[data.locale].retry, install[data.locale].offline))
+  let dirty = false
+  function leaveEditor(event: MouseEvent) {
+    if (data.editor && dirty && !confirm(t.discardForm)) event.preventDefault()
+  }
   let menu: HTMLElement
   afterNavigate(() => {
+    dirty = false
     menu?.hidePopover?.()
     document.documentElement.lang = data.locale
   })
@@ -19,6 +26,7 @@
 </script>
 
 <svelte:window
+  oninput={() => (dirty = true)}
   onpageshow={(e) => {
     if (e.persisted) location.reload()
   }}
@@ -74,7 +82,11 @@
     {#each sections as key (key)}<a href={base + '/' + key}>{copy.nav[key]}</a>{/each}
     <a href={base + '/installieren'}>{install[data.locale].link}</a>
     {#if data.editor}<a data-sveltekit-reload href={base + '/admin'}>Redaktion</a>{/if}
-    {#if data.member}<a href={base + '/anmelden'}>{t.logout}</a>{/if}
+    {#if data.stamp && data.path !== '/anmelden'}<a
+        onclick={leaveEditor}
+        data-sveltekit-reload
+        href={base + '/anmelden'}>{t.logout}</a
+      >{/if}
     <strong>{copy.language}</strong>
     {#each locales as lang (lang)}<a
         {lang}

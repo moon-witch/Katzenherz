@@ -265,3 +265,12 @@ button:disabled {
     font-size: clamp(0.72rem, 3vw, 0.94rem);
   }
 }
+
+html.session-locked body > :not(.session-cover) {
+  display: none !important;
+}
+.session-cover:not([hidden]) {
+  max-width: 28rem;
+  margin: 20vh auto;
+  padding: 1.5rem;
+}

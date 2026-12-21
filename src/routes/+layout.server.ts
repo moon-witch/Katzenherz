@@ -1,4 +1,4 @@
-import { chatTarget } from '$lib/server/launch'
+import { chatTarget, sessionStamp } from '$lib/server/launch'
 import { publishedPages } from '$lib/server/pages'
 import type { LayoutServerLoad } from './$types'
 export const load: LayoutServerLoad = async ({ locals, url, cookies }) => {
@@ -9,6 +9,7 @@ export const load: LayoutServerLoad = async ({ locals, url, cookies }) => {
     path,
     search: url.search,
     origin: locals.origin,
+    stamp: sessionStamp(locals),
     member: !!locals.member,
     editor: !!locals.editor,
     chat: chatTarget(locals, cookies),

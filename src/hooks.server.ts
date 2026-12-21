@@ -50,6 +50,7 @@ export const handle: Handle = async ({ event, resolve }) => {
   if (
     locals.editorPending &&
     event.route.id !== '/[locale=lang]/anmelden' &&
+    event.route.id !== '/api/session' &&
     event.route.id !== '/api/passkey'
   ) {
     return new Response(null, {

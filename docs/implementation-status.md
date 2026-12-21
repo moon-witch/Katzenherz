@@ -122,9 +122,13 @@ The project-scoped Coolify MCP endpoint authenticated and the empty Katzenherz s
 
 Migration 0027 invalidates sessions on staff grant changes, including reactivation. Session removal cascades to editor verification, challenges and enrolment grants. The local operator can revoke sessions or suspend the synthetic staff account. Sign-out deletes the session and clears invitation, guest donation and chat cookies. The staff integration test, operator suspension, two-key journey, build, type, lint and unit checks passed.
 
+The W4 browser guard compares an opaque session and role stamp against /api/session. It conceals private pages on pagehide, pauses video and checks again on visibility, focus, reconnection, service worker changes and cross-tab session changes. History traversal reloads authenticated documents. Foreground polling runs every 15 seconds. The login screen supports ending one session or all sessions. The logout flow prompts before clearing editor-scoped IndexedDB drafts. Unavailable storage offers an explicit warning. Other open forms can lose unsaved changes on logout.
+
+Chromium virtual WebAuthn covers suspension, grant restoration, cancellation and discard, cross-tab logout, Back, saved admin links, cookie replay, stale actions and a separately authenticated supporter using the same browser. Chromium and WebKit cover email-only expiry and supporter sessions. The offline lock and recovery check passed twice on each engine. Local verification passed with 10 unit, 25 integration and 34 browser tests, repeat migration, isolated database restore, design checks and Docker build. The W4 checks use browser automation. Repeat on installed physical devices, including app-switcher snapshots, before rollout.
+
 ## Resume here
 
-Continue isolated staging setup and W4 shared-device protections. Repeat W2 on physical iPhone and Android devices when available. Live scheduling, independent merchant evidence and production notice timing remain open. See the register below for earlier gaps.
+Continue W5 with offline capture, scoped recovery and resumable uploads. Staging provisioning still needs the target server UUID. Repeat W2 on physical iPhone and Android devices when available. Live scheduling, independent merchant evidence and production notice timing remain open. See the register below for earlier gaps.
 
 
 1. **F4 implemented locally.** The updated [operator guide](../README.md) covers the supervised first key, second-key permission from a freshly verified session, sign-out and recovery. Migration 0001 adds credential, challenge, authorisation, audit and throttle records. The Chromium CDP test in tests/browser/editor.spec.ts exercises two independent virtual authenticators, OTP-only denial, rotation, cross-session replay, revocation and backup login. WebKit runs the OTP-only denial and supporter tests. Test installed physical devices and supervised recovery before rollout.
@@ -231,5 +235,5 @@ Queued items have no passing evidence. Use the acceptance example in the backlog
 | W1 | Explore the association | Local · Four-language navigation, independent guided edits, preview and publication. Confirm content with the association |
 | W2 | Install the website | Local · Android emulator installation, offline retry, role checks and chat return. Verify physical iPhone and Android sessions |
 | W3 | Publish from a phone | Local · Installed Android emulator, combined media, audience and replay passed. Check physical capture and passkeys |
-| W4 | Protect shared phones | Partial · Sign-out and access denial tested. Test revocation and back navigation |
+| W4 | Protect shared phones | Local · Revocation, expiry, logout and back navigation covered. Check installed physical devices |
 | W5 | Capture offline and recover | Partial · Storage proof and neutral cold-start shell. Add account-scoped capture and upload resume |

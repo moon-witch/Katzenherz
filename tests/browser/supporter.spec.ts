@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import postgres from 'postgres'
 import { login } from './login'
 test('D8 stack → login → saved across devices', async ({ browser, page }) => {
   const email = crypto.randomUUID() + '@example.test'
@@ -22,15 +23,38 @@ test('D8 stack → login → saved across devices', async ({ browser, page }) =>
   await expect(second.getByText('Keine Katzen gefunden')).toBeVisible()
   await page.reload()
   await expect(page.locator('article')).toHaveCount(0)
-  await page.goto('/de/anmelden')
-  await page.locator('[name=logout]').click()
-  await expect(page).toHaveURL(/\/de$/)
-  await page.goto('/de/mein-bereich/favoriten')
-  await expect(page).toHaveURL(/anmelden$/)
   await second.goto('/el/verein')
   await second.goto('/launch')
   await expect(second).toHaveURL(/\/el$/)
   await expect(second.locator('header a[href*="/admin"]')).toHaveCount(0)
+  await page.bringToFront()
+  const ready = page.waitForResponse(
+    (response) => response.url().endsWith('/api/session') && response.ok(),
+  )
+  await page.goto('/de/mein-bereich/benachrichtigungen')
+  await ready
+  await expect(page.locator('main form').first()).toBeVisible()
+  await page.context().setOffline(true)
+  await page.evaluate(() => window.dispatchEvent(new Event('focus')))
+  await expect(page.locator('.session-cover button')).toBeVisible()
+  await expect(page.locator('main')).toBeHidden()
+  await page.context().setOffline(false)
+  await page.evaluate(() =>
+    document.querySelector<HTMLButtonElement>('.session-cover button')?.click(),
+  )
+  await expect(page.locator('main')).toBeVisible()
+  await second.goto('/el/anmelden')
+  await second.locator('[name=everywhere]').click()
+  await expect(second).toHaveURL(/\/el$/)
+  await page.evaluate(() => window.dispatchEvent(new Event('focus')))
+  await expect(page).toHaveURL(/\/de$/)
+  await page.goBack()
+  await expect(page).toHaveURL(/anmelden$/)
+  await expect(page.locator('[name=logout]')).toHaveCount(0)
+  await page.goto('/launch')
+  await expect(page).toHaveURL(/\/de$/)
+  expect((await second.request.get('/de/mein-bereich', { maxRedirects: 0 })).status()).toBe(303)
+  expect((await other.request.get('/de/mein-bereich', { maxRedirects: 0 })).status()).toBe(200)
   await second.close()
   await other.close()
 })
@@ -43,6 +67,18 @@ test('F4 login rejects an email-only editor', async ({ page }) => {
   await expect(page).toHaveURL(/\/en\/anmelden$/)
   for (const method of ['GET', 'POST'])
     expect((await page.request.fetch('/de/admin', { method })).status()).toBe(403)
+  if (!process.env.DATABASE_URL?.match(/\/kh_test_[a-f0-9]{32}$/)) throw Error('Use pnpm e2e')
+  const sql = postgres(process.env.DATABASE_URL)
+  try {
+    await sql`update sessions set "expiresAt"=now()-interval '1 minute' where "userId" in(select "userId" from staff)`
+    const expired = await page.request.get('/launch', { maxRedirects: 0 })
+    expect(expired.headers().location).toBe('/en')
+    await page.evaluate(() => window.dispatchEvent(new Event('focus')))
+    await expect(page).toHaveURL(/\/en$/)
+    await expect(page.locator('code')).toHaveCount(0)
+  } finally {
+    await sql.end()
+  }
 })
 test('login and stack fit narrow and wide layouts', async ({ page }, info) => {
   await page.emulateMedia({ reducedMotion: 'reduce' })

@@ -1,9 +1,40 @@
 <script lang="ts">
+  import { pendingDrafts, discardDrafts } from '$lib/offline/drafts'
   import Passkey from '$lib/Passkey.svelte'
   import { page } from '$app/state'
   import { messages } from '$lib/i18n'
   let { data, form } = $props()
   let t = $derived(messages[data.locale])
+  let busy = $state(false)
+  async function signOut(event: SubmitEvent & { currentTarget: HTMLFormElement }) {
+    if (!data.draftOwner) return
+    event.preventDefault()
+    if (busy) return
+    const owner = data.draftOwner
+    const target = event.currentTarget
+    busy = true
+    try {
+      if (await pendingDrafts(owner)) {
+        if (!confirm(t.discard)) {
+          busy = false
+          return
+        }
+        await discardDrafts(owner)
+      }
+    } catch {
+      if (!confirm(t.storageError)) {
+        busy = false
+        return
+      }
+    }
+    if (event.submitter?.getAttribute('name') === 'everywhere') {
+      const input = document.createElement('input')
+      input.type = 'hidden'
+      input.name = 'everywhere'
+      target.append(input)
+    }
+    target.submit()
+  }
 </script>
 
 <div class="split">
@@ -13,7 +44,11 @@
     {#if data.pending || data.member || data.editor}
       {#if data.enrolId}<p>{t.pending}</p>
         <Passkey id={data.enrolId} locale={data.locale} />{/if}
-      <form method="POST"><button name="logout">{t.logout}</button></form>
+      <form method="POST" onsubmit={signOut}>
+        <input type="hidden" name="signout" value="yes" />
+        <button name="logout" disabled={busy}>{t.logout}</button>
+        {#if !data.pending}<button name="everywhere" disabled={busy}>{t.everywhere}</button>{/if}
+      </form>
     {:else}
       <p>{t.intro}</p>
       <form method="POST" class="paper">

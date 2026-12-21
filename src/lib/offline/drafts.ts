@@ -78,3 +78,14 @@ export async function recover(
 export function discard(editor: string, device: string, id: string) {
   return transaction('readwrite', (store) => store.delete([editor, device, id]))
 }
+
+// The compound key starts with editor, then device and draft IDs (both strings).
+function owned(editor: string) {
+  return IDBKeyRange.bound([editor], [editor, []], false, true)
+}
+export function pendingDrafts(editor: string) {
+  return transaction('readonly', (store) => store.count(owned(editor)))
+}
+export function discardDrafts(editor: string) {
+  return transaction('readwrite', (store) => store.delete(owned(editor)))
+}

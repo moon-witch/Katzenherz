@@ -5,6 +5,7 @@ import type { Actions } from './$types'
 import { limit } from '$lib/server/editor'
 import type { PageServerLoad } from './$types'
 export const load: PageServerLoad = ({ locals }) => ({
+  draftOwner: locals.editor,
   enrolId: locals.editorPending ? locals.sid : null,
 })
 export const actions = {
@@ -12,10 +13,10 @@ export const actions = {
     const data = await request.formData()
     const headers = request.headers
     const root = '/' + locals.locale
-    if (data.has('logout')) {
+    if (data.has('signout') || data.has('logout')) {
       if (locals.sid) {
         const sql = locals.db.$client
-        if (data.get('logout') === 'all')
+        if (data.has('everywhere') && !locals.editorPending)
           await sql`delete from sessions where "userId"=${locals.user}`
         else await sql`delete from sessions where id=${locals.sid} and "userId"=${locals.user}`
       }

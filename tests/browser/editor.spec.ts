@@ -1,6 +1,7 @@
 import { test, expect, type Page, type TestInfo } from '@playwright/test'
 import { execFileSync } from 'node:child_process'
 import { association, sections } from '../../src/lib/association'
+import { sharedPhone } from './shared'
 import { login } from './login'
 import postgres from 'postgres'
 import { queueReminder } from './renewals'
@@ -241,7 +242,22 @@ test('F4 admin two supervised passkeys, rotation, replay, revocation and backup'
     expect(pending.headers().location).toBe('/de/anmelden')
     await sql`update elevated set verified=now()`
     expect((await second.request.get('/de/admin')).status()).toBe(200)
+    await second.goto('/de/admin/seiten/verein')
+    await second.locator('[name=field1]').fill('Withdrawal test')
     operator('suspend')
+    await second.evaluate(() => window.dispatchEvent(new Event('focus')))
+    await expect(second).toHaveURL(/\/de$/)
+    await expect(second.locator('[name=field1]')).toHaveCount(0)
+    await second.goBack()
+    await expect(second.locator('[name=session]')).toHaveCount(0)
+    expect(
+      (
+        await second.request.post('/de/admin/seiten/verein?/propose', {
+          headers: { Origin: 'http://localhost:54173' },
+          form: { field1: 'stale' },
+        })
+      ).status(),
+    ).toBe(403)
     expect((await second.request.get('/launch', { maxRedirects: 0 })).headers().location).toBe(
       '/de',
     )
@@ -252,11 +268,8 @@ test('F4 admin two supervised passkeys, rotation, replay, revocation and backup'
     expect((await second.request.get('/de/admin')).status()).toBe(403)
   } finally {
     await sql`update staff set active=true`
-    await sql`update sessions set "expiresAt"=now()-interval '1 minute' where "userId" in(select "userId" from staff)`
     await sql.end()
   }
-  const expired = await second.request.get('/launch', { maxRedirects: 0 })
-  expect(expired.headers().location).toBe('/de')
   operator('revoke', Buffer.from((await backupKey()).credentialId, 'base64').toString('base64url'))
   await second.close()
 })
@@ -485,6 +498,7 @@ test('W1 D2 V4 D8 D3 D7 S1 S3 profile → favourite → sponsorship → private 
   await expect(page.locator('.post')).toHaveCount(0)
   expect((await visitor.request.get(live)).status()).toBe(404)
   expect((await visitor.request.get(image!)).status()).toBe(404)
+  await test.step('W4 shared phone, saved link and revoked forms', () => sharedPhone(page, other))
   await Promise.all([visitor.close(), other.close(), outsider.close()])
 })
 

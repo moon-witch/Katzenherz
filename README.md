@@ -188,6 +188,12 @@ At /de/mein-bereich/benachrichtigungen choose the email language and manage shar
 
 Run `pnpm worker --drain` with ORIGIN set to the local app origin. Open the generic notice in Mailpit while signed out. Sign in as the asker to return to the exact reply. The editor can check the email status in the thread. Accepted means the local mail server took the message. A permanent SMTP rejection is marked failed. Check uncertain handoffs manually before considering any resend.
 
+## Shared phones
+
+Open the menu and choose **Abmelden**. On the account screen choose **Abmelden** for this session or **Auf allen Geräten abmelden** for all sessions. The second choice is available to supporters and passkey-verified staff. A warning lets editors cancel before discarding unsaved changes. Confirming deletion clears the current editor’s local drafts on this browser. Save other open forms before signing out. If device storage is unavailable, the browser warns that drafts may remain. Wait for the public home page before handing over a device.
+
+To verify locally, run `pnpm migrate`, `pnpm build` and `pnpm e2e` with the development services running. Open an editor form in two tabs, sign out, then use Back and /launch. Try the old link and submit the old form as a supporter. Repeat using the local suspension command in a disposable database. Private views lock on return until the session check succeeds. A failed check offers a retry. The server checks privileged requests independently. Remote changes are also checked every 15 seconds while the document is visible. Background timer throttling and connectivity can delay detection.
+
 ## Optional writing assistance
 
 After `pnpm migrate`, set OPENAI_API_KEY for the web process and restart it. Leave it empty to disable generation. OPENAI_MODEL defaults to gpt-4.1-mini and must support strict function calls through the Responses API. Keep COOLIFY_MCP_API_KEY on the operator machine only.
