@@ -1,3 +1,4 @@
+import { env } from '$env/dynamic/private'
 import { error, redirect, fail, isHttpError } from '@sveltejs/kit'
 import { rememberChat } from '$lib/server/launch'
 import { isLocale } from '$lib/i18n'
@@ -8,7 +9,7 @@ export const load: PageServerLoad = async ({ locals, params, url, cookies }) => 
   const lang = url.searchParams.get('lang') ?? state.draft?.language ?? 'de'
   if (!isLocale(lang)) error(400)
   rememberChat(locals, cookies, state.section, lang)
-  return { ...state, lang }
+  return { ...state, lang, writing: Boolean(env.OPENAI_API_KEY) }
 }
 function action(step: Parameters<typeof changePage>[3]) {
   return async ({ locals, params, request }: RequestEvent) => {

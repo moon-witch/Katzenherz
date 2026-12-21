@@ -1,4 +1,7 @@
 <script lang="ts">
+  import WritingHelp from '$lib/WritingHelp.svelte'
+  import { fromAction } from 'svelte/attachments'
+  import { keyboard } from '$lib/keyboard'
   import { install } from '$lib/install'
   import { association, sections, languages } from '$lib/association'
   import { locales } from '$lib/i18n'
@@ -71,11 +74,11 @@
     </div>
   {/if}
   {#key data.head + lang + data.section}
-    <form method="POST" action="?/propose" class="paper">
+    <form method="POST" {@attach fromAction(keyboard)} action="?/propose" class="paper">
       <strong>Welchen Wortlaut soll ich für {languages[lang]} übernehmen?</strong>
       <small
-        >Geführter Chat ohne KI. Ich übernehme den Text direkt. Änderungen am deutschen Original
-        setzen die Übersetzungen zurück.</small
+        >Ich übernehme deine Eingaben direkt. Änderungen am deutschen Original setzen die
+        Übersetzungen zurück.</small
       >
       <input type="hidden" name="version" value={data.head} />
       <input type="hidden" name="language" value={lang} />
@@ -92,6 +95,12 @@
           ></textarea></label
         >
       {/each}
+      <WritingHelp
+        enabled={data.writing}
+        section={data.section}
+        language={lang}
+        version={data.head}
+      />
       <button>Als Entwurf senden</button>
     </form>
   {/key}

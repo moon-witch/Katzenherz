@@ -106,9 +106,13 @@ The production service worker handles only a same-origin GET navigation to /laun
 
 Migration 0025 allows one photo and one protected video per update. It preserves pending worker checksums. The guided chat links to the searchable private task list. Check the name, place and identifier. Inactive candidates cannot be selected. The mobile form supports camera and library input, independent replacement and removal, viewport adjustment and separate video descriptions. Approval covers both attachments, language decisions and the current audience. No empty audience can be published. The Chromium editor journey checks the two Lunas, reduced viewport, rejected video replacement alongside a retained photo, English and Greek previews, sponsor playback and replay with one audit and one notice per opted-in recipient. Synthetic file selection is not physical camera evidence.
 
+## Admin writing assistance
+
+Migration 0026 records request metadata and tokens. The verified page chat can request a short introduction from OpenAI using only separately submitted public notes, section and language. One strict Responses function invokes a private in-memory MCP tool. Human acceptance changes the current field only. The SDK and tool have synthetic unit coverage. The browser test exercises a provider failure, successful suggestion, explicit replacement, accounting and continued manual publishing. The API key passed a read-only model check. Billable generation and real content remain unverified. Local checks included repeat migrations, isolated restore and a scan of the built output for both operator keys.
+
 ## Resume here
 
-Continue W3 with installed Android verification, server-side AI assistance and isolated staging setup. Repeat W2 on physical iPhone and Android devices when available. Live scheduling, independent merchant evidence and production notice timing remain open. See the register below for earlier gaps.
+Continue W3 with installed Android verification, WebKit cold-start retest and isolated staging setup. Repeat W2 on physical iPhone and Android devices when available. Live scheduling, independent merchant evidence and production notice timing remain open. See the register below for earlier gaps.
 
 
 1. **F4 implemented locally.** The updated [operator guide](../README.md) covers the supervised first key, second-key permission from a freshly verified session, sign-out and recovery. Migration 0001 adds credential, challenge, authorisation, audit and throttle records. The Chromium CDP test in tests/browser/editor.spec.ts exercises two independent virtual authenticators, OTP-only denial, rotation, cross-session replay, revocation and backup login. WebKit runs the OTP-only denial and supporter tests. Test installed physical devices and supervised recovery before rollout.
@@ -208,7 +212,7 @@ Queued items have no passing evidence. Use the acceptance example in the backlog
 | S6 | Recover a failed renewal | Partial · First failure and paid history boundaries, payer recovery on both methods · Verify merchant handoff |
 | V1 | Import Instagram posts | Partial · Local input test only. Verify authorised API |
 | V2 | Match posts to animals and locations | Queued |
-| V3 | Maintain content through chat | Partial · Guided public page copy only. Add profile tools and explicit task management |
+| V3 | Maintain content through chat | Partial · Guided public page copy and opt-in introduction suggestions. Add profile tools and explicit task management |
 | V4 | Retain editorial control | Local · Profile, story and campaign restoration, fresh approval and mail history tested. Repeat with imported content when V1–V3 land |
 | V5 | Serve four locales | Partial · W1 navigation and reviewed page fallback. Complete remaining forms, mail and translation review |
 | V6 | Continue work during outages | Queued |

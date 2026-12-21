@@ -503,3 +503,16 @@ export const pageRevisions = pgTable('page_revisions', {
   published: time(),
   discarded: time(),
 })
+
+export const editorialSuggestions = pgTable('editorial_suggestions', {
+  id: id(),
+  actor: owner(),
+  target: text().notNull(),
+  version: uuid(),
+  language: text().notNull(),
+  model: text().notNull(),
+  inputTokens: integer(),
+  outputTokens: integer(),
+  state: text().notNull(),
+  created: time().notNull().defaultNow(),
+})

@@ -183,6 +183,13 @@
       "when": 1797877433664,
       "tag": "0025_mobile_attachments",
       "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1797877800719,
+      "tag": "0026_editorial_suggestions",
+      "breakpoints": true
     }
   ]
 }

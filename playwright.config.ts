@@ -9,7 +9,8 @@ export default defineConfig({
   ],
   use: { baseURL: 'http://localhost:54173' },
   webServer: {
-    command: 'HOST=127.0.0.1 PORT=54173 ORIGIN=http://localhost:54173 pnpm start',
+    command:
+      'HOST=127.0.0.1 PORT=54173 ORIGIN=http://localhost:54173 BODY_SIZE_LIMIT=17M node --env-file-if-exists=.env --import ./tests/browser/synthetic-openai.mjs build/index.js',
     url: 'http://localhost:54173/de',
     timeout: 25000,
   },

@@ -63,6 +63,35 @@ async function pageJourney(page: Page, visitor: Page) {
   await page.getByText('Vereinsseiten im Chat →').click()
   const about = base + 'verein'
   expect((await visitor.request.get(about)).status()).toBe(403)
+  const endpoint = '/api/admin/suggestions'
+  expect((await visitor.request.post(endpoint)).status()).toBe(403)
+  await page.getByText('KI-Hilfe für die Einleitung', { exact: false }).click()
+  const field = page.locator('[name=field1]')
+  await field.fill('Eigener Text')
+  const ask = page.getByText('Notizen an OpenAI senden')
+  const notes = page.getByLabel('Notizen für OpenAI')
+  await notes.fill('Fehler simulieren')
+  await ask.click()
+  await expect(page.getByRole('alert')).toContainText('Kein Vorschlag')
+  await expect(field).toHaveValue('Eigener Text')
+  await notes.fill('Tierschutz')
+  await ask.click()
+  await expect(page.getByText('Ein sicherer Platz für Katzen.')).toBeVisible()
+  await expect(field).toHaveValue('Eigener Text')
+  await page.getByText('Einleitung durch Vorschlag ersetzen').click()
+  await expect(field).toHaveValue('Ein sicherer Platz für Katzen.')
+  await expect(page.locator('.reply')).toHaveCount(0)
+  const ledger = postgres(process.env.DATABASE_URL!)
+  try {
+    const rows =
+      await ledger`select state,"inputTokens","outputTokens" from editorial_suggestions order by created`
+    expect(Array.from(rows)).toEqual([
+      { state: 'failed', inputTokens: null, outputTokens: null },
+      { state: 'generated', inputTokens: 22, outputTokens: 8 },
+    ])
+  } finally {
+    await ledger.end()
+  }
   await propose('Deutscher Entwurf')
   await page.getByText('Zur Website →').click()
   await expect(page).toHaveURL(/\/de$/)
