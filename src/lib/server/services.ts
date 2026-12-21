@@ -1,3 +1,4 @@
+import { storage } from './storage'
 import { passkeyPlugin } from './passkeys'
 import { webConfig } from './config'
 import { drizzle } from 'drizzle-orm/postgres-js'
@@ -44,5 +45,5 @@ export function services(env: NodeJS.ProcessEnv) {
       sveltekitCookies(getRequestEvent),
     ],
   })
-  return { auth, db, origin: config.ORIGIN }
+  return { auth, db, media: storage(config), origin: config.ORIGIN }
 }

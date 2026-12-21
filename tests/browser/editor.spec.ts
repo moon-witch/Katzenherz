@@ -2,6 +2,7 @@ import { test, expect, type Page } from '@playwright/test'
 import { execFileSync } from 'node:child_process'
 import { login } from './login'
 import postgres from 'postgres'
+import sharp from 'sharp'
 function operator(...args: string[]) {
   if (!process.env.DATABASE_URL?.match(/\/kh_test_[a-f0-9]{32}$/)) throw Error('Use pnpm e2e')
   execFileSync('pnpm', ['editor', ...args], { stdio: 'pipe' })
@@ -60,7 +61,7 @@ test('F4 admin two supervised passkeys, rotation, replay, revocation and backup'
   expect((await stale.request.get('http://localhost:54173/de/admin')).status()).toBe(403)
   await stale.close()
   const second = await browser.newPage()
-  await device(second)
+  const backupKey = await device(second)
   const session = await begin(second)
   const replay = await second.request.post('/api/passkey', {
     data: (await assertion).postDataJSON(),
@@ -88,5 +89,153 @@ test('F4 admin two supervised passkeys, rotation, replay, revocation and backup'
     await sql`update staff set active=true`
     await sql.end()
   }
+  operator('revoke', Buffer.from((await backupKey()).credentialId, 'base64').toString('base64url'))
   await second.close()
+})
+async function review(page: Page) {
+  await expect(page.getByRole('heading', { name: 'Prüfung', exact: true })).toBeVisible()
+  const checks = page.locator('form input[type=checkbox]')
+  await expect(checks).toHaveCount(9)
+  for (const box of await checks.all()) await box.check()
+  await page.getByText('Zur Vorschau', { exact: true }).click()
+  await expect(page.getByText('Jetzt veröffentlichen')).toBeVisible()
+}
+test('D2 V4 D8 phone publication → profile → login → saved', async ({ browser, page }, info) => {
+  test.setTimeout(90000)
+  const capture = async (name: string) => {
+    for (const width of [1440, 320, 768, 1024, 390]) {
+      await page.setViewportSize({ width, height: width === 1440 ? 960 : 844 })
+      await page.evaluate(() => {
+        window.scrollTo(0, 0)
+        return document.fonts.ready
+      })
+      expect(
+        await page.evaluate(() => document.documentElement.scrollWidth),
+        name + ' width ' + width,
+      ).toBe(width)
+      if ([390, 1440].includes(width))
+        await page.screenshot({ path: info.outputPath(name + width + '.png') })
+    }
+  }
+  await page.setViewportSize({ width: 390, height: 844 })
+  await device(page)
+  const id = await begin(page)
+  operator('enrol', id)
+  await register(page)
+  await verify(page)
+  await capture('admin')
+  await page.getByText('Katzen verwalten →').click()
+  await expect(page.getByText('Neue Katze anlegen →')).toBeVisible()
+  await capture('animals')
+  await page.getByText('Neue Katze anlegen →').click()
+  await page.locator('[name=name]').fill('Elio')
+  await page.locator('[name=location]').fill('Patras')
+  await page.locator('[name=story]').fill('Elio schläft gerne am Fenster.')
+  await page.locator('[name=alt]').fill('Synthetische Farbfläche')
+  await page.locator('[name=rights]').check()
+  await page.locator('[name=available]').check()
+  await capture('edit')
+  const upload = page.locator('[name=photo]')
+  await upload.setInputFiles({
+    name: 'invalid.jpeg',
+    mimeType: 'image/jpeg',
+    buffer: Buffer.from('not an image'),
+  })
+  await page.getByText('Entwurf speichern und prüfen').click()
+  await expect(page.getByRole('alert')).toContainText('Foto prüfen')
+  const photo = await sharp({
+    create: { width: 1250, height: 800, channels: 3, background: '#edb992' },
+  })
+    .withMetadata()
+    .jpeg()
+    .toBuffer()
+  await upload.setInputFiles({ name: 'test.jpg', mimeType: 'image/jpeg', buffer: photo })
+  await page.getByText('Entwurf speichern und prüfen').click()
+  await expect(page).toHaveURL(/step=review/)
+  const edit = page.url().split('?')[0]
+  const animal = edit.split('/').pop()!
+  const live = '/de/katzen/' + animal
+  const visitor = await browser.newPage()
+  const previewImage = await page.locator('main img').getAttribute('src')
+  expect((await visitor.request.get(live)).status()).toBe(404)
+  expect(
+    (await visitor.request.get(previewImage!, { headers: { Range: 'bytes=0-5' } })).status(),
+  ).toBe(404)
+  expect((await visitor.request.get(edit)).status()).toBe(403)
+  expect(
+    (await visitor.request.post(edit + '?/publish', { form: { confirm: 'publish' } })).status(),
+  ).toBe(403)
+  expect((await visitor.request.get('/de/katzen?q=Elio')).status()).toBe(200)
+  await capture('review')
+  await review(page)
+  await page.locator('.languages').getByText('el', { exact: true }).click()
+  await expect(page.locator('article')).toContainText('Στα γερμανικά')
+  await capture('preview')
+  const stale = await page.context().newPage()
+  await stale.goto(edit)
+  await stale.locator('[name=story]').fill('Elio spielt am Fenster.')
+  await stale.locator('[name=rights]').check()
+  await stale.getByText('Entwurf speichern und prüfen').click()
+  await expect(stale).toHaveURL(/step=review/)
+  await page.getByText('Jetzt veröffentlichen').click()
+  await expect(page.getByRole('alert')).toContainText('veraltet')
+  expect((await visitor.request.get(live)).status()).toBe(404)
+  await stale.close()
+  await page.goto(edit + '?step=review')
+  await review(page)
+  const version = await page.locator('[name=version]').inputValue()
+  const approval = await page.locator('[name=approval]').inputValue()
+  await page.getByText('Jetzt veröffentlichen').click()
+  await expect(page).toHaveURL(new RegExp(live + '$'))
+  await expect(page.locator('article')).toContainText('Elio spielt am Fenster.')
+  await capture('profile')
+  const again = await page.request.post(edit + '?/publish', {
+    form: { version, approval, confirm: 'publish' },
+    headers: { Origin: new URL(edit).origin, Accept: 'text/html' },
+    maxRedirects: 0,
+  })
+  expect(again.status()).toBe(303)
+  const sql = postgres(process.env.DATABASE_URL!)
+  try {
+    const rows =
+      await sql`select r.asset from profile_publications r join profiles p on p.id=r.revision join audit a on a.target=p.id::text and a.action='profile-published' where p."animalId"=${animal}`
+    expect(rows).toHaveLength(1)
+    expect((await visitor.request.get('/api/media/' + rows[0].asset)).status()).toBe(404)
+  } finally {
+    await sql.end()
+  }
+  await visitor.goto(live)
+  const image = await visitor.locator('article img').getAttribute('src')
+  const published = await visitor.request.get(image!)
+  expect(published.status()).toBe(200)
+  expect(await sharp(await published.body()).metadata()).toMatchObject({
+    format: 'webp',
+    width: 1200,
+  })
+  expect((await sharp(await published.body()).metadata()).exif).toBeUndefined()
+  await visitor.getByRole('button', { name: /Speichern Elio/ }).click()
+  const email = crypto.randomUUID() + '@example.test'
+  await login(visitor, email)
+  await expect(visitor).toHaveURL(/favoriten$/)
+  const other = await browser.newPage()
+  await other.goto('/de/anmelden')
+  await login(other, email)
+  await expect(other.locator('article')).toContainText('Elio')
+  const outsider = await browser.newPage()
+  await outsider.goto('/de/anmelden')
+  await login(outsider, crypto.randomUUID() + '@example.test')
+  await expect(outsider).toHaveURL(/favoriten$/)
+  await expect(outsider.locator('article')).toHaveCount(0)
+  expect((await other.request.get(edit)).status()).toBe(403)
+  await page.goto(edit)
+  await page.locator('[name=listed]').uncheck()
+  await page.locator('[name=available]').uncheck()
+  await page.locator('[name=rights]').check()
+  await page.getByText('Entwurf speichern und prüfen').click()
+  await review(page)
+  await page.getByText('Jetzt veröffentlichen').click()
+  await expect(page).toHaveURL(/admin\/katzen$/)
+  expect((await visitor.request.get(live)).status()).toBe(404)
+  expect((await visitor.request.get(image!)).status()).toBe(404)
+  await Promise.all([visitor.close(), other.close(), outsider.close()])
 })

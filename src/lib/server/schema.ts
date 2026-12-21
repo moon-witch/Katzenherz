@@ -168,3 +168,36 @@ export const audit = pgTable('audit', {
   at: time().defaultNow().notNull(),
   request: uuid().notNull(),
 })
+
+export const assets = pgTable('profile_assets', {
+  id: id(),
+  author: owner(),
+  animal: uuid().notNull(),
+  checksum: text().notNull(),
+  created: time().notNull().defaultNow(),
+})
+export const drafts = pgTable('profile_drafts', {
+  animal: uuid().primaryKey(),
+  author: owner(),
+  base: uuid().references(() => profiles.id),
+  version: uuid().notNull().defaultRandom(),
+  content: jsonb().notNull(),
+  asset: uuid().references(() => assets.id),
+  approval: uuid().unique(),
+  review: jsonb(),
+  updated: time().notNull().defaultNow(),
+})
+export const publications = pgTable('profile_publications', {
+  operation: uuid().primaryKey(),
+  revision: uuid()
+    .unique()
+    .notNull()
+    .references(() => profiles.id),
+  previous: uuid().references(() => profiles.id),
+  asset: uuid()
+    .notNull()
+    .references(() => assets.id),
+  content: jsonb().notNull(),
+  review: jsonb().notNull(),
+  request: uuid().notNull(),
+})

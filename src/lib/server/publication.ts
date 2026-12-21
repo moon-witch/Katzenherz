@@ -1,0 +1,151 @@
+import { error } from '@sveltejs/kit'
+import type { TransactionSql } from 'postgres'
+import { z } from 'zod'
+import { profile, languageDecision, ready, blank, type Profile } from '../profile'
+import { requireEditor } from './editor'
+
+export const reviewSchema = z.object({
+  target: z.literal('confirmed'),
+  source: z.literal('manual'),
+  changes: z.literal('checked'),
+  media: z.literal('checked'),
+  audience: z.enum(['public', 'withdrawn']),
+  languages: languageDecision,
+})
+type Review = z.infer<typeof reviewSchema>
+type Draft = {
+  animal: string
+  author: string
+  base: string | null
+  version: string
+  asset: string | null
+  content: Profile
+  approval: string | null
+  review: Review | null
+}
+export class Conflict extends Error {}
+function check(ok: unknown): asserts ok {
+  if (!ok) throw new Conflict()
+}
+
+export async function workingCopy(locals: App.Locals, id: string) {
+  const sql = locals.db.$client
+  const [draft] = await sql<
+    Draft[]
+  >`select * from profile_drafts where animal=${id} and author=${locals.editor}`
+  const [live] =
+    await sql`select a.*,l.name as location,p.id as revision,p.story,p.alt,p.rights,r.asset,r.content
+ from animals a join locations l on a."locationId"=l.id
+ left join profiles p on p."animalId"=a.id and p.current left join profile_publications r on r.revision=p.id
+ where a.id=${id} and not a.memorial`
+  if (!draft && !live) error(404)
+  const prior = live
+    ? profile.parse(
+        live.content ?? {
+          ...blank,
+          ...live,
+          name: live.name ?? '',
+          birth: live.birth ?? '',
+          story: live.story ?? '',
+          alt: live.alt ?? '',
+          rights: !!live.rights,
+          care: live.needs.includes('care'),
+          colony: live.needs.includes('colony'),
+        },
+      )
+    : null
+  return {
+    id,
+    priorAsset: (live?.asset ?? null) as string | null,
+    prior,
+    base: (draft ? draft.base : live.revision) as string | null,
+    version: draft?.version ?? null,
+    content: draft?.content ?? prior ?? blank,
+    asset: (draft ? draft.asset : live.asset) as string | null,
+    approval: draft?.approval ?? null,
+    review: draft?.review ?? null,
+  }
+}
+
+// Serialize even the first save, before an animal row exists.
+async function lock(tx: TransactionSql, locals: App.Locals, id: string) {
+  const actor = await requireEditor(tx, locals)
+  await tx`select pg_advisory_xact_lock(hashtextextended(${id},0))`
+  const [draft] = await tx<Draft[]>`select * from profile_drafts where animal=${id} for update`
+  check(!draft || draft.author === actor)
+  return { draft, actor }
+}
+async function current(tx: TransactionSql, id: string, base: string | null) {
+  const [animal] = await tx`select memorial from animals where id=${id} for update`
+  const [live] = await tx`select id from profiles where "animalId"=${id} and current for update`
+  check(!animal?.memorial && (live?.id ?? null) === base)
+}
+export async function saveDraft(
+  locals: App.Locals,
+  id: string,
+  base: string | null,
+  version: string | null,
+  content: Profile,
+  file: File | null,
+) {
+  const upload = file ? await locals.media.prepare(file) : null
+  await locals.db.$client.begin(async (tx) => {
+    const { draft, actor } = await lock(tx, locals, id)
+    check((draft?.version ?? null) === version && (!draft || draft.base === base))
+    await current(tx, id, base)
+    const [prior] = base
+      ? await tx`select asset from profile_publications where revision=${base}`
+      : []
+    if (upload)
+      await tx`insert into profile_assets(id,author,animal,checksum) values(${upload.id},${actor},${id},${upload.checksum})`
+    const asset = upload?.id ?? draft?.asset ?? prior?.asset ?? null
+    await tx`insert into profile_drafts(animal,author,base,content,asset)
+ values(${id},${actor},${base},${JSON.stringify(content)}::jsonb,${asset})
+ on conflict(animal) do update set content=excluded.content,asset=excluded.asset,version=gen_random_uuid(),approval=null,review=null,updated=now()`
+  })
+}
+
+export async function reviewDraft(locals: App.Locals, id: string, version: string, review: Review) {
+  await locals.db.$client.begin(async (tx) => {
+    const { draft } = await lock(tx, locals, id)
+    check(draft && draft.version === version && draft.asset && ready(draft.content))
+    check(review.audience === (draft.content.listed ? 'public' : 'withdrawn'))
+    await current(tx, id, draft.base)
+    await tx`update profile_drafts set approval=gen_random_uuid(),review=${JSON.stringify(review)}::jsonb where animal=${id}`
+  })
+}
+
+export async function publish(locals: App.Locals, id: string, version: string, operation: string) {
+  return locals.db.$client.begin(async (tx) => {
+    const { actor, draft } = await lock(tx, locals, id)
+    const [prior] =
+      await tx`select r.content from profile_publications r join profiles p on p.id=r.revision
+ where r.operation=${operation} and p."animalId"=${id} and p.author=${actor}`
+    if (prior) return profile.parse(prior.content).listed
+    check(draft && draft.approval === operation && draft.version === version && draft.asset)
+    await current(tx, id, draft.base)
+    const p = profile.parse(draft.content)
+    const review = reviewSchema.parse(draft.review)
+    check(ready(p) && review.audience === (p.listed ? 'public' : 'withdrawn'))
+    const [media] =
+      await tx`select from profile_assets where id=${draft.asset} and animal=${id} and author=${actor}`
+    check(media)
+    const revision = crypto.randomUUID()
+    // Objects stay inaccessible until the SQL publication pointer commits.
+    if (p.listed) await locals.media.release(draft.asset, revision)
+    const [place] =
+      await tx`insert into locations(name) values(${p.location}) on conflict(name) do update set name=excluded.name returning id`
+    const needs = [...(p.care ? ['care'] : []), ...(p.colony ? ['colony'] : [])]
+    await tx`insert into animals(id,"locationId",name,sex,birth,needs,listed,available)
+ values(${id},${place.id},${p.name || null},${p.sex},${p.birth || null},ARRAY(select jsonb_array_elements_text(${JSON.stringify(needs)}::jsonb)),${p.listed},${p.available})
+ on conflict(id) do update set "locationId"=excluded."locationId",name=excluded.name,sex=excluded.sex,birth=excluded.birth,needs=excluded.needs,listed=excluded.listed,available=excluded.available`
+    await tx`update profiles set current=false where "animalId"=${id} and current`
+    await tx`insert into profiles(id,"animalId",author,story,photo,alt,rights,languages,"publishedAt",current)
+ values(${revision},${id},${actor},${p.story},${revision},${p.alt},true,${JSON.stringify(review.languages)}::jsonb,now(),true)`
+    await tx`insert into profile_publications(operation,revision,previous,asset,content,review,request)
+ values(${operation},${revision},${draft.base},${draft.asset},${JSON.stringify(p)}::jsonb,${JSON.stringify(review)}::jsonb,${locals.requestId})`
+    await tx`insert into audit(actor,action,target,request) values(${actor},${p.listed ? 'profile-published' : 'profile-withdrawn'},${revision},${locals.requestId})`
+    await tx`delete from profile_drafts where animal=${id}`
+    return p.listed
+  })
+}

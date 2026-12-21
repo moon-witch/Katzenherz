@@ -15,6 +15,13 @@
       "when": 1797850825756,
       "tag": "0001_editor",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797851143222,
+      "tag": "0002_publication",
+      "breakpoints": true
     }
   ]
 }

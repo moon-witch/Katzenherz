@@ -4,6 +4,7 @@
 
 <h1>Redaktion</h1>
 <a href={'/' + data.locale}>Zur Website →</a>
+<a class="action" href={'/' + data.locale + '/admin/katzen'}>Katzen verwalten →</a>
 <section class="paper">
   <h2>Zweites Gerät einrichten</h2>
   <p>

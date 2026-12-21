@@ -5,7 +5,11 @@ export const webConfig = workerConfig.extend({
   BETTER_AUTH_SECRET: z.string().min(32),
   SMTP_HOST: z.string().min(1),
   SMTP_PORT: z.coerce.number().int().positive().max(65535),
+  S3_STAGED_KEY: z.string().min(1),
+  S3_STAGED_SECRET: z.string().min(32),
+  S3_PRIVATE_KEY: z.string().min(1),
+  S3_PRIVATE_SECRET: z.string().min(32),
+  S3_PUBLIC_KEY: z.string().min(1),
+  S3_PUBLIC_SECRET: z.string().min(32),
   S3_ENDPOINT: z.url(),
-  S3_ACCESS_KEY: z.string().min(1),
-  S3_SECRET_KEY: z.string().min(32),
 })

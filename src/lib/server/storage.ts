@@ -1,0 +1,80 @@
+import { S3Client, GetObjectCommand, PutObjectCommand } from '@aws-sdk/client-s3'
+import { createHash } from 'node:crypto'
+import sharp from 'sharp'
+import type { webConfig } from './config'
+import type { z } from 'zod'
+import { error } from '@sveltejs/kit'
+const widths = [480, 1200]
+export function storage(config: z.infer<typeof webConfig>) {
+  function bucket(scope: 'PRIVATE' | 'STAGED' | 'PUBLIC') {
+    const client = new S3Client({
+      region: 'garage',
+      endpoint: config.S3_ENDPOINT,
+      forcePathStyle: true,
+      credentials: {
+        accessKeyId: config[`S3_${scope}_KEY`],
+        secretAccessKey: config[`S3_${scope}_SECRET`],
+      },
+    })
+    const Bucket = 'kh-' + scope.toLowerCase()
+    return {
+      async write(Key: string, Body: Uint8Array) {
+        await client.send(
+          new PutObjectCommand({
+            Bucket,
+            Key,
+            Body,
+            ContentType: scope === 'PRIVATE' ? 'application/octet-stream' : 'image/webp',
+          }),
+          { abortSignal: AbortSignal.timeout(10000) },
+        )
+      },
+      async read(Key: string) {
+        const response = await client.send(new GetObjectCommand({ Bucket, Key }), {
+          abortSignal: AbortSignal.timeout(10000),
+        })
+        return response.Body!.transformToByteArray()
+      },
+    }
+  }
+  const originals = bucket('PRIVATE'),
+    stage = bucket('STAGED'),
+    published = bucket('PUBLIC')
+  return {
+    async prepare(file: File) {
+      if (file.size > 8 * 1024 * 1024) error(413)
+      const input = Buffer.from(await file.arrayBuffer())
+      const id = crypto.randomUUID()
+      const variants = await resize(input).catch(() =>
+        error(422, 'JPEG, PNG oder WebP erforderlich'),
+      )
+      await originals.write(id, input)
+      for (const [i, data] of variants.entries()) await stage.write(id + '/' + widths[i], data)
+      return { id, checksum: createHash('sha256').update(input).digest('hex') }
+    },
+    async release(id: string, revision: string) {
+      for (const width of widths)
+        await published.write(revision + '/' + width, await stage.read(id + '/' + width))
+    },
+    async read(id: string, width: number, preview: boolean) {
+      if (!widths.includes(width)) error(404)
+      return (preview ? stage : published).read(id + '/' + width)
+    },
+  }
+}
+async function resize(input: Buffer) {
+  const image = sharp(input, { limitInputPixels: 30000000, failOn: 'warning' })
+  const meta = await image.metadata()
+  if (!['jpeg', 'png', 'webp'].includes(meta.format) || (meta.pages ?? 1) > 1) throw Error()
+  const variants = []
+  for (const width of widths)
+    variants.push(
+      await image
+        .clone()
+        .rotate()
+        .resize({ width, withoutEnlargement: true })
+        .webp({ quality: 84 })
+        .toBuffer(),
+    )
+  return variants
+}

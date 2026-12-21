@@ -9,7 +9,7 @@
   "scripts": {
     "dev": "vite dev",
     "build": "svelte-kit sync && vite build && esbuild worker/index.ts --bundle --platform=node --packages=external --outfile=build/worker.mjs --format=esm",
-    "start": "node --env-file-if-exists=.env build/index.js",
+    "start": "BODY_SIZE_LIMIT=9M node --env-file-if-exists=.env build/index.js",
     "worker": "node --env-file-if-exists=.env build/worker.mjs",
     "check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
     "format": "prettier --write .",

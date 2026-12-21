@@ -1,0 +1,290 @@
+<script lang="ts">
+  import { fromAction } from 'svelte/attachments'
+  import { enhance } from '$app/forms'
+  import { locales } from '$lib/i18n'
+  import { mediaURL, ready } from '$lib/profile'
+  import Card from '$lib/Card.svelte'
+  let { data, form } = $props()
+  let p = $derived(data.content)
+  let base = $derived('/' + data.locale + '/admin/katzen')
+  let path = $derived(base + '/' + data.id)
+  let busy = $state(false)
+  let offline = $state(typeof navigator !== 'undefined' && !navigator.onLine)
+  let changed = $derived(
+    Object.keys(p).filter(
+      (k) => !data.prior || data.prior[k as keyof typeof p] !== p[k as keyof typeof p],
+    ),
+  )
+  const fieldNames: Record<string, string> = {
+    name: 'Name',
+    location: 'Standort',
+    birth: 'Geburtstag',
+    sex: 'Geschlecht',
+    colony: 'Mitfutter-Katze',
+    care: 'Pflege',
+    personality: 'Persönlichkeit',
+    story: 'Geschichte',
+    alt: 'Alternativtext',
+    caption: 'Bildunterschrift',
+    rights: 'Bildrechte',
+    available: 'Patenschaft',
+    listed: 'Sichtbarkeit',
+  }
+  function submit() {
+    busy = true
+    return async ({ update }: { update: () => Promise<void> }) => {
+      try {
+        await update()
+      } finally {
+        busy = false
+      }
+    }
+  }
+</script>
+
+<svelte:window onoffline={() => (offline = true)} ononline={() => (offline = false)} />
+<a href={base}>← Unsere Katzen</a>
+{#if form?.message}<p role="alert">
+    {form.message} <a href={path} data-sveltekit-reload>Neu laden</a>
+  </p>{/if}
+{#if offline}<p role="status">Offline · Verbindung erforderlich</p>{/if}
+{#if data.step === 'edit'}
+  <h1>Profil von <em>{p.name || 'neuer Katze'}</em></h1>
+  <p>Öffentliche Profilseite · Manuelle Eingabe</p>
+  <form
+    action="?/save"
+    method="POST"
+    enctype="multipart/form-data"
+    {@attach fromAction(enhance, () => submit)}
+  >
+    <input type="hidden" name="id" value={data.id} />
+    <input type="hidden" name="version" value={data.version ?? ''} />
+    <input type="hidden" name="base" value={data.base ?? ''} />
+    <div class="columns">
+      <section class="paper">
+        <label>Name<input name="name" maxlength="80" value={p.name} /></label>
+        <label>Standort<input name="location" required maxlength="100" value={p.location} /></label>
+        <label
+          >Geschlecht<select name="sex" value={p.sex}
+            ><option value="unknown">Unbekannt</option><option value="w">Katze</option><option
+              value="m">Kater</option
+            ></select
+          ></label
+        >
+        <label>Geburtstag, falls bekannt<input name="birth" type="date" value={p.birth} /></label>
+        <label><input name="colony" type="checkbox" checked={p.colony} /> Mitfutter-Katze</label>
+        <label><input name="care" type="checkbox" checked={p.care} /> Besondere Pflege</label>
+        <label
+          >Persönlichkeit<input name="personality" maxlength="200" value={p.personality} /></label
+        >
+        <label
+          >Geschichte auf Deutsch<textarea rows="6" name="story" maxlength="8000" value={p.story}
+          ></textarea></label
+        >
+      </section>
+      <section class="paper">
+        {#if data.asset}<img src={mediaURL(data.asset, true)} alt={p.alt} />{/if}
+        <label
+          >Foto · JPEG, PNG oder WebP bis 8 MiB<input
+            name="photo"
+            type="file"
+            accept="image/jpeg,image/png,image/webp"
+          /></label
+        >
+        <label>Alternativtext<input name="alt" value={p.alt} maxlength="300" /></label>
+        <label
+          >Bildunterschrift (optional)<input
+            name="caption"
+            value={p.caption}
+            maxlength="180"
+          /></label
+        >
+        <label><input type="checkbox" name="rights" /> Ich darf dieses Foto veröffentlichen.</label>
+        <label><input type="checkbox" name="listed" checked={p.listed} /> Öffentlich sichtbar</label
+        >
+        <label
+          ><input type="checkbox" name="available" checked={p.available} /> Patenschaft möglich</label
+        >
+        <button disabled={busy || offline}
+          >{busy ? 'Wird gespeichert …' : 'Entwurf speichern und prüfen'}</button
+        >
+      </section>
+    </div>
+  </form>
+{:else}
+  <h1>{data.step === 'review' ? 'Prüfung' : 'Vorschau & Zusammenfassung'}</h1>
+  {#if data.step === 'preview' && data.asset}
+    <div class="languages">
+      {#each locales as lang (lang)}<a
+          aria-current={lang === data.lang ? 'page' : undefined}
+          href={path + '?step=preview&lang=' + lang}>{lang}</a
+        >{/each}
+    </div>
+    <Card
+      detail
+      preview
+      locale={data.lang}
+      cat={{ ...p, id: data.id, photo: data.asset, saved: false }}
+    />
+  {/if}
+  <section class="paper">
+    <h2>{p.name || 'Mitfutter-Katze'} · {p.location}</h2>
+    <small>Profil {data.id} · Manuelle Eingabe · {data.base ? 'Änderung' : 'Neues Profil'}</small>
+    <p>
+      {p.listed ? 'Öffentlich sichtbar' : 'Profil ausblenden'} · Keine Benachrichtigungen (0 E-Mails)
+    </p>
+    <p>{p.available ? 'Patenschaft möglich' : 'Patenschaft geschlossen'}</p>
+    {#if data.prior}<p>
+        Änderungen · {changed.map((k) => fieldNames[k]).join(', ') || 'Text unverändert'}
+      </p>{/if}
+    {#if data.step === 'review'}
+      {#if data.asset}<img src={mediaURL(data.asset, true)} alt={p.alt} />{/if}
+      <p>
+        {p.sex === 'w' ? 'Katze' : p.sex === 'm' ? 'Kater' : 'Geschlecht unbekannt'} · {p.birth ||
+          'Alter unbekannt'}
+        {p.colony ? ' · Mitfutter-Katze' : ''}
+        {p.care ? ' · Besondere Pflege' : ''}
+      </p>
+      <strong>{p.personality}</strong>
+      <p class="story">{p.story}</p>
+    {/if}
+    <p>
+      Foto {data.priorAsset !== data.asset ? 'neu' : 'beibehalten'} · {p.rights
+        ? 'Rechte bestätigt'
+        : 'Rechte offen'}<br />Alternativtext · {p.alt || 'Fehlt'}<br />Bildunterschrift · {p.caption ||
+        'Keine'}
+    </p>
+    {#if data.step === 'review'}
+      <a href={path}>Profil bearbeiten</a>
+      {#if data.asset && ready(p)}
+        <form method="POST" action="?/review" {@attach fromAction(enhance, () => submit)}>
+          <input type="hidden" name="version" value={data.version} />
+          <label
+            ><input type="checkbox" required name="target" value="confirmed" /> Tier und Standort geprüft</label
+          >
+          <label
+            ><input type="checkbox" required name="source" value="manual" /> Manuelle Quelle geprüft</label
+          >
+          <label
+            ><input type="checkbox" required name="changes" value="checked" /> Änderungen geprüft</label
+          >
+          <label
+            ><input type="checkbox" required name="media" value="checked" /> Foto, Rechte und Bildtexte
+            geprüft</label
+          >
+          <label
+            ><input
+              type="checkbox"
+              required
+              name="audience"
+              value={p.listed ? 'public' : 'withdrawn'}
+            />
+            {p.listed ? 'Öffentliche Sichtbarkeit' : 'Rückzug'} bestätigt</label
+          >
+          <strong>Sprachfassungen</strong>
+          {#each locales as lang (lang)}
+            <label
+              ><input
+                required
+                name={lang}
+                type="checkbox"
+                value={lang === 'de' ? 'approved' : 'fallback'}
+              />
+              {lang} · {lang === 'de'
+                ? 'Deutschen Text freigeben'
+                : 'Deutsche Fassung mit Hinweis verwenden'}</label
+            >
+          {/each}
+          <button disabled={busy || offline}>Zur Vorschau</button>
+        </form>
+      {:else}<p role="alert">
+          Bitte Name oder Mitfutter-Katze, Geschichte, Foto, Rechte und Alternativtext ergänzen.
+          Ausgeblendete Profile können keine Patenschaften anbieten.
+        </p>{/if}
+    {:else}
+      <p>Deutsch geprüft · de-CH, en und el mit gekennzeichneter deutscher Fassung</p>
+      <a href={path + '?step=review'}>Zurück zur Prüfung</a>
+      <form method="POST" action="?/publish" {@attach fromAction(enhance, () => submit)}>
+        <input type="hidden" name="version" value={data.version} />
+        <input type="hidden" name="approval" value={data.approval} />
+        <button name="confirm" value="publish" disabled={busy || offline}
+          >{busy ? 'Wird veröffentlicht …' : 'Jetzt veröffentlichen'}</button
+        >
+      </form>
+    {/if}
+  </section>
+{/if}
+
+<style>
+  .columns {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 2rem;
+    align-items: start;
+  }
+  section {
+    display: grid;
+    gap: 1rem;
+    margin: 1.5rem auto;
+    max-width: 750px;
+    width: 100%;
+    min-width: 0;
+  }
+  label {
+    display: block;
+    font-weight: 800;
+    min-width: 0;
+  }
+  input[type='checkbox'] {
+    width: 22px;
+    height: 22px;
+    vertical-align: middle;
+    accent-color: var(--kh-palette-rose);
+  }
+  label:has(input[type='checkbox']) {
+    min-height: 44px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  textarea {
+    display: block;
+    width: 100%;
+    font: inherit;
+    color: inherit;
+    border: 1px solid var(--kh-palette-fern);
+    border-radius: 14px;
+    padding: 12px;
+  }
+  img {
+    max-width: 100%;
+    width: 100%;
+    max-height: 440px;
+    object-fit: contain;
+  }
+  p {
+    margin: 0;
+  }
+  .story {
+    white-space: pre-wrap;
+  }
+  a {
+    color: var(--kh-palette-rose);
+  }
+  .languages {
+    display: flex;
+    gap: 20px;
+    margin-block: 1rem;
+  }
+  .languages a[aria-current] {
+    text-decoration: underline;
+  }
+  @media (max-width: 760px) {
+    .columns {
+      display: block;
+    }
+    section {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+</style>

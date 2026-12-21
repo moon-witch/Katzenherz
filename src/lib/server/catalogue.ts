@@ -1,5 +1,11 @@
-import { and, eq, isNotNull } from 'drizzle-orm'
-import { animals as a, profiles as p, locations as l, favourites as f } from './schema'
+import { sql, and, eq, isNotNull } from 'drizzle-orm'
+import {
+  animals as a,
+  profiles as p,
+  publications as r,
+  locations as l,
+  favourites as f,
+} from './schema'
 import { error, redirect } from '@sveltejs/kit'
 import type { RequestEvent } from '@sveltejs/kit'
 import { z } from 'zod'
@@ -14,10 +20,15 @@ export function catalogue({ db, member }: App.Locals) {
       needs: a.needs,
       available: a.available,
       story: p.story,
-      saved: isNotNull(f.userId),
+      photo: p.photo,
+      alt: p.alt,
+      caption: sql<string | null>`${r.content}->>'caption'`,
+      personality: sql<string | null>`${r.content}->>'personality'`,
+      saved: sql<boolean>`${f.userId} is not null`,
     })
     .from(a)
     .innerJoin(p, eq(a.id, p.animalId))
+    .leftJoin(r, eq(r.revision, p.id))
     .innerJoin(l, eq(a.locationId, l.id))
     .leftJoin(
       f,

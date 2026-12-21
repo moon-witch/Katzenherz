@@ -228,3 +228,12 @@ button:hover,
   grid-template-columns: repeat(auto-fit, minmax(min(150px, 100%), 1fr));
   gap: 10px;
 }
+button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+[role='alert'] {
+  padding: 1rem;
+  border-left: 4px solid var(--kh-palette-rose);
+  background: var(--kh-palette-petal);
+}

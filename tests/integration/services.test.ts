@@ -8,7 +8,7 @@ test('F5 Garage immutable fixture with range', async () => {
     region: 'garage',
     endpoint: local.S3_ENDPOINT,
     forcePathStyle: true,
-    credentials: { accessKeyId: local.S3_ACCESS_KEY, secretAccessKey: local.S3_SECRET_KEY },
+    credentials: { accessKeyId: local.S3_PRIVATE_KEY, secretAccessKey: local.S3_PRIVATE_SECRET },
   })
   const key = { Bucket: 'kh-private', Key: crypto.randomUUID() }
   await client.send(new PutObjectCommand({ ...key, Body: 'fixture' }))
@@ -19,6 +19,9 @@ test('F5 Garage immutable fixture with range', async () => {
     const result = await client.send(new GetObjectCommand({ ...key, Range }))
     expect(await result.Body?.transformToString()).toBe(value)
   }
+  await expect(
+    client.send(new PutObjectCommand({ ...key, Bucket: 'kh-public', Body: 'denied' })),
+  ).rejects.toMatchObject({ $metadata: { httpStatusCode: 403 } })
   client.destroy()
 })
 test('F5 competing workers run one probe', async () => {
