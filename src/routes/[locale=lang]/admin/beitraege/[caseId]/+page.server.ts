@@ -8,8 +8,18 @@ const id = (value: string) => z.uuid().safeParse(value).data ?? error(404)
 export const load: PageServerLoad = async ({ locals, params }) => {
   const sql = locals.db.$client
   const [item] = await sql<
-    { id: string; method: string; status: string; rappen: number }[]
-  >`select id,method,status,rappen from payment_orders where id=${id(params.caseId)}`
+    {
+      id: string
+      method: string
+      status: string
+      rappen: number
+      stopKind: string | null
+      state: string | null
+      retryable: boolean
+    }[]
+  >`select o.id,o.method,o.status,o.rappen,m.state,m."stopKind",
+ (j.done is null and (j.failure is not null or j.attempts>=5) and (j.lease is null or j.due<=now())) retryable
+ from payment_orders o left join mandates m on m.contract=o.id left join jobs j on j.operation='stop:'||o.id where o.id=${id(params.caseId)}`
   if (!item) error(404)
   const events = await sql<
     {
@@ -26,17 +36,26 @@ export const load: PageServerLoad = async ({ locals, params }) => {
   return { item, events: Array.from(events) }
 }
 export const actions = {
-  default: async ({ locals, params }) => {
+  default: async ({ locals, params, request }) => {
+    const retry = (await request.formData()).get('retry') === 'stop'
     const sql = locals.db.$client
     const target = id(params.caseId)
     await sql.begin(async (tx) => {
       const actor = await requireEditor(tx, locals)
-      await tx`insert into audit(actor,action,target,request) values(${actor},'payment-recheck',${target},${locals.requestId})`
+      if (retry) {
+        const [job] =
+          await tx`update jobs j set attempts=0,due=now(),lease=null,failure=null from mandates m
+ where j.operation='stop:'||m.contract and m.contract=${target} and m.state='cancelling' and j.done is null
+ and (j.failure is not null or j.attempts>=5) and (j.lease is null or j.due<=now()) returning j.id`
+        if (!job) error(409)
+      }
+      await tx`insert into audit(actor,action,target,request) values(${actor},${retry ? 'retry-stop' : 'payment-recheck'},${target},${locals.requestId})`
     })
+    if (retry) return { retry, count: 0 }
     const events =
       await sql`select id from local_provider_events where intent=${target} and processed is null order by occurred`
     for (const event of events) await reconcile(sql, event.id, env.BETTER_AUTH_SECRET)
     await sql`update payment_cases c set checked=now() from local_provider_events e where e.intent=${target} and e.id=c.event`
-    return { count: events.length }
+    return { retry, count: events.length }
   },
 } satisfies Actions

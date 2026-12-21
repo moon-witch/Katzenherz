@@ -8,10 +8,10 @@ export const actions = {
   default: async ({ locals, request }) => {
     const payer = member(locals)
     const form = await request.formData()
-    if (form.get('confirm') !== 'cancel') error(400)
+    const kind = z.enum(['cancel', 'revoke']).safeParse(form.get('confirm')).data ?? error(400)
     const id = z.uuid().safeParse(form.get('contract')).data ?? error(400)
     try {
-      await cancel(locals.db.$client, payer, id)
+      await cancel(locals.db.$client, payer, id, kind, locals.requestId)
     } catch (e) {
       if (e instanceof PaymentConflict) error(404)
       throw e

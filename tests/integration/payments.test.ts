@@ -1,7 +1,7 @@
 import { afterAll, expect, test } from 'vitest'
 import postgres from 'postgres'
 import { local } from '../../ops/local'
-import { checkout, cancel, reconcile } from '../../src/lib/server/payments'
+import { checkout, cancel, reconcile, requestCancellation } from '../../src/lib/server/payments'
 import { results } from '../../src/lib/server/campaigns'
 import { contributions, period } from '../../src/lib/server/impact'
 import { donationAmount } from '../../src/lib/server/quote'
@@ -229,4 +229,60 @@ test('S4 campaign results survive closure, omit unpublished drafts, late payment
     open: false,
   })
   expect((await contributions(sql, payer)).total).toBe(1375)
+})
+
+test.each(['TWINT', 'PayPal'])(
+  'D4 %s revocation is scoped, durable and replay safe',
+  async (method) => {
+    const user = await member()
+    const id = await checkout(sql, user, quote(method))
+    const other = await checkout(sql, user, quote(method))
+    await reconcile(sql, await event(id, 'paid'))
+    await reconcile(sql, await event(other, 'paid', 0, '2026-04-01'))
+    const key = 'stop:' + id
+    await expect(cancel(sql, await member(), id, 'revoke')).rejects.toThrow()
+    await Promise.all([1, 2].map(() => cancel(sql, user, id, 'revoke')))
+    await expect(cancel(sql, user, id)).rejects.toThrow()
+    expect(await sql`select from jobs where operation=${key}`).toHaveLength(1)
+    expect(
+      await sql`select from audit where target=${id} and action='mandate-revoke'`,
+    ).toHaveLength(1)
+    await expect(requestCancellation(sql, key, method)).rejects.toThrow(/unavailable/)
+    expect(await reconcile(sql, await event(id, 'paid', 1, '2026-03-01'))).toBe(
+      'late-or-unexpected',
+    )
+    await Promise.all([1, 2].map(() => requestCancellation(sql, key)))
+    await cancel(sql, user, id, 'revoke')
+    expect(
+      await sql`select from local_provider_events where intent=${id} and result='revoked'`,
+    ).toHaveLength(1)
+    expect(
+      await sql`select from mandates where contract=${id} and state='cancelled' and confirmed is not null and "stopKind"='revoke'`,
+    ).toHaveLength(1)
+    expect(await sql`select from mandates where contract=${other} and state='active'`).toHaveLength(
+      1,
+    )
+    expect(await access(user, '2026-02-28T11:59Z')).toBe(true)
+    expect(await access(user, '2026-02-28T12:00Z')).toBe(false)
+    expect(await access(user, '2026-03-01', '2026-02-01')).toBe(true)
+    expect(await access(user, '2026-04-02')).toBe(true)
+  },
+)
+
+test('D4 provider stop closes grace and blocks out-of-order activation', async () => {
+  const user = await member()
+  const id = await checkout(sql, user, quote())
+  await reconcile(sql, await event(id, 'paid'))
+  await reconcile(sql, await event(id, 'failed', 1, '2026-02-28T12:00Z'))
+  expect(await access(user, '2026-03-01')).toBe(true)
+  expect(await reconcile(sql, await event(id, 'revoked'))).toBe('revoked')
+  expect(await reconcile(sql, await event(id, 'cancelled'))).toBe('duplicate-stop')
+  expect(await access(user, '2026-03-01')).toBe(false)
+  expect(
+    await sql`select from notices where target=${id} and purpose='failure' and state='suppressed'`,
+  ).toHaveLength(1)
+  const pending = await checkout(sql, user, quote())
+  expect(await reconcile(sql, await event(pending, 'revoked'))).toBe('unexpected-cancellation')
+  expect(await reconcile(sql, await event(pending, 'paid'))).toBe('late-or-unexpected')
+  expect(await sql`select from mandates where contract=${pending}`).toHaveLength(0)
 })

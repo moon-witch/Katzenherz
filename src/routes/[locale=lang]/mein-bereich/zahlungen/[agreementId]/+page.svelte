@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { stopLabel } from '$lib/coverage'
   import { giving, when } from '$lib/giving'
   let { data, form } = $props()
   let t = $derived(giving[data.locale]),
@@ -18,7 +19,13 @@
     <section>
       <h1>
         {plan.name} ·
-        <em>{plan.state !== 'active' ? t[plan.state] : plan.deadline ? t.failed : t.paid}</em>
+        <em
+          >{plan.state !== 'active'
+            ? stopLabel(data.locale, plan.state, plan.stopKind)
+            : plan.deadline
+              ? t.failed
+              : t.paid}</em
+        >
       </h1>
       <p>{t.local}</p>
     </section>

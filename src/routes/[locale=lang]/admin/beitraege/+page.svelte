@@ -6,6 +6,17 @@
 <div class="finance">
   <h1>Beiträge &amp; <em>Zahlungen</em></h1>
   <p>Lokale Simulation · Nur Redaktion</p>
+  {#if data.stops.length}<h2>Offene Bestätigungen</h2>
+    {#each data.stops as stop (stop.id)}
+      <p>
+        <a href={'/' + data.locale + '/admin/beitraege/' + stop.id}
+          >{stop.stopKind === 'revoke' ? 'Widerruf' : 'Kündigung'} · {stop.method} · {stop.id.slice(
+            -8,
+          )} →</a
+        >
+        {stop.failed ? 'Prüfung erforderlich' : 'Ausstehend'} · Versuche {stop.attempts}
+      </p>
+    {/each}{/if}
   <section class="paper">
     <h2>Tagesabgleich</h2>
     <p>

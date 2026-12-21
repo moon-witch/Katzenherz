@@ -1,5 +1,4 @@
-import type { Sql, TransactionSql } from 'postgres'
-import { reconcile } from './payments'
+import type { TransactionSql } from 'postgres'
 
 // Caller revalidates the editor in this same transaction. The animal is locked
 // before any contract, as it is in provider reconciliation.
@@ -16,7 +15,7 @@ and (birth is null or birth<=${died}::date) returning id`
   if (!cat) return false
   await tx`insert into farewells(animal,actor,died) values(${animal},${actor},${died})`
   await tx`insert into audit(actor,action,target,request) values(${actor},'private-stop',${animal},${request})`
-  await tx`update mandates m set state='cancelling',cancelled=coalesce(cancelled,now()) from payment_orders o
+  await tx`update mandates m set state='cancelling',"stopKind"='cancel',cancelled=coalesce(cancelled,now()) from payment_orders o
  where m.contract=o.id and o.animal=${animal} and m.state='active'`
   await tx`insert into jobs(operation,kind)
  select 'stop:'||m.contract,'stop' from mandates m join payment_orders o on m.contract=o.id
@@ -39,24 +38,4 @@ and (birth is null or birth<=${died}::date) returning id`
  select animal,id,'pending' from payment_orders where animal=${animal} and status='pending'
  union all select o.animal,o.id,'case:'||c.event from payment_cases c join local_provider_events e on e.id=c.event join payment_orders o on o.id=e.intent where o.animal=${animal}`
   return true
-}
-
-// Local adapter only. A durable provider event survives a crash before reconciliation.
-export async function requestCancellation(sql: Sql, operation: string, outage?: string) {
-  const contract = operation.slice('stop:'.length)
-  const event = await sql.begin(async (tx) => {
-    const [m] =
-      await tx`select o.method,o.rappen,m.period from mandates m join payment_orders o on o.id=m.contract
- join farewells f on f.animal=o.animal where m.contract=${contract} and m.state='cancelling' for update of m`
-    if (!m) return
-    const [prior] =
-      await tx`select id from local_provider_events where intent=${contract} and reference=${operation} and kind='cancelled' and account='kh-local' and method=${m.method} and currency='CHF'`
-    if (prior) return prior.id
-    if (outage === m.method) throw Error('Local cancellation service unavailable')
-    const id = crypto.randomUUID()
-    await tx`insert into local_provider_events(id,reference,intent,method,account,currency,amount,kind,period,occurred) values
- (${id},${operation},${contract},${m.method},'kh-local','CHF',${m.rappen},'cancelled',${m.period},now())`
-    return id
-  })
-  if (event) await reconcile(sql, event)
 }

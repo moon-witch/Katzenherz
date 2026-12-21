@@ -6,13 +6,15 @@ const db = postgres(local.DATABASE_URL)
 try {
   const [intent, action, reference] = process.argv.slice(2)
   const kind = z
-    .enum(['paid', 'failed', 'refund', 'dispute', 'cancelled', 'mismatch', 'timeout'])
+    .enum(['paid', 'failed', 'refund', 'dispute', 'cancelled', 'revoked', 'mismatch', 'timeout'])
     .parse(action)
   const [o] =
     await db`select o.*,m.period from payment_orders o left join mandates m on m.contract=o.id where o.id=${z.uuid().parse(intent)}`
   if (!o) throw Error('Unknown local order')
   const event = crypto.randomUUID()
-  const period = kind === 'refund' || kind === 'dispute' ? (o.period ?? 0) : (o.period ?? -1) + 1
+  const period = ['refund', 'dispute', 'cancelled', 'revoked'].includes(kind)
+    ? (o.period ?? 0)
+    : (o.period ?? -1) + 1
   const ref = reference ?? [o.method, o.id, period, kind].join('-')
   await db`insert into local_provider_events(id,reference,intent,method,account,currency,amount,kind,period,occurred) values
  (${event},${ref},${intent},${o.method},'kh-local','CHF',${o.rappen + (kind === 'mismatch' ? 1 : 0)},${['timeout', 'mismatch'].includes(kind) ? 'paid' : kind},${period},now())`

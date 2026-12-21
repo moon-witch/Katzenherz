@@ -1,5 +1,5 @@
 import { processVideo } from './video'
-import { requestCancellation } from '../src/lib/server/farewell'
+import { requestCancellation } from '../src/lib/server/payments'
 import { sendInvitation } from '../src/lib/server/gifts'
 import { report, scheduleChecks, syncJournal } from '../src/lib/server/settlements'
 import { deliver } from '../src/lib/server/delivery'

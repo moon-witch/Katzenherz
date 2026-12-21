@@ -56,9 +56,15 @@ Migration 0017 lists started coverage in account_animals for account navigation,
 
 The S5 browser journey in tests/browser/giving.spec.ts buys monthly sponsorships for both Lunas with the gift recipient's account. It checks full access after one term ends, then moves the synthetic gift into the past and verifies both periods, hidden gap and later posts, protected pagination, continued access to the other cat and existing private conversation. Both Chromium and WebKit passed. Plans were checked at five widths with captures at 390 and 1440.
 
+Migration 0018 adds the stop type and provider confirmation timestamp and queues any older pending cancellations. Billing requires the payer to confirm a cancellation or debit authorisation revocation for one agreement. Either closes unpaid grace and prevents further renewals immediately. Paid periods are retained. The worker records a simulated provider acknowledgement separately. A verified editor can inspect pending stops and retry failed jobs in contributions. A late debit goes to manual review and cannot restart the agreement. An out-of-order provider stop before the first payment prevents activation.
+
+The local S5 and D4 checks cover both methods, overlapping paid periods, stopped agreements, a different active agreement, duplicate requests, queued mail suppression, a provider outage and an audited retry. The Chromium editor journey checks direct photos, thumbnail ranges, video, captions and posters on expiry and the seven-day grace deadline. The supporter journey checks owner-only controls and confirmation on the order, recovery and billing pages. Existing personal notes and threads retain their own recipient rules.
+
+Local verification passed 8 unit tests, 21 PostgreSQL and service integration tests and 18 browser tests. Chromium and WebKit exercised the payer and gift journeys. The verified editor used Chromium with virtual passkeys. Billing and Greek keyboard confirmation were checked at 320, 390, 768, 1024 and 1440 CSS pixels with capture review at 390 and 1440. Design checks, lint, type checks, production builds, repeat migration, six-profile restore and Docker build passed. Physical device, assistive technology and live provider checks remain open.
+
 ## Resume here
 
-Continue with S5 and D4 cancellation, revocation and direct media checks. Use the existing coverage and publication functions for every delivery path. See the register below for earlier gaps.
+Continue with D4 advance renewal notices in the local worker. Define a configurable lead time, deduplicate per agreement and due date, and recheck eligibility before delivery. Exercise cancellation and revocation while a notice is queued. Live scheduling, independent merchant evidence and production notice timing remain open. See the register below for earlier gaps.
 
 
 1. **F4 implemented locally.** The updated [operator guide](../README.md) covers the supervised first key, second-key permission from a freshly verified session, sign-out and recovery. Migration 0001 adds credential, challenge, authorisation, audit and throttle records. The Chromium CDP test in tests/browser/editor.spec.ts exercises two independent virtual authenticators, OTP-only denial, rotation, cross-session replay, revocation and backup login. WebKit runs the OTP-only denial and supporter tests. Test installed physical devices and supervised recovery before rollout.
@@ -109,7 +115,7 @@ Paths are relative to the locale. Queued rows have no implementation evidence. T
 | saved | /mein-bereich/favoriten | Partial · D8 browser | Complete card design and back-cache checks |
 | impact | /mein-bereich/wirkung | Local · Payer periods, history, stories and campaign results | Check long histories |
 | gifts | /mein-bereich/geschenke | Local · G1/G2 buyer controls | Check print devices |
-| billing | /mein-bereich/zahlungen | Partial · D4 browser | Add provider notice controls |
+| billing | /mein-bereich/zahlungen | Partial · D4 cancellation and revocation, provider acknowledgement | Add advance notices |
 | retry | /mein-bereich/zahlungen/[agreementId] | Local · S6 payer status and recovery | Verify merchant handoff |
 | alerts | /mein-bereich/benachrichtigungen | Local · S3 independent settings, language and suppression | Test production bounces |
 | settings | /mein-bereich/konto | Queued | Implement screen contract |
@@ -120,8 +126,8 @@ Paths are relative to the locale. Queued rows have no implementation evidence. T
 | edit | /admin/katzen/[animalId] | Partial · D2/V4 browser | Extend to video and revision restore |
 | pages | /admin/inhalte/[entryId] | Partial · Manual impact stories | Add site pages and gallery |
 | inbox | /admin/posteingang/[threadId] | Local · S2 reviewed replies, delivery status and closure | Check longer histories |
-| funds | /admin/beitraege | Local · D7 daily reports | Verify independent provider files |
-| cases | /admin/beitraege/[caseId] | Partial · D7 | Test staff reconciliation |
+| funds | /admin/beitraege | Local · D7 daily reports and pending stops | Verify independent provider files |
+| cases | /admin/beitraege/[caseId] | Local · D7 staff recheck and failed stop retry | Verify merchant outage procedures |
 | fundraiser | /admin/aktionen/[campaignId] | Queued | Implement screen contract |
 | farewell | /admin/gedenken/[animalId] | Local · G4 stop, retry, outreach and release | Verify operator handover |
 | history | /admin/verlauf | Queued | Implement screen contract |
@@ -141,7 +147,7 @@ Queued items have no passing evidence. Use the acceptance example in the backlog
 | D1 | Find the right animal | Partial · Filter unit and browser tests. Complete paging and filters dialog |
 | D2 | Keep listings current | Partial · Publish and withdraw tested. Check payment conflicts |
 | D3 | Sponsor a cat | Partial · Local PayPal and TWINT · Obtain merchant approval |
-| D4 | Manage renewals | Partial · Cancellation and renewal tests · Verify scheduling |
+| D4 | Manage renewals | Partial · Independent stops, confirmation and outage drill · Add advance notices |
 | D5 | Donate once | Partial · Guest and payer donations · Provider handoff pending |
 | D6 | Run a campaign | Partial · Public results, reports and closed checkout · Build management |
 | D7 | Resolve exceptions | Partial · Local daily comparison and manual recheck · Obtain independent provider files |
@@ -154,7 +160,7 @@ Queued items have no passing evidence. Use the acceptance example in the backlog
 | S2 | Ask privately | Local · Owner-only questions, reviewed staff replies, closure and authenticated email return · Check physical devices |
 | S3 | Control email | Local · Update and answer controls, language, failure states and essential notices tested · Add production delivery feedback |
 | S4 | Understand impact | Local · Payer periods, refunds, independent stories and campaign results · Verify assistive navigation |
-| S5 | End access consistently | Partial · Mixed terms, gaps and two animals · Verify cancellation and revocation |
+| S5 | End access consistently | Local · Mixed terms, gaps, stopped mandates, two animals and media expiry · Check physical devices |
 | S6 | Recover a failed renewal | Partial · First failure and paid history boundaries, payer recovery on both methods · Verify merchant handoff |
 | V1 | Import Instagram posts | Partial · Local input test only. Verify authorised API |
 | V2 | Match posts to animals and locations | Queued |

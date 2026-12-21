@@ -403,6 +403,22 @@ async function journey(
     expect((await res.body()).length).toBe(10)
     expect(res.headers()['cache-control']).toContain('no-store')
   }
+  const mediaDb = postgres(process.env.DATABASE_URL!)
+  try {
+    const [paid] =
+      await mediaDb`select starts::text,ends::text from coverage where contract=${other}`
+    await mediaDb`update coverage set starts=now()-interval '31 days',ends=now()-interval '1 day' where contract=${other}`
+    for (const query of ['', '?w=480']) {
+      const url = '/api/updates/' + shared + query
+      expect((await second.request.get(url, { headers: { Range: 'bytes=0-9' } })).status()).toBe(
+        404,
+      )
+      expect((await first.request.get(url)).status()).toBe(200)
+    }
+    await mediaDb`update coverage set starts=${paid.starts},ends=${paid.ends} where contract=${other}`
+  } finally {
+    await mediaDb.end()
+  }
   await first.getByText('Privat fragen').click()
   const text = 'Hat Elio einen Lieblingsplatz zum Schlafen?'
   await first.locator('[name=message]').fill(text)
@@ -599,7 +615,11 @@ async function farewell(
   await expect(editor.getByRole('alert')).toContainText('TWINT')
   await expect(editor.getByText('Kündigung bestätigt')).toHaveCount(1)
   await capture('outage')
+  await editor.goto('/de/admin/beitraege')
+  await editor.getByRole('link', { name: /Kündigung · TWINT/ }).click()
   await editor.getByText('Erneut anfordern').click()
+  await expect(editor.getByRole('status')).toContainText('Erneut eingeplant')
+  await editor.goto(path)
   await expect(editor.getByRole('alert')).toHaveCount(0)
   drain()
   await editor.reload()
@@ -862,11 +882,17 @@ async function videoJourney(
         const [period] =
           await sql`select starts::text, ends::text from coverage where contract=${other}`
         await sql`update coverage set starts=now()-interval '31 days',ends=now()-interval '1 day' where contract=${other}`
+        await sql`update mandates set failure=now()-interval '167 hours' where contract=${other}`
+        expect(
+          (await second.request.get(base + 'video', { headers: { Range: 'bytes=10-' } })).status(),
+        ).toBe(206)
+        await sql`update mandates set failure=now()-interval '168 hours' where contract=${other}`
         for (const part of ['poster', 'video', 'captions'])
           expect(
             (await second.request.get(base + part, { headers: { Range: 'bytes=10-' } })).status(),
           ).toBe(404)
         expect((await second.request.get(viewer + post)).status()).toBe(404)
+        await sql`update mandates set failure=null where contract=${other}`
         await sql`update coverage set starts=${period.starts},ends=${period.ends} where contract=${other}`
       } finally {
         await sql.end()

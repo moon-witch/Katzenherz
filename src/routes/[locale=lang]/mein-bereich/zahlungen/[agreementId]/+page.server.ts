@@ -15,13 +15,14 @@ async function agreement(locals: App.Locals, raw: string) {
       deadline: string | null
       expired: boolean
       due: string
+      stopKind: string | null
       state: 'active' | 'cancelling' | 'cancelled'
       period: number
       recoverable: boolean
     }[]
   >`
-select o.id,a.name,o.method,m.failure+interval '168 hours' deadline,now()>=m.failure+interval '168 hours' expired,m.due,m.state,m.period,(m.failure is not null and not a.memorial and m.state='active') as recoverable
-from payment_orders o join mandates m on m.contract=o.id join animals a on a.id=o.animal where o.payer=${user} and o.id=${id}`
+select o.id,a.name,o.method,m.failure+interval '168 hours' deadline,now()>=m.failure+interval '168 hours' expired,c.ends as due,m.state,m."stopKind",m.period,(m.failure is not null and not a.memorial and m.state='active') as recoverable
+from payment_orders o join mandates m on m.contract=o.id join coverage c on c.contract=m.contract and c.period=m.period join animals a on a.id=o.animal where o.payer=${user} and o.id=${id}`
   return plan ?? error(404)
 }
 export const load: PageServerLoad = async ({ locals, params }) => ({

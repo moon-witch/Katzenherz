@@ -11,16 +11,17 @@ type Order = {
   status: 'pending' | 'paid' | 'failed' | 'refunded' | 'review'
   rappen: number
   due: string | null
-  state: string | null
+  stopKind: string | null
+  state: 'active' | 'cancelling' | 'cancelled' | null
 }
 export const load: PageServerLoad = async ({ locals, params, cookies }) => {
   const id = z.uuid().safeParse(params.id).data ?? error(404)
   const guest = z.uuid().safeParse(cookies.get('kh-donation-' + id)).data ?? null
   const [order] = await locals.db.$client<
     Order[]
-  >`select o.id,o.animal,o.method,coalesce(a.name,c.title) as name,l.name as location,c.slug,o.status,o.rappen,m.due,m.state
+  >`select o.id,o.animal,o.method,coalesce(a.name,c.title) as name,l.name as location,c.slug,o.status,o.rappen,case when m.state='active' then m.due else paid.ends end due,m.state,m."stopKind"
  from payment_orders o left join animals a on o.animal=a.id left join locations l on a."locationId"=l.id
- left join campaigns c on c.id=o.campaign left join mandates m on m.contract=o.id
+ left join campaigns c on c.id=o.campaign left join mandates m on m.contract=o.id left join coverage paid on paid.contract=m.contract and paid.period=m.period
  where o.id=${id} and (o.payer=${locals.member} or (o.payer is null and o.request=${guest}))`
   if (!order) error(404)
   return { order }

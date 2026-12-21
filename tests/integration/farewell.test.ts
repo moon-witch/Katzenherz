@@ -1,8 +1,8 @@
 import { afterAll, expect, test } from 'vitest'
 import postgres from 'postgres'
 import { local } from '../../ops/local'
-import { checkout, reconcile } from '../../src/lib/server/payments'
-import { requestCancellation, stop } from '../../src/lib/server/farewell'
+import { checkout, reconcile, requestCancellation } from '../../src/lib/server/payments'
+import { stop } from '../../src/lib/server/farewell'
 import { claim, invitation, sendInvitation } from '../../src/lib/server/gifts'
 if (!/\/kh_test_[a-f0-9]{32}$/.test(local.DATABASE_URL)) throw Error('Use pnpm integration')
 const sql = postgres(local.DATABASE_URL)

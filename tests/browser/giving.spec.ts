@@ -133,9 +133,10 @@ test('D3 D4 checkout, owner-only pending return and independent cancellation', a
   await page.getByText('Patenschaft kündigen').click()
   await page.getByText('Kündigung bestätigen').click()
   await expect(page.getByText(/Kündigung angefragt/)).toBeVisible()
-  provider(id, 'cancelled')
+  execFileSync('pnpm', ['worker', '--drain'])
   await page.reload()
   await expect(page.getByText(/Gekündigt/)).toBeVisible()
+  await expect(page.getByText(/Vom Anbieter bestätigt/)).toBeVisible()
   await test.step('S4 signed donation and period totals', async () => {
     const path = '/de/mein-bereich/wirkung'
     await outsider.goto(path)
@@ -297,11 +298,12 @@ async function giftJourney(buyer: Page, recipient: Page, method: string, info: T
   await recipient.waitForLoadState()
   await expect(recipient.locator('main')).toContainText('nicht verfügbar')
   await test.step('S5 two Lunas, combined access and expiry', () =>
-    mixed(recipient, animal, id, method, capture))
+    mixed(recipient, buyer, animal, id, method, capture))
 }
 
 async function mixed(
   page: Page,
+  buyer: Page,
   animal: string,
   gift: string,
   method: string,
@@ -320,7 +322,7 @@ async function mixed(
     return id
   }
   try {
-    await sponsor(cat)
+    const other = await sponsor(cat)
     const month = await sponsor(animal)
     const [latest] =
       await sql`select id from supporter_updates where animal=${animal} and recipient is null order by published desc limit 1`
@@ -337,6 +339,42 @@ async function mixed(
     await expect(page.locator('.animals a[href="' + timeline + '"]')).toContainText('Aktiv')
     const direct = base + '/nachrichten/' + latest.id
     expect((await page.request.get(direct)).status()).toBe(200)
+    const billing = base + '/zahlungen'
+    const headers = { Origin: new URL(page.url()).origin, Accept: 'text/html' }
+    expect(
+      (
+        await buyer.request.post(billing, { headers, form: { contract: month, confirm: 'revoke' } })
+      ).status(),
+    ).toBe(404)
+    expect(
+      (await page.request.post(billing, { headers, form: { contract: month } })).status(),
+    ).toBe(400)
+    const row = page.locator('[data-contract="' + month + '"]')
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await page.goto('/el/mein-bereich/zahlungen')
+    const summary = row.getByText('Ανάκληση εξουσιοδότησης χρέωσης', { exact: true })
+    await summary.focus()
+    await expect(summary).toBeFocused()
+    await summary.press('Enter')
+    await expect(row.getByText('Επιβεβαίωση ανάκλησης')).toBeVisible()
+    await capture(page, 'revokeGreek')
+    await page.goto(billing)
+    await row.getByText('Einzug widerrufen', { exact: true }).click()
+    await row.getByText('Widerruf bestätigen').click()
+    await expect(row).toContainText('Widerruf angefragt')
+    execFileSync('pnpm', ['worker', '--drain'])
+    await page.reload()
+    await expect(row).toContainText('Einzug widerrufen und bestätigt')
+    await expect(row.locator('details')).toHaveCount(0)
+    await expect(page.locator('[data-contract="' + other + '"]')).toContainText('Aktiv')
+    await capture(page, 'revoked')
+    for (const path of ['/de/beitrag/' + month, billing + '/' + month]) {
+      await page.goto(path)
+      await expect(page.locator('main')).toContainText('Einzug widerrufen und bestätigt')
+      await expect(page.locator('main')).toContainText('01.09.2021')
+    }
+    expect((await page.request.get(direct)).status()).toBe(200)
+    await page.goto(base + '/patenschaften')
     await sql`update gifts set "startDay"='2021-01-01',"endDay"='2021-07-01',claimed='2021-01-03' where contract=${gift}`
     await page.reload()
     await expect(page.getByText('Abgelaufen', { exact: true })).toBeVisible()

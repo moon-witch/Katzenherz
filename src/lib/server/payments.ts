@@ -89,10 +89,48 @@ export async function enqueue(
   if (notice) await tx`insert into jobs(operation,kind) values(${'notice:' + notice.id},'notice')`
 }
 
-export async function cancel(db: Sql, payer: string, contract: string) {
-  const [row] = await db`update mandates m set state='cancelling',cancelled=now()
- from payment_orders o where m.contract=o.id and o.payer=${payer} and o.id=${contract} and m.state='active' returning m.contract`
-  if (!row) throw new PaymentConflict()
+export async function cancel(
+  db: Sql,
+  payer: string,
+  contract: string,
+  kind: 'cancel' | 'revoke' = 'cancel',
+  request: string = crypto.randomUUID(),
+) {
+  await db.begin(async (tx) => {
+    const [m] =
+      await tx`select m.state,m."stopKind" from mandates m join payment_orders o on o.id=m.contract
+ where m.contract=${contract} and o.payer=${payer} for update of m`
+    if (!m) throw new PaymentConflict()
+    if (m.state !== 'active') {
+      if (m.stopKind === kind) return
+      throw new PaymentConflict()
+    }
+    await tx`update mandates set state='cancelling',cancelled=now(),"stopKind"=${kind} where contract=${contract}`
+    await tx`insert into jobs(operation,kind) values(${'stop:' + contract},'stop') on conflict(operation) do nothing`
+    await tx`update notices set state='suppressed' where target=${contract} and purpose='failure' and state='queued'`
+    await tx`insert into audit(actor,action,target,request)values(${payer},${'mandate-' + kind},${contract},${request})`
+  })
+}
+
+// Local adapter only. A durable provider event survives a crash before reconciliation.
+export async function requestCancellation(sql: Sql, operation: string, outage?: string) {
+  const contract = operation.slice('stop:'.length)
+  const event = await sql.begin(async (tx) => {
+    const [m] =
+      await tx`select o.method,o.rappen,m.period,m."stopKind" from mandates m join payment_orders o on o.id=m.contract
+ where m.contract=${contract} and m.state='cancelling' for update of m`
+    if (!m) return
+    const kind = m.stopKind === 'revoke' ? 'revoked' : 'cancelled'
+    const [prior] =
+      await tx`select id from local_provider_events where intent=${contract} and reference=${operation} and kind=${kind} and account='kh-local' and method=${m.method} and currency='CHF'`
+    if (prior) return prior.id
+    if (outage === m.method) throw Error('Local cancellation service unavailable')
+    const id = crypto.randomUUID()
+    await tx`insert into local_provider_events(id,reference,intent,method,account,currency,amount,kind,period,occurred) values
+ (${id},${operation},${contract},${m.method},'kh-local','CHF',${m.rappen},${kind},${m.period},now())`
+    return id
+  })
+  if (event) await reconcile(sql, event)
 }
 
 // Only the isolated operator simulator writes the provider journal. No HTTP handler accepts events.
@@ -114,10 +152,18 @@ export async function reconcile(db: Sql, event: string, secret?: string) {
     if (!o) return finish('unmatched', true)
     const [m] = await tx`select * from mandates where contract=${o.id} for update`
     const matches = e.account === 'kh-local' && e.currency === 'CHF' && e.method === o.method
-    if (e.kind === 'cancelled') {
-      if (!matches || !m) return finish('unexpected-cancellation', true)
-      await tx`update mandates set state='cancelled',cancelled=coalesce(cancelled,now()) where contract=${o.id}`
-      return finish('cancelled')
+    if (e.kind === 'cancelled' || e.kind === 'revoked') {
+      if (!matches || !o.animal || o.rappen !== 1500) return finish('unexpected-cancellation', true)
+      // A stop can arrive before the first payment callback.
+      if (!m) {
+        if (o.status === 'pending')
+          await tx`update payment_orders set status='review' where id=${o.id}`
+        return finish('unexpected-cancellation', true)
+      }
+      if (m.state === 'cancelled') return finish('duplicate-stop')
+      await tx`update mandates set state='cancelled',cancelled=coalesce(cancelled,now()),confirmed=clock_timestamp(),"stopKind"=${e.kind === 'revoked' ? 'revoke' : 'cancel'} where contract=${o.id}`
+      await tx`update notices set state='suppressed' where target=${o.id} and purpose='failure' and state='queued'`
+      return finish(e.kind)
     }
     const gift = o.animal && o.rappen !== 1500
     const validPeriod =

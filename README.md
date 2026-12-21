@@ -34,7 +34,7 @@ From Redaktion open Katzen verwalten → Neue Katze anlegen. Enter a name or sel
 
 Only use synthetic records. Choose a listed cat with open sponsorship, sign in and confirm the monthly agreement at /de/patenschaft/<animal-id>. Alternatively open /de/spenden for a guest payment to the association or winter campaign. Copy the reference on the pending status page. Refresh that page after running the operator command. Find contracts at /de/mein-bereich/zahlungen. A verified editor can review provider evidence and process pending timeout events at /de/admin/beitraege without initiating any debits.
 
-The local operator command `pnpm provider <order-id> paid` records a simulated provider event and reconciles it. Replace paid with failed, timeout, mismatch, dispute, refund or cancelled to exercise those outcomes. Timeout leaves the event pending for a separate reconciliation. After an initial payment the next paid or failed event represents the next billing period. Use it only when due. These commands require the isolated Compose configuration. No real payment credentials, external webhooks or collection scheduler are enabled.
+The local operator command `pnpm provider <order-id> paid` records a simulated provider event and reconciles it. Replace paid with failed, timeout, mismatch, dispute, refund, cancelled or revoked to exercise those outcomes. Timeout leaves the event pending for a separate reconciliation. After an initial payment the next paid or failed event represents the next billing period. Use it only when due. These commands require the isolated Compose configuration. No real payment credentials, external webhooks or collection scheduler are enabled.
 
 ## Protected updates
 
@@ -96,6 +96,10 @@ Run `pnpm generate` after schema changes, inspect the SQL in migrations and appl
 See [implementation status](docs/implementation-status.md) for boundaries, evidence and next work.
 
 ### Failed renewal
+
+In /de/mein-bereich/zahlungen, open **Patenschaft kündigen** or **Einzug widerrufen** on one monthly agreement. Check the paid end date and confirm. Renewal eligibility and unpaid grace stop immediately for this agreement. A concurrent paid gift or another active agreement still gives access. With the worker paused the request remains pending. Run `pnpm worker --drain` and reload to see the simulated confirmation. An independent provider event can also stop the agreement.
+
+To rehearse an outage with no other worker running, request a stop on a TWINT agreement and run `KH_LOCAL_OUTAGE=TWINT pnpm worker --drain`. As a verified editor, open the pending reference under /de/admin/beitraege, choose **Erneut anfordern** and drain without the outage flag. Check the confirmation in billing. The retry reuses the original operation and never charges the payer.
 
 On a due local monthly agreement run `pnpm provider <order-id> failed`. In billing, open the status check for that agreement. A repeated check reads the same provider journal and never starts another debit. Use `pnpm provider <order-id> timeout` to simulate a settled renewal with a missing callback, then refresh status. The browser suite uses a disposable overdue fixture. Payment method changes and live authorisation remain outside the simulator.
 

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { stopLabel } from '$lib/coverage'
   import { impact } from '$lib/impact'
   import { giving, money, when } from '$lib/giving'
   import { gifts } from '$lib/gifts'
@@ -16,6 +17,7 @@
   <p>
     {o.method} · {o.animal && !gift ? gallery[data.locale].monthly : money(data.locale, o.rappen)}
   </p>
+  {#if o.state && o.state !== 'active'}<p>{stopLabel(data.locale, o.state, o.stopKind)}</p>{/if}
   {#if o.due}<p>{o.state === 'active' ? t.next : t.until} · {when(data.locale, o.due)}</p>{/if}
   <p>{t.local}</p>
   {#if o.slug}<a href={base + '/aktionen/' + o.slug}>{impact[data.locale].results} →</a>{/if}

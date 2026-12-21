@@ -4,6 +4,9 @@ import { requireEditor } from '$lib/server/editor'
 import type { Actions } from './$types'
 import type { PageServerLoad } from './$types'
 export const load: PageServerLoad = async ({ locals, url }) => {
+  const stops = await locals.db.$client<
+    { id: string; method: string; stopKind: string; attempts: number; failed: boolean }[]
+  >`select m.contract id,o.method,m."stopKind",j.attempts,(j.failure is not null or j.attempts>=5) failed from mandates m join payment_orders o on o.id=m.contract join jobs j on j.operation='stop:'||m.contract where m.state='cancelling' order by j.due`
   const gifts = await locals.db.$client<
     { id: string; delivery: string; expires: string }[]
   >`select o.id,g.delivery,(g."endDay"-1)::text expires from gifts g join payment_orders o on o.id=g.contract where g.issued is not null and g.claimed is null and o.status='paid' order by g."endDay"`
@@ -38,6 +41,7 @@ export const load: PageServerLoad = async ({ locals, url }) => {
     { last: string | null; next: string; failed: number }[]
   >`select max(done) as last,coalesce(min(due) filter(where done is null and attempts<5),to_timestamp((floor(extract(epoch from now())/300)+1)*300)) as next,count(*) filter(where attempts>=5 and done is null)::int as failed from jobs where kind in ('sync','settle')`
   return {
+    stops: Array.from(stops),
     gifts: Array.from(gifts),
     reports: Array.from(reports),
     sync,

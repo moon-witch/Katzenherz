@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { coverage } from './coverage'
+  import { coverage, stopLabel } from './coverage'
   import { mediaURL } from './profile'
   import { impact } from './impact'
   import { dates, gifts } from './gifts'
@@ -11,6 +11,7 @@
     billing = false,
   }: { data: Awaited<ReturnType<typeof account>> & { locale: Locale }; billing?: boolean } =
     $props()
+  let c = $derived(coverage[data.locale])
   let t = $derived(giving[data.locale]),
     base = $derived('/' + data.locale + '/mein-bereich')
 </script>
@@ -54,12 +55,12 @@
   {/each}
 {/if}
 {#each data.plans as plan (plan.id)}
-  <section class="paper">
+  <section class="paper" data-contract={plan.id}>
     <h2>{plan.name ?? messages[data.locale].colony} · {plan.location}</h2>
     <p>{plan.method} · {gallery[data.locale].monthly}</p>
     <p>
       {plan.state !== 'active'
-        ? t[plan.state]
+        ? stopLabel(data.locale, plan.state, plan.stopKind)
         : plan.grace
           ? t.failed
           : plan.active
@@ -80,6 +81,7 @@
       {#if plan.state === 'active' && plan.graceEnded}
         · {coverage[data.locale].overdue}{/if}
     </p>
+    {#if plan.confirmed}<p>{c.confirmed} · {when(data.locale, plan.confirmed)}</p>{/if}
     <a href={'/' + data.locale + '/beitrag/' + plan.id}>{t.reference} · {plan.id.slice(-8)}</a>
     <a href={base + '/katzen/' + plan.animal}>{t.updates} →</a>
     {#if plan.grace && plan.state === 'active'}<a
@@ -87,15 +89,19 @@
         href={base + '/zahlungen/' + plan.id}>{t.refresh} →</a
       >{/if}
     {#if billing && plan.state === 'active'}
-      <details>
-        <summary>{t.stop}</summary>
-        <form method="POST">
-          <input type="hidden" name="contract" value={plan.id} /><button
-            name="confirm"
-            value="cancel">{t.confirm}</button
-          >
-        </form>
-      </details>
+      {#each ['cancel', 'revoke'] as action (action)}
+        <details name={'stop-' + plan.id}>
+          <summary>{action === 'cancel' ? t.stop : c.revoke}</summary>
+          <p>{c.effect}</p>
+          <p>{t.until} · {when(data.locale, plan.paidEnd)}</p>
+          <form method="POST">
+            <input type="hidden" name="contract" value={plan.id} />
+            <button name="confirm" value={action}
+              >{action === 'cancel' ? t.confirm : c.confirm}</button
+            >
+          </form>
+        </details>
+      {/each}
     {/if}
   </section>
 {:else}<a href={'/' + data.locale + '/katzen'}>{messages[data.locale].cats} →</a>{/each}

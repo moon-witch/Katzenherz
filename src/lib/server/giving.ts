@@ -86,6 +86,8 @@ type Plan = {
   due: string
   grace: string | null
   active: boolean
+  stopKind: string | null
+  confirmed: string | null
   paidEnd: string
   graceEnded: boolean
 }
@@ -94,7 +96,7 @@ export async function account({ locals }: Pick<RequestEvent, 'locals'>) {
   const sql = locals.db.$client
   const plans = await sql<
     Plan[]
-  >`select o.id,o.method,o.animal,a.name,l.name as location,m.state,m.due,m.failure+interval '168 hours' as grace,
+  >`select o.id,o.method,o.animal,a.name,l.name as location,m.state,m."stopKind",m.confirmed,m.due,m.failure+interval '168 hours' as grace,
  c.starts<=now() and now()<c.ends as active,c.ends "paidEnd",coalesce(m.failure+interval '168 hours'<=now(),false) as "graceEnded"
  from payment_orders o join mandates m on m.contract=o.id join coverage c on c.contract=m.contract and c.period=m.period
  join animals a on o.animal=a.id join locations l on l.id=a."locationId"

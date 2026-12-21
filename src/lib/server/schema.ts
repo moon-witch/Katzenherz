@@ -236,6 +236,8 @@ export const mandates = pgTable('mandates', {
   period: integer().notNull(),
   failure: time(),
   cancelled: time(),
+  stopKind: text(),
+  confirmed: time(),
 })
 export const providerEvents = pgTable('local_provider_events', {
   id: uuid().primaryKey(),

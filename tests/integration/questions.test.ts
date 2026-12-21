@@ -49,6 +49,15 @@ test('S2 replay, same-cat isolation, expired owner history and read-only closure
     status: 404,
   })
   expect(await history(sql, user, animal, key)).toHaveLength(1)
+  const post = uuid(),
+    notice = uuid()
+  await sql`insert into supporter_updates(id,animal,author,content,published) values(${post},${animal},'00000000-0000-4000-8000-000000000001','{"story":"Test","translations":{}}',now()-interval '2 days')`
+  expect(
+    await sql`select from supporter_updates s where id=${post} and may_read_update(${user},s)`,
+  ).toHaveLength(1)
+  await sql`insert into notices(id,operation,recipient,purpose,target) values(${notice},${'update:' + post},${user},'update',${post})`
+  await deliver(sql, 'notice:' + notice)
+  expect(await sql`select from notices where id=${notice} and state='suppressed'`).toHaveLength(1)
   await sql`update questions set closed=now(),"closedBy"='00000000-0000-4000-8000-000000000001' where id=${key}`
   await expect(ask(sql, user, animal, 'de', key, uuid(), 'Test')).rejects.toMatchObject({
     status: 409,
