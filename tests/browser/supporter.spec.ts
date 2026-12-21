@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test'
 import postgres from 'postgres'
 import { login } from './login'
 test('D8 stack → login → saved across devices', async ({ browser, page }) => {
-  const email = crypto.randomUUID() + '@example.test'
+  const email = crypto.randomUUID().slice(0, 8) + '@example.test'
   await page.goto('/de/katzen')
   await expect(page.locator('article')).toHaveCount(4)
   await page.getByRole('button', { name: 'Speichern Luna Athen' }).click()
@@ -44,9 +44,19 @@ test('D8 stack → login → saved across devices', async ({ browser, page }) =>
   await expect(second.locator('header a[href*="/admin"]')).toHaveCount(0)
   await page.bringToFront()
   await page.goto('/de/mein-bereich')
-  const settings = page.locator('main a[href="/de/mein-bereich/benachrichtigungen"]').first()
+  const settings = page.locator('main a[href="/de/mein-bereich/konto"]').first()
   await settings.click()
-  await expect(page).toHaveURL(/benachrichtigungen$/)
+  await expect(page).toHaveURL(/konto$/)
+  const name = page.locator('[name=displayName]')
+  await name.fill('Lea')
+  await name.blur()
+  for (const width of [1440, 320, 768, 1024, 390]) {
+    await page.setViewportSize({ width, height: width === 1440 ? 960 : 844 })
+    await page.evaluate(() => document.fonts.ready)
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width)
+    if ([1440, 390].includes(width))
+      await page.screenshot({ path: test.info().outputPath('settings' + width + '.png') })
+  }
   const back = page.waitForResponse(
     (response) =>
       response.request().resourceType() === 'document' &&
@@ -70,6 +80,21 @@ test('D8 stack → login → saved across devices', async ({ browser, page }) =>
     document.querySelector<HTMLButtonElement>('.session-cover button')?.click(),
   )
   await expect(page.locator('main')).toBeVisible()
+  await second.goto('/de/mein-bereich/konto')
+  await second.locator('[name=displayName]').fill('   ')
+  await second.locator('[name=language]').selectOption('el')
+  await second.locator('main form.paper button').click()
+  await expect(second.getByRole('alert')).toBeVisible()
+  await expect(second.locator('[name=language]')).toHaveValue('el')
+  await second.locator('[name=displayName]').fill('Lea')
+  await second.locator('main form.paper button').click()
+  await expect(second).toHaveURL(/el\/mein-bereich\/konto\?saved=1/)
+  await expect(second.locator('main [role=status]')).toBeVisible()
+  await page.goto('/de/mein-bereich/konto')
+  await expect(name).toHaveValue('Lea')
+  await expect(page.locator('[name=language]')).toHaveValue('el')
+  await other.goto('/de/mein-bereich/konto')
+  await expect(other.locator('[name=displayName]')).not.toHaveValue('Lea')
   await second.goto('/el/anmelden')
   await second.locator('[name=everywhere]').click()
   await expect(second).toHaveURL(/\/el$/)
@@ -82,6 +107,10 @@ test('D8 stack → login → saved across devices', async ({ browser, page }) =>
   await expect(page).toHaveURL(/\/de$/)
   expect((await second.request.get('/de/mein-bereich', { maxRedirects: 0 })).status()).toBe(303)
   expect((await other.request.get('/de/mein-bereich', { maxRedirects: 0 })).status()).toBe(200)
+  await other.locator('main [name=logout]').click()
+  await expect(other).toHaveURL(/\/de$/)
+  await other.goBack()
+  await expect(other.locator('[name=displayName]')).toHaveCount(0)
   await second.close()
   await other.close()
 })

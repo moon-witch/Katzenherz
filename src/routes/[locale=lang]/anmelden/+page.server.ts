@@ -69,6 +69,9 @@ export const actions = {
     if (sponsor.success) redirect(303, root + '/patenschaft/' + sponsor.data)
     const intent = z.uuid().safeParse(url.searchParams.get('save'))
     if (intent.success) await save({ ...locals, member: result.user.id }, intent.data)
-    redirect(303, root + '/mein-bereich/favoriten')
+    const [account] = await sql<
+      { websiteLocale: string | null }[]
+    >`select "websiteLocale" from users where id=${result.user.id}`
+    redirect(303, '/' + (account.websiteLocale ?? locals.locale) + '/mein-bereich/favoriten')
   },
 } satisfies Actions

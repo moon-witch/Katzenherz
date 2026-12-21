@@ -11,6 +11,9 @@ export const load: PageServerLoad = async ({ locals, url }) => {
     : info.cats[0]
   return {
     ...info,
+    displayName: (
+      await locals.db.$client<{ name: string }[]>`select name from users where id=${locals.member}`
+    )[0].name,
     selected,
     ...(await visible(locals, { animal: selected?.id, search: url.searchParams })),
   }

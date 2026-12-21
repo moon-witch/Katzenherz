@@ -18,6 +18,7 @@
     ['/geschenke', gifts[data.locale].mine],
     ['/zahlungen', data.locale.startsWith('de') ? 'Zahlungen' : t.billing],
     ['/benachrichtigungen', t.preferences],
+    ['/konto', data.locale === 'el' ? 'Λογαριασμός' : data.locale === 'en' ? 'Account' : 'Konto'],
   ])
   let section = $derived(data.path.split('/')[2])
 </script>

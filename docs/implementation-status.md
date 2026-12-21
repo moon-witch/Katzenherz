@@ -159,7 +159,7 @@ KH_VISUAL=1 pnpm e2e
 node ops/visual-review.mjs
 ```
 
-Open `.local/visual-review/index.html` locally. Keep this ignored folder private because the disposable test records include invitation links. It pairs 44 screens at 1440 × 960 and 390 × 844 with their approved images. Settings and imports remain unimplemented. Screenshots document specific states and do not establish full visual or accessibility acceptance.
+Open `.local/visual-review/index.html` locally. Keep this ignored folder private because the disposable test records include invitation links. It pairs 44 screens at 1440 × 960 and 390 × 844 with their approved images. Settings now has paired browser captures. Imports remains open. Screenshots document specific states and do not establish full visual or accessibility acceptance.
 
 ## Photo rail, dashboard and editor task chat
 
@@ -183,7 +183,7 @@ See the [local guide](../README.md#offline-editor-capture) for setup and limits.
 
 ## Resume here
 
-Verify W5 on physical devices and isolated staging when its HTTPS Garage upload origin and CORS are available. Settings and imports are the remaining screens without implementation captures. Staging is running with disposable data only. Revisit backups and recovery when the operator provides a separate destination. Repeat W2 on physical iPhone and Android devices when available. Live scheduling, independent merchant evidence and production notice timing remain open. See the register below for earlier gaps.
+Verify W5 on physical devices and isolated staging when its HTTPS Garage upload origin and CORS are available. Complete Instagram review and refresh the paired gallery. Staging is running with disposable data only. Revisit backups and recovery when the operator provides a separate destination. Repeat W2 on physical iPhone and Android devices when available. Live scheduling, independent merchant evidence and production notice timing remain open. See the register below for earlier gaps.
 
 
 1. **F4 implemented locally.** The updated [operator guide](../README.md) covers the supervised first key, second-key permission from a freshly verified session, sign-out and recovery. Migration 0001 adds credential, challenge, authorisation, audit and throttle records. The Chromium CDP test in tests/browser/editor.spec.ts exercises two independent virtual authenticators, OTP-only denial, rotation, cross-session replay, revocation and backup login. WebKit runs the OTP-only denial and supporter tests. Test installed physical devices and supervised recovery before rollout.
@@ -237,7 +237,7 @@ Paths are relative to the locale. Queued rows have no implementation evidence. T
 | billing | /mein-bereich/zahlungen | Local · D4 independent stops, advance notices and provider acknowledgement | Confirm merchant timing |
 | retry | /mein-bereich/zahlungen/[agreementId] | Local · S6 payer status and recovery | Verify merchant handoff |
 | alerts | /mein-bereich/benachrichtigungen | Local · S3 independent settings, language and suppression | Test production bounces |
-| settings | /mein-bereich/konto | Queued | Implement screen contract |
+| settings | /mein-bereich/konto | Local · 0030 display name, website language, isolated saves and sign-out | Verify on installed phones |
 | admin | /admin | Local · Task chat, notes, draft editor and page chat | Test physical keyboards and recovery |
 | tasks | /admin/entwuerfe | Partial · W3 animal lookup, attachment counts and review | W5 checkpoints live in /admin/offline |
 | imports | /admin/instagram | Queued | Implement screen contract |

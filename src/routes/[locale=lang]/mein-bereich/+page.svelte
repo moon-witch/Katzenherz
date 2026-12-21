@@ -13,6 +13,9 @@
   let { data } = $props()
   let t = $derived(giving[data.locale]),
     base = $derived('/' + data.locale + '/mein-bereich')
+  let settings = $derived(
+    data.locale === 'el' ? 'Ρυθμίσεις' : data.locale === 'en' ? 'Settings' : 'Einstellungen',
+  )
   let labels = $derived(
     data.locale === 'en'
       ? ['Welcome', 'back!', 'News from', 'Timeline']
@@ -37,7 +40,9 @@
 <div class="top">
   <div>
     <h1>
-      {labels[0]} <em>{labels[1]}</em>
+      {#if data.displayName}{labels[0]}
+        {labels[1].slice(0, -1)}, <em>{data.displayName}!</em>{:else}{labels[0]}
+        <em>{labels[1]}</em>{/if}
     </h1>
     {#if count}<p>
         {data.locale === 'en'
@@ -47,8 +52,8 @@
             : 'Aktive Patenschaften'} · {count}
       </p>{/if}
   </div>
-  <a class="settings" aria-label={t.preferences} href={base + '/benachrichtigungen'}
-    ><Icon name="settings" /><span>{t.preferences}</span></a
+  <a class="settings" aria-label={settings} href={base + '/konto'}
+    ><Icon name="settings" /><span>{settings}</span></a
   >
 </div>
 <div class="columns">
