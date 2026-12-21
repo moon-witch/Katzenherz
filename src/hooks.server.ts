@@ -1,3 +1,4 @@
+import { timingSafeEqual } from 'node:crypto'
 import { verified } from '$lib/server/editor'
 import type { Handle } from '@sveltejs/kit'
 import { env } from '$env/dynamic/private'
@@ -5,6 +6,28 @@ import { services } from '$lib/server/services'
 import { isLocale } from '$lib/i18n'
 let instance: ReturnType<typeof services>
 export const handle: Handle = async ({ event, resolve }) => {
+  if (env.KH_STAGE === 'staging') {
+    event.setHeaders({ 'x-robots-tag': 'noindex, nofollow' })
+    if (event.url.pathname !== '/healthz') {
+      const secret = env.KH_STAGE_PASSWORD
+      const expected = Buffer.from('Basic ' + Buffer.from('staging:' + secret).toString('base64'))
+      const actual = Buffer.from(event.request.headers.get('authorization') ?? '')
+      if (
+        !secret ||
+        secret.length < 32 ||
+        actual.length !== expected.length ||
+        !timingSafeEqual(actual, expected)
+      ) {
+        return new Response('KatzenHerz staging', {
+          status: 401,
+          headers: {
+            'www-authenticate': 'Basic realm="KatzenHerz staging"',
+            'cache-control': 'private, no-store',
+          },
+        })
+      }
+    }
+  }
   const locale =
     event.url.pathname === '/launch'
       ? (event.cookies.get('kh-locale') ?? 'de')

@@ -7,3 +7,7 @@
 !static/**
 !worker/**
 !docs/design/design-tokens.css
+!ops/stage.ts
+!ops/fixtures.ts
+!migrations/*.sql
+!migrations/meta/_journal.json

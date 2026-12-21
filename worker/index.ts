@@ -1,3 +1,4 @@
+import { writeFile } from 'node:fs/promises'
 import { scheduleRenewals } from '../src/lib/server/renewals'
 import { processVideo } from './video'
 import { requestCancellation } from '../src/lib/server/payments'
@@ -18,6 +19,8 @@ try {
     if (Date.now() >= nextCheck) {
       await scheduleChecks(sql)
       await scheduleRenewals(sql, config.KH_RENEWAL_LEAD_HOURS)
+      if (process.env.KH_STAGE === 'staging')
+        await writeFile('/tmp/kh-heartbeat', String(Date.now()))
       nextCheck = Date.now() + 30000
     }
     const worked = await runNext(sql, async (kind, key) => {

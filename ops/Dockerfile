@@ -7,6 +7,7 @@ COPY *.config.* tsconfig.json ./
 COPY src src
 COPY static static
 COPY worker worker
+COPY ops/stage.ts ops/fixtures.ts ops/
 COPY docs/design/design-tokens.css docs/design/design-tokens.css
 RUN pnpm build && CI=true pnpm prune --prod
 FROM node:22.21.1-bookworm-slim
@@ -15,6 +16,8 @@ WORKDIR /app
 COPY --from=build /app/build build
 COPY --from=build /app/node_modules node_modules
 COPY package.json ./
+COPY migrations/*.sql migrations/
+COPY migrations/meta/_journal.json migrations/meta/
 ENV BODY_SIZE_LIMIT=17M
 USER node
 CMD ["node","build/index.js"]

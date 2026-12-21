@@ -9,7 +9,7 @@
   "scripts": {
     "dev": "vite dev",
     "icons": "tsx ops/icons.ts",
-    "build": "svelte-kit sync && vite build && esbuild worker/index.ts --bundle --platform=node --packages=external --outfile=build/worker.mjs --format=esm",
+    "build": "svelte-kit sync && vite build && esbuild worker/index.ts --bundle --platform=node --external:@aws-sdk/* --external:sharp --external:zod --external:nodemailer --external:postgres --outfile=build/worker.mjs --format=esm && esbuild ops/stage.ts --bundle --platform=node --packages=external --outfile=build/stage.mjs --format=esm",
     "start": "BODY_SIZE_LIMIT=17M node --env-file-if-exists=.env build/index.js",
     "worker": "node --env-file-if-exists=.env build/worker.mjs",
     "check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
