@@ -5,6 +5,7 @@
   const destinations = [
     ['', 'Redaktion'],
     ['entwuerfe', 'Entwürfe & Uploads'],
+    ['instagram', 'Instagram'],
     ['offline', 'Ohne Verbindung'],
     ['katzen', 'Katzen verwalten'],
     ['inhalte', 'Website & Sprachen'],

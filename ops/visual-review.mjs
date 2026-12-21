@@ -8,7 +8,7 @@ const map = await readFile('docs/design/screen-map.md', 'utf8')
 const ids = [...map.matchAll(/^\| ([a-z]+) \| \//gm)].map((m) => m[1])
 if (new Set(ids).size !== 46) throw Error('Check screen-map.md')
 const core = new Set(['home', 'stack', 'profile', 'checkout', 'dashboard', 'admin'])
-const pending = new Set(['imports'])
+
 const files = (await readdir('test-results', { recursive: true })).filter((f) =>
   f.includes('-chromium/'),
 )
@@ -25,50 +25,48 @@ for (const id of ids) {
   const parts = [
     '<section id="' + id + '"><h2><a href="' + ref + prototype + '">' + id + '</a></h2>',
   ]
-  if (pending.has(id)) parts.push('<p>Application route pending</p>')
-  else
-    for (const [w, h] of [
-      [1440, 960],
-      [390, 844],
-    ]) {
-      const name = id + '-' + w + '.png'
-      const matches = files.filter((f) => f.endsWith('/' + (sources[id] ?? id) + w + '.png'))
-      const source =
-        matches.find((f) => f.startsWith(id === 'home' ? 'association-' : 'editor-')) ?? matches[0]
-      if (!source) throw Error('Missing capture ' + name)
-      const input = 'test-results/' + source
-      const meta = await sharp(input).metadata()
-      if (meta.width !== w || meta.height !== h) throw Error('Wrong viewport ' + source)
-      await copyFile(input, root + '/' + name)
-      parts.push(
-        '<div class="pair" style="max-width:' +
-          2 * w +
-          'px">' +
-          [ref + name, name]
-            .map(
-              (src, i) =>
-                '<a href="' +
-                src +
-                '">' +
-                (i ? 'Implementation' : 'Approved') +
-                ' · ' +
-                w +
-                ' × ' +
-                h +
-                '<img loading="lazy" alt="' +
-                id +
-                '" width="' +
-                w +
-                '" height="' +
-                h +
-                '" src="' +
-                src +
-                '"></a>',
-            )
-            .join('') +
-          '</div>',
-      )
-    }
+  for (const [w, h] of [
+    [1440, 960],
+    [390, 844],
+  ]) {
+    const name = id + '-' + w + '.png'
+    const matches = files.filter((f) => f.endsWith('/' + (sources[id] ?? id) + w + '.png'))
+    const source =
+      matches.find((f) => f.startsWith(id === 'home' ? 'association-' : 'editor-')) ?? matches[0]
+    if (!source) throw Error('Missing capture ' + name)
+    const input = 'test-results/' + source
+    const meta = await sharp(input).metadata()
+    if (meta.width !== w || meta.height !== h) throw Error('Wrong viewport ' + source)
+    await copyFile(input, root + '/' + name)
+    parts.push(
+      '<div class="pair" style="max-width:' +
+        2 * w +
+        'px">' +
+        [ref + name, name]
+          .map(
+            (src, i) =>
+              '<a href="' +
+              src +
+              '">' +
+              (i ? 'Implementation' : 'Approved') +
+              ' · ' +
+              w +
+              ' × ' +
+              h +
+              '<img loading="lazy" alt="' +
+              id +
+              '" width="' +
+              w +
+              '" height="' +
+              h +
+              '" src="' +
+              src +
+              '"></a>',
+          )
+          .join('') +
+        '</div>',
+    )
+  }
   sections.push(parts.join('') + '</section>')
 }
 const menu = ids.map((id) => '<a href="#' + id + '">' + id + '</a>').join(' ')
@@ -79,4 +77,4 @@ await writeFile(
 <h1>KatzenHerz visual review</h1><p>Local synthetic data. Select a screen title to try its prototype or an image for full size.</p>
 <nav>${menu}</nav>${sections.join('')}</html>`,
 )
-console.log(ids.length - pending.size, 'paired screens in', root + '/index.html')
+console.log(ids.length, 'paired screens in', root + '/index.html')

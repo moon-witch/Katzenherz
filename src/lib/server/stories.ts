@@ -83,6 +83,8 @@ export async function changeStory(
       if (!current) error(409)
       if (step === 'review') {
         if (current.published) error(409)
+        // Imported photos must go through the ordinary rights and alt text save.
+        if (current.photo && !current.content.alt) error(422)
         const languages = languageDecision.safeParse(Object.fromEntries(fields))
         if (
           !languages.success ||

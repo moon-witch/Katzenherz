@@ -60,14 +60,14 @@
     />{/each}
 </svelte:head>
 <a class="skip" href="#main">{t.skip}</a>
-<header class={{ office, capturing: data.path === '/admin/offline' }}>
+<header class={{ office, capturing: ['/admin/offline', '/admin/instagram'].includes(data.path) }}>
   <a class="brand" href={base}><img width="185" src="/logo.png" alt="KatzenHerz" /></a>
   {#if office}
     {#if data.path === '/admin'}
       <button class="choose" popovertarget="task-list">Aufgaben</button>
       <span class={['connection', { offline }]}>{offline ? 'Offline' : 'Online'}</span>
     {:else}<a href={data.chat ?? base + '/admin'}>Zum Chat</a>{/if}
-    {#if data.path === '/admin/offline'}<button
+    {#if ['/admin/offline', '/admin/instagram'].includes(data.path)}<button
         class="choose"
         onclick={(event) => {
           event.currentTarget.focus()

@@ -1,6 +1,7 @@
 import { test, expect, type Page, type TestInfo } from '@playwright/test'
 import { execFileSync } from 'node:child_process'
 import { association, sections } from '../../src/lib/association'
+import { importJourney } from './imports'
 import { offlineJourney } from './offline'
 import { sharedPhone } from './shared'
 import { login } from './login'
@@ -585,6 +586,7 @@ test('W1 D2 V4 D8 D3 D7 S1 S3 profile → favourite → sponsorship → private 
   await expect(page.locator('.grid article')).toHaveCount(1)
   await test.step('W5 offline capture, interrupted multipart and idempotent recovery', () =>
     offlineJourney(page, visitor, animal, photo, info))
+  await test.step('V1 V2 import and split drafts', () => importJourney(page, visitor, info))
   await test.step('G4 private stop, cancellation escalation, gift and personal outreach', () =>
     farewell(page, other, visitor, animal, capture))
   for (const path of edits.slice(1)) {

@@ -65,11 +65,14 @@ export async function syncImports(sql: Sql, feed: Feed) {
       >`select * from instagram_account where handle=${handle} for update`
       if (!account || account.denied) return true
       const since = new Date(
-        Math.max(+account.activated, account.synced ? +account.synced - 86400000 : 0),
+        Math.max(
+          +new Date(account.activated),
+          account.synced ? +new Date(account.synced) - 86400000 : 0,
+        ),
       )
       const result = await feed(since, account.cursor)
       for (const raw of result.posts) {
-        const [post] = simulateImport([raw], account.activated, new Set())
+        const [post] = simulateImport([raw], new Date(account.activated), new Set())
         if (!post) continue
         const { media } = z.object({ media: asset.array().min(1).max(20) }).parse(raw)
         if (
