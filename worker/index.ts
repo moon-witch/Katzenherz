@@ -8,6 +8,7 @@ import { deliver } from '../src/lib/server/delivery'
 import postgres from 'postgres'
 import { setTimeout as delay } from 'node:timers/promises'
 import { runNext } from '../src/lib/server/jobs'
+import { expireTransfers } from './transfers'
 import { workerConfig } from '../src/lib/server/config'
 const config = workerConfig.parse(process.env)
 const sql = postgres(config.DATABASE_URL)
@@ -17,6 +18,7 @@ for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, () => (running = 
 try {
   do {
     if (Date.now() >= nextCheck) {
+      await expireTransfers(sql).catch(() => console.warn('Staged upload cleanup deferred'))
       await scheduleChecks(sql)
       await scheduleRenewals(sql, config.KH_RENEWAL_LEAD_HOURS)
       if (process.env.KH_STAGE === 'staging')

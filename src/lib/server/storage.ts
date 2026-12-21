@@ -1,4 +1,5 @@
 import { S3Client, GetObjectCommand, PutObjectCommand } from '@aws-sdk/client-s3'
+import { multipart } from './multipart'
 import { createHash } from 'node:crypto'
 import sharp from 'sharp'
 import type { webConfig } from './config'
@@ -45,6 +46,7 @@ export function storage(config: z.infer<typeof webConfig>) {
     stage = bucket('STAGED'),
     published = bucket('PUBLIC')
   return {
+    multipart: multipart(config),
     async uploadVideo(file: File) {
       if (file.size > 8 * 1024 * 1024) error(413)
       const input = Buffer.from(await file.arrayBuffer())

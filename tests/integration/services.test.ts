@@ -1,3 +1,6 @@
+import { createHash } from 'node:crypto'
+import { multipart } from '../../src/lib/server/multipart'
+import { partSize } from '../../src/lib/offline/transfer'
 import { test, expect } from 'vitest'
 import postgres from 'postgres'
 import { S3Client, GetObjectCommand, PutObjectCommand } from '@aws-sdk/client-s3'
@@ -63,3 +66,39 @@ test('F5 expired lease recovers, retries stop at five', async () => {
     await db.end()
   }
 })
+
+test('W5 direct staged upload reconciles parts, verifies checksum and replays completion', async () => {
+  const store = multipart(local)
+  const item = await store.start()
+  try {
+    const source = Buffer.alloc(partSize + 1234, 17)
+    const checksum = createHash('sha256').update(source).digest('hex')
+    const first = await store.ticket(item, source.length)
+    expect(first.urls.map((p) => p.number)).toEqual([1, 2])
+    const send = async (url: string, body: Buffer) => {
+      const res = await fetch(url, {
+        method: 'PUT',
+        body: new Uint8Array(body),
+        headers: { Origin: 'http://localhost:54173' },
+      })
+      expect(res.status).toBe(200)
+      expect(res.headers.get('access-control-allow-origin')).toBe('http://localhost:54173')
+      return res.headers.get('etag')
+    }
+    const etag = await send(first.urls[0].url, source.subarray(0, partSize))
+    const next = await store.ticket(item, source.length)
+    expect(next.done).toEqual([{ number: 1, etag }])
+    expect(next.urls.map((p) => p.number)).toEqual([2])
+    await send(next.urls[0].url, source.subarray(partSize))
+    await expect(store.finish(item, source.length, '0'.repeat(64))).rejects.toMatchObject({
+      status: 422,
+    })
+    const bytes = await store.finish(item, source.length, checksum)
+    expect(Buffer.from(bytes).equals(source)).toBe(true)
+  } finally {
+    await store.cleanup(item)
+  }
+  const abandoned = await store.start()
+  await store.cleanup(abandoned)
+  await expect(store.ticket(abandoned, 20)).rejects.toBeDefined()
+}, 30000)

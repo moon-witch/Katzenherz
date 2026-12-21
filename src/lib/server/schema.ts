@@ -526,3 +526,15 @@ export const editorialSuggestions = pgTable('editorial_suggestions', {
   state: text().notNull(),
   created: time().notNull().defaultNow(),
 })
+
+export const transfers = pgTable('editor_transfers', {
+  client: uuid().primaryKey(),
+  author: owner(),
+  device: uuid().notNull(),
+  manifest: jsonb().notNull(),
+  parts: jsonb().notNull(),
+  draft: uuid()
+    .unique()
+    .references(() => updates.id),
+  updated: time().notNull().defaultNow(),
+})

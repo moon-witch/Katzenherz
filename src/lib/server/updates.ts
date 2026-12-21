@@ -99,6 +99,25 @@ async function audience(
     versions: rows.map((r) => r.version),
   }
 }
+type Asset = { id: string; checksum: string } | null
+export async function insertUpdate(
+  tx: TransactionSql,
+  author: string,
+  id: string,
+  animal: string,
+  recipient: string | null,
+  content: Content,
+  photo: Asset,
+  video: Asset,
+) {
+  await audience(tx, animal, recipient)
+  const [created] =
+    await tx`insert into supporter_updates(id,author,animal,recipient,content,photo,video,checksum,"videoChecksum")
+ values(${id},${author},${animal},${recipient},${JSON.stringify(content)}::jsonb,${photo?.id ?? null},${video?.id ?? null},${photo?.checksum ?? null},${video?.checksum ?? null}) on conflict do nothing returning id`
+  if (!created) error(409)
+
+  if (video) await tx`insert into jobs(operation,kind) values(${'video:' + video.id},'video')`
+}
 export async function saveUpdate(
   locals: App.Locals,
   id: string,
@@ -123,13 +142,10 @@ export async function saveUpdate(
   const video = videos.length ? await locals.media.uploadVideo(videos[0]) : null
   await locals.db.$client.begin(async (tx) => {
     const author = await requireEditor(tx, locals)
-    await audience(tx, animal, recipient)
     if (!version) {
-      const [created] =
-        await tx`insert into supporter_updates(id,author,animal,recipient,content,photo,video,checksum,"videoChecksum")
- values(${id},${author},${animal},${recipient},${JSON.stringify(content)}::jsonb,${photo?.id ?? null},${video?.id ?? null},${photo?.checksum ?? null},${video?.checksum ?? null}) on conflict do nothing returning id`
-      if (!created) error(409)
+      await insertUpdate(tx, author, id, animal, recipient, content, photo, video)
     } else {
+      await audience(tx, animal, recipient)
       const [changed] =
         await tx`update supporter_updates set version=gen_random_uuid(),approval=null,review=null,
  recipient=${recipient},content=${JSON.stringify(content)}::jsonb,photo=case when ${!!photo || dropPhoto} then ${photo?.id ?? null} else photo end,
@@ -143,7 +159,8 @@ export async function saveUpdate(
  where author=${author} and id=${id} and animal=${animal} and version=${version} and published is null returning id`
       if (!changed) error(409)
     }
-    if (video) await tx`insert into jobs(operation,kind) values(${'video:' + video.id},'video')`
+    if (version && video)
+      await tx`insert into jobs(operation,kind) values(${'video:' + video.id},'video')`
   })
 }
 export async function approveUpdate(

@@ -2,7 +2,13 @@ import { error } from '@sveltejs/kit'
 import type { Sql, TransactionSql } from 'postgres'
 import { createHash } from 'node:crypto'
 
-export async function limit(sql: Sql, scope: string, value: string, max: number, seconds: number) {
+export async function limit(
+  sql: Sql | TransactionSql,
+  scope: string,
+  value: string,
+  max: number,
+  seconds: number,
+) {
   const key = scope + ':' + createHash('sha256').update(value).digest('hex')
   const [row] = await sql`insert into throttle values(${key},1,now()+${seconds}*interval '1 second')
  on conflict(key) do update set hits=case when throttle.expires<=now() then 1 else throttle.hits+1 end,

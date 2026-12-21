@@ -20,4 +20,5 @@ export const webConfig = database.extend({
   S3_PUBLIC_KEY: z.string().min(1),
   S3_PUBLIC_SECRET: z.string().min(32),
   S3_ENDPOINT: z.url(),
+  S3_UPLOAD_ENDPOINT: z.url().optional(),
 })

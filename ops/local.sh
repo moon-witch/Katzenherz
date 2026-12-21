@@ -23,3 +23,5 @@ for scope in staged private public; do
  garage key info "$id" >/dev/null 2>&1 || garage key import --yes -n "kh-$scope" "$id" "$secret"
  garage bucket allow --read --write --key "$id" "kh-$scope"
 done
+
+pnpm exec tsx ops/upload-cors.ts
