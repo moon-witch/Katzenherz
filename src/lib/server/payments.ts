@@ -40,7 +40,7 @@ export async function checkout(db: Sql, payer: string | null, input: unknown) {
   if (v.animal) {
     if (!payer || v.campaign) throw new PaymentConflict()
     if (!v.gift) monthly.parse({ method: v.method, rappen: v.rappen })
-  } else payer = null
+  }
   return db.begin(async (tx) => {
     await tx`select pg_advisory_xact_lock(hashtextextended(${v.key},1))`
     const [prior] = await tx`select * from payment_orders where request=${v.key}`

@@ -46,6 +46,10 @@ Run `pnpm build` then `pnpm worker --drain` to process due notices once, or keep
 
 The dashboard and individual cat timelines show five permitted posts at a time, newest first. Follow Older updates and Newer updates to page through them. A link contains a publication ID as the page boundary. If the boundary is no longer readable, reopen the timeline from the account. Switching cats starts on the newest page.
 
+### Supporter impact
+
+Open /de/mein-bereich/wirkung after signing in. The default period starts on the first day of this month in Zurich. Choose inclusive start and end dates or the full history. The signed amounts use the provider settlement date, including refunds in a later period. Select an entry to open its order. New donations at /de/spenden or an open campaign belong to the signed-in payer. Guest payments remain separate even after sign-in. Gift contributions belong to the buyer.
+
 ### Protected video
 
 In the same update editor, attach a short MP4 or WebM instead of a photo (8 MiB and 60 seconds maximum). Describe the poster, confirm usage rights and enter German captions as a transcript with one cue per line. Start with `00:00` and use ascending whole seconds within the clip.

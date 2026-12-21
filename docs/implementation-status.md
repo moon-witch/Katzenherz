@@ -42,9 +42,11 @@ Migration 0013 indexes both feeds by publication time and UUID. The dashboard an
 
 S1 local verification passed 8 unit, 15 integration and 16 browser tests. In tests/browser/giving.spec.ts Chromium and WebKit exercise empty feeds, equal timestamps, a new publication between pages, backward navigation, refresh, malformed and inaccessible boundaries and narrow Greek layouts. Reviewed the timeline and dashboard captures at 390 and 1440. The video journey runs in Chromium with a virtual editor authenticator. Design checks, strict checking, lint, repeat migration, six-profile database restore and production and Docker builds passed.
 
+Migration 0014 enables signed-in one-time contributions alongside guest donations. Account history and /mein-bereich/wirkung use accepted CHF entries and provider dates in Europe/Zurich. The default is month to date. Custom ranges include both dates. A refund may produce a negative period. tests/integration/payments.test.ts checks payer and guest isolation, partial refunds, duplicate and rejected refunds, and a summer-time midnight boundary.
+
 ## Resume here
 
-Continue with S4 payer impact, date ranges, staff stories and campaign results. Use the existing coverage and publication functions for every delivery path. See the register below for earlier gaps.
+Continue with S4 staff stories and campaign results. Use the existing coverage and publication functions for every delivery path. See the register below for earlier gaps.
 
 
 1. **F4 implemented locally.** The updated [operator guide](../README.md) covers the supervised first key, second-key permission from a freshly verified session, sign-out and recovery. Migration 0001 adds credential, challenge, authorisation, audit and throttle records. The Chromium CDP test in tests/browser/editor.spec.ts exercises two independent virtual authenticators, OTP-only denial, rotation, cross-session replay, revocation and backup login. WebKit runs the OTP-only denial and supporter tests. Test installed physical devices and supervised recovery before rollout.
@@ -86,14 +88,14 @@ Paths are relative to the locale. Queued rows have no implementation evidence. T
 | claim | /einladung/[token] | Local · G2 explicit claim | Verify installed handoff |
 | install | /installieren | Queued | Implement screen contract |
 | missing | /[...missing] | Queued | Implement screen contract |
-| dashboard | /mein-bereich | Partial · Protected paginated feed | Add impact links |
+| dashboard | /mein-bereich | Partial · Protected feed and impact link | Complete greeting |
 | plans | /mein-bereich/patenschaften | Local · D4 and G3 | Review overlap states |
 | timeline | /mein-bereich/katzen/[animalId] | Local · S1 paginated shared and personal posts with video | Test long histories on devices |
 | video | /mein-bereich/medien/[attachmentId] | Local · Protected playback, transcript and retry | Check physical phones |
 | note | /mein-bereich/nachrichten/[entryId] | Partial · S1 direct-link isolation | Add private replies |
 | questions | /mein-bereich/fragen/[animalId] | Local · S2 owner-only threads and sign-in return | Check assistive navigation |
 | saved | /mein-bereich/favoriten | Partial · D8 browser | Complete card design and back-cache checks |
-| impact | /mein-bereich/wirkung | Queued | Implement screen contract |
+| impact | /mein-bereich/wirkung | Partial · Net history and periods | Link stories and campaigns |
 | gifts | /mein-bereich/geschenke | Local · G1/G2 buyer controls | Check print devices |
 | billing | /mein-bereich/zahlungen | Partial · D4 browser | Add provider notice controls |
 | retry | /mein-bereich/zahlungen/[agreementId] | Local · S6 payer status and recovery | Verify merchant handoff |
@@ -128,7 +130,7 @@ Queued items have no passing evidence. Use the acceptance example in the backlog
 | D2 | Keep listings current | Partial · Publish and withdraw tested. Check payment conflicts |
 | D3 | Sponsor a cat | Partial · Local PayPal and TWINT · Obtain merchant approval |
 | D4 | Manage renewals | Partial · Cancellation and renewal tests · Verify scheduling |
-| D5 | Donate once | Partial · Guest browser · Provider handoff pending |
+| D5 | Donate once | Partial · Guest and payer donations · Provider handoff pending |
 | D6 | Run a campaign | Partial · Seeded campaign totals and refunds · Build management |
 | D7 | Resolve exceptions | Partial · Local daily comparison and manual recheck · Obtain independent provider files |
 | D8 | Save favourites to an account | Partial · Browser journey passes. Published profile tested. Verify physical devices |
@@ -139,7 +141,7 @@ Queued items have no passing evidence. Use the acceptance example in the backlog
 | S1 | Follow sponsored cats | Local · Photos, clips, notes, pagination and direct media checks · Verify playback on physical devices |
 | S2 | Ask privately | Local · Owner-only questions, reviewed staff replies, closure and authenticated email return · Check physical devices |
 | S3 | Control email | Local · Update and answer controls, language, failure states and essential notices tested · Add production delivery feedback |
-| S4 | Understand impact | Partial · Net payment history · Add periods and impact stories |
+| S4 | Understand impact | Partial · Payer periods and refunds · Add stories and campaign results |
 | S5 | End access consistently | Partial · Overlapping periods, expiry and note isolation tested · Gift isolation checked · Add mixed overlap cases |
 | S6 | Recover a failed renewal | Partial · First failure and paid history boundaries, payer recovery on both methods · Verify merchant handoff |
 | V1 | Import Instagram posts | Partial · Local input test only. Verify authorised API |

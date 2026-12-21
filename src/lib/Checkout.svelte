@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { impact } from './impact'
   import type { offers } from './server/giving'
   import { giving, money, when } from './giving'
   import { messages, gallery, type Locale } from './i18n'
@@ -6,7 +7,10 @@
   let {
     data,
     invalid,
-  }: { data: Awaited<ReturnType<typeof offers>> & { locale: Locale }; invalid?: boolean } = $props()
+  }: {
+    data: Awaited<ReturnType<typeof offers>> & { locale: Locale; member?: boolean }
+    invalid?: boolean
+  } = $props()
   let t = $derived(giving[data.locale]),
     cat = $derived(data.cat),
     campaign = $derived(data.campaign)
@@ -40,6 +44,7 @@
     <p>{t.local}</p>
     {#if campaign && !campaign.open}<p>{t.closed}</p>{:else}
       <form method="POST" class="paper">
+        {#if !cat && data.member}<p>{impact[data.locale].saved}</p>{/if}
         <input type="hidden" name="key" value={data.key} />
         {#if cat}<input type="hidden" name="rappen" value="1500" />{:else}<label
             >{t.amount}<input

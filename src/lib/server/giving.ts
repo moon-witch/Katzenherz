@@ -1,5 +1,6 @@
 import { error, fail, redirect, type RequestEvent } from '@sveltejs/kit'
 import { z } from 'zod'
+import { contributions } from './impact'
 import { checkout, PaymentConflict } from './payments'
 import { donationAmount } from './quote'
 import { catalogue } from './catalogue'
@@ -58,7 +59,7 @@ export async function pay(event: RequestEvent) {
   const key = String(data.get('key'))
   let id: string
   try {
-    id = await checkout(sql, animal ? locals.member : null, {
+    id = await checkout(sql, locals.member, {
       key,
       method: data.get('method'),
       animal,
@@ -71,7 +72,7 @@ export async function pay(event: RequestEvent) {
     if (e instanceof PaymentConflict || e instanceof z.ZodError) return fail(400, { invalid: true })
     throw e
   }
-  if (!animal)
+  if (!animal && !locals.member)
     cookies.set('kh-donation-' + id, key, {
       path: '/',
       httpOnly: true,
@@ -114,14 +115,9 @@ export async function account({ locals }: Pick<RequestEvent, 'locals'>) {
   >`select o.animal,a.name,l.name as location,g."startDay"::text as start,g.months,
  (now() at time zone 'Europe/Zurich')::date>=g."endDay" as expired,(now() at time zone 'Europe/Zurich')::date>=g."startDay" as started
  from gifts g join payment_orders o on g.contract=o.id join animals a on o.animal=a.id join locations l on a."locationId"=l.id where g.beneficiary=${user} and o.status='paid' order by g."startDay" desc`
-  const payments = await sql<
-    { id: string; amount: number; booked: string; method: string; name: string }[]
-  >`select o.id,l.amount,l.booked,o.method,a.name from ledger l
- join payment_orders o on o.id=l.intent join animals a on a.id=o.animal where o.payer=${user} and l.accepted order by l.booked desc`
   return {
     plans: Array.from(plans),
     received: Array.from(received),
-    payments: Array.from(payments),
-    total: payments.reduce((sum, p) => sum + p.amount, 0),
+    ...(await contributions(sql, user)),
   }
 }

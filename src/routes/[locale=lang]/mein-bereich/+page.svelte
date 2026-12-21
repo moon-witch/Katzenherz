@@ -1,9 +1,10 @@
 <script lang="ts">
+  import { impact } from '$lib/impact'
   import { questions } from '$lib/questions'
   import { gifts } from '$lib/gifts'
   import Pager from '$lib/Pager.svelte'
   import Update from '$lib/Update.svelte'
-  import { giving } from '$lib/giving'
+  import { giving, money } from '$lib/giving'
   import { messages } from '$lib/i18n'
   let { data } = $props()
   let t = $derived(giving[data.locale]),
@@ -32,6 +33,13 @@
     <a href={base + '/patenschaften'}>{t.plans} →</a>
     <a href={base + '/fragen'}>{questions[data.locale].list} →</a>
     <a href={base + '/geschenke'}>{gifts[data.locale].mine} →</a>
+    <a class="cat" href={base + '/wirkung'}
+      ><span
+        >{impact[data.locale].link}<small
+          >{impact[data.locale].all} · {money(data.locale, data.total)}</small
+        ></span
+      > →</a
+    >
     <a href={base + '/zahlungen'}>{t.billing} →</a>
   </section>
   <section>

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { impact } from './impact'
   import { dates, gifts } from './gifts'
   import type { account } from './server/giving'
   import { giving, money, when } from './giving'
@@ -60,12 +61,11 @@
   </section>
 {:else}<a href={'/' + data.locale + '/katzen'}>{messages[data.locale].cats} →</a>{/each}
 {#if billing}
+  <a href={base + '/wirkung'}>{impact[data.locale].link} →</a>
   <h2>{t.history}</h2>
   {#each data.payments as payment (payment)}<p>
-      {payment.name} · {payment.method} · {when(data.locale, payment.booked)} · {money(
-        data.locale,
-        payment.amount,
-      )}
+      {payment.name ?? (payment.animal ? messages[data.locale].colony : t.association)} · {payment.method}
+      · {when(data.locale, payment.booked)} · {money(data.locale, payment.amount)}
     </p>{/each}
   <p>{t.total} · {money(data.locale, data.total)}</p>
 {:else}

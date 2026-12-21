@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { impact } from '$lib/impact'
   import { questions } from '$lib/questions'
   import { gifts } from '$lib/gifts'
   import { messages } from '$lib/i18n'
@@ -13,6 +14,7 @@
     ['/fragen', questions[data.locale].list],
     ['/favoriten', m.saved],
     ['/geschenke', gifts[data.locale].mine],
+    ['/wirkung', impact[data.locale].link],
     ['/zahlungen', t.billing],
     ['/benachrichtigungen', t.preferences],
   ])

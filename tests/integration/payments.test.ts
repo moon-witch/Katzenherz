@@ -2,6 +2,7 @@ import { afterAll, expect, test } from 'vitest'
 import postgres from 'postgres'
 import { local } from '../../ops/local'
 import { checkout, cancel, reconcile } from '../../src/lib/server/payments'
+import { contributions, period } from '../../src/lib/server/impact'
 import { donationAmount } from '../../src/lib/server/quote'
 if (!/\/kh_test_[a-f0-9]{32}$/.test(local.DATABASE_URL)) throw Error('Use pnpm integration')
 const sql = postgres(local.DATABASE_URL)
@@ -166,4 +167,35 @@ test('D7 missed settlement, refund and unmatched evidence on Zurich days', async
     { provider: '1500', booked: '1500', issues: 0 },
     { provider: '0', booked: '-1500', issues: 1 },
   ])
+})
+
+test('S4 scopes CHF totals to payer and settlement date across Zurich midnight', async () => {
+  const payer = await member(),
+    other = await member()
+  const order = async (user: string | null) => checkout(sql, user, { ...quote(), animal: null })
+  const id = await order(payer)
+  await order(payer)
+  for (const target of [id, await order(other), await order(null)])
+    await reconcile(sql, await event(target, 'paid', 0, '2024-03-31T21:59:59Z'))
+  const refund = await event(id, 'refund', 0, '2024-03-31T22:00Z', uuid(), 450)
+  await reconcile(sql, refund)
+  await reconcile(sql, refund)
+  await reconcile(sql, await event(id, 'refund', 0, '2024-04-01T10:00Z', uuid(), 1500))
+  expect(
+    await contributions(sql, payer, period(new URLSearchParams(), '2024-03-31')),
+  ).toMatchObject({ total: 1500, refunds: 0 })
+  expect(await contributions(sql, payer, { from: '2024-04-01', to: '2024-04-01' })).toMatchObject({
+    total: -450,
+    settled: 0,
+  })
+  const all = await contributions(sql, payer)
+  expect(all.total).toBe(1050)
+  expect(all.payments).toHaveLength(2)
+  expect((await contributions(sql, other)).total).toBe(1500)
+  for (const params of [
+    'from=2024-03-01',
+    'from=2024-05-01&to=2024-03-01',
+    'period=all&period=all',
+  ])
+    expect(() => period(new URLSearchParams(params), '2024-01-01')).toThrow()
 })
