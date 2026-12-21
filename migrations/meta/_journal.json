@@ -176,6 +176,13 @@
       "when": 1797873197249,
       "tag": "0024_association_pages",
       "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1797877433664,
+      "tag": "0025_mobile_attachments",
+      "breakpoints": true
     }
   ]
 }

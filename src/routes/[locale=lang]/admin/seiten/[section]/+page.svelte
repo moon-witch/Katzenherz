@@ -21,6 +21,7 @@
     <a href={'/' + data.locale + '/admin'}>← Redaktion</a>
     <a href={'/' + data.locale} data-sveltekit-reload>{install[data.locale].site} →</a>
   </div>
+  <a class="action" href={'/' + data.locale + '/admin/entwuerfe'}>Foto oder Video für Paten →</a>
   <h1>Vereinsseiten im <em>Chat</em></h1>
   <nav aria-label="Vereinsseiten">
     {#each sections as key (key)}

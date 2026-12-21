@@ -106,37 +106,44 @@ export async function saveUpdate(
   animal: string,
   recipient: string | null,
   content: Content,
-  file: File | null,
+  files: FormData,
 ) {
-  const video = file?.type.startsWith('video/') ?? false
-  const asset = file
-    ? video
-      ? await locals.media.uploadVideo(file)
-      : await locals.media.prepare(file)
-    : null
-  const source = video ? asset!.id : null
-  const photo = video ? null : (asset?.id ?? null)
+  const chosen = (key: string) =>
+    files.getAll(key).filter((f): f is File => f instanceof File && f.size > 0)
+  const photos = [...chosen('camera'), ...chosen('photo')]
+  const videos = chosen('video')
+  // Older installed clients used one combined picker.
+  if (photos.length === 1 && photos[0].type.startsWith('video/')) videos.push(photos.pop()!)
+  if (photos.length > 1 || videos.length > 1) error(422)
+  const dropPhoto = files.has('removePhoto')
+  const dropVideo = files.has('removeVideo')
+  const resetVideo = !!videos.length || dropVideo
+  if ((dropPhoto && photos.length) || (dropVideo && videos.length)) error(422)
+  const photo = photos.length ? await locals.media.prepare(photos[0]) : null
+  const video = videos.length ? await locals.media.uploadVideo(videos[0]) : null
   await locals.db.$client.begin(async (tx) => {
     const author = await requireEditor(tx, locals)
     await audience(tx, animal, recipient)
     if (!version) {
       const [created] =
-        await tx`insert into supporter_updates(id,author,animal,recipient,content,photo,video,checksum)
- values(${id},${author},${animal},${recipient},${JSON.stringify(content)}::jsonb,${photo},${source},${asset?.checksum ?? null}) on conflict do nothing returning id`
+        await tx`insert into supporter_updates(id,author,animal,recipient,content,photo,video,checksum,"videoChecksum")
+ values(${id},${author},${animal},${recipient},${JSON.stringify(content)}::jsonb,${photo?.id ?? null},${video?.id ?? null},${photo?.checksum ?? null},${video?.checksum ?? null}) on conflict do nothing returning id`
       if (!created) error(409)
     } else {
       const [changed] =
         await tx`update supporter_updates set version=gen_random_uuid(),approval=null,review=null,
- recipient=${recipient},content=${JSON.stringify(content)}::jsonb,photo=case when ${!!asset} then ${photo} else photo end,
- video=case when ${!!asset} then ${source} else video end,
- playback=case when ${!!asset} then null else playback end,
- bytes=case when ${!!asset} then null else bytes end,
- duration=case when ${!!asset} then null else duration end,
- rejected=case when ${!!asset} then false else rejected end,checksum=coalesce(${asset?.checksum ?? null},checksum)
+ recipient=${recipient},content=${JSON.stringify(content)}::jsonb,photo=case when ${!!photo || dropPhoto} then ${photo?.id ?? null} else photo end,
+ checksum=case when ${!!photo || dropPhoto} then ${photo?.checksum ?? null} else checksum end,
+ "videoChecksum"=case when ${resetVideo} then ${video?.checksum ?? null} else "videoChecksum" end,
+ video=case when ${resetVideo} then ${video?.id ?? null} else video end,
+ playback=case when ${resetVideo} then null else playback end,
+ bytes=case when ${resetVideo} then null else bytes end,
+ duration=case when ${resetVideo} then null else duration end,
+ rejected=case when ${resetVideo} then false else rejected end
  where author=${author} and id=${id} and animal=${animal} and version=${version} and published is null returning id`
       if (!changed) error(409)
     }
-    if (source) await tx`insert into jobs(operation,kind) values(${'video:' + source},'video')`
+    if (video) await tx`insert into jobs(operation,kind) values(${'video:' + video.id},'video')`
   })
 }
 export async function approveUpdate(
@@ -163,8 +170,10 @@ export async function approveUpdate(
     }
     const content = u.content as Content
     if (u.video && (!u.playback || !captions(content.transcript, u.duration))) error(422)
+    if (u.photo && u.video && !content.videoAlt?.de) error(422)
     if ((u.photo || u.video) && (!content.alt || !content.rights)) error(422)
     const snapshot = await audience(tx, u.animal, u.recipient)
+    if (!snapshot.readers.length) error(409)
     if (!final) {
       const languages = languageDecision.safeParse(Object.fromEntries(fields))
       if (
@@ -178,6 +187,7 @@ export async function approveUpdate(
         const translation = content.translations[lang]
         if (
           languages.data[lang] !== (translation ? 'approved' : 'fallback') ||
+          (translation && u.photo && u.video && !content.videoAlt?.[lang]) ||
           (translation && (!translation.story || ((u.photo || u.video) && !translation.alt)))
         )
           error(422)

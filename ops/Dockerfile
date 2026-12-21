@@ -15,6 +15,6 @@ WORKDIR /app
 COPY --from=build /app/build build
 COPY --from=build /app/node_modules node_modules
 COPY package.json ./
-ENV BODY_SIZE_LIMIT=9M
+ENV BODY_SIZE_LIMIT=17M
 USER node
 CMD ["node","build/index.js"]

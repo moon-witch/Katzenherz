@@ -528,7 +528,7 @@ async function journey(
     return post
   }
   const video = await test.step('S1 private video and captions', () =>
-    videoJourney(editor, first, second, animal, email, info, other))
+    videoJourney(editor, first, second, animal, email, info, other, photo))
   const shared = await publish('Heute im Garten', false)
   const personal = await publish('Ein persönlicher Gruss', true)
   for (const page of [first, second]) {
@@ -990,6 +990,7 @@ async function videoJourney(
   email: string,
   info: TestInfo,
   other: string,
+  photo: Buffer,
 ) {
   const buffer = execFileSync('ffmpeg', [
     '-v',
@@ -1011,8 +1012,36 @@ async function videoJourney(
   const timeline = '/de/mein-bereich/katzen/' + animal
   const viewer = '/de/mein-bereich/medien/'
   let last = ''
+  await editor.goto('/launch')
+  await editor.getByText('Foto oder Video für Paten →').click()
+  const search = editor.getByRole('searchbox')
+  await search.fill('Luna')
+  await expect(editor.getByRole('status')).toHaveText('2 Treffer')
+  await expect(editor.locator('main')).toContainText('Luna · Athen')
+  await expect(editor.locator('main')).toContainText('Luna · Patras')
+  await search.fill('Elio')
+  await editor.locator('main a[href$="' + animal + '"]').click()
   for (const personal of [false, true]) {
-    await editor.goto('/de/admin/entwuerfe/neu?animal=' + animal)
+    if (personal) await editor.goto('/de/admin/entwuerfe/neu?animal=' + animal)
+    const field = editor.locator('[name=story]')
+    await field.fill('Entwurf')
+    await editor.setViewportSize({ width: 320, height: 350 })
+    await expect(editor.locator('header nav')).toBeHidden()
+    await expect(field).toBeInViewport()
+    await editor.setViewportSize({ width: 390, height: 844 })
+    await expect(field).toHaveValue('Entwurf')
+    if (!personal) {
+      const camera = editor.locator('[name=camera]')
+      await expect(camera).toHaveAttribute('capture', 'environment')
+      await camera.setInputFiles({ name: 'camera.jpg', mimeType: 'image/jpeg', buffer: photo })
+      await expect(editor.locator('fieldset img')).toBeVisible()
+      await editor.locator('[name=de-videoAlt]').fill('Farbmuster im Video')
+      await editor.getByText('Fassung en', { exact: true }).click()
+      await editor.locator('[name=en-story]').fill('Shared video')
+      await editor.locator('[name=en-alt]').fill('Test photo')
+      await editor.locator('[name=en-videoAlt]').fill('Moving colours')
+      await editor.getByText('Fassung en', { exact: true }).click()
+    }
     if (personal)
       await editor.locator('[name=recipient]').selectOption({ label: 'Nur für ' + email })
     await editor.locator('[name=story]').fill(personal ? 'Dein Video' : 'Gemeinsames Video')
@@ -1020,7 +1049,7 @@ async function videoJourney(
     await editor.locator('[name=transcript]').fill('00:00 Farben\n00:01 Bewegung')
     async function upload(data: Buffer) {
       await editor
-        .locator('[name=photo]')
+        .locator('[name=video]')
         .setInputFiles({ name: 'clip.mp4', mimeType: 'video/mp4', buffer: data })
       await editor.locator('[name=rights]').check()
       await editor.getByText('Entwurf speichern und prüfen').click()
@@ -1041,8 +1070,41 @@ async function videoJourney(
     expect((await first.request.get(base + 'video')).status()).toBe(404)
     await review(editor)
     await expect(editor.locator('video')).toBeVisible()
+    if (!personal) {
+      await editor.locator('.language').filter({ hasText: /^en$/ }).click()
+      await expect(editor.locator('video')).toHaveAccessibleName('Moving colours')
+      await expect(editor.locator('figure img')).toHaveAttribute('alt', 'Test photo')
+      await expect(editor.locator('main')).toContainText('1 Foto und 1 Video')
+      await editor.locator('.language').filter({ hasText: /^el$/ }).click()
+      await expect(editor.locator('main')).toContainText('Στα γερμανικά')
+      expect((await first.request.get('/api/updates/' + post)).status()).toBe(404)
+    }
+    const form = editor.locator('form[action="?/publish"]')
+    const publish = Object.fromEntries(
+      await form.evaluate((f) => Array.from(new FormData(f as HTMLFormElement).entries())),
+    ) as Record<string, string>
     await editor.getByText('Jetzt veröffentlichen').click()
     await expect(editor.getByRole('heading', { name: 'Veröffentlicht' })).toBeVisible()
+    const again = await editor.request.post('/de/admin/entwuerfe/' + post + '?/publish', {
+      form: publish,
+      headers: { Origin: new URL(editor.url()).origin, Accept: 'text/html' },
+      maxRedirects: 0,
+    })
+    expect(again.status()).toBe(303)
+    if (!personal) {
+      expect((await first.request.get('/api/updates/' + post)).status()).toBe(200)
+      const db = postgres(process.env.DATABASE_URL!)
+      try {
+        expect(
+          await db`select id from audit where action='update-published' and target=${post}`,
+        ).toHaveLength(1)
+        expect(
+          await db`select id from notices where purpose='update' and target=${post}`,
+        ).toHaveLength(2)
+      } finally {
+        await db.end()
+      }
+    }
     for (const part of ['video', 'poster', 'captions']) {
       const response = await second.request.get(base + part, { headers: { Range: 'bytes=0-9' } })
       expect(response.status()).toBe(personal ? 404 : part === 'captions' ? 200 : 206)

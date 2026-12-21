@@ -108,7 +108,7 @@ async function convert(source: Buffer) {
 export async function processVideo(sql: Sql, operation: string) {
   const video = operation.slice('video:'.length)
   const [row] =
-    await sql`select checksum from supporter_updates where video=${video} and playback is null and not rejected and published is null`
+    await sql`select "videoChecksum" as checksum from supporter_updates where video=${video} and playback is null and not rejected and published is null`
   if (!row) return
   const media = storage(webConfig.parse(process.env))
   const source = Buffer.from(await media.videoSource(video))

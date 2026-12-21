@@ -1,4 +1,8 @@
 <script lang="ts">
+  import { fromAction } from 'svelte/attachments'
+  import { enhance } from '$app/forms'
+  import MobileAttachments from '$lib/MobileAttachments.svelte'
+  import { keyboard } from '$lib/keyboard'
   import { locales } from '$lib/i18n'
   import { alternatives } from '$lib/profile'
   import Update from '$lib/Update.svelte'
@@ -31,7 +35,27 @@
       {#if d}<a href={path + '?step=review'}>Zur Prüfung</a>{/if}
     </p>{/if}
   {#if data.step === 'edit'}
-    <form action="?/save" method="POST" class="paper" enctype="multipart/form-data">
+    <form
+      action={d ? '?/save' : '?/save&animal=' + data.animal}
+      method="POST"
+      class="paper composer"
+      enctype="multipart/form-data"
+      {@attach fromAction(keyboard)}
+      {@attach fromAction(enhance, () => ({ cancel }) => {
+        if (busy) {
+          cancel()
+          return
+        }
+        busy = true
+        return async ({ update }) => {
+          try {
+            await update({ reset: false })
+          } finally {
+            busy = false
+          }
+        }
+      })}
+    >
       <input type="hidden" name="animal" value={data.animal} />
       <input type="hidden" name="id" value={d?.id ?? data.newId} />
       <input type="hidden" name="version" value={d?.version ?? ''} />
@@ -52,12 +76,12 @@
           value={p?.story ?? ''}
         ></textarea></label
       >
-      {#if d?.image}<img src={'/api/updates/' + d.id + '?preview=1'} alt={p?.alt ?? ''} />{/if}
+      <MobileAttachments draft={d} />
       <label
-        >Foto oder Video bis 8 MiB · MP4 oder WebM bis 60 Sekunden<input
-          type="file"
-          name="photo"
-          accept="image/jpeg,image/png,image/webp,video/mp4,video/webm"
+        >Videobeschreibung bei zusätzlichem Foto<input
+          name="de-videoAlt"
+          maxlength="300"
+          value={p?.videoAlt?.de ?? ''}
         /></label
       >
       <label
@@ -92,6 +116,13 @@
             /></label
           >
           <label
+            >Videobeschreibung bei zusätzlichem Foto<input
+              name={lang + '-videoAlt'}
+              maxlength="300"
+              value={p?.videoAlt?.[lang] ?? ''}
+            /></label
+          >
+          <label
             >Bildunterschrift<input
               name={lang + '-caption'}
               value={p?.translations[lang]?.caption ?? ''}
@@ -99,7 +130,10 @@
           >
         </details>
       {/each}
-      <button disabled={offline}>Entwurf speichern und prüfen</button>
+      <button disabled={offline || busy}>Entwurf speichern und prüfen</button>
+      {#if busy || offline}<p role="status">
+          {offline ? 'Offline · Auswahl bleibt in diesem Formular.' : 'Entwurf wird gespeichert …'}
+        </p>{/if}
     </form>
   {:else if d && p}
     <p>
@@ -119,6 +153,7 @@
         </p>
         <a href={path + '?step=review'}>Status aktualisieren</a>{/if}
       <Update post={d} locale="de" preview />
+      {#if d.image && d.video}<p>Videobeschreibung · {p.videoAlt?.de || 'fehlt'}</p>{/if}
       <p>
         {d.image || d.video
           ? 'Alternativtext · ' + p.alt + ' · ' + (p.rights ? 'Rechte bestätigt' : 'Rechte fehlen')
@@ -152,6 +187,7 @@
           {#if lang !== 'de' && p.translations[lang]}<p {lang}>
               {p.translations[lang]?.story} · {p.translations[lang]?.alt} · {p.translations[lang]
                 ?.caption}
+              {p.videoAlt?.[lang] ?? ''}
             </p>{/if}
           <label class="choice"
             ><input
@@ -173,7 +209,9 @@
       <Update post={d} locale={data.lang} preview />
       <p>
         Neue private Nachricht · {d.image
-          ? '1 Foto'
+          ? d.video
+            ? '1 Foto und 1 Video · Deutsche Untertitel'
+            : '1 Foto'
           : d.video
             ? '1 Video · Deutsche Untertitel'
             : 'Ohne Medien'} · 4 Sprachentscheidungen
@@ -186,6 +224,9 @@
         nach Einstellungen
       </p>
       {#if data.step === 'preview'}
+        {#if d.image && d.video}<p>
+            Videobeschreibung · {p.videoAlt?.[data.lang] || p.videoAlt?.de}
+          </p>{/if}
         <a href={path + '?step=review'}>Zurück zur Prüfung</a>
         <form method="POST" action="?/publish" onsubmit={() => (busy = true)}>
           <input type="hidden" name="version" value={d.version} />
@@ -214,8 +255,22 @@
     font: inherit;
     color: inherit;
   }
-  img {
-    max-width: 100%;
+  .composer {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .composer :is(input, textarea, select) {
+    font-size: max(16px, 1em);
+    scroll-margin-block: 16px;
+  }
+  .composer textarea {
+    max-height: 24dvh;
+    min-height: 64px;
+    resize: vertical;
+  }
+  @media (max-width: 1020px) {
+    :global(body:has(.composer :is(input, select, textarea):focus) header nav) {
+      display: none;
+    }
   }
   .language {
     padding: 10px;

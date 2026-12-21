@@ -24,7 +24,11 @@
     {#if preview}<Clip {post} {locale} {preview} />
     {:else}
       <a class="clip" href={'/' + locale + '/mein-bereich/medien/' + post.id}>
-        <img src={'/api/updates/' + post.id + '?part=poster'} alt={copy.alt} lang={copy.language} />
+        <img
+          src={'/api/updates/' + post.id + '?part=poster'}
+          alt={post.content.videoAlt?.[copy.language] || copy.alt}
+          lang={copy.language}
+        />
         <span>▶ {locale === 'el' ? 'Βίντεο' : 'Video'} · {Math.ceil(post.duration / 1000)} s</span>
       </a>
     {/if}

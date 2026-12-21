@@ -100,7 +100,7 @@ Open /de/aktionen for the public list and /de/aktionen/winter for the seeded exa
 
 ### Protected video
 
-In the same update editor, attach a short MP4 or WebM instead of a photo (8 MiB and 60 seconds maximum). Describe the poster, confirm usage rights and enter German captions as a transcript with one cue per line. Start with `00:00` and use ascending whole seconds within the clip.
+From the verified page chat choose **Foto oder Video für Paten**. Search by name and check the location and identifier. Select an animal with active supporters, then choose a shared update or one recipient. Use **Kamera** or **Fotos** for one JPEG, PNG or WebP, and **Videos** for an optional MP4, MOV or WebM up to 60 seconds. Each file is limited to 8 MiB. Allow a 17 MiB total request at the proxy. A replacement changes only that attachment. When combining media, give the photo and video separate descriptions in each translated version. Describe the poster, confirm usage rights and enter German captions as a transcript with one cue per line. Start with `00:00` and use ascending whole seconds within the clip.
 
 ```text
 00:00 Elio sitzt am Fenster.

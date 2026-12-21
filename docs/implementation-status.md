@@ -102,9 +102,13 @@ Tested a fresh disposable Android API 37 emulator with Chrome over local loopbac
 
 The production service worker handles only a same-origin GET navigation to /launch. On network failure it returns a content-free, no-store 503 in the browser language with a retry link. It writes no Cache Storage entries. Tested the installed Android emulator icon with the loopback connection disconnected, inspected the offline screen, restored the connection and retried into the localised public home. Chromium and WebKit repeat the offline and retry test. Verified editor routing with virtual credentials in Chromium, separately from the Android installation. W2 passed design checks, format, type checks, lint, 8 unit tests, 24 integration tests, 34 browser cases, production and Docker builds, repeat migrations and an isolated six-profile restore. The first slice’s remote WebKit job timed out waiting for the contact edit button. Its rerun passed contact but refreshed a second browser before the favourite removal was visible. The following two commits passed CI. Browser tests now check the contact response, preview text and removal result before continuing. Four repetitions per browser passed in separate disposable databases and the full 34-case suite passed again. Keep the existing login and contact rate limits when repeating tests.
 
+## W3 mobile publishing
+
+Migration 0025 allows one photo and one protected video per update. It preserves pending worker checksums. The guided chat links to the searchable private task list. Check the name, place and identifier. Inactive candidates cannot be selected. The mobile form supports camera and library input, independent replacement and removal, viewport adjustment and separate video descriptions. Approval covers both attachments, language decisions and the current audience. No empty audience can be published. The Chromium editor journey checks the two Lunas, reduced viewport, rejected video replacement alongside a retained photo, English and Greek previews, sponsor playback and replay with one audit and one notice per opted-in recipient. Synthetic file selection is not physical camera evidence.
+
 ## Resume here
 
-Continue with W3 mobile publishing. Start with camera and library attachments, disambiguation, keyboard-safe editing and audience review in the installed app. Repeat W2 on physical iPhone and Android devices when available. Live scheduling, independent merchant evidence and production notice timing remain open. See the register below for earlier gaps.
+Continue W3 with installed Android verification, server-side AI assistance and isolated staging setup. Repeat W2 on physical iPhone and Android devices when available. Live scheduling, independent merchant evidence and production notice timing remain open. See the register below for earlier gaps.
 
 
 1. **F4 implemented locally.** The updated [operator guide](../README.md) covers the supervised first key, second-key permission from a freshly verified session, sign-out and recovery. Migration 0001 adds credential, challenge, authorisation, audit and throttle records. The Chromium CDP test in tests/browser/editor.spec.ts exercises two independent virtual authenticators, OTP-only denial, rotation, cross-session replay, revocation and backup login. WebKit runs the OTP-only denial and supporter tests. Test installed physical devices and supervised recovery before rollout.
@@ -160,7 +164,7 @@ Paths are relative to the locale. Queued rows have no implementation evidence. T
 | alerts | /mein-bereich/benachrichtigungen | Local · S3 independent settings, language and suppression | Test production bounces |
 | settings | /mein-bereich/konto | Queued | Implement screen contract |
 | admin | /admin | Partial · F4 and W1 guided page tasks | Add general task conversations |
-| tasks | /admin/entwuerfe | Partial · Reviewed update drafts | Add other task types |
+| tasks | /admin/entwuerfe | Partial · W3 animal lookup, attachment counts and review | Add upload checkpoints |
 | imports | /admin/instagram | Queued | Implement screen contract |
 | animals | /admin/katzen | Partial · D2 browser | Add list thumbnails and history |
 | edit | /admin/katzen/[animalId] | Partial · D2/V4 browser | Profile restore verified · Extend to video |
@@ -210,6 +214,6 @@ Queued items have no passing evidence. Use the acceptance example in the backlog
 | V6 | Continue work during outages | Queued |
 | W1 | Explore the association | Local · Four-language navigation, independent guided edits, preview and publication. Confirm content with the association |
 | W2 | Install the website | Local · Android emulator installation, offline retry, role checks and chat return. Verify physical iPhone and Android sessions |
-| W3 | Publish from a phone | Partial · Manual profile and updates at 390px. Test installed devices and video |
+| W3 | Publish from a phone | Partial · Combined mobile media, audience and replay checked. Exercise installed publishing |
 | W4 | Protect shared phones | Partial · Sign-out and access denial tested. Test revocation and back navigation |
 | W5 | Capture offline and recover | Partial · Storage proof and neutral cold-start shell. Add account-scoped capture and upload resume |

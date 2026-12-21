@@ -4,6 +4,9 @@ import type { Locale } from './i18n'
 export const updateContent = profile
   .pick({ story: true, alt: true, caption: true, rights: true, translations: true })
   .extend({
+    videoAlt: z
+      .partialRecord(z.enum(['de', 'de-CH', 'en', 'el']), z.string().trim().max(300))
+      .optional(),
     transcript: z.string().trim().max(8000).default(''),
     story: z.string().trim().min(1).max(8000),
   })
@@ -21,5 +24,5 @@ export type Post = {
 }
 export function copyFor(content: Content, locale: Locale) {
   const translated = locale !== 'de' && content.translations[locale]
-  return translated ? { ...translated, language: locale } : { ...content, language: 'de' }
+  return translated ? { ...translated, language: locale } : { ...content, language: 'de' as const }
 }

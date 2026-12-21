@@ -325,6 +325,7 @@ export const updates = pgTable('supporter_updates', {
   content: jsonb().notNull(),
   photo: uuid(),
   video: uuid().unique(),
+  videoChecksum: text(),
   playback: uuid(),
   duration: integer(),
   bytes: integer(),

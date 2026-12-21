@@ -3,7 +3,7 @@ import type { Actions, PageServerLoad } from './$types'
 import { approveUpdate, readDraft, saveUpdate, uuid } from '$lib/server/updates'
 import { translationsFrom } from '$lib/profile'
 import { updateContent } from '$lib/updates'
-import { isLocale } from '$lib/i18n'
+import { isLocale, locales } from '$lib/i18n'
 export const load: PageServerLoad = async ({ locals, params, url }) => {
   const sql = locals.db.$client
   const draft = params.id === 'neu' ? null : await readDraft(sql, locals.editor!, uuid(params.id))
@@ -57,10 +57,11 @@ export const actions = {
     const content = updateContent.safeParse({
       ...Object.fromEntries(fields),
       rights: fields.has('rights'),
+      videoAlt: Object.fromEntries(locales.map((l) => [l, fields.get(l + '-videoAlt') ?? ''])),
       translations: translationsFrom(fields),
     })
     if (!content.success) return fail(400, { message: 'Bitte Nachricht prüfen.' })
-    const photo = fields.get('photo')
+
     try {
       await saveUpdate(
         locals,
@@ -69,7 +70,7 @@ export const actions = {
         uuid(fields.get('animal')),
         fields.get('recipient') === 'shared' ? null : uuid(fields.get('recipient')),
         content.data,
-        photo instanceof File && photo.size ? photo : null,
+        fields,
       )
     } catch (e) {
       return issue(e)

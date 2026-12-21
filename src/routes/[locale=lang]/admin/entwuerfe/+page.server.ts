@@ -2,10 +2,18 @@ import type { PageServerLoad } from './$types'
 export const load: PageServerLoad = async ({ locals }) => {
   const sql = locals.db.$client
   const animals = await sql<
-    { id: string; name: string | null; location: string }[]
-  >`select a.id,a.name,l.name as location from animals a join locations l on a."locationId"=l.id where not a.memorial and exists(select from supporters o where o.animal=a.id) order by a.name`
+    { id: string; name: string | null; location: string; active: boolean }[]
+  >`select a.id,a.name,l.name as location,exists(select from supporters o where o.animal=a.id and has_access(o.person,a.id,null,now())) active from animals a join locations l on a."locationId"=l.id where not a.memorial order by a.name,l.name,a.id`
   const drafts = await sql<
-    { id: string; name: string | null; published: string | null; personal: boolean }[]
-  >`select u.id,a.name,u.published,u.recipient is not null as personal from supporter_updates u join animals a on a.id=u.animal where u.author=${locals.editor} order by u.created desc`
+    {
+      id: string
+      name: string | null
+      published: string | null
+      personal: boolean
+      media: number
+      created: string
+      location: string
+    }[]
+  >`select u.id,a.name,l.name as location,u.created,((u.photo is not null)::int+(u.video is not null)::int) as media,u.published,u.recipient is not null as personal from supporter_updates u join animals a on a.id=u.animal join locations l on a."locationId"=l.id where u.author=${locals.editor} order by u.created desc`
   return { animals: Array.from(animals), drafts: Array.from(drafts) }
 }

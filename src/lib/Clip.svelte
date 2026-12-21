@@ -45,7 +45,7 @@
     controls
     playsinline
     preload="metadata"
-    aria-label={copy.alt}
+    aria-label={post.content.videoAlt?.[copy.language] || copy.alt}
     poster={base + 'poster'}
     src={base + 'video'}
     onerror={() => (failed = true)}
