@@ -36,7 +36,10 @@
 <header>
   <a href={base}><img width="112" src="/logo.png" alt="KatzenHerz" /></a>
   <nav aria-label="KatzenHerz">
-    {#if data.editor}<a href={base + '/admin'}>Redaktion</a>{/if}
+    {#if data.chat && !data.path.startsWith('/admin')}<a data-sveltekit-reload href={data.chat}
+        >{install[data.locale].chat}</a
+      >
+    {:else if data.editor}<a href={base + '/admin'}>Redaktion</a>{/if}
     <a href={base + '/katzen'}
       ><svg viewBox="0 0 24 24" aria-hidden="true"
         ><path d="M4 13V4l5 4h6l5-4v9a8 7 0 0 1-16 0M9 13h.1M15 13h.1M11 16h2" /></svg
@@ -70,6 +73,7 @@
     <a href={base}>{copy.home}</a>
     {#each sections as key (key)}<a href={base + '/' + key}>{copy.nav[key]}</a>{/each}
     <a href={base + '/installieren'}>{install[data.locale].link}</a>
+    {#if data.editor}<a data-sveltekit-reload href={base + '/admin'}>Redaktion</a>{/if}
     {#if data.member}<a href={base + '/anmelden'}>{t.logout}</a>{/if}
     <strong>{copy.language}</strong>
     {#each locales as lang (lang)}<a

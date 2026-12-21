@@ -105,3 +105,25 @@ test('W2 standalone presentation keeps an explicit link and skips redundant step
   await expect(page).toHaveURL(/el\/arbeit\/chania$/)
   await expect(page.locator('h1')).toBeVisible()
 })
+test('W2 cold start never accepts a caller-selected destination or a forged editor hint', async ({
+  page,
+}) => {
+  await page.goto('/en/installieren')
+  const url = new URL(page.url()).origin
+  await page.context().addCookies([{ url, name: 'kh-chat', value: 'unknown.helfen.el' }])
+  for (const locale of locales) {
+    await page.goto('/' + locale + '/installieren')
+    const response = await page.request.get('/launch?next=/admin', { maxRedirects: 0 })
+    expect(response.status()).toBe(307)
+    expect(response.headers()['cache-control']).toContain('no-store')
+    expect(response.headers().location).toBe('/' + locale)
+  }
+  const invalid = await page.request.get('/launch', {
+    headers: { cookie: 'kh-locale=invalid' },
+    maxRedirects: 0,
+  })
+  expect(invalid.headers().location).toBe('/de')
+  await page.goto('/launch')
+  await expect(page).toHaveURL(url + '/el')
+  await expect(page.locator('header a[href*="/admin"]')).toHaveCount(0)
+})

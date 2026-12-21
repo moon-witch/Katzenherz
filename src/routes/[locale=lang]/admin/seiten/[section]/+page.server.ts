@@ -1,11 +1,13 @@
 import { error, redirect, fail, isHttpError } from '@sveltejs/kit'
+import { rememberChat } from '$lib/server/launch'
 import { isLocale } from '$lib/i18n'
 import { changePage, pageKey, workspace } from '$lib/server/pages'
 import type { Actions, PageServerLoad, RequestEvent } from './$types'
-export const load: PageServerLoad = async ({ locals, params, url }) => {
+export const load: PageServerLoad = async ({ locals, params, url, cookies }) => {
   const state = await workspace(locals, pageKey(params.section))
   const lang = url.searchParams.get('lang') ?? state.draft?.language ?? 'de'
   if (!isLocale(lang)) error(400)
+  rememberChat(locals, cookies, state.section, lang)
   return { ...state, lang }
 }
 function action(step: Parameters<typeof changePage>[3]) {

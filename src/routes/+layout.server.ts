@@ -1,6 +1,7 @@
+import { chatTarget } from '$lib/server/launch'
 import { publishedPages } from '$lib/server/pages'
 import type { LayoutServerLoad } from './$types'
-export const load: LayoutServerLoad = async ({ locals, url }) => {
+export const load: LayoutServerLoad = async ({ locals, url, cookies }) => {
   const path = url.pathname.slice(locals.locale.length + 1)
   return {
     pages: await publishedPages(locals.db.$client, locals.locale, path),
@@ -10,6 +11,7 @@ export const load: LayoutServerLoad = async ({ locals, url }) => {
     origin: locals.origin,
     member: !!locals.member,
     editor: !!locals.editor,
+    chat: chatTarget(locals, cookies),
     pending: locals.editorPending,
   }
 }

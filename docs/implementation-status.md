@@ -96,9 +96,13 @@ W1 passed design validation, formatting, strict checks, lint, 8 unit, 24 integra
 
 The shared manifest uses /launch and the original logo in standard 192 and 512 px sizes, a separate 512 px maskable icon and a 180 px Apple touch icon. The menu exposes localised installation guidance with native disclosures and a browser fallback. The page recognises standalone mode. Reviewed 390 and 1440 captures against install, using the existing illustrative postcard in place of uncleared photography and omitting the prototype role simulator. Chromium and WebKit pass the installation and association checks, including keyboard, Greek, landscape, enlarged type and simulated installed mode. The Chromium manifest parser and PNG checks passed.
 
+/launch now uses a private, uncached redirect. It checks the current session on every request. Pending staff receive a localised passkey challenge, and verified staff open the guided page chat. The eight-hour navigation cookie binds an allowlisted section and writing language to the verified session. The public switch loads the target from the server. Submitted drafts remain in PostgreSQL. Unsubmitted text and attachments still need W3 and W5. The editor journey covers the chat round trip, stale elevation, revoked credentials and expired sessions. Public and member tests cover all languages, invalid hints and an explicit destination. WebKit locale tests use real navigation because injected cookies retained earlier values.
+
+Tested a fresh disposable Android API 37 emulator with Chrome over local loopback. Chrome parsed the manifest without installability errors and offered Install. Added the icon, inspected the branding, opened the English public home in standalone mode and confirmed the installation screen recognised that mode. No physical iPhone or Android hardware verified.
+
 ## Resume here
 
-Continue W2 with the launch decision, editor chat return and recovery checks. Verify browser fallback and public, expired and verified editor sessions. Live scheduling, independent merchant evidence and production notice timing remain open. See the register below for earlier gaps.
+Continue W2 with a content-free offline cold start and retry. Verify browser fallback and public, expired and verified editor sessions. Live scheduling, independent merchant evidence and production notice timing remain open. See the register below for earlier gaps.
 
 
 1. **F4 implemented locally.** The updated [operator guide](../README.md) covers the supervised first key, second-key permission from a freshly verified session, sign-out and recovery. Migration 0001 adds credential, challenge, authorisation, audit and throttle records. The Chromium CDP test in tests/browser/editor.spec.ts exercises two independent virtual authenticators, OTP-only denial, rotation, cross-session replay, revocation and backup login. WebKit runs the OTP-only denial and supporter tests. Test installed physical devices and supervised recovery before rollout.
@@ -203,7 +207,7 @@ Queued items have no passing evidence. Use the acceptance example in the backlog
 | V5 | Serve four locales | Partial · W1 navigation and reviewed page fallback. Complete remaining forms, mail and translation review |
 | V6 | Continue work during outages | Queued |
 | W1 | Explore the association | Local · Four-language navigation, independent guided edits, preview and publication. Confirm content with the association |
-| W2 | Install the website | Partial · Manifest, branded icons and four-language guidance. Verify installed launch and task return |
+| W2 | Install the website | Partial · Android emulator install and launch, browser role and chat return checks. Verify offline launch and real phones |
 | W3 | Publish from a phone | Partial · Manual profile and updates at 390px. Test installed devices and video |
 | W4 | Protect shared phones | Partial · Sign-out and access denial tested. Test revocation and back navigation |
 | W5 | Capture offline and recover | Partial · Storage proof only. Build offline shell and resume |

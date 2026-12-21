@@ -36,6 +36,8 @@ Use the menu at /de/installieren, /de-CH/installieren, /en/installieren or /el/i
 
 One manifest covers all languages. `pnpm icons` regenerates the PNG files in static/icons from the complete approved static/logo.png. Keep the lettering uncropped and the maskable artwork inside the central safe area. Run `pnpm build && pnpm e2e install` for the manifest, artwork, guidance and simulated standalone checks.
 
+Open the installed icon to test /launch. A visitor, supporter or expired session goes to the last public language. An email-only editor must complete passkey verification. A verified editor opens the guided page chat. Use **Zur Website** and **Zum Chat** to switch, with **Redaktion** available in the menu. Submit a draft before switching. The navigation hint preserves the selected section and writing language for that session. Explicit links and payment returns keep their own routes.
+
 ## Public association pages
 
 Start at /de/verein or open /en/arbeit/peristeri directly. The menu switches between de, de-CH, en and el while keeping the route, query and fragment. The root remembers a previous language choice. Find both locations under /arbeit, giving options under /helfen and approved news and memorials under /aktuelles. The illustrations are original placeholders for cleared photographs. Location pages link available, listed profiles with an exact matching location name and show open association campaigns.

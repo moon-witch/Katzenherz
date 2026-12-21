@@ -5,7 +5,10 @@ import { services } from '$lib/server/services'
 import { isLocale } from '$lib/i18n'
 let instance: ReturnType<typeof services>
 export const handle: Handle = async ({ event, resolve }) => {
-  const locale = event.url.pathname.split('/')[1]
+  const locale =
+    event.url.pathname === '/launch'
+      ? (event.cookies.get('kh-locale') ?? 'de')
+      : event.url.pathname.split('/')[1]
   const locals = event.locals
   Object.assign(locals, (instance ??= services(env)))
   locals.locale = isLocale(locale) ? locale : 'de'

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { install } from '$lib/install'
   import { association, sections, languages } from '$lib/association'
   import { locales } from '$lib/i18n'
   import PageIntro from '$lib/PageIntro.svelte'
@@ -16,7 +17,10 @@
 </script>
 
 <div class="finance">
-  <a href={'/' + data.locale + '/admin'}>← Redaktion</a>
+  <div class="switch">
+    <a href={'/' + data.locale + '/admin'}>← Redaktion</a>
+    <a href={'/' + data.locale} data-sveltekit-reload>{install[data.locale].site} →</a>
+  </div>
   <h1>Vereinsseiten im <em>Chat</em></h1>
   <nav aria-label="Vereinsseiten">
     {#each sections as key (key)}
@@ -143,6 +147,12 @@
 {/if}
 
 <style>
+  .switch {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
   nav {
     display: flex;
     gap: 6px 16px;
