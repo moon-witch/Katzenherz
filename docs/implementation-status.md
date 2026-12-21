@@ -86,7 +86,7 @@ V4 verification passed locally with design validation, formatting, type checks, 
 
 ## W1 public association pages
 
-The shared shell provides a keyboard-accessible menu, desktop destinations and a four-item phone dock. A language switch keeps the route, query and fragment. The home page links the two locations when no featured photos exist. About, work, both locations, help, news and contact use four local catalogues. Contact rechecks the reviewed fields and consumes a ten-minute proof once before Mailpit handoff. No external recipients are enabled. tests/browser/association.spec.ts covers both browser engines, all languages, the help routes, changed and replayed contact submissions and 320, 390, 768, 1024 and 1440 widths. Reviewed the eight German screen captures at both reference sizes. Original illustrations stand in for uncleared photography. Confirm local names, contact details, wording and translations before release.
+The shared shell provides a keyboard-accessible menu, desktop destinations and a four-item phone dock. A language switch keeps the route, query and fragment. The home page links the two locations when no featured photos exist. About, work, both locations, help, news and contact use four local catalogues. Contact rechecks the reviewed fields and consumes a ten-minute proof once before Mailpit handoff. No external recipients are enabled. tests/browser/association.spec.ts covers both browser engines, all languages, the help routes, changed and replayed contact submissions and 320, 390, 768, 1024 and 1440 widths. Reviewed the eight German screen captures at both reference sizes. The original W1 illustrations were temporary. See the visual audit below for the approved photographs. Confirm local names, contact details, wording and translations before release.
 
 Migration 0024 records page revisions and approval per section. /admin/seiten/[section] provides a guided local chat for exact wording, with one active draft per section. The five independent targets are verein, arbeit, helfen, aktuelles and kontakt. Review covers all languages and public visibility. Source edits clear dependent translations. Only confirmed versions enter published_pages. The news and contact previews render the editable introduction. Their live archive and submission controls stay separate. This does not implement a general AI assistant or edit location pages. The editor journey exercises simultaneous drafts, discard, stale review, cross-page attempts, anonymous denial, duplicate publication, immutable releases, German fallback in Greek and replacement translations. The story and protected update journeys remain independent.
 
@@ -138,18 +138,41 @@ The W4 browser guard compares an opaque session and role stamp against /api/sess
 
 Chromium virtual WebAuthn covers suspension, grant restoration, cancellation and discard, cross-tab logout, Back, saved admin links, cookie replay, stale actions and a separately authenticated supporter using the same browser. Chromium and WebKit cover email-only expiry and supporter sessions. The offline lock and recovery check passed twice on each engine. Local verification passed with 10 unit, 25 integration and 34 browser tests, repeat migration, isolated database restore, design checks and Docker build. After CI reported an interrupted timeline reload and a missing post after gift claim, authenticated history reloads now follow the router’s Back and Forward lifecycle. Timeline cursors use document links. The active-session Back test checks for a fresh server document. Both affected journeys and the full local browser suite passed after the change. A subsequent WebKit catalogue check returned unfiltered results. Catalogue controls now use initial defaults keyed by submitted filters so hydration preserves early input and browser history restores the selected age. The test verifies the URL and results and passed six times per engine. The W4 checks use browser automation. Repeat on installed physical devices, including app-switcher snapshots, before rollout.
 
+## Approved design audit
+
+The operator approved the specific photographs in the approved screens for application and public use. `node ops/public-photos.mjs` regenerates the selected eight WebPs without source metadata. Keep the remaining archive outside the public directory. Published records continue to supply their own photos.
+
+Reviewed the eight handoff references, the [review index](design/screens/review.html), every [mapped prototype](design/screen-map.md) and 92 reference PNGs. Use stack.html (Direction I) for the gallery. The design check reports 219 tokens, 41 contrast pairs, 51 component contracts and 46 screens.
+
+- f9bcbee and d8f4230 updated navigation, typography, home and association layouts and photography.
+- c3558c1 and 20787c5 updated the gallery, profile, supporter and editorial navigation.
+- 8e653ff updated giving, stories, conversations, the unavailable page and menu focus. c0a749a and 9fafeed added author-scoped draft previews, review links and populated task rows.
+
+Local strict checks, formatting, lint, production build and all 34 Chromium and WebKit cases passed. Chromium decoded all 172 comparison images.
+
+To repeat the comparison with isolated services running, use Node 22 and run these commands from the repository root.
+
+```sh
+node docs/design/build-design.mjs --check
+pnpm build
+KH_VISUAL=1 pnpm e2e
+node ops/visual-review.mjs
+```
+
+Open `.local/visual-review/index.html` locally. Keep this ignored folder private because the disposable test records include invitation links. It pairs 43 screens at 1440 × 960 and 390 × 844 with their approved images. Settings, imports and offline editing remain unimplemented. Screenshots document specific states and do not establish full visual or accessibility acceptance.
+
 ## Resume here
 
-Continue W5 with offline capture, scoped recovery and resumable uploads. Staging is running with disposable data only. Revisit backups and recovery when the operator provides a separate destination. Repeat W2 on physical iPhone and Android devices when available. Live scheduling, independent merchant evidence and production notice timing remain open. See the register below for earlier gaps.
+Continue the visual corrections first. The profile model still supplies a single image. The dashboard links to animal timelines and shows a combined feed. The editor offers guided tasks and a page chat, with general task conversation and its composer still pending. Keep the explicit payment consent and editorial approval steps. Compare populated, empty and translated states when revisiting each screen. Then continue W5 with offline capture, scoped recovery and resumable uploads. Staging is running with disposable data only. Revisit backups and recovery when the operator provides a separate destination. Repeat W2 on physical iPhone and Android devices when available. Live scheduling, independent merchant evidence and production notice timing remain open. See the register below for earlier gaps.
 
 
 1. **F4 implemented locally.** The updated [operator guide](../README.md) covers the supervised first key, second-key permission from a freshly verified session, sign-out and recovery. Migration 0001 adds credential, challenge, authorisation, audit and throttle records. The Chromium CDP test in tests/browser/editor.spec.ts exercises two independent virtual authenticators, OTP-only denial, rotation, cross-session replay, revocation and backup login. WebKit runs the OTP-only denial and supporter tests. Test installed physical devices and supervised recovery before rollout.
 2. **Ticket 4, D2/V4/D8.** Migration 0002 adds assets, versioned drafts and immutable publication records. The Chromium phone viewport test exercises the editor through publication, cross-context favourites, isolation and withdrawal. It rejects invalid media, anonymous preview ranges, missing permissions and stale approval. Repeated publication returns one audited revision. The editor can write de-CH, en and el versions or explicitly approve a labelled German fallback for each. The browser test checks English story and alt text and Greek fallback. The same approval covers feature ordering for the gallery and home. The bounded still-photo path runs in the web process. Large media, orphan collection, direct multipart and worker processing remain outstanding.
-3. Complete gallery pagination, the association homepage narrative and remaining mobile shell destinations using cleared photos. Add remaining phase 2 routes and the rest of the [delivery phases](technical-implementation-plan.md). The pilot and all launch gates remain outstanding.
+3. Complete gallery pagination, the profile photo rail and remaining mobile destinations. Add remaining phase 2 routes and the rest of the [delivery phases](technical-implementation-plan.md). The pilot and all launch gates remain outstanding.
 
 ## Evidence and limits
 
-- Design check unchanged at 219 tokens, 41 contrast pairs, 51 components and 46 screens. Opened the library and review index in Chromium, examined the six core references at both widths and exercised the prototype language review through the publication summary. The UI has a partial navigation shell and homepage. The stack appears for up to three published, listed and available profiles selected by the editor. Its tests use synthetic colours and check 0–3 cards, arrows, keyboard, horizontal drag and profile taps. The checkout action leads to the local monthly simulation. No full visual or WCAG sign-off. The approved logo, font files and licences are copied to static. No archived photographs are published.
+- See the visual audit above for current screen coverage. The approved logo, font files and licences are in static. The catalogue tests cover 0–3 cards, arrows, keyboard, horizontal drag and profile taps. Checkout still uses the local payment simulation.
 - Frozen install, strict check, formatting, lint, web and worker production builds and local Docker image build exercised. Hosted CI passed the initial three commits. The translation commit timed out during WebKit sign-in. The latest browser helper checks the OTP request and waits for a new Mailpit message. Worker handles probes and local notices. SMTP acceptance and uncertain submissions are recorded separately. No recurring work, lease renewal, operational alerts or production delivery.
 - Fresh local PostgreSQL 17 migration, repeat migration and repeat seed passed. Local dump restored to a new disposable database with six matching profile rows. Garage 2.1.0 uses three private buckets with separate application credentials. Cross-bucket writes are denied. Real put, get and byte range passed. Test multipart, proxy and matched object restore before staging. Synthetic campaign and payment fixtures run in disposable databases.
 - tests/unit covers locale-independent catalogue ordering, configuration, local Instagram input and fixed monthly validation. The handoff supersedes older variable-price proof examples. Both method names accept exactly 1500 rappen and reject 1499 and 1501 in the validator. Only the isolated local payment simulator is available. Association account owner must verify both recurring methods in authorised sandboxes, eligibility, costs, settlement and cancellation. Meta account approval and real import tests pending. No AI connection.
@@ -162,12 +185,12 @@ Paths are relative to the locale. Queued rows have no implementation evidence. T
 
 | ID | Route | State and evidence | Next action |
 |---|---|---|---|
-| home | / | Local · W1 mission, team and location links | Verify cleared photography |
-| stack | /katzen | Partial · D1/D8 browser | Complete pagination, filters dialog and sponsorship CTA |
+| home | / | Local · W1 mission, team and location links | Verify final editorial copy |
+| stack | /katzen | Partial · D1/D8 browser | Complete pagination and recheck filtering across pages |
 | profile | /katzen/[id] | Partial · D1 browser | Add full photo rail and news |
 | checkout | /patenschaft/[animalId] | Partial · D3 browser | Verify sandbox handoff |
 | about | /verein | Local · W1 Chromium and WebKit | Confirm team copy |
-| work | /arbeit | Local · W1 Chromium and WebKit | Clear location photos |
+| work | /arbeit | Local · W1 Chromium and WebKit | Review location copy |
 | crete | /arbeit/chania | Local · W1 Chromium and WebKit | Verify local listings |
 | athens | /arbeit/peristeri | Local · W1 Chromium and WebKit | Verify local listings |
 | help | /helfen | Local · W1 Chromium and WebKit | Test existing donor walkthrough |
@@ -181,7 +204,7 @@ Paths are relative to the locale. Queued rows have no implementation evidence. T
 | login | /anmelden | Partial · F4/D8 browser | Test real-device recovery |
 | claim | /einladung/[token] | Local · G2 explicit claim | Verify installed handoff |
 | install | /installieren | Local · W2 menu and guidance | Verify real installations |
-| missing | /[...missing] | Queued | Implement screen contract |
+| missing | unmatched URL | Local · Branded 404 in both engines | Review translated copy |
 | dashboard | /mein-bereich | Partial · Protected feed and impact link | Complete greeting |
 | plans | /mein-bereich/patenschaften | Local · S5 combined access and per-term states | Verify physical devices |
 | timeline | /mein-bereich/katzen/[animalId] | Local · S1 paginated shared and personal posts with video | Test long histories on devices |
