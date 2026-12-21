@@ -249,6 +249,8 @@ test('D2 V4 D8 D3 D7 S1 S3 profile → favourite → sponsorship → private upd
     journey(page, visitor, outsider, animal, email, photo, info))
   await test.step('S4 staff story and independent impact', () =>
     storyJourney(page, visitor, outsider, photo, capture))
+  await test.step('D6 campaign review, checkout, closure and refunds', () =>
+    campaignJourney(page, visitor, photo, capture))
   await page.goto('/de/katzen')
   await expect(page.locator('.front')).toContainText('Elio')
   await expect(page.locator('.arrow')).toHaveCount(0)
@@ -1060,4 +1062,186 @@ async function storyJourney(
   await visitor.goto(story)
   await expect(visitor.getByText('Unser Team besucht die Kolonie.')).toBeVisible()
   expect(await visitor.content()).not.toContain('Unveröffentlichte Änderung')
+}
+
+async function campaignJourney(
+  editor: Page,
+  guest: Page,
+  photo: Buffer,
+  capture: (name: string) => Promise<void>,
+) {
+  editor.setDefaultTimeout(10000)
+  await editor.goto('/de/admin')
+  await editor.getByText('Spendenaktionen →').click()
+  await editor.getByText('Neue Aktion →').click()
+  const id = await editor.locator('[name=id]').inputValue()
+  const path = '/de/admin/aktionen/' + id,
+    live = '/de/aktionen/' + id
+  const headers = { Origin: new URL(editor.url()).origin, Accept: 'text/html' }
+  const post = (page: Page, url: string, form: Record<string, string>) =>
+    page.request.post(url, { headers, form, maxRedirects: 0 })
+  expect((await guest.request.get(path)).status()).toBe(403)
+  expect((await post(guest, path + '?/save', {})).status()).toBe(403)
+  const terms = {
+    title: 'Schutz für Chania',
+    purpose: 'Schlafhäuser für unsere Katzen',
+    day: '2032-03-28',
+    target: '3000,25',
+    source: 'Interne Testquelle',
+    alt: 'Häuser',
+    rights: 'yes',
+  }
+  for (const invalid of [{ day: '2001-01-01' }, { target: '0' }, { purpose: '  ' }]) {
+    expect(
+      (
+        await post(editor, '/de/admin/aktionen/neu?/save', {
+          ...terms,
+          id,
+          version: '',
+          ...invalid,
+        })
+      ).status(),
+    ).toBe(422)
+  }
+  for (const [name, value] of Object.entries(terms))
+    if (name !== 'rights') await editor.locator('[name=' + name + ']').fill(value)
+  await editor
+    .locator('[name=photo]')
+    .setInputFiles({ name: 'test.jpg', mimeType: 'image/jpeg', buffer: photo })
+  await editor.getByText('Fassung en', { exact: true }).click()
+  for (const [name, value] of Object.entries({
+    title: 'Shelter for Chania',
+    purpose: 'Shelters for cats',
+    alt: 'Shelters',
+  }))
+    await editor.locator('[name=en-' + name + ']').fill(value)
+  const save = async () => {
+    await editor.locator('[name=rights]').check()
+    await editor.getByText('Entwurf speichern und prüfen').click()
+    await expect(editor).toHaveURL(new RegExp(id + '[?]step=review'))
+  }
+  const approve = async () => {
+    const checks = editor.locator('form[action="?/review"] input[type=checkbox]')
+    await expect(checks).toHaveCount(8)
+    for (const box of await checks.all()) await box.check()
+    await editor.getByText('Zur Vorschau').click()
+    await expect(editor.getByText('Jetzt veröffentlichen')).toBeVisible()
+    return {
+      version: await editor.locator('[name=version]').inputValue(),
+      approval: await editor.locator('[name=approval]').inputValue(),
+      confirm: 'publish',
+    }
+  }
+  await save()
+  expect((await guest.request.get(live)).status()).toBe(404)
+  const old = await approve()
+  expect((await guest.request.get('/api/campaigns/' + old.version + '?preview=1')).status()).toBe(
+    404,
+  )
+  await editor.goto(path)
+  await editor.locator('[name=title]').fill('Schlafhäuser in Chania')
+  await capture('fundraiser')
+  await save()
+  expect((await post(editor, path + '?/publish', old)).status()).toBe(409)
+  const ready = await approve()
+  await editor.locator('a[href$="lang=en"]').click()
+  await expect(editor.getByText('Shelters for cats')).toBeVisible()
+  await editor.getByText('Jetzt veröffentlichen').click()
+  await expect(editor).toHaveURL(new RegExp(live + '$'))
+  expect((await post(editor, path + '?/publish', ready)).status()).toBe(303)
+  await capture('campaignLive')
+  await guest.goto('/en/aktionen/' + id)
+  await expect(guest.getByRole('heading', { name: 'Shelter for Chania' })).toBeVisible()
+  await expect(guest.getByAltText('Shelters')).toBeVisible()
+  expect(await guest.content()).not.toContain(terms.source)
+  expect((await guest.request.get('/api/campaigns/' + ready.version)).status()).toBe(200)
+  await guest.goto('/el/aktionen/' + id)
+  await expect(guest.getByText('Στα γερμανικά')).toBeVisible()
+  const donate = async (method: string) => {
+    await guest.goto(live)
+    await guest.locator('[name=amount]').fill('12,50')
+    await guest.getByLabel(method).check()
+    await guest.getByText('Weiter →').click()
+    return guest.locator('code').innerText()
+  }
+  const previous = await donate('TWINT')
+  await editor.goto(path)
+  await editor.locator('[name=purpose]').fill('Schlafhäuser für Katzen in Chania')
+  await save()
+  expect(await (await guest.request.get(live)).text()).not.toContain(
+    'Schlafhäuser für Katzen in Chania',
+  )
+  const revised = await approve()
+  await editor.getByText('Jetzt veröffentlichen').click()
+  await expect(editor).toHaveURL(new RegExp(live + '$'))
+  await expect(editor.getByText('Schlafhäuser für Katzen in Chania')).toBeVisible()
+  expect(
+    (
+      await post(guest, live, {
+        revision: ready.version,
+        key: crypto.randomUUID(),
+        amount: '12',
+        method: 'TWINT',
+      })
+    ).status(),
+  ).toBe(400)
+  expect((await guest.request.get('/api/campaigns/' + ready.version)).status()).toBe(404)
+  const paid = await donate('TWINT'),
+    late = await donate('PayPal')
+  const simulate = (...args: string[]) => execFileSync('pnpm', ['provider', ...args])
+  simulate(previous, 'paid')
+  simulate(paid, 'paid')
+  simulate(paid, 'paid')
+  await editor.goto(path)
+  await expect(editor.locator('progress')).toHaveAttribute('value', '1250')
+  await expect(editor.locator('progress')).toHaveAttribute('max', '300025')
+  await capture('fundraiserOpen')
+  await editor.getByText('Aktion abschliessen').click()
+  await editor.locator('form[action="?/close"] [name=confirm]').check()
+  await editor.getByText('Abschluss bestätigen').click()
+  await expect(editor.getByRole('heading', { name: /abgeschlossen/ })).toBeVisible()
+  expect(
+    (
+      await post(guest, live, {
+        revision: revised.version,
+        key: crypto.randomUUID(),
+        amount: '12',
+        method: 'TWINT',
+      })
+    ).status(),
+  ).toBe(400)
+  simulate(late, 'paid')
+  await editor.goto('/de/admin/beitraege/' + late)
+  await expect(editor.getByRole('alert')).toContainText('late-or-unexpected')
+  const ref = crypto.randomUUID()
+  simulate(paid, 'refund', ref, '250')
+  simulate(paid, 'refund', ref, '250')
+  await guest.goto(live)
+  await expect(guest.locator('form')).toHaveCount(0)
+  await expect(guest.locator('progress')).toHaveAttribute('value', '1000')
+  await expect(guest.locator('.meter')).toContainText('Erstattungen 2,50 CHF')
+  await editor.goto(path)
+  await expect(editor.locator('progress')).toHaveAttribute('value', '1000')
+  await expect(editor.locator('main')).toContainText('Erstattungen 2,50 CHF')
+  simulate(paid, 'refund', crypto.randomUUID(), '1000')
+  await guest.reload()
+  await expect(guest.locator('progress')).toHaveAttribute('value', '0')
+  const sql = postgres(process.env.DATABASE_URL!)
+  try {
+    expect(
+      await sql`select from campaigns where id=${id} and closes='2032-03-28T22:00Z' and not open and "closedAt" is not null`,
+    ).toHaveLength(1)
+    expect(
+      await sql`select from audit where action='campaign-publish' and target=${ready.version}`,
+    ).toHaveLength(1)
+    expect(await sql`select from payment_orders where campaign=${id}`).toHaveLength(3)
+    expect(
+      await sql`select from payment_orders where id=${previous} and status='review'`,
+    ).toHaveLength(1)
+    await expect(
+      sql`update campaign_revisions set target=1 where version=${revised.version}`,
+    ).rejects.toThrow('Immutable campaign revision')
+  } finally {
+    await sql.end()
+  }
 }

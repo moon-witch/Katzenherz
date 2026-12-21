@@ -10,13 +10,14 @@ const request = z
     locale: z.enum(['de', 'de-CH', 'en', 'el']),
     animal: z.uuid().nullable(),
     campaign: z.uuid().nullable(),
+    campaignVersion: z.uuid().nullable().optional(),
     rappen: z.number().int().positive().max(2147483647),
     consent: z.literal(true),
     gift: giftInput.optional(),
   })
   .strict()
 export class PaymentConflict extends Error {}
-type Target = { animal: string | null; campaign: string | null }
+type Target = { animal: string | null; campaign: string | null; campaignVersion?: string | null }
 async function available(tx: TransactionSql, target: Target, renewal = false) {
   if (target.animal) {
     const [cat] = await tx`select from animals a where id=${target.animal} and not memorial
@@ -27,7 +28,7 @@ async function available(tx: TransactionSql, target: Target, renewal = false) {
     // A competing publication or closure can hold this lock past the deadline.
     await tx`select from campaigns where id=${target.campaign} for update`
     const [campaign] = await tx`select from campaigns where id=${target.campaign}
-      and released is not null and open and closes>clock_timestamp()`
+      and revision is not distinct from ${target.campaignVersion ?? null}::uuid and released is not null and open and closes>clock_timestamp()`
     return !!campaign
   }
   return true
@@ -51,6 +52,7 @@ export async function checkout(db: Sql, payer: string | null, input: unknown) {
         prior.payer !== payer ||
         prior.animal !== v.animal ||
         prior.campaign !== v.campaign ||
+        prior.campaignVersion !== (v.campaignVersion ?? null) ||
         prior.method !== v.method ||
         prior.rappen !== v.rappen
       )
@@ -65,8 +67,8 @@ export async function checkout(db: Sql, payer: string | null, input: unknown) {
     }
     if (!(await available(tx, v))) throw new PaymentConflict()
     const [intent] =
-      await tx`insert into payment_orders(request,payer,animal,campaign,method,rappen,locale)
- values(${v.key},${payer},${v.animal},${v.campaign},${v.method},${v.rappen},${v.locale}) returning id`
+      await tx`insert into payment_orders(request,payer,animal,campaign,"campaignVersion",method,rappen,locale)
+ values(${v.key},${payer},${v.animal},${v.campaign},${v.campaignVersion ?? null},${v.method},${v.rappen},${v.locale}) returning id`
     if (v.gift) {
       const g = v.gift
       const [gift] =
@@ -184,7 +186,11 @@ export async function reconcile(db: Sql, event: string, secret?: string) {
         !!(
           await tx`select from gifts where contract=${o.id} and months*1500=${e.amount} and "endDay">(now() at time zone 'Europe/Zurich')::date`
         )[0]) &&
-      (await available(tx, { animal: o.animal, campaign: o.campaign }, e.period > 0))
+      (await available(
+        tx,
+        { animal: o.animal, campaign: o.campaign, campaignVersion: o.campaignVersion },
+        e.period > 0,
+      ))
     if (e.kind === 'failed') {
       if (!matches || o.rappen !== e.amount) return finish('mismatch', true)
       if (!validPeriod) return finish('superseded')

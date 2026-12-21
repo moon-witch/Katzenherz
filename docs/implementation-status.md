@@ -72,9 +72,13 @@ D4 milestone verification passed 8 unit, 23 integration and 18 browser tests, in
 
 D6 checkout and settlement recheck the campaign deadline against the database clock after acquiring the campaign lock. The local adapter accepts partial campaign refunds in rappen with an explicit reference. Tests cover a queued checkout across the deadline, late settlement, duplicate and excessive refunds and full reversal in parts.
 
+Migration 0020 adds immutable campaign revisions, publication and closure state and the campaign version on new orders. /admin/aktionen links to the fundraiser editor. Save, review, preview, publication and early closure use the verified editor session with revision checks and audited writes. Photos are optional. Private source notes and draft files stay out of public results. The final day is inclusive in Zurich. Reaching the target leaves checkout open. Early closure is final. Old forms are rejected, and an older order settling against changed terms requires review. Gross, returned and net CHF figures are derived from accepted ledger entries. The operator simulator records refunds only.
+
+D6 verification passed 8 unit, 24 integration and 18 browser tests. Chromium with a virtual passkey covered invalid terms, private photos, stale approvals, English and Greek fallback, Zurich summer-time cutoff, checkout across a revision change, manual closure, late payment review, refund replay and the net balance returning to zero. WebKit and Chromium checked guest settlement and closed campaign access. Compared the editor and public screens at 390 and 1440 and checked fit at 320, 768 and 1024. Captures use a synthetic image. The editor uses a separate confirmed close action in place of the study’s status select. Design checks, lint, type checks, production and Docker builds, repeat migration and isolated six-profile restore passed. Physical device, assistive technology and merchant verification remain open.
+
 ## Resume here
 
-Continue with D6 campaign management on the fundraiser screen. Let the verified editor define purpose, target and end date and verify closure, late payment review and refunds against the existing public results. Live scheduling, independent merchant evidence and production notice timing remain open. See the register below for earlier gaps.
+Continue with V4 editorial history and revision restore. Start with a published profile, restore a previous version as a draft, require fresh approval and retain the audit and delivery history. Live scheduling, independent merchant evidence and production notice timing remain open. See the register below for earlier gaps.
 
 
 1. **F4 implemented locally.** The updated [operator guide](../README.md) covers the supervised first key, second-key permission from a freshly verified session, sign-out and recovery. Migration 0001 adds credential, challenge, authorisation, audit and throttle records. The Chromium CDP test in tests/browser/editor.spec.ts exercises two independent virtual authenticators, OTP-only denial, rotation, cross-session replay, revocation and backup login. WebKit runs the OTP-only denial and supporter tests. Test installed physical devices and supervised recovery before rollout.
@@ -110,7 +114,7 @@ Paths are relative to the locale. Queued rows have no implementation evidence. T
 | memorial | /erinnerung/[slug] | Local · G4 reviewed publication | Add correction and withdrawal |
 | contact | /kontakt | Queued | Implement screen contract |
 | donate | /spenden | Partial · D5 browser | Add receipt delivery |
-| campaign | /aktionen/[slug] | Local · S4 net results and approved reports | Add D6 editorial management |
+| campaign | /aktionen/[slug] | Local · D6 purpose, net results, closure, reports and refunds | Verify live provider evidence |
 | gift | /schenken | Local · G1 card preview | Verify physical devices |
 | login | /anmelden | Partial · F4/D8 browser | Test real-device recovery |
 | claim | /einladung/[token] | Local · G2 explicit claim | Verify installed handoff |
@@ -138,7 +142,7 @@ Paths are relative to the locale. Queued rows have no implementation evidence. T
 | inbox | /admin/posteingang/[threadId] | Local · S2 reviewed replies, delivery status and closure | Check longer histories |
 | funds | /admin/beitraege | Local · D7 daily reports and pending stops | Verify independent provider files |
 | cases | /admin/beitraege/[caseId] | Local · D4 reminder history, D7 recheck and stop retry | Verify merchant outage procedures |
-| fundraiser | /admin/aktionen/[campaignId] | Queued | Implement screen contract |
+| fundraiser | /admin/aktionen/[campaignId] | Local · D6 draft, language review, preview, publication and closure | Verify installed devices |
 | farewell | /admin/gedenken/[animalId] | Local · G4 stop, retry, outreach and release | Verify operator handover |
 | history | /admin/verlauf | Queued | Implement screen contract |
 | offline | /admin/offline | Queued | Implement screen contract |
@@ -159,7 +163,7 @@ Queued items have no passing evidence. Use the acceptance example in the backlog
 | D3 | Sponsor a cat | Partial · Local PayPal and TWINT · Obtain merchant approval |
 | D4 | Manage renewals | Local · Advance notices, deduplication, independent stops and outage drill · Verify live provider timing and delivery |
 | D5 | Donate once | Partial · Guest and payer donations · Provider handoff pending |
-| D6 | Run a campaign | Partial · Public results, reports and closed checkout · Build management |
+| D6 | Run a campaign | Local · Editor management, deadline, refunds and late settlement review · Verify merchant reports |
 | D7 | Resolve exceptions | Partial · Local daily comparison and manual recheck · Obtain independent provider files |
 | D8 | Save favourites to an account | Partial · Browser journey passes. Published profile tested. Verify physical devices |
 | G1 | Give a fixed-term sponsorship | Partial · One-time issuance, card download and local delivery tested · Verify real providers |

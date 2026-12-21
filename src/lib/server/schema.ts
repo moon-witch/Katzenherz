@@ -203,6 +203,8 @@ export const publications = pgTable('profile_publications', {
 })
 
 export const campaigns = pgTable('campaigns', {
+  revision: uuid(),
+  closedAt: time(),
   released: time(),
   id: id(),
   slug: text().unique().notNull(),
@@ -213,6 +215,7 @@ export const campaigns = pgTable('campaigns', {
   open: boolean().default(false).notNull(),
 })
 export const orders = pgTable('payment_orders', {
+  campaignVersion: uuid(),
   id: id(),
   request: uuid().unique().notNull(),
   payer: uuid().references(() => user.id),
@@ -446,6 +449,24 @@ export const stories = pgTable('story_revisions', {
   previous: uuid(),
   author: owner(),
   content: jsonb().notNull(),
+  photo: uuid(),
+  checksum: text(),
+  approval: uuid().unique(),
+  review: jsonb(),
+  created: time().notNull().defaultNow(),
+  published: time(),
+})
+
+export const campaignRevisions = pgTable('campaign_revisions', {
+  version: id(),
+  campaign: uuid()
+    .notNull()
+    .references(() => campaigns.id),
+  previous: uuid(),
+  author: owner(),
+  content: jsonb().notNull(),
+  target: integer().notNull(),
+  closes: time().notNull(),
   photo: uuid(),
   checksum: text(),
   approval: uuid().unique(),

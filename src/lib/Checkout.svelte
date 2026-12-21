@@ -28,19 +28,20 @@
       <strong>{gallery[data.locale].monthly}</strong>
       <p>{gallery[data.locale].impact}</p>
     {:else if campaign}
-      <div class={{ split: data.reports.length > 0 }}>
-        {#if data.reports[0]}<Story item={data.reports[0]} locale={data.locale} card />{/if}
-        <div>
-          <Campaign {campaign} locale={data.locale} detail />
-          {#if campaign.open}<a class="action" href="#donation">{t.donate} →</a>{:else}<p>
-              {t.closed}
-            </p>{/if}
-        </div>
+      <div class={{ split: campaign.image || data.reports.length > 0 }}>
+        {#if !campaign.image && data.reports[0]}<Story
+            item={data.reports[0]}
+            locale={data.locale}
+            card
+          />{/if}
+        <Campaign {campaign} locale={data.locale} detail />
       </div>
     {:else}
       <h2>{t.association}</h2>
       {#each data.campaigns as item (item.id)}<a href={base + '/aktionen/' + item.slug}
-          >{item.title} →</a
+          >{data.locale === 'de'
+            ? item.title
+            : (item.translations?.[data.locale]?.title ?? item.title)} →</a
         >{/each}
     {/if}
     {#if !cat}<p>
@@ -57,6 +58,11 @@
     {#if !campaign || campaign.open}
       <form method="POST" class="paper">
         {#if !cat && data.member}<p>{impact[data.locale].saved}</p>{/if}
+        {#if campaign?.revision}<input
+            type="hidden"
+            name="revision"
+            value={campaign.revision}
+          />{/if}
         <input type="hidden" name="key" value={data.key} />
         {#if cat}<input type="hidden" name="rappen" value="1500" />{:else}<label
             >{t.amount}<input
@@ -80,7 +86,7 @@
       </form>{/if}
     {#if campaign}
       <a href={base + '/spenden'}>{t.association} →</a>
-      {#each data.reports.slice(1) as item (item.entry)}<Story
+      {#each data.reports.slice(campaign.image ? 0 : 1) as item (item.entry)}<Story
           {item}
           locale={data.locale}
           card

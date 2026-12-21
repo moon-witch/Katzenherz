@@ -47,7 +47,7 @@ export async function pay(event: RequestEvent) {
   if (animal && !locals.member) error(403)
   if ((await limit(sql, 'checkout', getClientAddress(), 60, 600)).blocked) error(429)
   const [campaign] = params.slug
-    ? await sql`select id from campaigns where slug=${params.slug}`
+    ? await sql`select id from campaigns where slug=${params.slug} and released is not null`
     : []
   if (params.slug && !campaign) error(404)
   const key = String(data.get('key'))
@@ -58,6 +58,7 @@ export async function pay(event: RequestEvent) {
       method: data.get('method'),
       animal,
       campaign: campaign?.id ?? null,
+      campaignVersion: campaign ? data.get('revision') || null : null,
       rappen: animal ? Number(data.get('rappen')) : donationAmount(String(data.get('amount'))),
       consent: !animal || data.get('consent') === 'yes',
       locale: locals.locale,

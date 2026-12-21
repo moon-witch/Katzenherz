@@ -1,0 +1,13 @@
+import { z } from 'zod'
+import { alternatives } from './profile'
+
+const copy = z.object({
+  title: z.string().trim().min(1).max(160),
+  purpose: z.string().trim().min(1).max(4000),
+  alt: z.string().trim().max(300),
+})
+export const campaignCopy = copy.extend({
+  source: z.string().trim().min(1).max(200),
+  translations: z.partialRecord(z.enum(alternatives), copy),
+})
+export type CampaignCopy = z.infer<typeof campaignCopy>

@@ -1,6 +1,12 @@
+import type { CampaignCopy } from '../fundraiser'
 import type { Sql } from 'postgres'
 export type Campaign = {
   id: string
+  revision: string | null
+  image: boolean
+  alt: string | null
+  translations: CampaignCopy['translations'] | null
+  closedAt: string | null
   slug: string
   title: string
   purpose: string
@@ -19,14 +25,14 @@ export async function results(sql: Sql, slug?: string) {
       returned: string
     })[]
   >`
- select c.id,c.title,c.slug,c.purpose,c.target,c.closes,c.open and c.closes>now() as open,
+ select c.revision,c."closedAt",r.photo is not null as image,r.content->>'alt' as alt,r.content->'translations' as translations,c.id,c.title,c.slug,c.purpose,c.target,c.closes,c.open and c.closes>now() as open,
  coalesce(sum(l.amount),0)::text net,
  coalesce(sum(l.amount) filter(where l.amount>0),0)::text gross,
  coalesce(-sum(l.amount) filter(where l.amount<0),0)::text returned
- from campaigns c left join payment_orders o on o.campaign=c.id
+ from campaigns c left join campaign_revisions r on r.version=c.revision left join payment_orders o on o.campaign=c.id
  left join ledger l on l.intent=o.id and l.accepted and l.currency='CHF'
  where c.released is not null ${slug ? sql`and c.slug=${slug}` : sql``}
- group by c.id order by open desc,c.closes desc,c.id`
+ group by c.id,r.version order by open desc,c.closes desc,c.id`
   return Array.from(rows, ({ net, gross, returned, ...item }) => ({
     ...item,
     total: Number(net),

@@ -30,6 +30,14 @@ For a checkout predating migration 0002, add the six S3 bucket variables from .e
 
 From Redaktion open Katzen verwalten → Neue Katze anlegen. Enter a name or select Mitfutter-Katze, set a location, story, photo, rights, alt text and availability. The current photo path accepts single JPEG, PNG or WebP files up to 8 MiB and 30 megapixels. Use synthetic data or cleared media. Enter translated stories and alt text under Übersetzungen or leave a language empty to review a labelled German fallback. A positive feature rank selects the profile for the gallery once published and open for sponsorship. The lowest three ranks appear first, with stable IDs breaking ties. The homepage uses up to two prints. Saving creates a private draft. Open it again from Katzen verwalten to continue. Confirm all review items, inspect the language previews, then use Jetzt veröffentlichen. Editing creates a fresh draft and requires renewed review. To withdraw a profile clear both visibility and sponsorship, review and confirm.
 
+## Campaign management
+
+After migration 0020, sign in with a supervised editor passkey and open /de/admin/aktionen. Choose **Neue Aktion**. Enter a German title, purpose, positive CHF target, final calendar day in Zurich and internal source. An optional photograph needs rights and alt text. Supply translations or confirm a labelled German fallback per language. Review the intended audience, terms and changes, then preview and explicitly publish. Saving a later draft keeps the previous release public. The generated public link stays stable.
+
+The last day runs until the next Zurich midnight. Reaching the target does not close checkout. To end early, open the editor record, expand **Aktion abschliessen**, check the name and confirm. Closure is final. Published results and reports remain visible. Add a report through **Website & Sprachen** by selecting the campaign on a new story.
+
+Use the local provider commands below with synthetic orders. An outdated donation form cannot start a new order. If a previously created order settles after closure or after another version is published, inspect the case under /de/admin/beitraege. Only accepted ledger entries change results. The campaign form has no controls to change bookings or issue refunds.
+
 ## Simulated payments
 
 Only use synthetic records. Choose a listed cat with open sponsorship, sign in and confirm the monthly agreement at /de/patenschaft/<animal-id>. Alternatively open /de/spenden for a guest payment to the association or winter campaign. Copy the reference on the pending status page. Refresh that page after running the operator command. Find contracts at /de/mein-bereich/zahlungen. A verified editor can review provider evidence and process pending timeout events at /de/admin/beitraege without initiating any debits.
