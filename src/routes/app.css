@@ -11,7 +11,11 @@
 * {
   box-sizing: border-box;
 }
+html {
+  scroll-padding-bottom: calc(120px + env(safe-area-inset-bottom));
+}
 body {
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left);
   margin: 0;
   color: var(--kh-palette-pine);
   background: var(--kh-palette-paper);
@@ -173,7 +177,8 @@ button:hover,
     inset: auto 0 0;
     justify-content: space-evenly;
     gap: 4px;
-    padding: 8px 4px calc(8px + env(safe-area-inset-bottom));
+    padding: 8px max(4px, env(safe-area-inset-right)) calc(8px + env(safe-area-inset-bottom))
+      max(4px, env(safe-area-inset-left));
     background: white;
     z-index: 2;
     box-shadow: 0 -4px 12px #45240809;

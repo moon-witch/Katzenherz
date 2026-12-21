@@ -1,0 +1,30 @@
+{
+  "id": "/",
+  "name": "KatzenHerz",
+  "short_name": "KatzenHerz",
+  "start_url": "/launch",
+  "scope": "/",
+  "display": "standalone",
+  "theme_color": "#fffbf5",
+  "background_color": "#fffbf5",
+  "icons": [
+    {
+      "src": "/icons/app-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/app-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

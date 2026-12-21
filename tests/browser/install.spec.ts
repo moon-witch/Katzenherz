@@ -1,0 +1,107 @@
+import { test, expect } from '@playwright/test'
+import sharp from 'sharp'
+import { locales } from '../../src/lib/i18n'
+import { install } from '../../src/lib/install'
+test('W2 one app identity, supported icons and a same-origin cold start', async ({
+  page,
+  browserName,
+}) => {
+  await page.goto('/el/arbeit/chania')
+  const href = await page.locator('link[rel=manifest]').getAttribute('href')
+  expect(href).toBe('/manifest.webmanifest')
+  const response = await page.request.get(href!)
+  expect(response.headers()['content-type']).toContain('application/manifest+json')
+  const manifest = await response.json()
+  expect(manifest).toMatchObject({
+    name: 'KatzenHerz',
+    id: '/',
+    scope: '/',
+    start_url: '/launch',
+    display: 'standalone',
+  })
+  const touch = await page.locator('link[rel=apple-touch-icon]').getAttribute('href')
+  const sizes: string[] = []
+  for (const icon of [...manifest.icons, { src: touch, sizes: '180x180', purpose: 'apple' }]) {
+    const url = new URL(icon.src, page.url())
+    expect(url.origin).toBe(new URL(page.url()).origin)
+    expect(url.pathname).toMatch(/^\/icons\/[\w-]+\.png$/)
+    const asset = await page.request.get(icon.src)
+    expect(asset.headers()['content-type']).toContain('image/png')
+    const image = sharp(await asset.body())
+    const { width, height, hasAlpha } = await image.metadata()
+    expect(hasAlpha).toBe(false)
+    expect(width).toBe(height)
+    expect(icon.sizes).toBe(width + 'x' + height)
+    sizes.push(icon.purpose + '-' + width)
+    const bounds = await image
+      .trim({ background: 'white', threshold: 4 })
+      .png()
+      .toBuffer({ resolveWithObject: true })
+    expect(bounds.info.width).toBeGreaterThan(width! * 0.6)
+    if (icon.purpose === 'maskable')
+      expect(Math.hypot(bounds.info.width, bounds.info.height)).toBeLessThan(width! * 0.8)
+  }
+  expect(sizes).toEqual(expect.arrayContaining(['apple-180', 'any-192', 'any-512', 'maskable-512']))
+  if (browserName === 'chromium') {
+    const cdp = await page.context().newCDPSession(page)
+    const app = await cdp.send('Page.getAppManifest')
+    expect(app.errors).toEqual([])
+    expect(app.manifest).toMatchObject({
+      name: 'KatzenHerz',
+      display: 'kStandalone',
+      startUrl: new URL('/launch', page.url()).href,
+    })
+  }
+})
+test('W2 install guide stays optional and keyboard accessible in all locales', async ({
+  page,
+}, info) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  for (const lang of locales) {
+    const t = install[lang]
+    await page.goto('/' + lang)
+    await page.locator('header button').click()
+    await page.getByRole('link', { name: t.link, exact: true }).click()
+    await expect(page).toHaveURL(new RegExp('/' + lang + '/installieren$'))
+    await expect(page.locator('main h1')).toContainText(t.title)
+    await page.evaluate(() => document.fonts.ready)
+    for (const width of [320, 369, 370, 390, 760, 761, 768, 980, 981, 1020, 1021, 1280, 1440]) {
+      await page.setViewportSize({ width, height: width === 1440 ? 960 : 844 })
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+        width,
+      )
+      if (info.project.name === 'chromium' && lang === 'de' && [390, 1440].includes(width))
+        await page.screenshot({ path: info.outputPath('install' + width + '.png') })
+    }
+    await page.setViewportSize({ width: 320, height: 640 })
+    for (const summary of await page.locator('summary').all()) await summary.press('Enter')
+    await expect(page.locator('details[open]')).toHaveCount(2)
+    await expect(page.locator('main')).toContainText('Safari')
+    await expect(page.locator('main')).toContainText('Chrome')
+    await page.setViewportSize({ width: 844, height: 390 })
+    await page.evaluate(() => (document.documentElement.style.fontSize = '200%'))
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(844)
+    await page.evaluate(() => (document.documentElement.style.fontSize = ''))
+    await page.locator('main .action').click()
+    await expect(page).toHaveURL(new RegExp('/' + lang + '$'))
+  }
+})
+test('W2 standalone presentation keeps an explicit link and skips redundant steps', async ({
+  page,
+  browserName,
+}) => {
+  if (browserName === 'chromium') {
+    // Headless Chromium cannot enter installed mode via Playwright.
+    await page.addInitScript(() => {
+      const media = window.matchMedia.bind(window)
+      window.matchMedia = (query) => media(query === '(display-mode: standalone)' ? 'all' : query)
+    })
+  } else
+    await page.addInitScript(() => Object.defineProperty(navigator, 'standalone', { value: true }))
+  await page.goto('/en/installieren')
+  await expect(page.locator('main [role=status]')).toHaveText(install.en.ready)
+  await expect(page.locator('main details')).toHaveCount(0)
+  await page.goto('/el/arbeit/chania')
+  await expect(page).toHaveURL(/el\/arbeit\/chania$/)
+  await expect(page.locator('h1')).toBeVisible()
+})

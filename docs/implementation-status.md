@@ -92,9 +92,13 @@ Migration 0024 records page revisions and approval per section. /admin/seiten/[s
 
 W1 passed design validation, formatting, strict checks, lint, 8 unit, 24 integration and 24 browser cases, production and Docker builds, repeat migration and isolated six-profile restore. The W1 editor step reuses the authenticated Chromium journey to stay within the local login rate limit. Public cases run on Chromium and WebKit. Physical devices, assistive technology, cleared photos, live delivery and human language review remain open.
 
+## W2 installation
+
+The shared manifest uses /launch and the original logo in standard 192 and 512 px sizes, a separate 512 px maskable icon and a 180 px Apple touch icon. The menu exposes localised installation guidance with native disclosures and a browser fallback. The page recognises standalone mode. Reviewed 390 and 1440 captures against install, using the existing illustrative postcard in place of uncleared photography and omitting the prototype role simulator. Chromium and WebKit pass the installation and association checks, including keyboard, Greek, landscape, enlarged type and simulated installed mode. The Chromium manifest parser and PNG checks passed.
+
 ## Resume here
 
-Continue with W2 installation guidance, manifest, icons and standalone launch. Verify browser fallback and public, expired and verified editor sessions. Live scheduling, independent merchant evidence and production notice timing remain open. See the register below for earlier gaps.
+Continue W2 with the launch decision, editor chat return and recovery checks. Verify browser fallback and public, expired and verified editor sessions. Live scheduling, independent merchant evidence and production notice timing remain open. See the register below for earlier gaps.
 
 
 1. **F4 implemented locally.** The updated [operator guide](../README.md) covers the supervised first key, second-key permission from a freshly verified session, sign-out and recovery. Migration 0001 adds credential, challenge, authorisation, audit and throttle records. The Chromium CDP test in tests/browser/editor.spec.ts exercises two independent virtual authenticators, OTP-only denial, rotation, cross-session replay, revocation and backup login. WebKit runs the OTP-only denial and supporter tests. Test installed physical devices and supervised recovery before rollout.
@@ -134,7 +138,7 @@ Paths are relative to the locale. Queued rows have no implementation evidence. T
 | gift | /schenken | Local · G1 card preview | Verify physical devices |
 | login | /anmelden | Partial · F4/D8 browser | Test real-device recovery |
 | claim | /einladung/[token] | Local · G2 explicit claim | Verify installed handoff |
-| install | /installieren | Queued | Implement screen contract |
+| install | /installieren | Local · W2 menu and guidance | Verify real installations |
 | missing | /[...missing] | Queued | Implement screen contract |
 | dashboard | /mein-bereich | Partial · Protected feed and impact link | Complete greeting |
 | plans | /mein-bereich/patenschaften | Local · S5 combined access and per-term states | Verify physical devices |
@@ -199,7 +203,7 @@ Queued items have no passing evidence. Use the acceptance example in the backlog
 | V5 | Serve four locales | Partial · W1 navigation and reviewed page fallback. Complete remaining forms, mail and translation review |
 | V6 | Continue work during outages | Queued |
 | W1 | Explore the association | Local · Four-language navigation, independent guided edits, preview and publication. Confirm content with the association |
-| W2 | Install the website | Partial · Verified editor launch routing. Add manifest and installation guidance |
+| W2 | Install the website | Partial · Manifest, branded icons and four-language guidance. Verify installed launch and task return |
 | W3 | Publish from a phone | Partial · Manual profile and updates at 390px. Test installed devices and video |
 | W4 | Protect shared phones | Partial · Sign-out and access denial tested. Test revocation and back navigation |
 | W5 | Capture offline and recover | Partial · Storage proof only. Build offline shell and resume |

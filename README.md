@@ -30,6 +30,12 @@ For a checkout predating migration 0002, add the six S3 bucket variables from .e
 
 From Redaktion open Katzen verwalten → Neue Katze anlegen. Enter a name or select Mitfutter-Katze, set a location, story, photo, rights, alt text and availability. The current photo path accepts single JPEG, PNG or WebP files up to 8 MiB and 30 megapixels. Use synthetic data or cleared media. Enter translated stories and alt text under Übersetzungen or leave a language empty to review a labelled German fallback. A positive feature rank selects the profile for the gallery once published and open for sponsorship. The lowest three ranks appear first, with stable IDs breaking ties. The homepage uses up to two prints. Saving creates a private draft. Open it again from Katzen verwalten to continue. Confirm all review items, inspect the language previews, then use Jetzt veröffentlichen. Editing creates a fresh draft and requires renewed review. To withdraw a profile clear both visibility and sponsorship, review and confirm.
 
+## Installation
+
+Use the menu at /de/installieren, /de-CH/installieren, /en/installieren or /el/installieren. The instructions cover [Safari on iPhone](https://support.apple.com/guide/iphone/iphea86e5236/ios) and [Chrome on Android](https://support.google.com/chrome/answer/9658361?co=GENIE.Platform%3DAndroid&hl=en). Installation is optional. For physical phones use an approved, isolated HTTPS environment. Keep the local stack on loopback. On a shared phone check the account inside the app and sign out there when finished.
+
+One manifest covers all languages. `pnpm icons` regenerates the PNG files in static/icons from the complete approved static/logo.png. Keep the lettering uncropped and the maskable artwork inside the central safe area. Run `pnpm build && pnpm e2e install` for the manifest, artwork, guidance and simulated standalone checks.
+
 ## Public association pages
 
 Start at /de/verein or open /en/arbeit/peristeri directly. The menu switches between de, de-CH, en and el while keeping the route, query and fragment. The root remembers a previous language choice. Find both locations under /arbeit, giving options under /helfen and approved news and memorials under /aktuelles. The illustrations are original placeholders for cleared photographs. Location pages link available, listed profiles with an exact matching location name and show open association campaigns.

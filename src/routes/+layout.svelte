@@ -4,6 +4,7 @@
   import { association, languages, sections } from '$lib/association'
   import { afterNavigate } from '$app/navigation'
   import { page } from '$app/state'
+  import { install } from '$lib/install'
   import { giving } from '$lib/giving'
   import { locales, messages } from '$lib/i18n'
   let { data, children } = $props()
@@ -68,6 +69,7 @@
   <div id="menu" popover="auto" bind:this={menu}>
     <a href={base}>{copy.home}</a>
     {#each sections as key (key)}<a href={base + '/' + key}>{copy.nav[key]}</a>{/each}
+    <a href={base + '/installieren'}>{install[data.locale].link}</a>
     {#if data.member}<a href={base + '/anmelden'}>{t.logout}</a>{/if}
     <strong>{copy.language}</strong>
     {#each locales as lang (lang)}<a
@@ -129,14 +131,14 @@
   }
   #menu {
     margin: 0;
-    inset: 72px 4% auto auto;
+    inset: calc(72px + env(safe-area-inset-top)) max(4%, env(safe-area-inset-right)) auto auto;
     border: 1px solid var(--kh-palette-cream);
     border-radius: 18px;
     background: white;
     color: inherit;
     padding: 12px;
     width: min(92vw, 320px);
-    max-height: calc(100dvh - 166px - env(safe-area-inset-bottom));
+    max-height: calc(100dvh - 166px - env(safe-area-inset-bottom) - env(safe-area-inset-top));
     box-shadow: 0 8px 30px #301b1726;
   }
   #menu a,
