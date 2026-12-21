@@ -11,6 +11,11 @@ export const load: PageServerLoad = async ({ locals, params, url }) => {
   const lang = url.searchParams.get('lang') ?? 'de',
     step = url.searchParams.get('step')
   return {
+    campaigns: Array.from(
+      await locals.db.$client<
+        { id: string; title: string }[]
+      >`select id,title from campaigns where released is not null order by title,id`,
+    ),
     entry,
     draft,
     live,

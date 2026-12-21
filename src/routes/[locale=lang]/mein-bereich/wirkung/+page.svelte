@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Campaign from '$lib/Campaign.svelte'
   import Story from '$lib/Story.svelte'
   import { impact } from '$lib/impact'
   import { giving, money, when } from '$lib/giving'
@@ -43,6 +44,21 @@
     <p>{t.together}</p>
     {#if data.story}<Story item={data.story} {locale} card />{/if}
     <a href={base + '/aktuelles'}>{t.news} →</a>
+    {#if data.campaigns.length}
+      <h3>{t.campaigns} &amp; {t.results}</h3>
+      <p>
+        {locale === 'en'
+          ? 'All supporters · entire campaign'
+          : locale === 'el'
+            ? 'Όλοι οι υποστηρικτές · όλη η διάρκεια'
+            : 'Alle Unterstützenden · gesamte Laufzeit'}
+      </p>
+      {#each data.campaigns.slice(0, 3) as campaign (campaign.id)}<Campaign
+          {campaign}
+          {locale}
+        />{/each}
+      <a href={base + '/aktionen'}>{t.campaigns} →</a>
+    {/if}
   </aside>
 </div>
 
@@ -88,8 +104,11 @@
   small {
     display: block;
   }
-  .record:last-of-type {
-    margin-bottom: 1rem;
+  .record > span:first-child {
+    flex: 1 1 8rem;
+  }
+  aside > a {
+    color: var(--kh-palette-rose);
   }
   section > a:last-child {
     display: inline-block;

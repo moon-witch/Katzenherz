@@ -942,6 +942,7 @@ async function storyJourney(
   await editor.goto('/de/admin')
   await editor.getByText('Website & Sprachen →').click()
   await editor.getByText('Neue Geschichte →').click()
+  await editor.locator('[name=campaign]').selectOption({ label: 'Warme Plätze für kalte Nächte' })
   const title = 'Ein Winter in Chania'
   const entry = await editor.locator('[name=entry]').inputValue()
   const path = '/de/admin/inhalte/' + entry
@@ -979,6 +980,7 @@ async function storyJourney(
     editor.request.post(path + '?/publish', { form, headers, maxRedirects: 0 })
   expect((await visitor.request.get(story)).status()).toBe(404)
   expect(await (await visitor.request.get('/de/aktuelles')).text()).not.toContain(title)
+  expect(await (await visitor.request.get('/de/aktionen/winter')).text()).not.toContain(title)
   expect(await (await payer.request.get('/de/mein-bereich/wirkung')).text()).not.toContain(title)
   for (const suffix of ['', '?preview=1'])
     expect((await visitor.request.get('/api/stories/' + stale.version + suffix)).status()).toBe(404)
@@ -1004,7 +1006,10 @@ async function storyJourney(
     404,
   )
   await payer.goto('/de/mein-bereich/wirkung')
+  await payer.locator('a[href="/de/aktionen/winter"]').click()
   await payer.getByText('Zum Bericht →').click()
+  await editor.goto('/de/aktionen/winter')
+  await capture('campaign')
   await expect(payer).toHaveURL(new RegExp(story + '$'))
   await editor.goto(path)
   await editor.locator('[name=story]').fill('Unveröffentlichte Änderung')

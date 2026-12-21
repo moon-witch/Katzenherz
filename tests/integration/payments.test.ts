@@ -2,6 +2,7 @@ import { afterAll, expect, test } from 'vitest'
 import postgres from 'postgres'
 import { local } from '../../ops/local'
 import { checkout, cancel, reconcile } from '../../src/lib/server/payments'
+import { results } from '../../src/lib/server/campaigns'
 import { contributions, period } from '../../src/lib/server/impact'
 import { donationAmount } from '../../src/lib/server/quote'
 if (!/\/kh_test_[a-f0-9]{32}$/.test(local.DATABASE_URL)) throw Error('Use pnpm integration')
@@ -198,4 +199,34 @@ test('S4 scopes CHF totals to payer and settlement date across Zurich midnight',
     'period=all&period=all',
   ])
     expect(() => period(new URLSearchParams(params), '2024-01-01')).toThrow()
+})
+
+test('S4 campaign results survive closure, omit unpublished drafts, late payments and duplicates', async () => {
+  const slug = uuid()
+  const [c] =
+    await sql`insert into campaigns(slug,title,purpose,target,closes) values(${slug},'Test','Test',100000,now()+interval '1 day') returning id`
+  expect(await results(sql, slug)).toHaveLength(0)
+  await sql`update campaigns set open=true where id=${c.id}`
+  const payer = await member()
+  const create = (user: string | null) =>
+    checkout(sql, user, { ...quote(), animal: null, campaign: c.id })
+  const a = await create(null),
+    b = await create(payer),
+    late = await create(payer)
+  const ref = uuid()
+  await reconcile(sql, await event(a, 'paid', 0, undefined, ref))
+  await reconcile(sql, await event(a, 'paid', 0, undefined, ref))
+  await reconcile(sql, await event(b, 'paid'))
+  expect((await results(sql, slug))[0]).toMatchObject({ total: 3000, open: true })
+  await sql`update campaigns set open=false where id=${c.id}`
+  await expect(create(null)).rejects.toThrow()
+  await reconcile(sql, await event(late, 'paid'))
+  await reconcile(sql, await event(b, 'refund', 0, undefined, uuid(), 125))
+  expect((await results(sql, slug))[0]).toMatchObject({
+    total: 2875,
+    settled: 3000,
+    refunds: 125,
+    open: false,
+  })
+  expect((await contributions(sql, payer)).total).toBe(1375)
 })

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { impact } from '$lib/impact'
   import { giving, money, when } from '$lib/giving'
   import { gifts } from '$lib/gifts'
   import { gallery, messages } from '$lib/i18n'
@@ -17,6 +18,7 @@
   </p>
   {#if o.due}<p>{o.state === 'active' ? t.next : t.until} · {when(data.locale, o.due)}</p>{/if}
   <p>{t.local}</p>
+  {#if o.slug}<a href={base + '/aktionen/' + o.slug}>{impact[data.locale].results} →</a>{/if}
   <p>{t.reference} <code>{o.id}</code></p>
   {#if o.status === 'pending'}<a
       class="action"

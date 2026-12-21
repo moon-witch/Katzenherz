@@ -28,6 +28,14 @@
     <div class="split">
       <section class="paper">
         <h2>Eine Geschichte</h2>
+        <label
+          >Aktionsbericht<select name="campaign" value={d?.campaign ?? ''}
+            ><option value="">Ohne Aktion</option>
+            {#each data.campaigns as campaign (campaign.id)}<option value={campaign.id}
+                >{campaign.title}</option
+              >{/each}
+          </select></label
+        >
         <label>Titel<input name="title" required maxlength="160" value={p?.title ?? ''} /></label>
         <label
           >Deutscher Ausgangstext<textarea
@@ -97,6 +105,9 @@
     </div>
   </form>
 {:else if d && p}
+  {#if d.campaign}<p>
+      Aktionsbericht · {data.campaigns.find((c) => c.id === d?.campaign)?.title}
+    </p>{/if}
   <p>Aktuelles und Wirkung · Öffentlich · Manuelle Eingabe · 0 E-Mails</p>
   <p>
     {data.live ? 'Überarbeitung von „' + data.live.content.title + '“' : 'Neue Geschichte'} · {p.title}

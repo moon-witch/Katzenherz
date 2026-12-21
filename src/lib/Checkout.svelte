@@ -1,7 +1,9 @@
 <script lang="ts">
+  import Story from './Story.svelte'
+  import Campaign from './Campaign.svelte'
   import { impact } from './impact'
   import type { offers } from './server/giving'
-  import { giving, money, when } from './giving'
+  import { giving } from './giving'
   import { messages, gallery, type Locale } from './i18n'
   import { mediaURL } from './profile'
   let {
@@ -18,7 +20,7 @@
 </script>
 
 <a href={cat ? base + '/katzen/' + cat.id : base}>← {cat?.name ?? 'KatzenHerz'}</a>
-<div class="purchase">
+<div class={{ purchase: true, fundraiser: !!campaign }}>
   <section>
     {#if cat}
       {#if cat.photo}<img src={mediaURL(cat.photo)} alt={cat.alt ?? ''} lang={cat.language} />{/if}
@@ -26,23 +28,33 @@
       <strong>{gallery[data.locale].monthly}</strong>
       <p>{gallery[data.locale].impact}</p>
     {:else if campaign}
-      <h2>{campaign.title}</h2>
-      <p lang="de">{campaign.purpose}</p>
-      <progress aria-label={t.goal} max={campaign.target} value={campaign.total}></progress>
-      <p>{money(data.locale, campaign.total)} · {t.goal} {money(data.locale, campaign.target)}</p>
-      <p>{t.by} {when(data.locale, campaign.closes)}</p>
-      <a href={base + '/spenden'}>{t.association} →</a>
+      <div class={{ split: data.reports.length > 0 }}>
+        {#if data.reports[0]}<Story item={data.reports[0]} locale={data.locale} card />{/if}
+        <div>
+          <Campaign {campaign} locale={data.locale} detail />
+          {#if campaign.open}<a class="action" href="#donation">{t.donate} →</a>{:else}<p>
+              {t.closed}
+            </p>{/if}
+        </div>
+      </div>
     {:else}
       <h2>{t.association}</h2>
       {#each data.campaigns as item (item.id)}<a href={base + '/aktionen/' + item.slug}
           >{item.title} →</a
         >{/each}
     {/if}
+    {#if !cat}<p>
+        <a href={base + '/aktionen'}
+          >{impact[data.locale].campaigns} &amp; {impact[data.locale].results} →</a
+        >
+      </p>{/if}
   </section>
-  <div>
-    <h1>{cat ? t.title : t.donation}</h1>
+  <div id="donation">
+    {#if campaign}
+      {#if campaign.open}<h2>{t.donation}</h2>{/if}
+    {:else}<h1>{cat ? t.title : t.donation}</h1>{/if}
     <p>{t.local}</p>
-    {#if campaign && !campaign.open}<p>{t.closed}</p>{:else}
+    {#if !campaign || campaign.open}
       <form method="POST" class="paper">
         {#if !cat && data.member}<p>{impact[data.locale].saved}</p>{/if}
         <input type="hidden" name="key" value={data.key} />
@@ -66,17 +78,43 @@
         {#if invalid}<p role="alert">{t.invalid}</p>{/if}
         <button>{t.submit} →</button>
       </form>{/if}
+    {#if campaign}
+      <a href={base + '/spenden'}>{t.association} →</a>
+      {#each data.reports.slice(1) as item (item.entry)}<Story
+          {item}
+          locale={data.locale}
+          card
+        />{/each}
+    {/if}
   </div>
 </div>
 
 <style>
   .purchase {
     display: grid;
-    grid-template-columns: 42% 1fr;
+    grid-template-columns: 42% minmax(0, 1fr);
     gap: 7%;
     align-items: start;
     max-width: 1020px;
     margin: 2rem auto;
+  }
+  .purchase.fundraiser {
+    display: block;
+    max-width: 1180px;
+  }
+  .fundraiser section {
+    text-align: left;
+  }
+  .fundraiser .split {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: center;
+  }
+  .fundraiser #donation {
+    max-width: 680px;
+    margin: 1.5rem auto;
+  }
+  .fundraiser #donation > a {
+    color: var(--kh-palette-rose);
   }
   section {
     padding: 2rem;
@@ -90,10 +128,6 @@
     object-fit: cover;
     border: 10px solid white;
     transform: rotate(-3deg);
-  }
-  progress {
-    width: 100%;
-    accent-color: var(--kh-palette-rose);
   }
   fieldset {
     padding: 0;

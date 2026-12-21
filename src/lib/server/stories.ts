@@ -7,6 +7,8 @@ import { requireEditor } from './editor'
 
 export const storyId = (raw: unknown) => z.uuid().safeParse(raw).data ?? error(404)
 type Draft = Story & {
+  campaign: string | null
+  review: { campaign: string | null } | null
   author: string
   photo: string | null
   checksum: string | null
@@ -60,13 +62,21 @@ export async function changeStory(
     const current = await workingStory(tx, entry)
     if (fields.get('version') !== (current?.version ?? '') || (current && current.author !== actor))
       error(409)
+    const selected = fields.get('campaign')
+    const campaign =
+      step === 'save' ? (selected ? storyId(selected) : null) : (current?.campaign ?? null)
+    const [target] = campaign
+      ? await tx`select title,slug from campaigns where id=${campaign} and released is not null for share`
+      : []
+    if (campaign && !target) error(409)
+    const snapshot = target ? JSON.stringify([campaign, target.title, target.slug]) : null
     let version = current?.version
     if (step === 'save') {
       const asset = upload?.id ?? current?.photo ?? null
       const content = parse(fields, !!asset)
       const [saved] =
-        await tx`insert into story_revisions(entry,previous,author,photo,checksum,content,created)
- values(${entry},${version ?? null},${actor},${asset},${upload?.checksum ?? current?.checksum ?? null},${JSON.stringify(content)}::jsonb,clock_timestamp()) returning version`
+        await tx`insert into story_revisions(entry,previous,author,photo,checksum,content,campaign,created)
+ values(${entry},${version ?? null},${actor},${asset},${upload?.checksum ?? current?.checksum ?? null},${JSON.stringify(content)}::jsonb,${campaign},clock_timestamp()) returning version`
       version = saved.version
     } else {
       if (!current) error(409)
@@ -86,6 +96,7 @@ export async function changeStory(
         const review = {
           languages: languages.data,
           audience: 'public',
+          campaign: snapshot,
           actor,
           version,
           previous: current.previous,
@@ -95,6 +106,7 @@ export async function changeStory(
         await tx`update story_revisions set approval=gen_random_uuid(),review=${JSON.stringify(review)}::jsonb where version=${current.version}`
       } else {
         if (
+          current.review?.campaign !== snapshot ||
           !current.approval ||
           fields.get('approval') !== current.approval ||
           fields.get('confirm') !== 'publish'

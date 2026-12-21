@@ -54,6 +54,10 @@ Open /de/mein-bereich/wirkung after signing in. The default period starts on the
 
 Use a verified editor session at /de/admin/inhalte. Create a story with a German title, body, place, public byline and source. Only enter material cleared for public use. A photo is optional and requires alt text for every supplied language. Review all four language decisions and the public audience, inspect the preview and explicitly publish. The newest published story appears on the impact screen independently of payment amounts. Find the archive at /de/aktuelles. Saving a later edit keeps the prior published version visible until the new review and publication finish.
 
+### Campaign results
+
+Open /de/aktionen for the public list and /de/aktionen/winter for the seeded example. To attach a report, select the released campaign in the story editor before saving and reviewing. The campaign shows the latest approved version of each attached report. The campaign total covers all participants over its full lifetime, independently of personal date filters. Only accepted CHF entries count. Refunds reduce the total even after closure. Closed campaigns keep their result pages and reject new orders.
+
 ### Protected video
 
 In the same update editor, attach a short MP4 or WebM instead of a photo (8 MiB and 60 seconds maximum). Describe the poster, confirm usage rights and enter German captions as a transcript with one cue per line. Start with `00:00` and use ascending whole seconds within the clip.

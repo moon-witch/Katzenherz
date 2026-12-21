@@ -189,12 +189,19 @@ test('D5 D6 guest campaign settlement and refund', async ({ page, browser }) => 
   const id = await page.locator('code').innerText()
   const outsider = await browser.newPage()
   expect((await outsider.request.get(page.url())).status()).toBe(404)
+  await outsider.goto('/de/aktionen/winter')
+  await expect(outsider.locator('progress')).toHaveAttribute('value', '0')
   provider(id, 'paid')
+  await outsider.reload()
+  await expect(outsider.locator('progress')).toHaveAttribute('value', '825')
+  expect(await outsider.content()).not.toContain(id)
   await page.reload()
   await expect(page.getByText('Zahlung bestätigt')).toBeVisible()
   provider(id, 'refund')
   await page.reload()
   await expect(page.getByText('Erstattet')).toBeVisible()
+  await page.getByText('Ergebnisse →').click()
+  await expect(page.locator('progress')).toHaveAttribute('value', '0')
   await outsider.close()
 })
 async function giftJourney(buyer: Page, recipient: Page, method: string, info: TestInfo) {
@@ -290,3 +297,29 @@ async function giftJourney(buyer: Page, recipient: Page, method: string, info: T
   await recipient.waitForLoadState()
   await expect(recipient.locator('main')).toContainText('nicht verfügbar')
 }
+
+test('S4 closed campaign remains readable without checkout', async ({ page }) => {
+  if (!process.env.DATABASE_URL?.match(/\/kh_test_[a-f0-9]{32}$/)) throw Error('Use pnpm e2e')
+  const sql = postgres(process.env.DATABASE_URL)
+  const slug = crypto.randomUUID()
+  try {
+    await sql`insert into campaigns(slug,title,purpose,target,closes,open) values(${slug},'Aktion','Test',10000,now()-interval '1 day',true)`
+    await page.goto('/el/aktionen')
+    await page.locator('a[href="/el/aktionen/' + slug + '"]').click()
+    await expect(page.getByText('Έκλεισε', { exact: true })).toBeVisible()
+    await expect(page.locator('form')).toHaveCount(0)
+    expect(
+      (
+        await page.request.post(page.url(), {
+          headers: { Origin: new URL(page.url()).origin, Accept: 'text/html' },
+          form: { method: 'TWINT', key: crypto.randomUUID(), amount: '10' },
+        })
+      ).status(),
+    ).toBe(400)
+    expect(
+      await sql`select from payment_orders o join campaigns c on c.id=o.campaign where c.slug=${slug}`,
+    ).toHaveLength(0)
+  } finally {
+    await sql.end()
+  }
+})

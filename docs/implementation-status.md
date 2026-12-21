@@ -46,9 +46,15 @@ Migration 0014 enables signed-in one-time contributions alongside guest donation
 
 Migration 0015 adds staff-written public stories. Each save creates a linked revision with a fresh version. Review checks source, rights, target, changes, public audience and languages. Preview and public pages share Story.svelte. The published_stories view exposes only the latest release per entry. The impact page links the newest release independently of the selected dates and contributions. The public archive includes dated stories and memorials. Publication sends no email.
 
+Migration 0016 keeps released campaigns visible on /aktionen and /aktionen/[slug] after checkout closes. Existing open campaigns and those with prior orders are treated as released. New campaigns become visible on first opening. A story may be linked to a released campaign in the editor. Its target is checked again on publication. Campaign totals cover the entire campaign across payers and guests. The account period applies only to the payer's own ledger. Campaign checkout stays on the page below results. Cleared imagery comes from a released report when available. There is no separate campaign administration workflow yet.
+
+S4 tests in tests/browser/giving.spec.ts and tests/browser/editor.spec.ts cover signed and guest checkout, pending and refunded payments, date filters, an empty range, publication review and replay, draft exclusion, language fallback, impact and report links, and closed checkout. PostgreSQL tests cover signed amounts, payer isolation, payments across midnight, duplicate references, unpublished campaigns and late settlements. Synthetic images stand in for cleared photography.
+
+Local S4 verification passed 8 unit tests, 17 PostgreSQL and service integration tests and 18 browser tests. Chromium covered the verified editor and both engines covered payments and closed campaigns. A transient WebKit connection failure during the favourites test cleared on a full fresh run. Checked impact, campaign, story and editor at 320, 390, 768, 1024 and 1440 CSS pixels and reviewed both reference widths. Design checks, lint, type checks, production builds, repeat migration, six-profile restore and Docker build passed. Physical device and assistive checks remain open.
+
 ## Resume here
 
-Continue with S4 campaign results. Use the existing coverage and publication functions for every delivery path. See the register below for earlier gaps.
+Continue with S5 mixed gift and monthly coverage, gaps, cancellation and revocation tests across account and direct media routes. Use the existing coverage and publication functions for every delivery path. See the register below for earlier gaps.
 
 
 1. **F4 implemented locally.** The updated [operator guide](../README.md) covers the supervised first key, second-key permission from a freshly verified session, sign-out and recovery. Migration 0001 adds credential, challenge, authorisation, audit and throttle records. The Chromium CDP test in tests/browser/editor.spec.ts exercises two independent virtual authenticators, OTP-only denial, rotation, cross-session replay, revocation and backup login. WebKit runs the OTP-only denial and supporter tests. Test installed physical devices and supervised recovery before rollout.
@@ -84,7 +90,7 @@ Paths are relative to the locale. Queued rows have no implementation evidence. T
 | memorial | /erinnerung/[slug] | Local · G4 reviewed publication | Add correction and withdrawal |
 | contact | /kontakt | Queued | Implement screen contract |
 | donate | /spenden | Partial · D5 browser | Add receipt delivery |
-| campaign | /aktionen/[slug] | Partial · D6 browser | Add editorial management |
+| campaign | /aktionen/[slug] | Local · S4 net results and approved reports | Add D6 editorial management |
 | gift | /schenken | Local · G1 card preview | Verify physical devices |
 | login | /anmelden | Partial · F4/D8 browser | Test real-device recovery |
 | claim | /einladung/[token] | Local · G2 explicit claim | Verify installed handoff |
@@ -97,7 +103,7 @@ Paths are relative to the locale. Queued rows have no implementation evidence. T
 | note | /mein-bereich/nachrichten/[entryId] | Partial · S1 direct-link isolation | Add private replies |
 | questions | /mein-bereich/fragen/[animalId] | Local · S2 owner-only threads and sign-in return | Check assistive navigation |
 | saved | /mein-bereich/favoriten | Partial · D8 browser | Complete card design and back-cache checks |
-| impact | /mein-bereich/wirkung | Partial · Net history, periods and stories | Add campaign results |
+| impact | /mein-bereich/wirkung | Local · Payer periods, history, stories and campaign results | Check long histories |
 | gifts | /mein-bereich/geschenke | Local · G1/G2 buyer controls | Check print devices |
 | billing | /mein-bereich/zahlungen | Partial · D4 browser | Add provider notice controls |
 | retry | /mein-bereich/zahlungen/[agreementId] | Local · S6 payer status and recovery | Verify merchant handoff |
@@ -133,7 +139,7 @@ Queued items have no passing evidence. Use the acceptance example in the backlog
 | D3 | Sponsor a cat | Partial · Local PayPal and TWINT · Obtain merchant approval |
 | D4 | Manage renewals | Partial · Cancellation and renewal tests · Verify scheduling |
 | D5 | Donate once | Partial · Guest and payer donations · Provider handoff pending |
-| D6 | Run a campaign | Partial · Seeded campaign totals and refunds · Build management |
+| D6 | Run a campaign | Partial · Public results, reports and closed checkout · Build management |
 | D7 | Resolve exceptions | Partial · Local daily comparison and manual recheck · Obtain independent provider files |
 | D8 | Save favourites to an account | Partial · Browser journey passes. Published profile tested. Verify physical devices |
 | G1 | Give a fixed-term sponsorship | Partial · One-time issuance, card download and local delivery tested · Verify real providers |
@@ -143,7 +149,7 @@ Queued items have no passing evidence. Use the acceptance example in the backlog
 | S1 | Follow sponsored cats | Local · Photos, clips, notes, pagination and direct media checks · Verify playback on physical devices |
 | S2 | Ask privately | Local · Owner-only questions, reviewed staff replies, closure and authenticated email return · Check physical devices |
 | S3 | Control email | Local · Update and answer controls, language, failure states and essential notices tested · Add production delivery feedback |
-| S4 | Understand impact | Partial · Payer periods, refunds and stories · Add campaign results |
+| S4 | Understand impact | Local · Payer periods, refunds, independent stories and campaign results · Verify assistive navigation |
 | S5 | End access consistently | Partial · Overlapping periods, expiry and note isolation tested · Gift isolation checked · Add mixed overlap cases |
 | S6 | Recover a failed renewal | Partial · First failure and paid history boundaries, payer recovery on both methods · Verify merchant handoff |
 | V1 | Import Instagram posts | Partial · Local input test only. Verify authorised API |

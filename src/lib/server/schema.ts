@@ -203,6 +203,7 @@ export const publications = pgTable('profile_publications', {
 })
 
 export const campaigns = pgTable('campaigns', {
+  released: time(),
   id: id(),
   slug: text().unique().notNull(),
   title: text().notNull(),
@@ -436,6 +437,7 @@ export const answerReviews = pgTable('answer_reviews', {
   approval: uuid().unique().defaultRandom().notNull(),
 })
 export const stories = pgTable('story_revisions', {
+  campaign: uuid().references(() => campaigns.id),
   version: id(),
   entry: uuid().notNull(),
   previous: uuid(),

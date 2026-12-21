@@ -1,3 +1,5 @@
+import { results } from './campaigns'
+import type { Story } from '../story'
 import { error, fail, redirect, type RequestEvent } from '@sveltejs/kit'
 import { z } from 'zod'
 import { contributions } from './impact'
@@ -10,16 +12,6 @@ export function member(locals: App.Locals) {
   if (!locals.member) redirect(303, '/' + locals.locale + '/anmelden')
   return locals.member
 }
-type Campaign = {
-  id: string
-  slug: string
-  title: string
-  purpose: string
-  target: number
-  total: number
-  closes: string
-  open: boolean
-}
 export async function offers({ locals, params }: Pick<RequestEvent, 'locals' | 'params'>) {
   const { animalId, slug } = params
   if (animalId && !locals.member)
@@ -28,19 +20,20 @@ export async function offers({ locals, params }: Pick<RequestEvent, 'locals' | '
     ? (await catalogue(locals)).find((c) => c.id === animalId && c.available)
     : null
   if (animalId && !cat) error(404)
-  const campaigns = animalId
-    ? []
-    : await locals.db.$client<Campaign[]>`
- select c.id,c.title,c.slug,c.purpose,c.target,c.closes,c.open and c.closes>now() as open,
- coalesce(sum(l.amount) filter(where l.accepted),0)::int as total
- from campaigns c left join payment_orders o on o.campaign=c.id left join ledger l on l.intent=o.id
- where c.open group by c.id order by c.closes`
+  const campaigns = animalId ? [] : await results(locals.db.$client, slug)
   const campaign = campaigns.find((c) => c.slug === slug)
   if (slug && !campaign) error(404)
   return {
     cat: cat ?? null,
     campaign: campaign ?? null,
-    campaigns: Array.from(campaigns),
+    campaigns: campaigns.filter((c) => c.open),
+    reports: campaign
+      ? Array.from(
+          await locals.db.$client<
+            Story[]
+          >`select * from published_stories where campaign=${campaign.id} order by published desc,entry`,
+        )
+      : [],
     key: crypto.randomUUID(),
   }
 }
