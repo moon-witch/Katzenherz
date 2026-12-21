@@ -1,4 +1,8 @@
 <script lang="ts">
+  import Stamp from './Stamp.svelte'
+  import Favourite from './Favourite.svelte'
+  import Icon from './Icon.svelte'
+  import { discovery } from './discovery'
   import { giving } from './giving'
   import { mediaURL } from './profile'
   import { gallery, messages, type Locale } from './i18n'
@@ -28,6 +32,9 @@
   let t = $derived(messages[locale])
 </script>
 
+{#if detail && !preview}<a class="back" href={'/' + locale + '/katzen'}
+    ><Icon name="left" />{t.cats}</a
+  >{/if}
 <article class={{ detail }}>
   <div class="picture">
     {#if cat.photo}<img
@@ -40,12 +47,21 @@
         alt={cat.alt ?? ''}
         lang={cat.language}
       />
-      {#if detail && cat.caption}<p class="caption" lang={cat.language}>{cat.caption}</p>{/if}
+      {#if detail}<div class="caption" lang={cat.language}>
+          {cat.caption || (cat.name || t.colony) + ' · ' + cat.location}
+          <Icon name="heart" size={17} />
+        </div>
+        <Stamp city={cat.location} />{/if}
     {:else}<div class="photo">{t.photo}</div>{/if}
+    <div class="heart"><Favourite {locale} {cat} {preview} /></div>
   </div>
   <div>
-    {#if detail}<h1><em>{cat.name || t.colony}</em></h1>{:else}<h2>
-        <a href={'/' + locale + '/katzen/' + cat.id}>{cat.name ?? t.colony}</a>
+    {#if detail}<div class="name">
+        <h1><em>{cat.name || t.colony}</em></h1>
+        {#if cat.available && !preview}<a class="jump" href="#offer">{gallery[locale].monthly}</a
+          >{/if}
+      </div>{:else}<h2>
+        <a href={'/' + locale + '/katzen/' + cat.id}>{cat.name ?? t.colony}<Icon name="arrow" /></a>
       </h2>{/if}
     {cat.location}
     {#if !cat.available}<p>{t.closed}</p>{/if}
@@ -53,75 +69,161 @@
       {#if locale !== cat.language}<p>{t.fallback}</p>{/if}
       {#if cat.personality}<strong lang={cat.language}>{cat.personality}</strong>{/if}
       <p lang={cat.language} class="story">{cat.story}</p>
-      {#if cat.available}<p>{gallery[locale].monthly}</p>
-        {#if preview}<button disabled>{giving[locale].sponsor}</button>{:else}
-          <a class="action" href={'/' + locale + '/patenschaft/' + cat.id}
-            >{giving[locale].sponsor}</a
-          >{/if}{/if}
+      {#if cat.available}<section id="offer">
+          <h2>{gallery[locale].monthly}</h2>
+          <p>{gallery[locale].impact} {discovery[locale].offer}</p>
+          {#if preview}<button disabled>{giving[locale].sponsor}</button>{:else}
+            <a class="action" href={'/' + locale + '/patenschaft/' + cat.id}
+              >{giving[locale].sponsor}</a
+            >{/if}
+          <small>{discovery[locale].terms}</small>
+        </section>
+      {/if}
     {/if}
-    <form method="POST">
-      <input type="hidden" name="id" value={cat.id} />
-      <button
-        disabled={preview}
-        name={cat.saved ? 'remove' : 'save'}
-        aria-label={(cat.saved ? t.remove : t.save) +
-          ' ' +
-          (cat.name ?? t.colony) +
-          ' ' +
-          cat.location}>{cat.saved ? '♥' : '♡'} {cat.saved ? t.remove : t.save}</button
-      >
-    </form>
   </div>
 </article>
 
 <style>
-  img {
-    width: 100%;
-    aspect-ratio: 1.28;
-    object-fit: cover;
-    display: block;
-    border-radius: 6px;
+  .back {
+    gap: 8px;
+    margin-bottom: 16px;
+    font-size: 15px;
   }
-  .picture {
+  article {
+    background: none;
+    box-shadow: none;
+    padding: 0;
+    border: none;
+    border-radius: 0;
     min-width: 0;
   }
-  .caption {
-    font:
-      700 1.5rem Caveat,
-      cursive;
-    text-align: center;
-    margin: 10px 0;
+  .picture {
+    position: relative;
+    min-width: 0;
   }
-  .story {
-    white-space: pre-wrap;
+  .heart {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    z-index: 1;
+  }
+  img,
+  .photo {
+    display: block;
+    width: 100%;
+    aspect-ratio: 1.04;
+    object-fit: cover;
+    border-radius: 10px;
+  }
+  .photo {
+    display: grid;
+  }
+  article:not(.detail) {
+    position: relative;
+  }
+  article:not(.detail) h2 a {
+    display: flex;
+    justify-content: space-between;
+    font: 600 var(--kh-size-caption)/1 var(--kh-family-hand);
+    color: var(--kh-text-accent);
+  }
+  article:not(.detail) h2 a:after {
+    content: '';
+    position: absolute;
+    inset: 0;
   }
   article.detail {
     display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 3rem;
-    background: transparent;
-    box-shadow: none;
-    border: 0;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6%;
     align-items: start;
-    padding: 0;
   }
   .detail .picture {
-    padding: 12px;
-    background: white;
-    box-shadow: 0 6px 15px #4026151f;
+    padding: 10px 10px 0;
+    background: var(--kh-surface-photo);
+    box-shadow: var(--kh-shadow-print);
     transform: rotate(-2deg);
-    margin: 10px;
+    margin: 10px 3% 28px;
   }
-  .detail img {
-    aspect-ratio: 1.15;
+  .detail .heart {
+    top: 16px;
+    right: 16px;
   }
-  form {
-    margin-top: 16px;
+  .detail img,
+  .detail .photo {
+    aspect-ratio: var(--kh-photo-profile);
+    border-radius: 0;
+  }
+  .caption {
+    font: 600 var(--kh-size-caption)/1 var(--kh-family-hand);
+    text-align: center;
+    padding: 14px 14% 14px 0;
+  }
+  .story {
+    white-space: pre-wrap;
+    font-size: var(--kh-size-lead);
+  }
+  section {
+    border-radius: 24px;
+    padding: 28px;
+    background: var(--kh-surface-feature);
+  }
+  section small {
+    display: block;
+    text-align: center;
+    margin-top: 8px;
+  }
+  .jump {
+    display: none;
   }
   @media (max-width: 760px) {
+    .back {
+      margin: 0;
+    }
     article.detail {
       grid-template-columns: 100%;
-      gap: 24px;
+      gap: 16px;
+    }
+    .detail img,
+    .detail .photo {
+      aspect-ratio: 1.3;
+    }
+    .name {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      margin-bottom: 10px;
+    }
+    h1 {
+      margin: 0;
+    }
+    .jump {
+      display: flex;
+      color: white;
+      background: var(--kh-action-primary);
+      border-radius: 30px;
+      font-size: 14px;
+      padding: 6px 16px;
+    }
+    section {
+      padding: 20px;
+    }
+    .story {
+      font-size: 16px;
+    }
+  }
+  @media (min-width: 370px) and (max-width: 760px) {
+    img,
+    .photo {
+      aspect-ratio: 0.84;
+    }
+  }
+  @media (max-width: 369px) {
+    img,
+    .photo {
+      aspect-ratio: 1.3;
     }
   }
 </style>

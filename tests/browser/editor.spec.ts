@@ -311,6 +311,9 @@ test('W1 D2 V4 D8 D3 D7 S1 S3 profile → favourite → sponsorship → private 
   await register(page)
   await verify(page)
   await capture('admin')
+  await page.goto('/de/admin/entwuerfe')
+  await capture('tasks')
+  await page.goto('/de/admin')
   const reader = await browser.newPage()
   await test.step('W1 guided page edits, stale review and independent public releases', () =>
     pageJourney(page, reader))
@@ -336,12 +339,11 @@ test('W1 D2 V4 D8 D3 D7 S1 S3 profile → favourite → sponsorship → private 
   })
   await page.getByText('Entwurf speichern und prüfen').click()
   await expect(page.getByRole('alert')).toContainText('Foto prüfen')
-  const photo = await sharp({
-    create: { width: 1250, height: 800, channels: 3, background: '#edb992' },
-  })
-    .withMetadata()
-    .jpeg()
-    .toBuffer()
+  const sample =
+    process.env.KH_VISUAL === '1'
+      ? sharp('static/photos/dora.webp')
+      : sharp({ create: { width: 1250, height: 800, channels: 3, background: '#edb992' } })
+  const photo = await sample.resize(1250).withMetadata().jpeg().toBuffer()
   await upload.setInputFiles({ name: 'test.jpg', mimeType: 'image/jpeg', buffer: photo })
   await page.getByText('Entwurf speichern und prüfen').click()
   await expect(page).toHaveURL(/step=review/)
@@ -449,7 +451,13 @@ test('W1 D2 V4 D8 D3 D7 S1 S3 profile → favourite → sponsorship → private 
     await page.locator('[name=rights]').check()
     await page.locator('[name=available]').check()
     await page.locator('[name=featured]').fill(String(rank + 2))
-    await upload.setInputFiles({ name: 'test.jpg', mimeType: 'image/jpeg', buffer: photo })
+    const portrait =
+      process.env.KH_VISUAL === '1'
+        ? await sharp('static/photos/' + (rank ? 'chania' : 'onkel') + '.webp')
+            .jpeg()
+            .toBuffer()
+        : photo
+    await upload.setInputFiles({ name: 'test.jpg', mimeType: 'image/jpeg', buffer: portrait })
     await page.getByText('Entwurf speichern und prüfen').click()
     await review(page)
     edits.push(page.url().split('?')[0])
@@ -1310,6 +1318,9 @@ async function storyJourney(
   await editor.getByText('Jetzt veröffentlichen').click()
   await expect(editor).toHaveURL(new RegExp(story + '$'))
   await capture('story')
+  await editor.goto('/de/aktuelles')
+  await capture('news')
+  await editor.goto(story)
   expect((await send(ready)).status()).toBe(303)
   await visitor.goto('/el/aktuelles/' + entry)
   await expect(visitor.getByText('Στα γερμανικά')).toBeVisible()

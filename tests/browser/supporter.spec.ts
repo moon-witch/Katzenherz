@@ -23,6 +23,12 @@ test('D8 stack → login → saved across devices', async ({ browser, page }) =>
   await expect(second.getByText('Keine Katzen gefunden')).toBeVisible()
   await page.reload()
   await expect(page.locator('article')).toHaveCount(0)
+  if (test.info().project.name === 'chromium')
+    for (const width of [1440, 390]) {
+      await page.setViewportSize({ width, height: width === 1440 ? 960 : 844 })
+      await page.evaluate(() => document.fonts.ready)
+      await page.screenshot({ path: test.info().outputPath('saved' + width + '.png') })
+    }
   await second.goto('/el/verein')
   await second.goto('/launch')
   await expect(second).toHaveURL(/\/el$/)
@@ -110,8 +116,13 @@ test('login and stack fit narrow and wide layouts', async ({ page }, info) => {
 })
 test('D1 profile filters, closed availability and draft denial', async ({ page }) => {
   await page.goto('/de/katzen')
+  await page.locator('.filters > button').click()
+  await page.locator('select[name=age]').selectOption('young')
+  await page.keyboard.press('Escape')
+  await expect(page.locator('select[name=age]')).toHaveValue('')
+  await page.locator('.filters > button').click()
   await page.locator('select[name=age]').selectOption('unknown')
-  await page.locator('.filters button').click()
+  await page.locator('.filters dialog button:not([type])').click()
   await expect(page).toHaveURL((url) => url.searchParams.get('age') === 'unknown')
   await expect(page.locator('article')).toHaveCount(1)
   await page.locator('article a').click()

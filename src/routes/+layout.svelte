@@ -59,11 +59,13 @@
     <a href={data.chat ?? base + '/admin'}>Zum Chat</a>
     <a href={base}>Zur Website</a>
   {:else}
+    {#if data.chat && !data.path.startsWith('/admin')}<a
+        class="staff"
+        data-sveltekit-reload
+        href={data.chat}>{install[data.locale].chat}</a
+      >
+    {:else if data.editor}<a class="staff" href={base + '/admin'}>Redaktion</a>{/if}
     <nav aria-label="KatzenHerz">
-      {#if data.chat && !data.path.startsWith('/admin')}<a data-sveltekit-reload href={data.chat}
-          >{install[data.locale].chat}</a
-        >
-      {:else if data.editor}<a href={base + '/admin'}>Redaktion</a>{/if}
       <a class="cats" aria-current={area === 'katzen' ? 'page' : undefined} href={base + '/katzen'}
         ><svg viewBox="0 0 24 24" aria-hidden="true"
           ><path d="M4 13V4l5 4h6l5-4v9a8 7 0 0 1-16 0M9 13h.1M15 13h.1M11 16h2" /></svg
@@ -141,6 +143,9 @@
 <style>
   header {
     gap: 6%;
+  }
+  header:has(.staff) {
+    gap: 16px;
   }
   .office {
     gap: 24px;

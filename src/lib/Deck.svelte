@@ -1,4 +1,8 @@
 <script lang="ts">
+  import Stamp from './Stamp.svelte'
+  import Icon from './Icon.svelte'
+  import Favourite from './Favourite.svelte'
+  import { discovery } from './discovery'
   import { giving } from './giving'
   import type { Cat } from './server/catalogue'
   import { messages, gallery, type Locale } from './i18n'
@@ -11,6 +15,7 @@
     choose,
   }: { cats: Cat[]; active: Cat; locale: Locale; choose: (id: string) => void } = $props()
   let t = $derived(messages[locale])
+  let d = $derived(discovery[locale])
   let g = $derived(gallery[locale])
   let front = $derived(cats.indexOf(active))
   let deck: HTMLElement
@@ -34,9 +39,11 @@
       ? '.printLink'
       : document.activeElement?.matches('.copy button')
         ? '.copy button'
-        : document.activeElement?.matches('.copy a')
-          ? '.copy a'
-          : ''
+        : document.activeElement?.matches('.copy .action')
+          ? '.copy .action'
+          : document.activeElement?.matches('.read a')
+            ? '.read a'
+            : ''
     turn(e.key === 'ArrowRight' ? 1 : -1)
     await tick()
     if (focus) deck.querySelector<HTMLElement>('.front ' + focus)?.focus({ preventScroll: true })
@@ -114,176 +121,298 @@
             alt={cat.alt ?? ''}
             lang={cat.language}
           />
-          <span>{cat.name || t.colony} · {cat.location} ♡</span>
+          <span>{cat.name || t.colony} · {cat.location} <Icon name="heart" size={17} /></span>
+          {#if i === front}<Stamp city={cat.location} />{/if}
         </a>
         <div class="copy" inert={i !== front}>
-          <h2>{cat.name || t.colony}</h2>
+          <h2>{d.moment} <em>{cat.name || t.colony}</em></h2>
           {#if cat.language !== locale}<small>{t.fallback}</small>{/if}
           <p lang={cat.language}>{cat.personality || cat.story.split(/(?<=[.!?])\s/)[0]}</p>
-          <p>{g.impact} <strong>{g.monthly}</strong></p>
+          <div class="sender">{d.sender} {cat.location}</div>
+          <strong>{g.impact}</strong>
           <a class="action" href={'/' + locale + '/patenschaft/' + cat.id}
-            >{giving[locale].sponsor}</a
+            ><Icon name="heart" />{giving[locale].sponsor}</a
           >
-          <a href={'/' + locale + '/katzen/' + cat.id}>{g.profile} →</a>
-          <form method="POST">
-            <input type="hidden" name="id" value={cat.id} /><button
-              name={cat.saved ? 'remove' : 'save'}
-              >{cat.saved ? '♥ ' + t.remove : '♡ ' + t.save}</button
-            >
-          </form>
+          <small>{g.monthly}</small>
+          <div class="read">
+            <a href={'/' + locale + '/katzen/' + cat.id}>{g.profile} <Icon name="arrow" /></a>
+            <Favourite {cat} {locale} />
+          </div>
         </div>
       </div>
     {/each}
     {#if cats.length > 1}
       <button class="arrow prev" aria-label={g.previous} onclick={() => turn(-1)}>←</button>
       <button class="arrow next" aria-label={g.next} onclick={() => turn(1)}>→</button>
+      <div class="picker">
+        {#each cats as cat (cat.id)}<button
+            aria-pressed={cat.id === active.id}
+            aria-label={(cat.name || t.colony) + ' · ' + cat.location}
+            onclick={() => choose(cat.id)}
+            ><img alt="" src={mediaURL(cat.photo!, false, 480)} /><span>{cat.name || t.colony}</span
+            ></button
+          >{/each}
+      </div>
+      <span role="status"
+        ><span class="sr">{active.name || t.colony} · {front + 1} / {cats.length}</span
+        >‹　{d.move}　›</span
+      >
     {/if}
   </div>
-  {#if cats.length > 1}
-    <div class="picker">
-      {#each cats as cat (cat.id)}<button
-          aria-pressed={cat.id === active.id}
-          onclick={() => choose(cat.id)}>{cat.name || t.colony} · {cat.location}</button
-        >{/each}
-    </div>
-    <span role="status">{active.name || t.colony} · {front + 1} / {cats.length}</span>
-  {/if}
 </section>
 
 <style>
   section {
-    margin: 2rem auto 3rem;
-    position: relative;
+    margin: -30px auto 24px;
+    overflow: clip;
+    overflow-clip-margin: 12px;
   }
   .stack {
     display: grid;
     position: relative;
     isolation: isolate;
-    padding: 0 7%;
+    padding: clamp(34px, 3.3vw, 48px) 7% 0;
   }
   .post {
     grid-area: 1/1;
     display: grid;
     grid-template-columns: 46% 54%;
-    align-items: center;
-    background: var(--kh-palette-cream);
-    border-radius: 18px;
-    padding: 4%;
-    box-shadow: 0 6px 20px #39261526;
-    transition: transform 0.32s ease;
+    position: relative;
+    min-width: 0;
+    background: var(--kh-surface-deck);
+    border-radius: 12px;
+    box-shadow: var(--kh-shadow-deck);
+    border: 1px solid var(--kh-border-panel);
+    transition: transform var(--kh-motion-turn) var(--kh-motion-deck);
   }
   .paperTurn,
   .paperTurn:hover {
     position: absolute;
     inset: 0;
     background: transparent;
-    width: 100%;
-    border-radius: 18px;
+    border-radius: 12px;
   }
   .front {
     z-index: 2;
   }
   .right {
     transform: translateX(5%) rotate(4deg);
-    background: var(--kh-palette-blush);
+    background: var(--kh-surface-deck-right);
   }
   .left {
     transform: translateX(-5%) rotate(-4deg);
-    background: var(--kh-palette-sage);
+    background: var(--kh-surface-deck-left);
+  }
+  .printLink {
+    position: relative;
+    display: block;
+    transform: rotate(-2.5deg);
+    background: var(--kh-surface-photo);
+    box-shadow: var(--kh-shadow-pinned);
+    border-radius: 3px;
+    touch-action: pan-y pinch-zoom;
+    user-select: none;
+    align-self: center;
+    height: 87%;
+    margin: 0 2% 0 7%;
+    font: 600 var(--kh-size-caption)/1 var(--kh-family-hand);
+  }
+  .printLink img {
+    width: 95%;
+    height: 84%;
+    position: absolute;
+    inset: 2.5% 2.5% auto;
+    object-fit: cover;
+    pointer-events: none;
+  }
+  .printLink span {
+    position: absolute;
+    bottom: 0;
+    width: 100%;
+    height: 13%;
+    padding-right: 14%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+  }
+  .printLink span :global(svg) {
+    color: var(--kh-text-accent);
+  }
+  .printLink:before {
+    content: '';
+    position: absolute;
+    inset: -2% 34% auto;
+    width: 32%;
+    height: 7%;
+    background: #dfc092a6;
+    transform: rotate(5deg);
+    z-index: 1;
   }
   .copy {
-    padding-left: 10%;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    padding: 30px 8% 18px 7%;
+    min-width: 0;
+    min-height: 530px;
+    justify-content: center;
   }
   .copy[inert] {
     visibility: hidden;
   }
-  .printLink {
-    display: grid;
-    align-content: center;
-    transform: rotate(-2.5deg);
-    background: white;
-    box-shadow: 0 5px 14px #39261529;
-    text-align: center;
-    padding: 4%;
-    touch-action: pan-y pinch-zoom;
-    user-select: none;
-    font:
-      700 1.65rem Caveat,
-      cursive;
-  }
-  img {
-    width: 100%;
-    aspect-ratio: 1.18;
-    object-fit: cover;
-    pointer-events: none;
-  }
   h2 {
-    font-size: clamp(36px, 5vw, 68px);
+    font-size: var(--kh-size-deck);
+    line-height: 1.04;
+    margin: 12px 0 15px;
+    letter-spacing: var(--kh-tracking-display);
   }
-  button {
-    color: var(--kh-palette-pine);
-    background: white;
-    min-width: 44px;
+  p {
+    font-size: clamp(16px, 1.3vw, 19px);
+    margin: 0;
+  }
+  .sender {
+    margin: 10px 0 16px;
+    font: 600 clamp(21px, 1.86vw, 27px)/1 var(--kh-family-hand);
+  }
+  .action {
     width: auto;
+    gap: 8px;
+    margin: 10px 0 6px;
+    padding: 12px 24px;
+    font-size: 17px;
+  }
+  small {
+    font-size: 14px;
+  }
+  .read {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-top: auto;
+    border-top: 1px dashed var(--kh-border-divider);
+    padding-top: 10px;
+    position: relative;
+    top: 6px;
+  }
+  .read a {
+    gap: 6px;
+    color: var(--kh-text-accent);
+  }
+  .arrow,
+  .picker button {
+    width: auto;
+    min-width: 44px;
     min-height: 44px;
-  }
-  button:hover,
-  button[aria-pressed='true'] {
-    color: white;
-    background: var(--kh-palette-rose);
-  }
-  form {
-    margin-top: 10px;
-    justify-content: start;
+    background: var(--kh-surface-photo);
+    color: inherit;
+    border: 1px solid var(--kh-border-panel);
+    padding: 0;
   }
   .arrow {
     position: absolute;
-    top: 50%;
-    transform: translateY(-50%);
-    z-index: 3;
-    box-shadow: 0 2px 8px #39261533;
-    font-size: 1.2rem;
+    top: 45%;
+    z-index: 5;
+    box-shadow: var(--kh-shadow-floating);
+    font-size: 20px;
   }
   .prev {
-    left: 3%;
+    left: 1%;
   }
   .next {
-    right: 3%;
+    right: 1%;
   }
   .picker {
+    grid-area: 2/1;
     display: flex;
     justify-content: center;
     flex-wrap: wrap;
-    gap: 8px;
-    margin-top: 3rem;
+    gap: 10px;
+    margin-top: 52px;
+  }
+  .picker button {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    padding: 3px 12px 3px 3px;
+    font-size: 14px;
+  }
+  .picker img {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    object-fit: cover;
+  }
+  .picker [aria-pressed='true'],
+  .picker button:hover,
+  .arrow:hover {
+    border-color: var(--kh-border-selected);
+    color: var(--kh-text-accent);
   }
   [role='status'] {
-    display: block;
+    grid-area: 3/1;
     text-align: center;
-    font-size: 0.9rem;
-    margin-top: 10px;
+    font-size: 14px;
+    margin-top: 6px;
+  }
+  .sr {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  @media (max-width: 1020px) {
+    section {
+      margin-top: -6px;
+    }
   }
   @media (min-width: 761px) and (max-width: 980px) {
     .post {
       grid-template-columns: 43% 57%;
     }
     .stack {
-      padding: 0 6.5%;
+      padding-inline: 6.5%;
     }
     h2 {
       font-size: 36px;
+    }
+    .printLink {
+      height: 74%;
+      font-size: 18px;
+    }
+  }
+  @media (min-width: 761px) and (max-height: 820px) {
+    .copy {
+      padding-block: 22px 12px;
+      min-height: 440px;
+    }
+    h2 {
+      font-size: clamp(36px, 3.6vw, 52px);
+    }
+    .action {
+      min-height: 48px;
     }
   }
   @media (max-width: 760px) {
     section {
       max-width: 480px;
-      margin-top: 0;
+      background: var(--kh-surface-deck);
+      border-radius: 18px;
     }
     .stack {
-      padding: 0;
-      grid-template-rows: auto auto;
+      padding: 0 5%;
+      grid-template-columns: minmax(0, 1fr);
     }
-    .paperTurn {
+    .stack:before {
+      content: '';
+      grid-area: 1/1;
+      aspect-ratio: 1.48;
+      width: 100%;
+    }
+    .paperTurn,
+    .printLink:before {
       display: none;
     }
     .post {
@@ -292,11 +421,20 @@
     .printLink {
       grid-area: 1/1;
       width: 62%;
-      margin: 7% auto;
-      font-size: 1.1rem;
+      height: 78%;
+      margin: auto;
+      font-size: clamp(15px, 4.4vw, 20px);
       z-index: 1;
-      align-self: center;
-      transition: transform 0.3s ease;
+      box-shadow: var(--kh-shadow-print);
+      transition: transform var(--kh-motion-turn) var(--kh-motion-deck);
+    }
+    .printLink span {
+      padding-right: 16%;
+      font-size: 0.87em;
+      text-align: center;
+    }
+    .printLink span :global(svg) {
+      display: none;
     }
     .front .printLink {
       z-index: 2;
@@ -308,18 +446,35 @@
       transform: translateX(-25%) rotate(-12deg) scale(0.92);
     }
     .copy {
-      grid-area: 2/1;
-      padding: 1rem;
-      background: var(--kh-palette-cream);
-      border-radius: 16px;
+      grid-area: 4/1;
+      padding: 10px 0 18px;
+      min-height: 0;
+    }
+    h2 {
+      font-size: var(--kh-size-deck-phone);
+      margin: 5px 0 10px;
+    }
+    .sender {
+      font-size: 20px;
+      margin-block: 8px;
+    }
+    strong {
+      font-size: 14px;
+    }
+    .action {
+      width: 100%;
+      font-size: 16px;
+      padding-inline: 8px;
+    }
+    small {
+      align-self: center;
+      margin-bottom: 12px;
     }
     .arrow {
-      grid-area: 1/1;
       position: relative;
+      grid-area: 2/1;
       align-self: center;
       top: 0;
-      transform: none;
-      padding: 8px;
     }
     .prev {
       justify-self: start;
@@ -330,13 +485,18 @@
       right: 0;
     }
     .picker {
-      margin-top: 12px;
+      margin: 0 46px;
+      gap: 4px;
     }
-  }
-  @media (prefers-reduced-motion: reduce) {
-    .post,
-    .printLink {
-      transition: none;
+    .picker button {
+      padding: 3px;
+    }
+    .picker button:not([aria-pressed='true']) span {
+      display: none;
+    }
+    .picker span {
+      max-width: 16vw;
+      padding-right: 4px;
     }
   }
 </style>
