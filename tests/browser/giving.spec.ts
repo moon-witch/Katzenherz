@@ -1,3 +1,4 @@
+import postgres from 'postgres'
 import { test, expect } from '@playwright/test'
 import { execFileSync } from 'node:child_process'
 import { login } from './login'
@@ -49,6 +50,30 @@ test('D3 D4 checkout, owner-only pending return and independent cancellation', a
   await expect(page.getByText('Zahlung bestätigt')).toBeVisible()
   await page.goto('/de/mein-bereich/zahlungen')
   await expect(page.locator('main section')).toContainText('Luna')
+  const sql = postgres(process.env.DATABASE_URL!)
+  try {
+    await sql`update mandates set anchor=now()-interval '1 month 2 days',due=now()-interval '1 day' where contract=${id}`
+    provider(id, 'failed')
+    await page.reload()
+    await page.locator('section .action').click()
+    await expect(page.getByText(/Weitere Versuche/)).toBeVisible()
+    for (const width of [1440, 320, 768, 1024, 390]) {
+      await page.setViewportSize({ width, height: width === 1440 ? 960 : 844 })
+      await page.evaluate(() => document.fonts.ready)
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width)
+      if ([390, 1440].includes(width))
+        await page.screenshot({ path: info.outputPath('retry' + width + '.png') })
+    }
+    await page.locator('form button').click()
+    await expect(page.getByRole('status')).toContainText('Bestätigung ausstehend')
+    provider(id, 'timeout')
+    await page.locator('form button').click()
+    await expect(page.getByRole('heading', { name: /Zahlung bestätigt/ })).toBeVisible()
+    expect(await sql`select from ledger where intent=${id} and accepted`).toHaveLength(2)
+    await page.goto('/de/mein-bereich/zahlungen')
+  } finally {
+    await sql.end()
+  }
   await page.getByText('Patenschaft kündigen').click()
   await page.getByText('Kündigung bestätigen').click()
   await expect(page.getByText(/Kündigung angefragt/)).toBeVisible()

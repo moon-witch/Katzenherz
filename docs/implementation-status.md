@@ -14,7 +14,7 @@ The account screen pass adds a compact dashboard, desktop navigation, a dedicate
 
 ## Resume here
 
-Start with recovery for overdue agreements and daily reconciliation. Continue with gift entitlement, protected video, private questions, memorial handling and remaining phase work. Use the existing coverage and publication functions for every delivery path. See the register below for earlier gaps.
+Start with daily reconciliation. Continue with gift entitlement, protected video, private questions, memorial handling and remaining phase work. Use the existing coverage and publication functions for every delivery path. See the register below for earlier gaps.
 
 
 1. **F4 implemented locally.** The updated [operator guide](../README.md) covers the supervised first key, second-key permission from a freshly verified session, sign-out and recovery. Migration 0001 adds credential, challenge, authorisation, audit and throttle records. The Chromium CDP test in tests/browser/editor.spec.ts exercises two independent virtual authenticators, OTP-only denial, rotation, cross-session replay, revocation and backup login. WebKit runs the OTP-only denial and supporter tests. Test installed physical devices and supervised recovery before rollout.
@@ -66,7 +66,7 @@ Paths are relative to the locale. Queued rows have no implementation evidence. T
 | impact | /mein-bereich/wirkung | Queued | Implement screen contract |
 | gifts | /mein-bereich/geschenke | Queued | Implement screen contract |
 | billing | /mein-bereich/zahlungen | Partial · D4 browser | Add provider notice controls |
-| retry | /mein-bereich/zahlungen/[agreementId] | Queued | Implement screen contract |
+| retry | /mein-bereich/zahlungen/[agreementId] | Local · S6 payer status and recovery | Verify merchant handoff |
 | alerts | /mein-bereich/benachrichtigungen | Partial · S3 preferences and dispatch | Test bounce handling |
 | settings | /mein-bereich/konto | Queued | Implement screen contract |
 | admin | /admin | Partial · F4 virtual keys | Add resumable publishing tasks |
@@ -111,7 +111,7 @@ Queued items have no passing evidence. Use the acceptance example in the backlog
 | S3 | Control email | Partial · Preview and dispatch opt-out checks, language and essential notices · Add answers and production feedback |
 | S4 | Understand impact | Partial · Net payment history · Add periods and impact stories |
 | S5 | End access consistently | Partial · Overlapping periods, expiry and note isolation tested · Add gifts and multi-animal cases |
-| S6 | Recover a failed renewal | Partial · Grace boundary tests · Add recovery UI |
+| S6 | Recover a failed renewal | Partial · First failure and paid history boundaries, payer recovery on both methods · Verify merchant handoff |
 | V1 | Import Instagram posts | Partial · Local input test only. Verify authorised API |
 | V2 | Match posts to animals and locations | Queued |
 | V3 | Maintain content through chat | Queued |

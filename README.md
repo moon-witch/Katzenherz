@@ -65,3 +65,7 @@ Each integration or e2e run creates a fresh local test database, migrates and se
 Run `pnpm generate` after schema changes, inspect the SQL in migrations and apply with `pnpm migrate`. Run `pnpm format` to format application files. For the built app stop Vite and run `HOST=127.0.0.1 PORT=5173 pnpm start`. In another terminal run `pnpm worker` for the polling process. The image commands are `node build/index.js` and `node build/worker.mjs`. No production configuration is supplied.
 
 See [implementation status](docs/implementation-status.md) for boundaries, evidence and next work.
+
+### Failed renewal
+
+On a due local monthly agreement run `pnpm provider <order-id> failed`. In billing, open the status check for that agreement. A repeated check reads the same provider journal and never starts another debit. Use `pnpm provider <order-id> timeout` to simulate a settled renewal with a missing callback, then refresh status. The browser suite uses a disposable overdue fixture. Payment method changes and live authorisation remain outside the simulator.
