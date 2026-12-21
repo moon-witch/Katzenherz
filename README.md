@@ -30,6 +30,10 @@ For a checkout predating migration 0002, add the six S3 bucket variables from .e
 
 From Redaktion open Katzen verwalten → Neue Katze anlegen. Enter a name or select Mitfutter-Katze, set a location, story, photo, rights, alt text and availability. The current photo path accepts single JPEG, PNG or WebP files up to 8 MiB and 30 megapixels. Use synthetic data or cleared media. Enter translated stories and alt text under Übersetzungen or leave a language empty to review a labelled German fallback. A positive feature rank selects the profile for the gallery once published and open for sponsorship. The lowest three ranks appear first, with stable IDs breaking ties. The homepage uses up to two prints. Saving creates a private draft. Open it again from Katzen verwalten to continue. Confirm all review items, inspect the language previews, then use Jetzt veröffentlichen. Editing creates a fresh draft and requires renewed review. To withdraw a profile clear both visibility and sponsorship, review and confirm.
 
+## Simulated payments
+
+Only use synthetic records. The local operator command `pnpm provider <order-id> paid` records a simulated provider event and reconciles it. Replace paid with failed, timeout, mismatch, dispute, refund or cancelled to exercise those outcomes. Timeout leaves the event pending for a separate reconciliation. After an initial payment the next paid or failed event represents the next billing period. Use it only when due. These commands require the isolated Compose configuration. No real payment credentials, external webhooks or collection scheduler are enabled.
+
 ## Verification
 
 Run the following with the local services up and the standalone worker stopped so it cannot consume test probes.
@@ -46,7 +50,7 @@ pnpm e2e
 docker build -f ops/Dockerfile -t katzenherz-local:dev .
 ```
 
-The pnpm e2e wrapper creates a fresh local test database, migrates and seeds it, runs Playwright and drops only that generated database. Playwright starts the built server on localhost port 54173. Tests write local accounts, mail, jobs and synthetic objects. The restore check creates a fresh database in the local container, compares profile counts and removes only its own successful restore. It does not back up Garage. Stop local services with `docker compose stop`. Volumes persist.
+Each integration or e2e run creates a fresh local test database, migrates and seeds it, runs Playwright and drops only that generated database. Playwright starts the built server on localhost port 54173. Tests write local accounts, mail, jobs and synthetic objects. The restore check creates a fresh database in the local container, compares profile counts and removes only its own successful restore. It does not back up Garage. Stop local services with `docker compose stop`. Volumes persist.
 
 Run `pnpm generate` after schema changes, inspect the SQL in migrations and apply with `pnpm migrate`. Run `pnpm format` to format application files. For the built app stop Vite and run `HOST=127.0.0.1 PORT=5173 pnpm start`. In another terminal run `pnpm worker` for the polling process. The image commands are `node build/index.js` and `node build/worker.mjs`. No production configuration is supplied.
 

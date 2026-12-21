@@ -201,3 +201,98 @@ export const publications = pgTable('profile_publications', {
   review: jsonb().notNull(),
   request: uuid().notNull(),
 })
+
+export const campaigns = pgTable('campaigns', {
+  id: id(),
+  slug: text().unique().notNull(),
+  title: text().notNull(),
+  purpose: text().notNull(),
+  target: integer().notNull(),
+  closes: time().notNull(),
+  open: boolean().default(false).notNull(),
+})
+export const orders = pgTable('payment_orders', {
+  id: id(),
+  request: uuid().unique().notNull(),
+  payer: uuid().references(() => user.id),
+  animal: uuid().references(() => animals.id),
+  campaign: uuid().references(() => campaigns.id),
+  method: text().notNull(),
+  rappen: integer().notNull(),
+  status: text().notNull().default('pending'),
+  created: time().defaultNow().notNull(),
+  locale: text().notNull(),
+})
+const orderRef = () =>
+  uuid()
+    .notNull()
+    .references(() => orders.id)
+export const mandates = pgTable('mandates', {
+  contract: orderRef().primaryKey(),
+  state: text().notNull(),
+  anchor: time().notNull(),
+  due: time().notNull(),
+  period: integer().notNull(),
+  failure: time(),
+  cancelled: time(),
+})
+export const providerEvents = pgTable('local_provider_events', {
+  id: uuid().primaryKey(),
+  reference: text().notNull(),
+  intent: uuid().notNull(),
+  method: text().notNull(),
+  account: text().notNull(),
+  currency: text().notNull(),
+  amount: integer().notNull(),
+  kind: text().notNull(),
+  period: integer().notNull(),
+  occurred: time().notNull(),
+  processed: time(),
+  result: text(),
+})
+export const entries = pgTable('ledger', {
+  id: id(),
+  event: uuid()
+    .notNull()
+    .unique()
+    .references(() => providerEvents.id),
+  reference: text().notNull().unique(),
+  intent: orderRef(),
+  period: integer().notNull(),
+  amount: integer().notNull(),
+  currency: text().notNull(),
+  booked: time().defaultNow().notNull(),
+  accepted: boolean().notNull(),
+})
+export const coverage = pgTable(
+  'coverage',
+  {
+    contract: orderRef(),
+    period: integer().notNull(),
+    entry: uuid()
+      .notNull()
+      .references(() => entries.id),
+    starts: time().notNull(),
+    ends: time().notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.contract, t.period] })],
+)
+export const exceptions = pgTable('payment_cases', {
+  id: id(),
+  event: uuid()
+    .notNull()
+    .unique()
+    .references(() => providerEvents.id),
+  reason: text().notNull(),
+  created: time().notNull().defaultNow(),
+  checked: time(),
+})
+export const notices = pgTable('notices', {
+  id: id(),
+  operation: text().unique().notNull(),
+  recipient: owner(),
+  purpose: text().notNull(),
+  target: uuid().notNull(),
+  state: text().notNull().default('queued'),
+  created: time().notNull().defaultNow(),
+})

@@ -1,10 +1,29 @@
 import { drizzle } from 'drizzle-orm/postgres-js'
 import { local } from './local'
-import { jobs, animals, locations, profiles, user, staff } from '../src/lib/server/schema'
+import {
+  campaigns,
+  jobs,
+  animals,
+  locations,
+  profiles,
+  user,
+  staff,
+} from '../src/lib/server/schema'
 const db = drizzle(local.DATABASE_URL)
 const key = (n: number) => '00000000-0000-4000-8000-' + String(n).padStart(12, '0')
 try {
   await db.transaction(async (tx) => {
+    await tx
+      .insert(campaigns)
+      .values({
+        slug: 'winter',
+        title: 'Warme Plätze für kalte Nächte',
+        purpose: 'Testaktion für wetterfeste Schlafplätze in Griechenland.',
+        target: 300000,
+        closes: new Date('2032-01-01T00:00:00Z'),
+        open: true,
+      })
+      .onConflictDoNothing()
     const author = key(1)
     await tx
       .insert(user)

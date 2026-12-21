@@ -10,7 +10,9 @@ try {
     for (const args of [
       ['migrate'],
       ['seed'],
-      ['exec', 'playwright', 'test', ...process.argv.slice(2)],
+      process.argv[2] === 'integration'
+        ? ['exec', 'vitest', 'run', 'tests/integration', '--no-file-parallelism']
+        : ['exec', 'playwright', 'test', ...process.argv.slice(2)],
     ]) {
       execFileSync('pnpm', args, { env, stdio: 'inherit' })
     }

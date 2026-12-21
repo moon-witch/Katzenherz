@@ -1,0 +1,118 @@
+import { afterAll, expect, test } from 'vitest'
+import postgres from 'postgres'
+import { local } from '../../ops/local'
+import { checkout, cancel, reconcile } from '../../src/lib/server/payments'
+import { donationAmount } from '../../src/lib/server/quote'
+if (!/\/kh_test_[a-f0-9]{32}$/.test(local.DATABASE_URL)) throw Error('Use pnpm integration')
+const sql = postgres(local.DATABASE_URL)
+afterAll(() => sql.end())
+const uuid = () => crypto.randomUUID()
+const animal = '00000000-0000-4000-8000-000000000010'
+async function member() {
+  const id = uuid()
+  await sql`insert into users(id,name,email) values(${id},'Test',${id + '@example.test'})`
+  return id
+}
+function quote(method = 'TWINT') {
+  return { key: uuid(), animal, method, locale: 'de', rappen: 1500, campaign: null, consent: true }
+}
+async function event(
+  id: string,
+  kind: string,
+  period = 0,
+  occurred = '2026-01-31T12:00Z',
+  ref = uuid(),
+  amount = 1500,
+) {
+  const key = uuid()
+  await sql`insert into local_provider_events(id,reference,intent,method,account,currency,amount,kind,period,occurred)
+ select ${key},${ref},id,method,'kh-local','CHF',${amount},${kind},${period},${occurred} from payment_orders where id=${id}`
+  return key
+}
+async function access(user: string, instant: string, published: string | null = null) {
+  const [row] = await sql`select has_access(${user},${animal},${published},${instant}) as allowed`
+  return row.allowed
+}
+test.each(['PayPal', 'TWINT'])(
+  'D3 D4 S5 S6 %s settlement races, expiry and recovery',
+  async (method) => {
+    const user = await member(),
+      q = quote(method)
+    for (const rappen of [1499, 1501])
+      await expect(checkout(sql, user, { ...q, rappen })).rejects.toThrow()
+    await expect(checkout(sql, null, q)).rejects.toThrow()
+    const [id, repeat] = await Promise.all([checkout(sql, user, q), checkout(sql, user, q)])
+    expect(id).toBe(repeat)
+    expect(await access(user, '2026-02-01')).toBe(false)
+    const ref = uuid(),
+      key = await event(id, 'paid', 0, undefined, ref)
+    await Promise.all([
+      reconcile(sql, key),
+      reconcile(sql, key),
+      reconcile(sql, await event(id, 'paid', 0, undefined, ref)),
+    ])
+    expect(await sql`select from ledger where intent=${id}`).toHaveLength(1)
+    expect(await access(user, '2026-02-28T11:59Z', '2025-01-01')).toBe(true)
+    expect(await access(user, '2026-02-28T12:00Z', '2025-01-01')).toBe(false)
+    expect(await access(user, '2026-04-01', '2026-01-31T12:00Z')).toBe(true)
+    expect(await access(user, '2026-04-01', '2026-02-28T12:00Z')).toBe(false)
+    for (const when of ['2026-02-28T12:00Z', '2026-03-02T12:00Z'])
+      await reconcile(sql, await event(id, 'failed', 1, when))
+    expect(await access(user, '2026-03-07T11:59:59Z')).toBe(true)
+    expect(await access(user, '2026-03-07T12:00Z', '2026-03-02')).toBe(false)
+    expect(await sql`select from notices where target=${id} and purpose='failure'`).toHaveLength(1)
+    await reconcile(sql, await event(id, 'paid', 1, '2026-03-08T12:00Z'))
+    expect(await reconcile(sql, await event(id, 'failed', 1, '2026-03-08T12:00Z'))).toBe(
+      'superseded',
+    )
+    await expect(cancel(sql, uuid(), id)).rejects.toThrow()
+    await cancel(sql, user, id)
+    expect(await access(user, '2026-03-31T10:59Z')).toBe(true)
+    expect(await access(user, '2026-03-31T11:00Z')).toBe(false)
+    expect(await reconcile(sql, await event(id, 'paid', 2, '2026-04-01'))).toBe(
+      'late-or-unexpected',
+    )
+    expect(await access(user, '2026-04-02')).toBe(false)
+  },
+)
+test('D7 failed initial, mismatch and late checkout never grant access', async () => {
+  const user = await member()
+  for (const kind of ['failed', 'mismatch', 'closed']) {
+    const id = await checkout(sql, user, quote())
+    if (kind === 'closed') await sql`update animals set available=false where id=${animal}`
+    try {
+      const e = await event(
+        id,
+        kind === 'failed' ? kind : 'paid',
+        0,
+        undefined,
+        uuid(),
+        kind === 'mismatch' ? 1499 : 1500,
+      )
+      await reconcile(sql, e)
+      expect(await access(user, '2026-02-01')).toBe(false)
+      expect(await sql`select from payment_cases where event=${e}`).toHaveLength(
+        kind === 'failed' ? 0 : 1,
+      )
+    } finally {
+      if (kind === 'closed') await sql`update animals set available=true where id=${animal}`
+    }
+  }
+})
+test('D5 D6 guest settlement and refund once, closed campaign blocked', async () => {
+  expect(donationAmount('10,05')).toBe(1005)
+  for (const amount of ['1.235', '-1', '1e4', '0']) expect(donationAmount(amount)).toBeNull()
+  const [campaign] = await sql`select id from campaigns where slug='winter'`
+  const input = { ...quote(), animal: null, campaign: campaign.id }
+  const id = await checkout(sql, null, input)
+  await reconcile(sql, await event(id, 'paid'))
+  const key = await event(id, 'refund')
+  await reconcile(sql, key)
+  await reconcile(sql, key)
+  const [row] =
+    await sql`select sum(amount)::int as net from ledger where intent=${id} and accepted`
+  expect(row.net).toBe(0)
+  expect(await sql`select from mandates where contract=${id}`).toHaveLength(0)
+  await sql`update campaigns set open=false where id=${campaign.id}`
+  await expect(checkout(sql, null, { ...input, key: uuid() })).rejects.toThrow()
+})

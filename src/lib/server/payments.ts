@@ -1,0 +1,164 @@
+import { z } from 'zod'
+import type { Sql, TransactionSql } from 'postgres'
+import { monthly } from './quote'
+
+const request = z
+  .object({
+    key: z.uuid(),
+    method: z.enum(['PayPal', 'TWINT']),
+    locale: z.enum(['de', 'de-CH', 'en', 'el']),
+    animal: z.uuid().nullable(),
+    campaign: z.uuid().nullable(),
+    rappen: z.number().int().positive().max(2147483647),
+    consent: z.literal(true),
+  })
+  .strict()
+export class PaymentConflict extends Error {}
+type Target = { animal: string | null; campaign: string | null }
+async function available(tx: TransactionSql, target: Target, renewal = false) {
+  if (target.animal) {
+    const [cat] = await tx`select from animals a where id=${target.animal} and not memorial
+ and (${renewal} or (listed and available and exists(select from profiles where "animalId"=a.id and current and "publishedAt" is not null))) for update`
+    return !!cat
+  }
+  if (target.campaign) {
+    const [campaign] =
+      await tx`select from campaigns where id=${target.campaign} and open and closes>now() for update`
+    return !!campaign
+  }
+  return true
+}
+export async function checkout(db: Sql, payer: string | null, input: unknown) {
+  const v = request.parse(input)
+  if (v.animal) {
+    if (!payer || v.campaign) throw new PaymentConflict()
+    monthly.parse({ method: v.method, rappen: v.rappen })
+  } else payer = null
+  return db.begin(async (tx) => {
+    await tx`select pg_advisory_xact_lock(hashtextextended(${v.key},1))`
+    const [prior] = await tx`select * from payment_orders where request=${v.key}`
+    if (prior) {
+      if (
+        prior.payer !== payer ||
+        prior.animal !== v.animal ||
+        prior.campaign !== v.campaign ||
+        prior.method !== v.method ||
+        prior.rappen !== v.rappen
+      )
+        throw new PaymentConflict()
+      return String(prior.id)
+    }
+    if (!(await available(tx, v))) throw new PaymentConflict()
+    const [intent] =
+      await tx`insert into payment_orders(request,payer,animal,campaign,method,rappen,locale)
+ values(${v.key},${payer},${v.animal},${v.campaign},${v.method},${v.animal ? 1500 : v.rappen},${v.locale}) returning id`
+    return String(intent.id)
+  })
+}
+
+export async function enqueue(
+  tx: TransactionSql,
+  recipient: string,
+  purpose: string,
+  target: string,
+  operation: string,
+) {
+  const [notice] =
+    await tx`insert into notices(operation,recipient,purpose,target) values(${operation},${recipient},${purpose},${target}) on conflict do nothing returning id`
+  if (notice) await tx`insert into jobs(operation,kind) values(${'notice:' + notice.id},'notice')`
+}
+
+export async function cancel(db: Sql, payer: string, contract: string) {
+  const [row] = await db`update mandates m set state='cancelling',cancelled=now()
+ from payment_orders o where m.contract=o.id and o.payer=${payer} and o.id=${contract} and m.state='active' returning m.contract`
+  if (!row) throw new PaymentConflict()
+}
+
+// Only the isolated operator simulator writes the provider journal. No HTTP handler accepts events.
+export async function reconcile(db: Sql, event: string) {
+  return db.begin(async (tx) => {
+    const [e] = await tx`select * from local_provider_events where id=${event} for update`
+    if (!e) throw new PaymentConflict()
+    if (e.processed) return String(e.result)
+    async function finish(result: string, review = false) {
+      if (review) await tx`insert into payment_cases(event,reason) values(${event},${result})`
+      await tx`update local_provider_events set processed=now(),result=${result} where id=${event}`
+      return result
+    }
+    const [o] = await tx`select * from payment_orders where id=${e.intent} for update`
+    if (!o) return finish('unmatched', true)
+    const [m] = await tx`select * from mandates where contract=${o.id} for update`
+    const matches = e.account === 'kh-local' && e.currency === 'CHF' && e.method === o.method
+    if (e.kind === 'cancelled') {
+      if (!matches || !m) return finish('unexpected-cancellation', true)
+      await tx`update mandates set state='cancelled',cancelled=coalesce(cancelled,now()) where contract=${o.id}`
+      return finish('cancelled')
+    }
+    const validPeriod =
+      e.period === 0
+        ? o.status === 'pending'
+        : !!m &&
+          m.state === 'active' &&
+          m.period + 1 === e.period &&
+          new Date(e.occurred) >= new Date(m.due)
+    const eligible =
+      matches &&
+      o.rappen === e.amount &&
+      validPeriod &&
+      (await available(tx, { animal: o.animal, campaign: o.campaign }, e.period > 0))
+    if (e.kind === 'failed') {
+      if (!matches || o.rappen !== e.amount) return finish('mismatch', true)
+      if (!validPeriod) return finish('superseded')
+      if (!m) await tx`update payment_orders set status='failed' where id=${o.id}`
+      else if (eligible) {
+        await tx`update mandates set failure=coalesce(failure,${e.occurred}) where contract=${o.id}`
+        await enqueue(tx, o.payer, 'failure', o.id, 'failure:' + o.id + ':' + e.period)
+      }
+      return finish('failed')
+    }
+    if (e.kind === 'dispute') return finish('dispute', true)
+    if (!['paid', 'refund'].includes(e.kind)) return finish('unknown-event', true)
+    const refund = e.kind === 'refund'
+    const amount = refund ? -e.amount : e.amount
+    await tx`select pg_advisory_xact_lock(hashtextextended(${e.reference},2))`
+    const [prior] = await tx`select * from ledger where reference=${e.reference}`
+    if (prior) {
+      if (
+        !matches ||
+        prior.intent !== o.id ||
+        prior.amount !== amount ||
+        prior.period !== e.period ||
+        prior.currency !== e.currency
+      )
+        return finish('conflicting-reference', true)
+      return finish('duplicate')
+    }
+    const [balance] =
+      await tx`select coalesce(sum(amount),0)::int as net from ledger where intent=${o.id} and period=${e.period} and accepted`
+    const accepted = refund ? matches && amount < 0 && balance.net >= e.amount : eligible
+    const [entry] =
+      await tx`insert into ledger(event,reference,intent,period,amount,currency,accepted)
+ values(${event},${e.reference},${o.id},${e.period},${amount},${e.currency},${accepted}) returning id`
+    if (!accepted) {
+      if (o.status === 'pending')
+        await tx`update payment_orders set status='review' where id=${o.id}`
+      return finish(!matches || e.amount !== o.rappen ? 'mismatch' : 'late-or-unexpected', true)
+    }
+    if (refund) {
+      if (!o.animal && balance.net === e.amount)
+        await tx`update payment_orders set status='refunded' where id=${o.id}`
+      return finish('refund', !!o.animal || e.amount !== o.rappen)
+    }
+    await tx`update payment_orders set status='paid' where id=${o.id}`
+    if (o.animal) {
+      const anchor = m?.anchor ?? e.occurred
+      const [period] =
+        await tx`select ((${anchor}::timestamptz at time zone 'Europe/Zurich')+make_interval(months=>${e.period + 1})) at time zone 'Europe/Zurich' as due`
+      await tx`insert into mandates(contract,state,anchor,due,period) values(${o.id},'active',${anchor},${period.due},${e.period})
+ on conflict(contract) do update set due=excluded.due,period=excluded.period,failure=null`
+      await tx`insert into coverage(contract,period,entry,starts,ends) values(${o.id},${e.period},${entry.id},${m?.due ?? anchor},${period.due})`
+      await enqueue(tx, o.payer, 'receipt', o.id, 'receipt:' + entry.id)
+    }
+    return finish('paid')
+  })
+}
