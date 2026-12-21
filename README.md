@@ -26,6 +26,19 @@ Keep the same origin. On localhost, passkeys apply to the local host and the bro
 
 The seed inserts six synthetic records using stable IDs and leaves existing rows alone. Four are listed, one is a memorial and one is unpublished. The two Lunas have different locations. The Patras Luna has no known birth date. Nino is closed. Test profiles have no approved photography.
 
+## Member settings
+
+Open the settings shortcut on the dashboard or /de/mein-bereich/konto. Save a display name and website language. The locale changes immediately and becomes the default after ordinary sign-in. Explicit links retain their locale. Email language and notification choices remain separate under **Benachrichtigungen**. **Abmelden** ends this browser session.
+
+## Instagram review with local examples
+
+Run `pnpm migrate` and `pnpm seed` with the isolated Compose services. Sign in with a verified editor passkey and open /de/admin/instagram. The local adapter uses synthetic captions, approved photographs and a silent sample clip. No Meta credentials, network requests or real account connection are involved. The local seed records activation on 18 December 2026, skips an older item and imports three examples. Repeating the seed preserves decisions.
+
+1. Compare the source and the suggested profile. Verify the animal ID and location, especially for the two Lunas. Use the source links to leave unresolved items open. **Vorschlag verwerfen** closes the remaining suggestion and leaves existing drafts intact.
+2. Select a carousel image and a destination. To split coverage, check **Für weitere Katzen offen lassen** before opening the first draft. Return to Instagram and repeat for each additional animal. One source can create only one draft per animal and destination.
+3. Review private updates in chat and public stories in the story editor. Reels use private video processing and need a running worker. Confirm rights and accessible descriptions, then review the audience and language choices before publication. No import sends a notice or publishes a story.
+4. Use **Testdaten synchronisieren** for a local retry. If access is denied use **Erneut verbinden** for the test connection or **Manuell hochladen** for the normal upload flow. A deployment without the local seed offers manual upload. Live account authorisation, polling and media acquisition remain open.
+
 ## Manual profiles
 
 For a checkout predating migration 0002, add the six S3 bucket variables from .env.example to your local .env, run `sh ops/local.sh`, run `pnpm migrate` and restart the app. Older development volumes can still contain the original broad test key. The app uses separate bucket keys.

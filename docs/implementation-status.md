@@ -159,7 +159,7 @@ KH_VISUAL=1 pnpm e2e
 node ops/visual-review.mjs
 ```
 
-Open `.local/visual-review/index.html` locally. Keep this ignored folder private because the disposable test records include invitation links. It pairs 44 screens at 1440 × 960 and 390 × 844 with their approved images. Settings now has paired browser captures. Imports remains open. Screenshots document specific states and do not establish full visual or accessibility acceptance.
+Open `.local/visual-review/index.html` locally. Keep this ignored folder private because the disposable test records include invitation links. It pairs all 46 screens at 1440 × 960 and 390 × 844 with their approved images. Screenshots document specific states and do not establish full visual or accessibility acceptance.
 
 ## Photo rail, dashboard and editor task chat
 
@@ -181,9 +181,17 @@ Compared profile, dashboard and admin against the approved desktop and phone ima
 
 See the [local guide](../README.md#offline-editor-capture) for setup and limits. Resume and video status checks are manual. No disconnected browsing of saved work, background publication or remote wipe. This session did not deploy or test on physical phones.
 
+## Settings and Instagram review
+
+- 050f0f3 adds member display name and website language with migration 0030. The dashboard links to account settings. Chromium and WebKit verify validation, a switch to Greek, persistence across two sessions, separation from another account and Back after sign-out.
+- 83b18f2 and 6acb090 add migration 0031 and local import review. The synthetic feed exercises activation cutoff, paginated retry, deduplication, carousel order, Reel processing, aliases, conflict resolution, manual upload navigation and simulated reconnect. Chromium virtual WebAuthn verifies a private draft, a carousel split between two animals and audiences, a playable private Reel, duplicate rejection and dismissal. Imported public story photos require a rights and alt text save before review. No automatic publication or notification.
+- Compared settings and imports against site.html and both approved sizes. Checked horizontal fit at 320, 390, 768, 1024 and 1440 px. The UI shows synthetic account details, live queue counts, actual profile IDs, working navigation and an extra split control. All 184 images decoded in the paired gallery. Design baseline, production build, strict checks, lint, repeat migrations and seed, 11 unit, 28 integration and 34 browser cases passed locally.
+
+See [operator notes](../README.md#instagram-review-with-local-examples). The fixture connection is local only. No live Meta access, device run or staging rollout in this session.
+
 ## Resume here
 
-Verify W5 on physical devices and isolated staging when its HTTPS Garage upload origin and CORS are available. Complete Instagram review and refresh the paired gallery. Staging is running with disposable data only. Revisit backups and recovery when the operator provides a separate destination. Repeat W2 on physical iPhone and Android devices when available. Live scheduling, independent merchant evidence and production notice timing remain open. See the register below for earlier gaps.
+Verify W5 on physical devices and isolated staging when its HTTPS Garage upload origin and CORS are available. With authorised access verify the association account and implement live Instagram login, worker polling, token renewal and separate remote media retries. Keep manual upload available. Staging is running with disposable data only. Revisit backups and recovery when the operator provides a separate destination. Repeat W2 on physical iPhone and Android devices when available. Live scheduling, independent merchant evidence and production notice timing remain open. See the register below for earlier gaps.
 
 
 1. **F4 implemented locally.** The updated [operator guide](../README.md) covers the supervised first key, second-key permission from a freshly verified session, sign-out and recovery. Migration 0001 adds credential, challenge, authorisation, audit and throttle records. The Chromium CDP test in tests/browser/editor.spec.ts exercises two independent virtual authenticators, OTP-only denial, rotation, cross-session replay, revocation and backup login. WebKit runs the OTP-only denial and supporter tests. Test installed physical devices and supervised recovery before rollout.
@@ -240,7 +248,7 @@ Paths are relative to the locale. Queued rows have no implementation evidence. T
 | settings | /mein-bereich/konto | Local · 0030 display name, website language, isolated saves and sign-out | Verify on installed phones |
 | admin | /admin | Local · Task chat, notes, draft editor and page chat | Test physical keyboards and recovery |
 | tasks | /admin/entwuerfe | Partial · W3 animal lookup, attachment counts and review | W5 checkpoints live in /admin/offline |
-| imports | /admin/instagram | Queued | Implement screen contract |
+| imports | /admin/instagram | Local · V1/V2 review, correction, split and discard | Live Meta connection pending |
 | animals | /admin/katzen | Partial · D2 browser | Add list thumbnails and history |
 | edit | /admin/katzen/[animalId] | Partial · D2/V4 browser | Profile restore verified · Extend to video |
 | pages | /admin/inhalte/[entryId] | Partial · Manual impact stories | Add site pages and gallery |
@@ -281,8 +289,8 @@ Queued items have no passing evidence. Use the acceptance example in the backlog
 | S4 | Understand impact | Local · Payer periods, refunds, independent stories and campaign results · Verify assistive navigation |
 | S5 | End access consistently | Local · Mixed terms, gaps, stopped mandates, two animals and media expiry · Check physical devices |
 | S6 | Recover a failed renewal | Partial · First failure and paid history boundaries, payer recovery on both methods · Verify merchant handoff |
-| V1 | Import Instagram posts | Partial · Local input test only. Verify authorised API |
-| V2 | Match posts to animals and locations | Queued |
+| V1 | Import Instagram posts | Local · Paginated sample sync and review. Verify authorised API |
+| V2 | Match posts to animals and locations | Local · Name, aliases, location, ambiguity, split, correction and rejection |
 | V3 | Maintain content through chat | Partial · Update task chat, guided public pages and opt-in writing help. Add profile tools and streamed proposals |
 | V4 | Retain editorial control | Local · Profile, story and campaign restoration, fresh approval and mail history tested. Repeat with imported content when V1–V3 land |
 | V5 | Serve four locales | Partial · W1 navigation and reviewed page fallback. Complete remaining forms, mail and translation review |
