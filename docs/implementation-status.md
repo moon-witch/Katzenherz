@@ -106,13 +106,17 @@ The production service worker handles only a same-origin GET navigation to /laun
 
 Migration 0025 allows one photo and one protected video per update. It preserves pending worker checksums. The guided chat links to the searchable private task list. Check the name, place and identifier. Inactive candidates cannot be selected. The mobile form supports camera and library input, independent replacement and removal, viewport adjustment and separate video descriptions. Approval covers both attachments, language decisions and the current audience. No empty audience can be published. The Chromium editor journey checks the two Lunas, reduced viewport, rejected video replacement alongside a retained photo, English and Greek previews, sponsor playback and replay with one audit and one notice per opted-in recipient. Synthetic file selection is not physical camera evidence.
 
+The installed Android 37 emulator check used a disposable Chrome profile, localhost reverse forwarding and a synthetic editor session established through desktop virtual WebAuthn. A temporary CDP harness selected the installed standalone window, opened /launch, used touch focus with the virtual keyboard enabled and ran both publication paths from videoJourney. The disabled offline button retained the combined selection until connectivity returned. The failed clip replacement, two previews, explicit publish, request replay and independent sponsor checks passed. The committed browser test runs the repeatable viewport version. Repeat on physical devices with native file pickers and passkeys.
+
+The first W3 CI run observed English on the final Greek WebKit launch despite correct redirect checks. Cold starts now use a fresh window in the same context for each of the four languages and a separate request context for the malformed cookie. Five consecutive local repetitions passed on each engine. This isolates the test inputs. The original timing issue has no confirmed root cause.
+
 ## Admin writing assistance
 
 Migration 0026 records request metadata and tokens. The verified page chat can request a short introduction from OpenAI using only separately submitted public notes, section and language. One strict Responses function invokes a private in-memory MCP tool. Human acceptance changes the current field only. The SDK and tool have synthetic unit coverage. The browser test exercises a provider failure, successful suggestion, explicit replacement, accounting and continued manual publishing. The API key passed a read-only model check. Billable generation and real content remain unverified. Local checks included repeat migrations, isolated restore and a scan of the built output for both operator keys.
 
 ## Resume here
 
-Continue W3 with installed Android verification, WebKit cold-start retest and isolated staging setup. Repeat W2 on physical iPhone and Android devices when available. Live scheduling, independent merchant evidence and production notice timing remain open. See the register below for earlier gaps.
+Continue isolated staging setup and W4 shared-device protections. Repeat W2 on physical iPhone and Android devices when available. Live scheduling, independent merchant evidence and production notice timing remain open. See the register below for earlier gaps.
 
 
 1. **F4 implemented locally.** The updated [operator guide](../README.md) covers the supervised first key, second-key permission from a freshly verified session, sign-out and recovery. Migration 0001 adds credential, challenge, authorisation, audit and throttle records. The Chromium CDP test in tests/browser/editor.spec.ts exercises two independent virtual authenticators, OTP-only denial, rotation, cross-session replay, revocation and backup login. WebKit runs the OTP-only denial and supporter tests. Test installed physical devices and supervised recovery before rollout.
@@ -218,6 +222,6 @@ Queued items have no passing evidence. Use the acceptance example in the backlog
 | V6 | Continue work during outages | Queued |
 | W1 | Explore the association | Local · Four-language navigation, independent guided edits, preview and publication. Confirm content with the association |
 | W2 | Install the website | Local · Android emulator installation, offline retry, role checks and chat return. Verify physical iPhone and Android sessions |
-| W3 | Publish from a phone | Partial · Combined mobile media, audience and replay checked. Exercise installed publishing |
+| W3 | Publish from a phone | Local · Installed Android emulator, combined media, audience and replay passed. Check physical capture and passkeys |
 | W4 | Protect shared phones | Partial · Sign-out and access denial tested. Test revocation and back navigation |
 | W5 | Capture offline and recover | Partial · Storage proof and neutral cold-start shell. Add account-scoped capture and upload resume |
