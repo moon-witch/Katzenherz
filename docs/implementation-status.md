@@ -100,14 +100,16 @@ The shared manifest uses /launch and the original logo in standard 192 and 512 p
 
 Tested a fresh disposable Android API 37 emulator with Chrome over local loopback. Chrome parsed the manifest without installability errors and offered Install. Added the icon, inspected the branding, opened the English public home in standalone mode and confirmed the installation screen recognised that mode. No physical iPhone or Android hardware verified.
 
+The production service worker handles only a same-origin GET navigation to /launch. On network failure it returns a content-free, no-store 503 in the browser language with a retry link. It writes no Cache Storage entries. Tested the installed Android emulator icon with the loopback connection disconnected, inspected the offline screen, restored the connection and retried into the localised public home. Chromium and WebKit repeat the offline and retry test. Verified editor routing with virtual credentials in Chromium, separately from the Android installation. W2 passed design checks, format, type checks, lint, 8 unit tests, 24 integration tests, 34 browser cases, production and Docker builds, repeat migrations and an isolated six-profile restore. A WebKit contact preview timeout in the first remote run did not reproduce across five consecutive local reruns or the full local suite.
+
 ## Resume here
 
-Continue W2 with a content-free offline cold start and retry. Verify browser fallback and public, expired and verified editor sessions. Live scheduling, independent merchant evidence and production notice timing remain open. See the register below for earlier gaps.
+Continue with W3 mobile publishing. Start with camera and library attachments, disambiguation, keyboard-safe editing and audience review in the installed app. Repeat W2 on physical iPhone and Android devices when available. Live scheduling, independent merchant evidence and production notice timing remain open. See the register below for earlier gaps.
 
 
 1. **F4 implemented locally.** The updated [operator guide](../README.md) covers the supervised first key, second-key permission from a freshly verified session, sign-out and recovery. Migration 0001 adds credential, challenge, authorisation, audit and throttle records. The Chromium CDP test in tests/browser/editor.spec.ts exercises two independent virtual authenticators, OTP-only denial, rotation, cross-session replay, revocation and backup login. WebKit runs the OTP-only denial and supporter tests. Test installed physical devices and supervised recovery before rollout.
 2. **Ticket 4, D2/V4/D8.** Migration 0002 adds assets, versioned drafts and immutable publication records. The Chromium phone viewport test exercises the editor through publication, cross-context favourites, isolation and withdrawal. It rejects invalid media, anonymous preview ranges, missing permissions and stale approval. Repeated publication returns one audited revision. The editor can write de-CH, en and el versions or explicitly approve a labelled German fallback for each. The browser test checks English story and alt text and Greek fallback. The same approval covers feature ordering for the gallery and home. The bounded still-photo path runs in the web process. Large media, orphan collection, direct multipart and worker processing remain outstanding.
-3. Complete gallery pagination, the association homepage narrative and remaining mobile shell destinations using cleared photos. Add remaining phase 2 routes, installed launch and the rest of the [delivery phases](technical-implementation-plan.md). The pilot and all launch gates remain outstanding.
+3. Complete gallery pagination, the association homepage narrative and remaining mobile shell destinations using cleared photos. Add remaining phase 2 routes and the rest of the [delivery phases](technical-implementation-plan.md). The pilot and all launch gates remain outstanding.
 
 ## Evidence and limits
 
@@ -116,7 +118,7 @@ Continue W2 with a content-free offline cold start and retry. Verify browser fal
 - Fresh local PostgreSQL 17 migration, repeat migration and repeat seed passed. Local dump restored to a new disposable database with six matching profile rows. Garage 2.1.0 uses three private buckets with separate application credentials. Cross-bucket writes are denied. Real put, get and byte range passed. Test multipart, proxy and matched object restore before staging. Synthetic campaign and payment fixtures run in disposable databases.
 - tests/unit covers locale-independent catalogue ordering, configuration, local Instagram input and fixed monthly validation. The handoff supersedes older variable-price proof examples. Both method names accept exactly 1500 rappen and reject 1499 and 1501 in the validator. Only the isolated local payment simulator is available. Association account owner must verify both recurring methods in authorised sandboxes, eligibility, costs, settlement and cancellation. Meta account approval and real import tests pending. No AI connection.
 - tests/integration covers Garage and job races, lease reclaim and retry exhaustion. tests/browser uses adapter-node, Better Auth, PostgreSQL and Mailpit. Login and catalogue checked at 320, 390, 768, 1024 and 1440 CSS pixels with reduced motion, Greek at 320 and focus checks. WebKit focus is set explicitly. Review the other layouts, keyboard flow, screen readers and physical phones separately.
-- W5 is an isolated IndexedDB module test injected by Playwright. A second open tab reads an offline checkpoint after the writer closes. WebKit rejected direct Blob persistence in the private context. A bounded fallback copies at most 8 MiB to ArrayBuffers. Larger failures propagate. There is no installed offline shell, upload resume or device evidence yet.
+- W5 is an isolated IndexedDB module test injected by Playwright. A second open tab reads an offline checkpoint after the writer closes. WebKit rejected direct Blob persistence in the private context. A bounded fallback copies at most 8 MiB to ArrayBuffers. Larger failures propagate. W2 adds a neutral offline retry. Capture, upload resume and physical-device recovery remain open.
 
 ## Screen register
 
@@ -207,7 +209,7 @@ Queued items have no passing evidence. Use the acceptance example in the backlog
 | V5 | Serve four locales | Partial · W1 navigation and reviewed page fallback. Complete remaining forms, mail and translation review |
 | V6 | Continue work during outages | Queued |
 | W1 | Explore the association | Local · Four-language navigation, independent guided edits, preview and publication. Confirm content with the association |
-| W2 | Install the website | Partial · Android emulator install and launch, browser role and chat return checks. Verify offline launch and real phones |
+| W2 | Install the website | Local · Android emulator installation, offline retry, role checks and chat return. Verify physical iPhone and Android sessions |
 | W3 | Publish from a phone | Partial · Manual profile and updates at 390px. Test installed devices and video |
 | W4 | Protect shared phones | Partial · Sign-out and access denial tested. Test revocation and back navigation |
-| W5 | Capture offline and recover | Partial · Storage proof only. Build offline shell and resume |
+| W5 | Capture offline and recover | Partial · Storage proof and neutral cold-start shell. Add account-scoped capture and upload resume |

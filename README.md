@@ -38,6 +38,8 @@ One manifest covers all languages. `pnpm icons` regenerates the PNG files in sta
 
 Open the installed icon to test /launch. A visitor, supporter or expired session goes to the last public language. An email-only editor must complete passkey verification. A verified editor opens the guided page chat. Use **Zur Website** and **Zum Chat** to switch, with **Redaktion** available in the menu. Submit a draft before switching. The navigation hint preserves the selected section and writing language for that session. Explicit links and payment returns keep their own routes.
 
+After an online production build has registered its service worker, disconnect and open the installed icon. The offline screen uses the browser language and offers a retry. Reconnect and retry to recheck the session. This works only for /launch. Explicit URLs retain normal browser behaviour. No private page, media request, payment response or session is saved by the worker. Offline authoring and upload resume remain separate work.
+
 ## Public association pages
 
 Start at /de/verein or open /en/arbeit/peristeri directly. The menu switches between de, de-CH, en and el while keeping the route, query and fragment. The root remembers a previous language choice. Find both locations under /arbeit, giving options under /helfen and approved news and memorials under /aktuelles. The illustrations are original placeholders for cleared photographs. Location pages link available, listed profiles with an exact matching location name and show open association campaigns.

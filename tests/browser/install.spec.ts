@@ -127,3 +127,31 @@ test('W2 cold start never accepts a caller-selected destination or a forged edit
   await expect(page).toHaveURL(url + '/el')
   await expect(page.locator('header a[href*="/admin"]')).toHaveCount(0)
 })
+test('W2 disconnected cold start gives only a neutral retry and never replays a session', async ({
+  page,
+  context,
+}) => {
+  await page.goto('/el/arbeit')
+  await page.evaluate(async () => {
+    await navigator.serviceWorker.ready
+  })
+  await page.goto('/launch')
+  await expect(page).toHaveURL(/\/el$/)
+  await expect.poll(() => page.evaluate(() => !!navigator.serviceWorker.controller)).toBe(true)
+  await context.setOffline(true)
+  try {
+    const response = await page.goto('/launch')
+    expect(response?.status()).toBe(503)
+    expect(response?.headers()['cache-control']).toBe('no-store')
+    await expect(page.locator('main [role=status]')).toBeVisible()
+    await expect(page.locator('a')).toHaveCount(1)
+    await expect(page.locator('a')).toHaveAttribute('href', '/launch')
+    await expect(page.locator('script,form,img,nav')).toHaveCount(0)
+    expect(await page.evaluate(() => caches.keys())).toEqual([])
+  } finally {
+    await context.setOffline(false)
+  }
+  await page.locator('a').click()
+  await expect(page).toHaveURL(/\/el$/)
+  await expect(page.locator('main h1')).toBeVisible()
+})
