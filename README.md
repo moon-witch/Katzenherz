@@ -36,6 +36,14 @@ Only use synthetic records. Choose a listed cat with open sponsorship, sign in a
 
 The local operator command `pnpm provider <order-id> paid` records a simulated provider event and reconciles it. Replace paid with failed, timeout, mismatch, dispute, refund or cancelled to exercise those outcomes. Timeout leaves the event pending for a separate reconciliation. After an initial payment the next paid or failed event represents the next billing period. Use it only when due. These commands require the isolated Compose configuration. No real payment credentials, external webhooks or collection scheduler are enabled.
 
+## Protected updates
+
+After a simulated monthly payment, use a separate verified editor session at /de/admin/entwuerfe. Select the cat, choose all sponsors or an individual, write the update and optionally attach a cleared synthetic JPEG, PNG or WebP with alt text. Review the audience, photo rights and languages. Preview and publish. Changes to the recipient snapshot require another review.
+
+Open /de/mein-bereich as the sponsor for the timeline and notification settings. A shared update is readable during active coverage or grace, then only if its original publication fell in a paid period. A personal note stays with its named recipient. Photos use authenticated requests, including thumbnails and byte ranges.
+
+Run `pnpm build` then `pnpm worker --drain` to process due notices once, or keep `pnpm worker` running. Check local Mailpit. Optional messages contain no story, attachment or recipient list. Payment confirmations and failure notices are independent of update preferences. Accepted means handed to Mailpit. Review uncertain submissions manually before considering any resend. No external delivery is configured.
+
 ## Verification
 
 Run the following with the local services up and the standalone worker stopped so it cannot consume test probes.

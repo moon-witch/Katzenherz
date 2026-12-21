@@ -116,3 +116,35 @@ test('D5 D6 guest settlement and refund once, closed campaign blocked', async ()
   await sql`update campaigns set open=false where id=${campaign.id}`
   await expect(checkout(sql, null, { ...input, key: uuid() })).rejects.toThrow()
 })
+test('S5 expired shared history uses the union of paid periods, personal notes stay private', async () => {
+  const user = await member(),
+    other = await member()
+  for (const start of ['2020-01-01', '2020-01-20', '2020-03-01']) {
+    const id = await checkout(sql, user, quote())
+    await reconcile(sql, await event(id, 'paid', 0, start))
+  }
+  const id = await checkout(sql, other, quote())
+  await reconcile(sql, await event(id, 'paid', 0, '2020-01-01'))
+  for (const [date, allowed] of [
+    ['2019-12-30', false],
+    ['2020-01-01', true],
+    ['2020-02-10', true],
+    ['2020-02-20', false],
+    ['2020-03-10', true],
+    ['2020-04-02', false],
+  ] as const) {
+    const [post] =
+      await sql`insert into supporter_updates(animal,author,content,published) values(${animal},${user},'{}',${date}) returning id`
+    const [row] =
+      await sql`select may_read_update(${user},u) as ok from supporter_updates u where id=${post.id}`
+    expect(row.ok).toBe(allowed)
+  }
+  const [note] =
+    await sql`insert into supporter_updates(animal,author,recipient,content,published) values(${animal},${other},${user},'{}','2020-01-16') returning id`
+  const [row] =
+    await sql`select may_read_update(${user},u) as ok,may_read_update(${other},u) as denied from supporter_updates u where id=${note.id}`
+  expect(row).toMatchObject({ ok: true, denied: false })
+  await expect(
+    sql`update supporter_updates set recipient=null where id=${note.id}`,
+  ).rejects.toThrow('immutable')
+})

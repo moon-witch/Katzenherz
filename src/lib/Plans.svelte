@@ -28,6 +28,7 @@
       {when(data.locale, plan.grace && plan.state === 'active' ? plan.grace : plan.due)}
     </p>
     <a href={'/' + data.locale + '/beitrag/' + plan.id}>{t.reference} · {plan.id.slice(-8)}</a>
+    <a href={base + '/katzen/' + plan.animal}>{t.updates} →</a>
     {#if billing && plan.state === 'active'}
       <details>
         <summary>{t.stop}</summary>

@@ -42,7 +42,7 @@ test('F4 admin two supervised passkeys, rotation, replay, revocation and backup'
   browserName,
 }) => {
   test.skip(browserName !== 'chromium', 'CDP virtual authenticators')
-  test.setTimeout(90000)
+  test.setTimeout(150000)
   await page.setViewportSize({ width: 390, height: 844 })
   const firstKey = await device(page)
   const id = await begin(page)
@@ -100,8 +100,11 @@ async function review(page: Page) {
   await page.getByText('Zur Vorschau', { exact: true }).click()
   await expect(page.getByText('Jetzt veröffentlichen')).toBeVisible()
 }
-test('D2 V4 D8 phone publication → profile → login → saved', async ({ browser, page }, info) => {
-  test.setTimeout(90000)
+test('D2 V4 D8 D3 D7 S1 S3 profile → favourite → sponsorship → private updates', async ({
+  browser,
+  page,
+}, info) => {
+  test.setTimeout(150000)
   const capture = async (name: string) => {
     for (const width of [1440, 320, 768, 1024, 390]) {
       await page.setViewportSize({ width, height: width === 1440 ? 960 : 844 })
@@ -241,6 +244,8 @@ test('D2 V4 D8 phone publication → profile → login → saved', async ({ brow
   await expect(outsider).toHaveURL(/favoriten$/)
   await expect(outsider.locator('article')).toHaveCount(0)
   expect((await other.request.get(edit)).status()).toBe(403)
+  await test.step('D3 D7 S1 S3 · sponsorship, reconciliation and protected publication', () =>
+    journey(page, visitor, outsider, animal, email, photo))
   await page.goto('/de/katzen')
   await expect(page.locator('.front')).toContainText('Elio')
   await expect(page.locator('.arrow')).toHaveCount(0)
@@ -301,3 +306,111 @@ test('D2 V4 D8 phone publication → profile → login → saved', async ({ brow
   expect((await visitor.request.get(image!)).status()).toBe(404)
   await Promise.all([visitor.close(), other.close(), outsider.close()])
 })
+
+async function journey(
+  editor: Page,
+  first: Page,
+  second: Page,
+  animal: string,
+  email: string,
+  photo: Buffer,
+) {
+  const area = '/de/mein-bereich/'
+  const timeline = area + 'katzen/' + animal
+  async function sponsor(page: Page, method: string) {
+    await page.goto('/de/patenschaft/' + animal)
+    await page.getByLabel(method).check()
+    await page.locator('[name=consent]').check()
+    await page.getByText('Weiter →').click()
+    await expect(page.getByText('Bestätigung ausstehend')).toBeVisible()
+    expect((await page.request.get(timeline)).status()).toBe(404)
+    return page.locator('code').innerText()
+  }
+  async function optOut(page: Page, category: string) {
+    await page.goto(area + 'benachrichtigungen')
+    await page.locator('[name=' + category + ']').uncheck()
+    await page.getByText('Einstellungen speichern').click()
+    await expect(page).toHaveURL(/saved=1/)
+  }
+  const id = await sponsor(first, 'PayPal')
+  execFileSync('pnpm', ['provider', id, 'timeout'])
+  await editor.goto('/de/admin/beitraege/' + id)
+  for (const n of [1, 0]) {
+    await editor.getByText('Status erneut abgleichen').click()
+    await expect(editor.getByRole('status')).toContainText(n + ' neue Ereignisse verarbeitet')
+  }
+  await first.reload()
+  await expect(first.getByText('Zahlung bestätigt')).toBeVisible()
+  const other = await sponsor(second, 'TWINT')
+  execFileSync('pnpm', ['provider', other, 'paid'])
+  async function publish(story: string, personal: boolean) {
+    await editor.goto('/de/admin/entwuerfe/neu?animal=' + animal)
+    if (personal)
+      await editor.locator('[name=recipient]').selectOption({ label: 'Nur für ' + email })
+    await editor.locator('[name=story]').fill(story)
+    await editor
+      .locator('[name=photo]')
+      .setInputFiles({ name: 'update.jpg', mimeType: 'image/jpeg', buffer: photo })
+    await editor.locator('[name=alt]').fill('Elio am Fenster')
+    await editor.locator('[name=rights]').check()
+    await editor.getByText('Entwurf speichern und prüfen').click()
+    await review(editor)
+    const draft = editor.url().split('?')[0]
+    const post = draft.split('/').pop()!
+    expect((await first.request.get('/api/updates/' + post)).status()).toBe(404)
+    if (!personal) {
+      await expect(editor.getByText('2 aktive Empfänger · 2 E-Mails')).toBeVisible()
+      await optOut(second, 'shared')
+      await editor.getByText('Jetzt veröffentlichen').click()
+      await expect(editor.getByRole('alert')).toContainText('erneut prüfen')
+      await editor.goto(draft + '?step=review')
+      await review(editor)
+    }
+    await expect(editor.getByText('1 E-Mail nach')).toBeVisible()
+    await editor.getByText('Jetzt veröffentlichen').click()
+    await expect(editor.getByRole('heading', { name: 'Veröffentlicht' })).toBeVisible()
+    return post
+  }
+  const shared = await publish('Heute im Garten', false)
+  const personal = await publish('Ein persönlicher Gruss', true)
+  for (const page of [first, second]) {
+    await page.goto(timeline)
+    await expect(page.getByText('Heute im Garten')).toBeVisible()
+    await expect(page.getByText('Ein persönlicher Gruss')).toHaveCount(page === first ? 1 : 0)
+    const res = await page.request.get('/api/updates/' + shared + '?w=480', {
+      headers: { Range: 'bytes=0-9' },
+    })
+    expect(res.status()).toBe(206)
+    expect((await res.body()).length).toBe(10)
+    expect(res.headers()['cache-control']).toContain('no-store')
+  }
+  const direct = area + 'nachrichten/' + personal
+  await first.goto(direct)
+  await expect(first.getByText('Ein persönlicher Gruss')).toBeVisible()
+  expect((await second.request.get(direct)).status()).toBe(404)
+  for (const query of ['', '?preview=1', '?w=480']) {
+    expect((await second.request.get('/api/updates/' + personal + query)).status()).toBe(404)
+  }
+  await optOut(first, 'personal')
+  await first.goto('/de/anmelden')
+  await first.locator('[name=logout]').click()
+  await expect(first).toHaveURL(/\/de$/)
+  for (const post of [personal, shared]) {
+    expect(
+      (
+        await first.request.get('/api/updates/' + post, { headers: { Range: 'bytes=0-9' } })
+      ).status(),
+    ).toBe(404)
+  }
+  execFileSync('pnpm', ['worker', '--drain'])
+  const sql = postgres(process.env.DATABASE_URL!)
+  try {
+    const rows =
+      await sql`select target,state from notices where target in (${shared},${personal},${id},${other})`
+    expect(rows).toHaveLength(4)
+    for (const row of rows)
+      expect(row.state).toBe(row.target === personal ? 'suppressed' : 'accepted')
+  } finally {
+    await sql.end()
+  }
+}

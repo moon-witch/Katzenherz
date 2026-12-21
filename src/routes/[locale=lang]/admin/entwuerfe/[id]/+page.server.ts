@@ -1,0 +1,97 @@
+import { error, fail, isHttpError, redirect } from '@sveltejs/kit'
+import type { Actions, PageServerLoad } from './$types'
+import { approveUpdate, readDraft, saveUpdate, uuid } from '$lib/server/updates'
+import { translationsFrom } from '$lib/profile'
+import { updateContent } from '$lib/updates'
+import { isLocale } from '$lib/i18n'
+export const load: PageServerLoad = async ({ locals, params, url }) => {
+  const sql = locals.db.$client
+  const draft = params.id === 'neu' ? null : await readDraft(sql, locals.editor!, uuid(params.id))
+  const animal = draft?.animal ?? uuid(url.searchParams.get('animal'))
+  const [cat] = await sql<
+    { name: string | null; location: string }[]
+  >`select a.name,l.name as location from animals a join locations l on l.id=a."locationId" where a.id=${animal} and not a.memorial`
+  if (!cat) error(404)
+  const sponsors = await sql<
+    { id: string; email: string }[]
+  >`select distinct u.id,u.email from users u join payment_orders o on o.payer=u.id where o.animal=${animal} and has_access(u.id,${animal},null,now()) order by u.email`
+  const step = url.searchParams.get('step')
+  const lang = url.searchParams.get('lang') ?? 'de'
+  const delivery = await sql<
+    { state: string; total: number }[]
+  >`select state,count(*)::int as total from notices where target=${draft?.id ?? null} group by state`
+  return {
+    draft,
+    cat,
+    animal,
+    sponsors: Array.from(sponsors),
+    newId: crypto.randomUUID(),
+    delivery: Array.from(delivery),
+    lang: isLocale(lang) ? lang : ('de' as const),
+    step: draft?.published
+      ? 'done'
+      : draft && step === 'preview' && draft.approval
+        ? 'preview'
+        : draft && step === 'review'
+          ? 'review'
+          : 'edit',
+  }
+}
+function issue(e: unknown) {
+  if (isHttpError(e) && [409, 422, 413].includes(e.status))
+    return fail(e.status, {
+      message:
+        e.status === 409
+          ? 'Entwurf oder Empfängerliste geändert. Bitte erneut prüfen.'
+          : 'Foto, Bildrechte, Alternativtext und Sprachfassungen prüfen.',
+    })
+  if (e instanceof Error && 'code' in e && e.code === '40001')
+    return fail(409, { message: 'Gleichzeitige Änderung. Bitte erneut prüfen.' })
+  throw e
+}
+export const actions = {
+  save: async ({ locals, request, params }) => {
+    const fields = await request.formData()
+    const id = uuid(params.id === 'neu' ? fields.get('id') : params.id)
+    const version = params.id === 'neu' ? null : uuid(fields.get('version'))
+    const content = updateContent.safeParse({
+      ...Object.fromEntries(fields),
+      rights: fields.has('rights'),
+      translations: translationsFrom(fields),
+    })
+    if (!content.success) return fail(400, { message: 'Bitte Nachricht prüfen.' })
+    const photo = fields.get('photo')
+    try {
+      await saveUpdate(
+        locals,
+        id,
+        version,
+        uuid(fields.get('animal')),
+        fields.get('recipient') === 'shared' ? null : uuid(fields.get('recipient')),
+        content.data,
+        photo instanceof File && photo.size ? photo : null,
+      )
+    } catch (e) {
+      return issue(e)
+    }
+    redirect(303, '/' + locals.locale + '/admin/entwuerfe/' + id + '?step=review')
+  },
+  review: async ({ locals, params, request, url }) => {
+    const fields = await request.formData()
+    try {
+      await approveUpdate(locals, uuid(params.id), uuid(fields.get('version')), fields, false)
+    } catch (e) {
+      return issue(e)
+    }
+    redirect(303, url.pathname + '?step=preview')
+  },
+  publish: async ({ locals, params, request, url }) => {
+    const fields = await request.formData()
+    try {
+      await approveUpdate(locals, uuid(params.id), uuid(fields.get('version')), fields, true)
+    } catch (e) {
+      return issue(e)
+    }
+    redirect(303, url.pathname)
+  },
+} satisfies Actions

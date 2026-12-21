@@ -6,6 +6,7 @@
 <a href={'/' + data.locale}>Zur Website →</a>
 <a class="action" href={'/' + data.locale + '/admin/katzen'}>Katzen verwalten →</a>
 <a href={'/' + data.locale + '/admin/beitraege'}>Beiträge &amp; Zahlungen →</a>
+<a class="action" href={'/' + data.locale + '/admin/entwuerfe'}>Private Neuigkeiten →</a>
 <section class="paper">
   <h2>Zweites Gerät einrichten</h2>
   <p>

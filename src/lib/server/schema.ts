@@ -296,3 +296,27 @@ export const notices = pgTable('notices', {
   state: text().notNull().default('queued'),
   created: time().notNull().defaultNow(),
 })
+
+export const preferences = pgTable('preferences', {
+  member: owner().primaryKey(),
+  shared: boolean().default(true).notNull(),
+  personal: boolean().default(true).notNull(),
+  locale: text().notNull(),
+  version: uuid().defaultRandom().notNull(),
+})
+export const updates = pgTable('supporter_updates', {
+  id: id(),
+  animal: uuid()
+    .notNull()
+    .references(() => animals.id),
+  author: owner(),
+  recipient: uuid().references(() => user.id),
+  content: jsonb().notNull(),
+  photo: uuid(),
+  checksum: text(),
+  version: uuid().notNull().defaultRandom(),
+  approval: uuid().unique(),
+  review: jsonb(),
+  published: time(),
+  created: time().notNull().defaultNow(),
+})

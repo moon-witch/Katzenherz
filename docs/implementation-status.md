@@ -8,7 +8,12 @@ This is local development. No stage or release is approved. The first local demo
 
 Migration 0003 adds the simulated provider journal, immutable CHF ledger, agreement mandates, individual paid periods, exceptions, campaign and delivery records. Only the local operator can append simulated events. PostgreSQL integration tests exercise equal-price PayPal and TWINT contracts, settlement races, duplicate external references, Zurich month-end clamping, failed first purchases, recovery, cancellation, guest refunds, closed targets and seven-day expiry. The monthly checkout, guest association and campaign forms, owner-only status, cancellation, ledger and editor recheck pages use this journal. Payment submission is restricted to loopback origins. Real merchant eligibility, authorisation, callback verification, provider scheduling and daily settlement reports remain external gates.
 
+Migration 0004 adds protected text and photo posts, personal notes and notification preferences. The Chromium journey in tests/browser/editor.spec.ts continues the first milestone with a pending checkout, editor reconciliation and replay, second sponsor, stale preview rejection, shared and individual publication, thumbnail ranges, direct-link denial after logout and Mailpit processing. The worker rechecks eligibility and preferences before SMTP submission. The test verifies one shared notice, one suppressed personal notice and two payment confirmations. The editor uses a virtual authenticator. The payment events are synthetic.
+
 ## Resume here
+
+Start with recovery for overdue agreements and daily reconciliation. Continue with gift entitlement, protected video, private questions, memorial handling and remaining phase work. Use the existing coverage and publication functions for every delivery path. See the register below for earlier gaps.
+
 
 1. **F4 implemented locally.** The updated [operator guide](../README.md) covers the supervised first key, second-key permission from a freshly verified session, sign-out and recovery. Migration 0001 adds credential, challenge, authorisation, audit and throttle records. The Chromium CDP test in tests/browser/editor.spec.ts exercises two independent virtual authenticators, OTP-only denial, rotation, cross-session replay, revocation and backup login. WebKit runs the OTP-only denial and supporter tests. Test installed physical devices and supervised recovery before rollout.
 2. **Ticket 4, D2/V4/D8.** Migration 0002 adds assets, versioned drafts and immutable publication records. The Chromium phone viewport test exercises the editor through publication, cross-context favourites, isolation and withdrawal. It rejects invalid media, anonymous preview ranges, missing permissions and stale approval. Repeated publication returns one audited revision. The editor can write de-CH, en and el versions or explicitly approve a labelled German fallback for each. The browser test checks English story and alt text and Greek fallback. The same approval covers feature ordering for the gallery and home. The bounded still-photo path runs in the web process. Large media, orphan collection, direct multipart and worker processing remain outstanding.
@@ -17,7 +22,7 @@ Migration 0003 adds the simulated provider journal, immutable CHF ledger, agreem
 ## Evidence and limits
 
 - Design check unchanged at 219 tokens, 41 contrast pairs, 51 components and 46 screens. Opened the library and review index in Chromium, examined the six core references at both widths and exercised the prototype language review through the publication summary. The UI has a partial navigation shell and homepage. The stack appears for up to three published, listed and available profiles selected by the editor. Its tests use synthetic colours and check 0–3 cards, arrows, keyboard, horizontal drag and profile taps. The checkout action leads to the local monthly simulation. No full visual or WCAG sign-off. The approved logo, font files and licences are copied to static. No archived photographs are published.
-- Frozen install, strict check, formatting, lint, web and worker production builds and local Docker image build exercised. Hosted CI passed the initial three commits. The translation commit timed out during WebKit sign-in. The latest browser helper checks the OTP request and waits for a new Mailpit message. Worker handles probes only. No recurring work, lease renewal, operational alerts or production delivery.
+- Frozen install, strict check, formatting, lint, web and worker production builds and local Docker image build exercised. Hosted CI passed the initial three commits. The translation commit timed out during WebKit sign-in. The latest browser helper checks the OTP request and waits for a new Mailpit message. Worker handles probes and local notices. SMTP acceptance and uncertain submissions are recorded separately. No recurring work, lease renewal, operational alerts or production delivery.
 - Fresh local PostgreSQL 17 migration, repeat migration and repeat seed passed. Local dump restored to a new disposable database with six matching profile rows. Garage 2.1.0 uses three private buckets with separate application credentials. Cross-bucket writes are denied. Real put, get and byte range passed. Test multipart, proxy and matched object restore before staging. Synthetic campaign and payment fixtures run in disposable databases.
 - tests/unit covers locale-independent catalogue ordering, configuration, local Instagram input and fixed monthly validation. The handoff supersedes older variable-price proof examples. Both method names accept exactly 1500 rappen and reject 1499 and 1501 in the validator. Only the isolated local payment simulator is available. Association account owner must verify both recurring methods in authorised sandboxes, eligibility, costs, settlement and cancellation. Meta account approval and real import tests pending. No AI connection.
 - tests/integration covers Garage and job races, lease reclaim and retry exhaustion. tests/browser uses adapter-node, Better Auth, PostgreSQL and Mailpit. Login and catalogue checked at 320, 390, 768, 1024 and 1440 CSS pixels with reduced motion, Greek at 320 and focus checks. WebKit focus is set explicitly. Review the other layouts, keyboard flow, screen readers and physical phones separately.
@@ -49,21 +54,21 @@ Paths are relative to the locale. Queued rows have no implementation evidence. T
 | claim | /einladung/[token] | Queued | Implement screen contract |
 | install | /installieren | Queued | Implement screen contract |
 | missing | /[...missing] | Queued | Implement screen contract |
-| dashboard | /mein-bereich | Partial · Account summary | Add protected timeline |
+| dashboard | /mein-bereich | Partial · Protected feed | Add pagination |
 | plans | /mein-bereich/patenschaften | Partial · D4 | Extend to gifts |
-| timeline | /mein-bereich/katzen/[animalId] | Queued | Implement screen contract |
+| timeline | /mein-bereich/katzen/[animalId] | Partial · S1 shared and personal posts | Add video and pagination |
 | video | /mein-bereich/medien/[attachmentId] | Queued | Implement screen contract |
-| note | /mein-bereich/nachrichten/[entryId] | Queued | Implement screen contract |
+| note | /mein-bereich/nachrichten/[entryId] | Partial · S1 direct-link isolation | Add private replies |
 | questions | /mein-bereich/fragen/[animalId] | Queued | Implement screen contract |
 | saved | /mein-bereich/favoriten | Partial · D8 browser | Complete card design and back-cache checks |
 | impact | /mein-bereich/wirkung | Queued | Implement screen contract |
 | gifts | /mein-bereich/geschenke | Queued | Implement screen contract |
 | billing | /mein-bereich/zahlungen | Partial · D4 browser | Add provider notice controls |
 | retry | /mein-bereich/zahlungen/[agreementId] | Queued | Implement screen contract |
-| alerts | /mein-bereich/benachrichtigungen | Queued | Implement screen contract |
+| alerts | /mein-bereich/benachrichtigungen | Partial · S3 preferences and dispatch | Test bounce handling |
 | settings | /mein-bereich/konto | Queued | Implement screen contract |
 | admin | /admin | Partial · F4 virtual keys | Add resumable publishing tasks |
-| tasks | /admin/entwuerfe | Queued | Implement screen contract |
+| tasks | /admin/entwuerfe | Partial · Reviewed update drafts | Add other task types |
 | imports | /admin/instagram | Queued | Implement screen contract |
 | animals | /admin/katzen | Partial · D2 browser | Add list thumbnails and history |
 | edit | /admin/katzen/[animalId] | Partial · D2/V4 browser | Extend to video and revision restore |
@@ -99,11 +104,11 @@ Queued items have no passing evidence. Use the acceptance example in the backlog
 | G2 | Receive a gift privately | Queued |
 | G3 | End a gift predictably | Queued |
 | G4 | Handle a death sensitively | Queued |
-| S1 | Follow sponsored cats | Queued |
+| S1 | Follow sponsored cats | Partial · Photos, text, personal notes, direct media and logout tested · Add video |
 | S2 | Ask privately | Queued |
-| S3 | Control email | Queued |
+| S3 | Control email | Partial · Preview and dispatch opt-out checks, language and essential notices · Add answers and production feedback |
 | S4 | Understand impact | Partial · Net payment history · Add periods and impact stories |
-| S5 | End access consistently | Partial · Coverage function · Test timeline access |
+| S5 | End access consistently | Partial · Overlapping periods, expiry and note isolation tested · Add gifts and multi-animal cases |
 | S6 | Recover a failed renewal | Partial · Grace boundary tests · Add recovery UI |
 | V1 | Import Instagram posts | Partial · Local input test only. Verify authorised API |
 | V2 | Match posts to animals and locations | Queued |
@@ -113,6 +118,6 @@ Queued items have no passing evidence. Use the acceptance example in the backlog
 | V6 | Continue work during outages | Queued |
 | W1 | Explore the association | Partial · SSR shell only. Add public content and navigation |
 | W2 | Install the website | Partial · Verified editor launch routing. Add manifest and installation guidance |
-| W3 | Publish from a phone | Partial · Manual profile at 390px. Test installed devices, updates and video |
+| W3 | Publish from a phone | Partial · Manual profile and updates at 390px. Test installed devices and video |
 | W4 | Protect shared phones | Partial · Sign-out and access denial tested. Test revocation and back navigation |
 | W5 | Capture offline and recover | Partial · Storage proof only. Build offline shell and resume |
