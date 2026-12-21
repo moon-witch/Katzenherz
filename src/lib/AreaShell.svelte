@@ -30,7 +30,15 @@
 <div class={['area', { editor }]}>
   <aside><strong>{title}</strong>{@render destinations()}</aside>
   <div class="content">
-    <button class="mobile" onclick={() => dialog.showModal()}><Icon name="menu" /> {title}</button>
+    <button
+      class="mobile"
+      aria-haspopup="dialog"
+      onclick={(event) => {
+        // WebKit does not focus buttons on pointer activation.
+        event.currentTarget.focus()
+        dialog.showModal()
+      }}><Icon name="menu" /> {title}</button
+    >
     <dialog bind:this={dialog} aria-label={title}>
       <button class="close" aria-label={title + ' ×'} onclick={() => dialog.close()}>×</button
       >{@render destinations()}

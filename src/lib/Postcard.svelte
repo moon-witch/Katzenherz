@@ -22,6 +22,7 @@
     src,
     alt = '',
     city,
+    language,
   }: {
     scene?: Scene
     variant?: 'print' | 'tile' | 'collage' | 'poster'
@@ -29,6 +30,7 @@
     src?: string
     alt?: string
     city?: string
+    language?: string
   } = $props()
   let url = $derived(src ?? (scene ? '/photos/' + scene + '.webp' : undefined))
   let failed = $state<string>()
@@ -37,7 +39,7 @@
   )
 </script>
 
-<figure class={variant}>
+<figure lang={language} class={variant}>
   {#if url && failed !== url}<img {alt} src={url} onerror={() => (failed = url)} />{:else}<span
       class="blank"
       aria-hidden="true"><Icon name="paw" size={40} /></span

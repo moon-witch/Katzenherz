@@ -62,10 +62,17 @@ test('W1 public screens fit the dock and help routes stay separate', async ({ pa
     news: '/aktuelles',
     contact: '/kontakt',
     help: '/helfen',
+    donate: '/spenden',
+    missing: '/unknown-design-page',
   }
   for (const lang of ['de', 'el']) {
     for (const [screen, path] of Object.entries(routes)) {
-      await page.goto('/' + lang + path)
+      const response = await page.goto('/' + lang + path)
+      expect(response?.status()).toBe(screen === 'missing' ? 404 : 200)
+      if (screen === 'missing') {
+        await expect(page.locator('main a[href="/' + lang + '/katzen"]')).toBeVisible()
+        await expect(page.locator('main a[href="/' + lang + '/kontakt"]')).toBeVisible()
+      }
       await page.evaluate(() => document.fonts.ready)
       for (const width of [320, 390, 768, 1024, 1440]) {
         await page.setViewportSize({ width, height: width === 1440 ? 960 : 844 })
@@ -78,6 +85,7 @@ test('W1 public screens fit the dock and help routes stay separate', async ({ pa
       }
     }
   }
+  await page.goto('/el/helfen')
   const links = page.locator('main .tiles a')
   await expect(links).toHaveCount(3)
   for (const [i, key] of ['katzen', 'schenken', 'spenden'].entries())

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Postcard from '$lib/Postcard.svelte'
   import { type Locale, messages } from './i18n'
   import { mediaURL } from './profile'
   import { when } from './giving'
@@ -37,10 +38,12 @@
     {@render children()}
   </section>
   <aside>
-    {#if cat.photo}<figure class="print">
-        <img src={mediaURL(cat.photo)} alt={cat.alt ?? ''} />
-        <figcaption>{cat.name ?? messages[locale].colony} · {cat.location}</figcaption>
-      </figure>{:else}<p>{cat.location}</p>{/if}
+    {#if cat.photo}<Postcard
+        src={mediaURL(cat.photo)}
+        caption={(cat.name ?? messages[locale].colony) + ' · ' + cat.location}
+        city={cat.location}
+        alt={cat.alt ?? ''}
+      />{:else}<p>{cat.location}</p>{/if}
     {@render aside()}
   </aside>
 </div>
@@ -75,19 +78,6 @@
   }
   small {
     font-size: 0.82rem;
-  }
-  img {
-    display: block;
-    width: 100%;
-    border-radius: 6px;
-  }
-  figure {
-    text-align: center;
-    font:
-      700 1.65rem Caveat,
-      cursive;
-    margin: 1rem auto 1.5rem;
-    width: 92%;
   }
   section :global(textarea) {
     display: block;

@@ -29,6 +29,15 @@ test('D8 stack → login → saved across devices', async ({ browser, page }) =>
       await page.evaluate(() => document.fonts.ready)
       await page.screenshot({ path: test.info().outputPath('saved' + width + '.png') })
     }
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.locator('main .mobile').click()
+  const navigation = page.getByRole('dialog', { name: 'Mein Bereich' })
+  await expect(navigation.getByRole('link', { name: 'Favoriten' })).toHaveAttribute(
+    'aria-current',
+    'page',
+  )
+  await page.keyboard.press('Escape')
+  await expect(page.locator('main .mobile')).toBeFocused()
   await second.goto('/el/verein')
   await second.goto('/launch')
   await expect(second).toHaveURL(/\/el$/)

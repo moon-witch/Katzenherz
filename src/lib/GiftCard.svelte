@@ -87,11 +87,18 @@
 <style>
   .giftcard {
     text-align: center;
-    background: #f6e8d2;
-    border-radius: 22px;
-    padding: clamp(18px, 3vw, 42px);
-    box-shadow: 0 10px 24px #45240819;
+    background: var(--kh-surface-gift);
+    border-radius: 12px;
+    padding: 6% 9%;
+    box-shadow: var(--kh-shadow-print);
     margin: 1rem 0;
+  }
+  h2 {
+    font: 600 3rem/1 var(--kh-family-hand);
+    color: var(--kh-text-accent);
+  }
+  strong {
+    font: 600 27px/1 var(--kh-family-hand);
   }
   figure {
     background: white;
@@ -106,7 +113,7 @@
   img {
     width: 100%;
     display: block;
-    aspect-ratio: 1.55;
+    aspect-ratio: 1.32;
     object-fit: cover;
   }
   span {
@@ -118,6 +125,7 @@
     white-space: pre-wrap;
   }
   footer {
+    font-size: var(--kh-size-small);
     border-top: 1px dashed currentColor;
     padding-top: 1rem;
     margin-top: 1rem;

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Postcard from './Postcard.svelte'
   import Story from './Story.svelte'
   import Campaign from './Campaign.svelte'
   import { impact } from './impact'
@@ -19,17 +20,34 @@
   let base = $derived('/' + data.locale)
 </script>
 
-<a href={cat ? base + '/katzen/' + cat.id : base}>← {cat?.name ?? 'KatzenHerz'}</a>
-<div class={{ purchase: true, fundraiser: !!campaign }}>
+{#if cat}<a class="back" href={base + '/katzen/' + cat.id}
+    >← {cat.name ?? messages[data.locale].colony}</a
+  >{/if}
+<div class={{ purchase: true, fundraiser: !!campaign, monthly: !!cat, guest: !cat && !campaign }}>
   <section>
     {#if cat}
-      {#if cat.photo}<img src={mediaURL(cat.photo)} alt={cat.alt ?? ''} lang={cat.language} />{/if}
-      <h2>{cat.name || messages[data.locale].colony} · {cat.location}</h2>
-      <strong>{gallery[data.locale].monthly}</strong>
-      <p>{gallery[data.locale].impact}</p>
+      {#if cat.photo}<div class="portrait">
+          <Postcard
+            variant="poster"
+            city={cat.location}
+            src={mediaURL(cat.photo)}
+            language={cat.language}
+            alt={cat.alt ?? ''}
+            caption={cat.name || messages[data.locale].colony}
+          />
+        </div>{/if}
+      <div>
+        {#if !cat.photo}<strong>{cat.name || messages[data.locale].colony} · {cat.location}</strong
+          >{/if}
+        <h2>{gallery[data.locale].monthly}</h2>
+        <p>{gallery[data.locale].impact}</p>
+      </div>
     {:else if campaign}
-      <div class={{ split: campaign.image || data.reports.length > 0 }}>
-        {#if !campaign.image && data.reports[0]}<Story
+      <div class="split">
+        {#if !campaign.image && !data.reports[0]}<Postcard
+            variant="poster"
+            scene="team"
+          />{:else if !campaign.image && data.reports[0]}<Story
             item={data.reports[0]}
             locale={data.locale}
             card
@@ -37,7 +55,11 @@
         <Campaign {campaign} locale={data.locale} detail />
       </div>
     {:else}
-      <h2>{t.association}</h2>
+      <h1>
+        {#if data.locale.startsWith('de')}Deine <em>Spende</em>{:else}{t.donation}{/if}
+      </h1>
+      <p>{t.association} · {t.donation}</p>
+      <Postcard scene="team" />
       {#each data.campaigns as item (item.id)}<a href={base + '/aktionen/' + item.slug}
           >{data.locale === 'de'
             ? item.title
@@ -53,10 +75,11 @@
   <div id="donation">
     {#if campaign}
       {#if campaign.open}<h2>{t.donation}</h2>{/if}
-    {:else}<h1>{cat ? t.title : t.donation}</h1>{/if}
+    {:else if cat}<h1>{t.title}</h1>{/if}
     <p>{t.local}</p>
     {#if !campaign || campaign.open}
-      <form method="POST" class="paper">
+      <form method="POST" class={{ paper: !cat }}>
+        {#if !cat && !campaign}<strong>{t.association}</strong>{/if}
         {#if !cat && data.member}<p>{impact[data.locale].saved}</p>{/if}
         {#if campaign?.revision}<input
             type="hidden"
@@ -78,7 +101,8 @@
               ><input required type="radio" name="method" value={method} />{method}</label
             >{/each}
         </fieldset>
-        {#if cat}<label class="choice"
+        {#if cat}<div class="total"><strong>{t.amount}</strong>CHF 15</div>
+          <label class="choice consent"
             ><input type="checkbox" required name="consent" value="yes" />{t.consent}</label
           >{/if}
         {#if invalid}<p role="alert">{t.invalid}</p>{/if}
@@ -99,17 +123,18 @@
   .purchase {
     display: grid;
     grid-template-columns: 42% minmax(0, 1fr);
-    gap: 7%;
+    gap: 8%;
     align-items: start;
-    max-width: 1020px;
-    margin: 2rem auto;
+    max-width: var(--kh-layout-checkout);
+    margin: 0 auto;
   }
   .purchase.fundraiser {
     display: block;
-    max-width: 1180px;
+    max-width: none;
   }
   .fundraiser section {
     text-align: left;
+    padding: 5% 6%;
   }
   .fundraiser .split {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -128,12 +153,53 @@
     background: var(--kh-palette-cream);
     text-align: center;
   }
-  img {
-    width: 90%;
-    aspect-ratio: 1.2;
-    object-fit: cover;
-    border: 10px solid white;
-    transform: rotate(-3deg);
+  .back {
+    display: flex;
+    max-width: var(--kh-layout-checkout);
+    margin: 0 auto 16px;
+  }
+  .guest {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--kh-layout-gap);
+    max-width: none;
+  }
+  .guest section {
+    background: none;
+    text-align: left;
+    padding: 0;
+  }
+  .guest a {
+    display: flex;
+    color: var(--kh-text-accent);
+  }
+  .total {
+    display: flex;
+    justify-content: space-between;
+  }
+  .consent,
+  .consent:has(input:checked) {
+    background: none;
+    border: none;
+    padding: 0;
+  }
+  .monthly section {
+    padding: 9% 12%;
+    border-radius: 24px;
+  }
+  .portrait {
+    margin-bottom: 38px;
+  }
+  .monthly h1 {
+    font-size: var(--kh-size-account);
+  }
+  .monthly fieldset {
+    margin: 0;
+  }
+  .monthly legend {
+    font-size: 21px;
+  }
+  .monthly .choice {
+    margin-top: 12px;
   }
   fieldset {
     padding: 0;
@@ -153,11 +219,32 @@
       padding: 1rem;
       text-align: left;
     }
-    img {
+    .monthly section {
+      display: flex;
+      align-items: center;
+      gap: 15px;
+      padding: 18px 14px;
+    }
+    .portrait {
       width: 30%;
-      float: left;
-      margin-right: 1rem;
-      border-width: 5px;
+      flex: none;
+      margin: 0;
+    }
+    .portrait :global(figcaption) {
+      font-size: 16px;
+      padding: 4px;
+    }
+    .portrait :global(svg) {
+      display: none;
+    }
+    .portrait :global(figure.poster) {
+      padding: 4px;
+    }
+    .portrait :global(img) {
+      aspect-ratio: 0.86;
+    }
+    .monthly h1 {
+      font-size: var(--kh-size-page-phone);
     }
     h2 {
       font-size: 1.5rem;

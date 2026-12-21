@@ -6,4 +6,11 @@
 
 <Checkout {data} invalid={form?.invalid} />
 
-<a class="action" href={'/' + data.locale + '/schenken'}>{gifts[data.locale].give} →</a>
+<a class="gift" href={'/' + data.locale + '/schenken'}>{gifts[data.locale].give} →</a>
+
+<style>
+  .gift {
+    color: var(--kh-text-accent);
+    margin-top: 12px;
+  }
+</style>

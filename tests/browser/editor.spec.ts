@@ -524,6 +524,15 @@ async function journey(
   async function sponsor(page: Page, method: string) {
     await page.goto('/de/patenschaft/' + animal)
     await page.getByLabel(method).check()
+    if (page === first)
+      for (const width of [1440, 390]) {
+        await page.setViewportSize({ width, height: width === 1440 ? 960 : 844 })
+        await page.evaluate(async () => {
+          await document.fonts.ready
+          await Promise.all(Array.from(document.images, (img) => img.decode()))
+        })
+        await page.screenshot({ path: info.outputPath('checkout' + width + '.png') })
+      }
     await page.locator('[name=consent]').check()
     await page.getByText('Weiter →').click()
     await expect(page.getByText('Bestätigung ausstehend')).toBeVisible()

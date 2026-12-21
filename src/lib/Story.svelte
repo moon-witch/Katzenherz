@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Postcard from './Postcard.svelte'
   import { localStory, type Story } from './story'
   import { impact } from './impact'
   import { messages, type Locale } from './i18n'
@@ -15,17 +16,18 @@
 
 <div class={{ card, hero: !card, split: !card && item.image }}>
   {#if item.image}
-    <figure lang={copy.language}>
-      <img
-        src={'/api/stories/' +
-          item.version +
-          '?w=' +
-          (card ? 480 : 1200) +
-          (preview ? '&preview=1' : '')}
-        alt={copy.alt}
-      />
-      {#if copy.caption}<figcaption>{copy.caption}</figcaption>{/if}
-    </figure>
+    <Postcard
+      variant={card ? 'print' : 'poster'}
+      language={copy.language}
+      alt={copy.alt}
+      caption={copy.caption || item.content.location}
+      city=""
+      src={'/api/stories/' +
+        item.version +
+        '?w=' +
+        (card ? 480 : 1200) +
+        (preview ? '&preview=1' : '')}
+    />
   {/if}
   <div>
     {#if copy.language !== locale}<small>{messages[locale].fallback}</small>{/if}
@@ -55,33 +57,14 @@
   .hero {
     background: var(--kh-palette-cream);
     border-radius: 24px;
-    padding: clamp(20px, 4vw, 60px);
+    padding: 5% 6%;
+    gap: 8%;
+    text-wrap: balance;
     align-items: center;
   }
   .hero > div {
     min-width: 0;
     max-width: 100%;
-  }
-  figure {
-    margin: 8px;
-    transform: rotate(-3deg);
-    padding: 12px;
-    background: white;
-    box-shadow: 0 6px 20px #4524081a;
-    max-width: 96%;
-    min-width: 0;
-  }
-  img {
-    display: block;
-    width: 100%;
-    aspect-ratio: 1.55;
-    object-fit: cover;
-  }
-  figcaption {
-    font:
-      700 1.65rem Caveat,
-      cursive;
-    text-align: center;
   }
   .card {
     margin: 1rem 0;
@@ -102,10 +85,9 @@
     line-height: 1.75;
   }
   @media (max-width: 760px) {
-    figure {
-      width: 94%;
-    }
     .hero {
+      padding: 8% 6% 5%;
+      gap: 24px;
       align-items: stretch;
     }
   }

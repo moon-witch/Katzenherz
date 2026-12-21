@@ -36,20 +36,31 @@
 
 <style>
   .grid {
-    grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 30px;
   }
   img {
     width: 100%;
     aspect-ratio: 1.35;
     object-fit: cover;
   }
-  a {
+  a.paper {
+    padding: 10px 10px 20px;
+    align-content: start;
+    border-radius: 4px;
+    box-shadow: var(--kh-shadow-print);
     display: grid;
     gap: 8px;
   }
   strong {
-    font:
-      400 1.65rem Georgia,
-      serif;
+    font: 600 var(--kh-size-caption)/1 var(--kh-family-hand);
+    color: var(--kh-text-accent);
+    grid-row: 2;
+  }
+  @media (max-width: 760px) {
+    .grid {
+      grid-template-columns: 100%;
+      gap: 24px;
+    }
   }
 </style>

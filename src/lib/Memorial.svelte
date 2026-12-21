@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Postcard from './Postcard.svelte'
   import { messages, type Locale } from './i18n'
   let {
     id,
@@ -45,14 +46,14 @@
 <div class="tribute" lang={locale}>
   <div class={image ? 'hero split' : 'hero'}>
     {#if image}
-      <figure class="print">
-        <img
-          src={'/api/gedenken/' + id + (preview ? '?preview=1' : '')}
-          alt={copy.alt}
-          lang={copy.language}
-        />
-        <figcaption>{labels[1]} ♡</figcaption>
-      </figure>
+      <Postcard
+        variant="poster"
+        city=""
+        language={copy.language}
+        alt={copy.alt}
+        caption={labels[1]}
+        src={'/api/gedenken/' + id + (preview ? '?preview=1' : '')}
+      />
     {/if}
     <section>
       <h1>{labels[0]} <em>{name ?? messages[locale].colony}</em></h1>
@@ -69,24 +70,21 @@
 
 <style>
   .hero {
-    background: #f5e9d8;
-    padding: clamp(20px, 4vw, 60px);
-    border-radius: 26px;
+    background: var(--kh-surface-feature);
+    padding: 5% 6%;
+    gap: 8%;
+    align-items: center;
+    border-radius: 24px;
   }
-  figure.print {
-    order: 0;
-    padding: 12px;
-    width: 94%;
-    margin: 1rem auto;
-    text-align: center;
-    font:
-      700 1.65rem Caveat,
-      cursive;
+  h1 {
+    text-wrap: balance;
   }
-  img {
-    display: block;
-    width: 100%;
-    margin-bottom: 10px;
+  @media (max-width: 760px) {
+    .hero {
+      align-items: stretch;
+      gap: 24px;
+      padding: 8% 6% 5%;
+    }
   }
   p {
     white-space: pre-wrap;

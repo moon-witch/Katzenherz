@@ -28,7 +28,7 @@
   <div class="split">
     <GiftCard card={data.card} locale={data.locale} />
     <section>
-      <h1>{t.to} <em>{data.card.recipient}</em></h1>
+      <h1>{data.locale.startsWith('de') ? 'Willkommen,' : t.to} <em>{data.card.recipient}</em></h1>
       <p>{t.notice}</p>
       {#if data.card.scheduled}<p>{t.wrong}</p>{/if}
       {#if form?.invalid}<p role="alert">{t.invalid}</p>{/if}

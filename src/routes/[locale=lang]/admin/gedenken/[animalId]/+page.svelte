@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Postcard from '$lib/Postcard.svelte'
   import { money, when } from '$lib/giving'
   import { mediaURL } from '$lib/profile'
   let { data, form } = $props()
@@ -51,10 +52,12 @@
         </form>
       {/if}
     </section>
-    {#if cat.photo && cat.listed}<figure class="print">
-        <img src={mediaURL(cat.photo)} alt={cat.alt ?? ''} />
-        <figcaption>{cat.name} · {cat.location}</figcaption>
-      </figure>{/if}
+    {#if cat.photo && cat.listed}<Postcard
+        src={mediaURL(cat.photo)}
+        caption={(cat.name ?? '') + ' · ' + cat.location}
+        city={cat.location}
+        alt={cat.alt ?? ''}
+      />{/if}
   </div>
 {:else}
   <p>Privat erfasst · Todestag {cat.died} · Keine automatische Mitteilung</p>
@@ -145,10 +148,6 @@
 {/if}
 
 <style>
-  figure img {
-    width: 100%;
-    display: block;
-  }
   .row {
     border-bottom: 1px solid var(--kh-palette-cream);
     padding: 12px 0;

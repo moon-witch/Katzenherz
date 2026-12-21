@@ -17,7 +17,9 @@
   let cat = $derived(data.cats.find((c) => c.id === animal))
 </script>
 
-<h1>{t.title}</h1>
+<h1>
+  {#if data.locale.startsWith('de')}Ein Geschenk mit <em>Herz</em>{:else}{t.title}{/if}
+</h1>
 <p>{t.once} · {g.local}</p>
 {#if form?.invalid}<p role="alert">{g.invalid}</p>{/if}
 {#if cat}

@@ -149,6 +149,8 @@
       cursive;
   }
   .letter img {
+    aspect-ratio: var(--kh-photo-poster);
+    object-fit: cover;
     border-radius: 2px;
   }
   .letter .metadata {

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Postcard from './Postcard.svelte'
   import type { Campaign } from './server/campaigns'
   import { impact } from './impact'
   import type { Locale } from './i18n'
@@ -30,9 +31,11 @@
   )
 </script>
 
-{#if detail && campaign.image}<img
-    class="campaign-photo"
-    lang={language}
+{#if detail && campaign.image}<Postcard
+    variant="poster"
+    city=""
+    caption={copy.title}
+    {language}
     alt={copy.alt ?? ''}
     src={'/api/campaigns/' + campaign.revision + (preview ? '?preview=1' : '')}
   />{/if}
@@ -80,15 +83,13 @@
 </div>
 
 <style>
-  .campaign-photo {
-    width: 94%;
-    margin: 1rem auto;
-    display: block;
-    aspect-ratio: 1.35;
-    object-fit: cover;
-    transform: rotate(-3deg);
-    border: 10px solid white;
-    box-shadow: 0 6px 16px #4524081a;
+  h1 {
+    text-wrap: balance;
+  }
+  .action {
+    width: auto;
+    padding-inline: 24px;
+    margin-top: 18px;
   }
   .meter {
     margin: 1rem 0;
