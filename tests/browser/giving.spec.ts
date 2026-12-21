@@ -90,6 +90,7 @@ test('D3 D4 checkout, owner-only pending return and independent cancellation', a
         await page.locator('[rel=next]').click()
         await expect(entries).toHaveText(stories.slice(5, 10))
         await page.reload()
+        if (path === dashboard) expect(new URL(page.url()).searchParams.get('cat')).toBe(cat)
         await expect(entries).toHaveText(stories.slice(5, 10))
         await page.locator('[rel=next]').click()
         await expect(entries).toHaveText(stories.slice(10))
@@ -378,7 +379,33 @@ async function mixed(
  where not exists(select from supporter_updates where animal=${animal} and content->>'story'=title) returning id`
     expect([0, 4]).toContain(rows.length)
     await page.goto(base)
-    await expect(page.locator('a.cat[href*="/katzen/"]')).toHaveCount(2)
+    const choices = page.locator('button.cat')
+    await expect(choices).toHaveCount(2)
+    const specific = page.locator('#updates a[href="' + base + '/nachrichten/' + latest.id + '"]')
+    const pick = async (id: string) => {
+      const button = page.locator('button.cat[value="' + id + '"]')
+      await button.click()
+      await expect(page).toHaveURL(base + '?cat=' + id)
+      await expect(button).toHaveAttribute('aria-pressed', 'true')
+      await expect(
+        page.locator('#updates .links a[href="' + base + '/katzen/' + id + '"]'),
+      ).toBeVisible()
+    }
+    await pick(cat)
+    await expect(specific).toHaveCount(0)
+    expect((await page.request.get(base + '?cat=' + cat + '&older=' + latest.id)).status()).toBe(
+      404,
+    )
+    expect((await page.request.get(base + '?cat=' + crypto.randomUUID())).status()).toBe(404)
+    expect((await page.request.get(base + '?cat=' + cat + '&cat=' + animal)).status()).toBe(400)
+    await pick(animal)
+    await page.reload()
+    await expect(specific).toBeVisible()
+    await capture(page, 'dashboardMulti')
+    await expect(choices.first().locator('small')).toBeVisible()
+    await expect(choices.last().locator('small')).toBeVisible()
+    await pick(cat)
+    await expect(specific).toHaveCount(0)
     await sql`update coverage set starts='2021-08-01',ends='2021-09-01' where contract=${month}`
     await page.goto(base + '/patenschaften')
     await expect(page.getByText(/Laufzeit beendet/)).toBeVisible()

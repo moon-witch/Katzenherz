@@ -6,11 +6,12 @@ export async function accountAnimals(sql: Sql, owner: string) {
       name: string | null
       location: string
       active: boolean
+      ask: boolean
       photo: string | null
       alt: string | null
     }[]
   >`
- select a.id,a.name,l.name location,has_access(s.person,a.id,null,now()) active,p.id photo,p.alt
+ select a.id,a.name,l.name location,has_access(s.person,a.id,null,now()) active,not a.memorial and has_access(s.person,a.id,null,now()) ask,p.id photo,p.alt
  from account_animals s join animals a on a.id=s.animal join locations l on l.id=a."locationId"
  left join profiles p on p."animalId"=a.id and p.current and p.rights and a.listed and not a.memorial and p."publishedAt" is not null
  and exists(select from profile_publications r where r.revision=p.id)
