@@ -1,0 +1,208 @@
+import { test, expect } from '@playwright/test'
+import { execFileSync } from 'node:child_process'
+import postgres from 'postgres'
+import { selection } from '../../src/lib/server/selection'
+import { login } from './login'
+
+test('Approved journey · source publication, stack, catalogue, login and beneficiary', async ({
+  page,
+}, info) => {
+  test.setTimeout(80000)
+  const url = process.env.DATABASE_URL!
+  if (!/\/kh_test_[a-f0-9]{32}$/.test(url)) throw Error('Use pnpm e2e')
+  const sql = postgres(url)
+  const ids = selection.map((c) => c.id)
+  const example = crypto.randomUUID()
+  const prepare = (...args: string[]) =>
+    execFileSync(process.execPath, ['--env-file-if-exists=.env', 'build/prepare.mjs', ...args], {
+      encoding: 'utf8',
+    })
+  async function capture(name: string) {
+    for (const [width, height] of [
+      [1440, 960],
+      [390, 844],
+    ]) {
+      await page.setViewportSize({ width, height })
+      await page.evaluate(async () => {
+        await document.fonts.ready
+        await Promise.all(
+          document
+            .getAnimations()
+            .filter((a) => a instanceof CSSTransition)
+            .map((a) => a.finished.catch(() => {})),
+        )
+        await Promise.all([...document.images].map((i) => i.decode()))
+      })
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width)
+      await page.screenshot({ path: info.outputPath(name + width + '.png') })
+      if (name === 'journey')
+        await page.screenshot({ path: info.outputPath('full' + width + '.png'), fullPage: true })
+    }
+  }
+  try {
+    prepare()
+    prepare('--approved-stage-20261222')
+    expect(prepare('--approved-stage-20261222').match(/skip existing/g)).toHaveLength(3)
+    await sql`update animals set listed=false where id in ${sql(ids)}`
+    await sql`update campaigns set open=false where slug='winter'`
+    await page.goto('/de')
+    await expect(page.locator('.rapid,.current,.post')).toHaveCount(0)
+    await expect(page.locator('main h1')).toBeVisible()
+    await sql`update campaigns set open=true where slug='winter'`
+    for (const [index, id] of ids.entries()) {
+      await sql`update animals set listed=true where id=${id}`
+      await page.goto('/de')
+      await expect(page.locator('.post')).toHaveCount(index + 1)
+      await expect(page.locator('.next')).toHaveCount(index ? 1 : 0)
+    }
+    await capture('journey')
+    // Break only the aggregate read in the disposable browser database.
+    await sql`alter table ledger rename to unavailable_ledger`
+    try {
+      await page.goto('/de')
+      await expect(page.locator('.front')).toContainText('Pirate')
+      await expect(page.locator('main')).toContainText('nicht geladen')
+      await expect(page.locator('.rapid')).toHaveCount(0)
+    } finally {
+      await sql`alter table unavailable_ledger rename to ledger`
+    }
+    await page.goto('/de')
+    for (const [width, height] of [
+      [320, 740],
+      [768, 1024],
+      [844, 390],
+      [1024, 768],
+      [1280, 800],
+      [1440, 960],
+      [390, 844],
+    ]) {
+      await page.setViewportSize({ width, height })
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width)
+      if (width >= 1280) await expect(page.locator('.current .action')).toBeInViewport({ ratio: 1 })
+      if (width === 390) {
+        const b = await page.locator('.front .copy small').last().boundingBox()
+        expect(b!.y + b!.height).toBeLessThan((await page.locator('header nav').boundingBox())!.y)
+      }
+    }
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await page.locator('.front .printLink').focus()
+    await page.keyboard.press('ArrowRight')
+    await expect(page.locator('.front .action')).toContainText('Onkel')
+    await page.locator('.rapid').click()
+    await expect(page).toHaveURL(/aktionen\/winter$/)
+    await capture('project')
+    await page.locator('header nav .give').click()
+    await expect(page.locator('#donation')).toBeFocused()
+    await expect(page.locator('#donation')).toContainText('Warme Plätze')
+    await page.goto('/de/aktionen')
+    await capture('listing')
+    await page.locator('.projects .action').click()
+    await expect(page).toHaveURL(/winter#donation$/)
+    await page.goto('/de')
+    await page.locator('a[href*="catalogue=1"]').click()
+    await expect(page.locator('#catalogue')).toBeFocused()
+    await expect(page.locator('.post')).toHaveCount(0)
+    await page.goto('/de/katzen?q=Luna&location=Patras&order=za')
+    const link = page.locator('.grid article h2 a')
+    await link.click()
+    await page.locator('a.back').click()
+    await expect(link).toBeFocused()
+    await expect(page).toHaveURL(/q=Luna&location=Patras&order=za#cat-/)
+    await link.click()
+    await expect(page.locator('a.back')).toBeVisible()
+    await page.goBack()
+    await expect(page).toHaveURL(/q=Luna&location=Patras&order=za#cat-/)
+    await expect(link).toHaveCount(1)
+    await page.goto('/de/katzen')
+    await expect(page.locator('.post')).toHaveCount(3)
+    await page.locator('.front .printLink').click()
+    await expect(page.locator('article.detail')).toContainText('Pirate')
+    await capture('animal')
+    await page.locator('article a.action').click()
+    await expect(page).toHaveURL(/anmelden\?sponsor=/)
+    await capture('sponsor')
+    await expect(page.locator('main')).toContainText('Pirate · Peristeri')
+    await page.goto('/de/katzen/' + ids[2])
+    await page.locator('a[href*="schenken?cat"]').click()
+    await expect(page).toHaveURL(/anmelden\?gift=buy&cat=/)
+    await expect(page.locator('main')).toContainText('Azhar')
+    await capture('giftIntro')
+    await login(page, crypto.randomUUID() + '@example.test')
+    await expect(page.locator('[name=animal]')).toHaveValue(ids[2])
+    await sql`insert into campaigns(id,slug,title,purpose,target,closes,open) values(${example},${example},${'Μια δράση για τις γάτες '.repeat(5)},'Test',1000,now()+interval '1 day',true)`
+    await page.goto('/el')
+    await expect(page.locator('.rapid')).toHaveAttribute('href', '/el/aktionen/' + example)
+    await expect(page.locator('.rapid img')).toHaveCount(0)
+    await expect(page.locator('#menu a').nth(1)).toHaveAttribute('href', '/el/aktionen')
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390)
+  } finally {
+    await sql`update animals set listed=false where id in ${sql(ids)}`
+    await sql`update campaigns set open=true where slug='winter'`
+    await sql`update campaigns set open=false where id=${example}`
+    await sql.end()
+  }
+})
+test('Guest beneficiary changes invalidate review and bind simulated receipts', async ({
+  page,
+}, info) => {
+  const url = process.env.DATABASE_URL!
+  if (!/\/kh_test_[a-f0-9]{32}$/.test(url)) throw Error()
+  const sql = postgres(url)
+  try {
+    const [winter] = await sql`select id from campaigns where slug='winter'`
+    for (const target of [winter.id, null]) {
+      await page.goto('/de/spenden')
+      const pick = page.locator('#donation select'),
+        button = page.locator('#donation button')
+      await expect(pick).toHaveValue('')
+      await page.locator('[name=amount]').fill('30')
+      await page.getByLabel('TWINT').check()
+      if (!target) await pick.selectOption(winter.id)
+      await button.click()
+      await pick.selectOption(target || '')
+      await expect(button).toContainText('Weiter')
+      await expect(page.locator('[name=amount]')).toHaveValue('30')
+      await button.click()
+      await expect(button).toContainText(target ? 'Warme Plätze' : 'Verein')
+      if (!target)
+        for (const [width, height] of [
+          [1440, 960],
+          [390, 844],
+        ]) {
+          await page.setViewportSize({ width, height })
+          await page.screenshot({ path: info.outputPath('general' + width + '.png') })
+        }
+      await button.click()
+      const id = await page.locator('code').innerText()
+      const [order] = await sql`select campaign,rappen,payer from payment_orders where id=${id}`
+      expect(order).toEqual({ campaign: target, rappen: 3000, payer: null })
+      execFileSync('pnpm', ['provider', id, 'paid'])
+      const [row] =
+        await sql`select campaign,amount from ledger join payment_orders on intent=payment_orders.id where intent=${id} and accepted`
+      expect(row.campaign).toBe(target)
+      expect(Number(row.amount)).toBe(3000)
+      if (target) {
+        await sql`update campaigns set target=1000 where id=${target}`
+        try {
+          await page.goto('/de/aktionen/winter')
+          await expect(page.locator('progress')).toHaveAttribute('value', '1000')
+          await expect(page.locator('.numbers strong')).toContainText('30,00')
+          await page.locator('[name=amount]').fill('8')
+          await page.getByLabel('PayPal').check()
+          await button.click()
+          const key = await page.locator('[name=key]').inputValue()
+          await sql`update campaigns set open=false where id=${target}`
+          const response = page.waitForResponse((r) => r.request().method() === 'POST')
+          await button.click()
+          expect((await response).status()).toBe(400)
+          expect(await sql`select from payment_orders where request=${key}`).toHaveLength(0)
+        } finally {
+          await sql`update campaigns set target=300000,open=true where id=${target}`
+        }
+      }
+      execFileSync('pnpm', ['provider', id, 'refund'])
+    }
+  } finally {
+    await sql.end()
+  }
+})

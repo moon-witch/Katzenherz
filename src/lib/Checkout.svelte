@@ -102,6 +102,7 @@
       <form
         method="POST"
         class={{ paper: !cat }}
+        oninput={() => (reviewed = '')}
         action={cat || campaign
           ? undefined
           : target
@@ -115,7 +116,10 @@
         }}
       >
         {#if !cat && !campaign}<label
-            >{j.target}<select bind:value={choice}
+            >{j.target}<select
+              name="beneficiary"
+              bind:value={choice}
+              onchange={() => (reviewed = '')}
               ><option value="">{t.association}</option
               >{#each data.campaigns.map( (c) => ({ ...appeal(c, data.locale), id: c.id }) ) as item (item.id)}<option
                   value={item.id}

@@ -7,6 +7,7 @@
   import { afterNavigate, beforeNavigate } from '$app/navigation'
   import { page } from '$app/state'
   import { install } from '$lib/install'
+  import Icon from '$lib/Icon.svelte'
   import { journey } from '$lib/journey'
   import { giving } from '$lib/giving'
   import { locales, messages } from '$lib/i18n'
@@ -91,9 +92,7 @@
     {:else if data.editor}<a class="staff" href={base + '/admin'}>Redaktion</a>{/if}
     <nav aria-label="KatzenHerz">
       <a class="cats" aria-current={area === 'katzen' ? 'page' : undefined} href={base + '/katzen'}
-        ><svg viewBox="0 0 24 24" aria-hidden="true"
-          ><path d="M4 13V4l5 4h6l5-4v9a8 7 0 0 1-16 0M9 13h.1M15 13h.1M11 16h2" /></svg
-        >{t.cats}</a
+        ><Icon name="paw" />{t.cats}</a
       >
       <a class="wide" aria-current={area === 'aktionen' ? 'page' : undefined} href={campaigns}
         >{j.projects}</a
@@ -165,6 +164,13 @@
       >{/if}
   </div>
 </header>
+{#if data.stage && !office}<div class="trial">
+    {data.locale === 'en'
+      ? 'Preview · Test availability and payments'
+      : data.locale === 'el'
+        ? 'Προεπισκόπηση · Δοκιμαστική διαθεσιμότητα και πληρωμές'
+        : 'Vorschau · Verfügbarkeit und Zahlungen nur zum Test'}
+  </div>{/if}
 <main id="main" class={{ opening: !area }}>{@render children()}</main>
 {#if !office}
   <footer>
@@ -183,6 +189,12 @@
 {/if}
 
 <style>
+  .trial {
+    text-align: center;
+    font-size: 12px;
+    background: var(--kh-palette-cream);
+    padding: 2px;
+  }
   @media (max-width: 1150px) {
     header.capturing .toggle,
     header.capturing + main :global(.area .mobile) {
@@ -274,7 +286,7 @@
   @media (min-width: 1151px) {
     header:not(.office) .toggle,
     .compact,
-    .cats svg {
+    .cats :global(svg) {
       display: none;
     }
     .saved {
@@ -426,6 +438,12 @@
     header:has(.staff) nav {
       font-size: 14px;
       gap: 10px;
+    }
+  }
+  @media (max-width: 760px) {
+    main.opening {
+      padding-top: 0;
+      width: 92%;
     }
   }
 </style>

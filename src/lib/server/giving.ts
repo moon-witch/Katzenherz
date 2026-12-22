@@ -85,6 +85,7 @@ export async function pay(event: RequestEvent) {
   if (params.slug && !campaign) error(404)
   const key = String(data.get('key'))
   if (
+    (data.has('beneficiary') && (data.get('beneficiary') || null) !== (campaign?.id ?? null)) ||
     (data.get('campaign') || null) !== (campaign?.id ?? null) ||
     (!campaign && data.has('revision'))
   )

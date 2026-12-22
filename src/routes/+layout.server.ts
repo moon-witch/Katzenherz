@@ -15,6 +15,7 @@ export const load: LayoutServerLoad = async ({ locals, url, cookies }) => {
     count: open.length,
     results: campaigns?.some((c) => !c.open),
     unavailable: !campaigns,
+    stage: locals.origin === 'https://katzenherz-staging.moonwitch.art',
     simulation: ['localhost', '127.0.0.1'].includes(new URL(locals.origin).hostname),
     locale: locals.locale,
     path,

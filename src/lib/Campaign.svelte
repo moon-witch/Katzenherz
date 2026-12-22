@@ -43,7 +43,8 @@
     src={item.src + (preview ? '?preview=1' : '')}
   />{/if}
 <div class="meter">
-  {#if !detail && !meterOnly && item.src}<a {href}><img src={item.src} alt={copy.alt ?? ''} /></a
+  {#if !detail && !meterOnly && item.src}<a {href} aria-label={copy.title}
+      ><img src={item.src} alt={copy.alt ?? ''} /></a
     >{/if}
   {#if item.demo}<small>{j.demo} · </small>{/if}
   {#if !meterOnly && locale !== 'de' && !translated}<small>{messages[locale].fallback}</small>{/if}
@@ -97,6 +98,12 @@
 </div>
 
 <style>
+  .meter > a:first-child:has(img) {
+    display: block;
+  }
+  .meter > small {
+    display: block;
+  }
   img {
     width: 100%;
     height: 220px;

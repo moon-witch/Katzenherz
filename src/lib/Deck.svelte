@@ -91,6 +91,19 @@
   <div class="stack">
     {#each cats as cat, i (cat.id)}
       <div
+        role="group"
+        aria-label={(cat.name || t.colony) + ' · ' + cat.location}
+        onpointerdown={(e) => {
+          if (
+            i === front &&
+            matchMedia('(min-width:761px)').matches &&
+            !(e.target as Element).closest('a,button,input')
+          )
+            start(e)
+        }}
+        onpointerup={end}
+        onpointercancel={cancel}
+        onlostpointercapture={cancel}
         class={[
           'post',
           i === front ? 'front' : (i + cats.length - front) % cats.length === 1 ? 'right' : 'left',
@@ -132,7 +145,12 @@
             alt={cat.alt ?? ''}
             lang={cat.language}
           />
-          <span>{cat.name || t.colony} · {cat.location} <Icon name="heart" size={17} /></span>
+          <span
+            >{cat.name || t.colony}
+            {locale.startsWith('de') ? 'in' : '·'}
+            {cat.location}
+            <Icon name="heart" size={17} /></span
+          >
           {#if i === front}<Stamp city={cat.location} />{/if}
         </a>
         <div class="copy" inert={i !== front}>
@@ -142,12 +160,17 @@
           {#if home && i === front}<h1>{@render title()}</h1>{:else}<h2>{@render title()}</h2>{/if}
           {#if cat.language !== locale}<small>{t.fallback}</small>{/if}
           <p lang={cat.language}>{cat.personality || cat.story.split(/(?<=[.!?])\s/)[0]}</p>
-          <div class="sender">{cat.caregiver ? cat.caregiver + ' ·' : d.sender} {cat.location}</div>
+          <div class="sender">
+            {#if cat.caregiver && locale.startsWith('de')}Aus dem Alltag von {cat.caregiver} in {cat.location}{:else}{cat.caregiver
+                ? cat.caregiver + ' ·'
+                : d.sender}
+              {cat.location}{/if}
+          </div>
           <strong>{g.impact}</strong>
           <a class="action" href={'/' + locale + '/patenschaft/' + cat.id}
             ><Icon name="heart" />{cat.name ? j.support(cat.name) : giving[locale].sponsor}</a
           >
-          <small>{g.monthly} · {j.updates}</small>
+          <small><b>{g.monthly}</b> · {j.updates}</small>
           <div class="read">
             <a href={'/' + locale + '/katzen/' + cat.id + (home ? '' : '?card=' + cat.id)}
               >{j.story} <Icon name="arrow" /></a
@@ -158,8 +181,12 @@
       </div>
     {/each}
     {#if cats.length > 1}
-      <button class="arrow prev" aria-label={g.previous} onclick={() => turn(-1)}>←</button>
-      <button class="arrow next" aria-label={g.next} onclick={() => turn(1)}>→</button>
+      <button class="arrow prev" aria-label={g.previous} onclick={() => turn(-1)}
+        ><Icon name="left" /></button
+      >
+      <button class="arrow next" aria-label={g.next} onclick={() => turn(1)}
+        ><Icon name="arrow" /></button
+      >
       <div class="picker">
         {#each cats as cat (cat.id)}<button
             aria-pressed={cat.id === active.id}
@@ -190,6 +217,7 @@
     padding: clamp(34px, 3.3vw, 48px) 7% 0;
   }
   .post {
+    touch-action: pan-y pinch-zoom;
     grid-area: 1/1;
     display: grid;
     grid-template-columns: 46% 54%;
@@ -617,6 +645,38 @@
     }
     .home [role='status'] {
       margin-top: 3px;
+    }
+  }
+  .printLink :global(.seal) {
+    right: 0;
+    bottom: 0;
+  }
+  .home .read {
+    border-top: 1px dashed var(--kh-border-panel);
+    margin-top: 8px;
+  }
+  .home .sender {
+    color: #52593e;
+  }
+  @media (max-width: 760px) {
+    .home .stack:before {
+      aspect-ratio: 1.32;
+    }
+    .home h1,
+    .home h2 {
+      max-width: 9em;
+    }
+    .home .action {
+      min-height: 48px;
+    }
+    .home .read {
+      margin-top: 6px;
+    }
+    .home small {
+      font-size: 12px;
+    }
+    .home .sender {
+      font-size: clamp(17px, 5vw, 20px);
     }
   }
 </style>

@@ -13,6 +13,7 @@ const files = (await readdir('test-results', { recursive: true })).filter((f) =>
   f.includes('-chromium/'),
 )
 const sources = {
+  home: 'journey',
   offline: 'paused',
   login: 'anmelden',
   cases: 'renewalCase',
@@ -21,7 +22,8 @@ const sources = {
 await mkdir(root, { recursive: true })
 const sections = []
 for (const id of ids) {
-  const prototype = core.has(id) ? id + '.html' : 'site.html?view=' + id
+  const prototype =
+    id === 'home' ? 'journey.html' : core.has(id) ? id + '.html' : 'site.html?view=' + id
   const parts = [
     '<section id="' + id + '"><h2><a href="' + ref + prototype + '">' + id + '</a></h2>',
   ]
@@ -42,7 +44,7 @@ for (const id of ids) {
       '<div class="pair" style="max-width:' +
         2 * w +
         'px">' +
-        [ref + name, name]
+        [ref + (id === 'home' ? name.replace('home', 'journey') : name), name]
           .map(
             (src, i) =>
               '<a href="' +

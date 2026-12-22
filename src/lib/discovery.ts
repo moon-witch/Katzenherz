@@ -4,7 +4,7 @@ const de = {
   sender: 'Aus dem Alltag in',
   search: 'Katze suchen',
   filter: 'Filter',
-  move: 'Wischen oder Karte anklicken',
+  move: 'Wischen oder Karte antippen',
   more: 'Weitere Katzen',
   offer:
     'Mehrere Menschen können dieselbe Katze unterstützen. Du erhältst Fotos und private Neuigkeiten und kannst dem Team Fragen stellen.',
