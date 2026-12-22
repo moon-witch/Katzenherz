@@ -7,8 +7,16 @@ import { limit } from '$lib/server/editor'
 import type { Actions, PageServerLoad } from './$types'
 export const load: PageServerLoad = async ({ locals, url }) => {
   const selected = z.uuid().safeParse(url.searchParams.get('cat')).data
+  const months = z.enum(['3', '6', '12']).safeParse(url.searchParams.get('months')).data
   if (!locals.member)
-    redirect(303, '/' + locals.locale + '/anmelden?gift=buy' + (selected ? '&cat=' + selected : ''))
+    redirect(
+      303,
+      '/' +
+        locals.locale +
+        '/anmelden?gift=buy' +
+        (selected ? '&cat=' + selected : '') +
+        (months ? '&months=' + months : ''),
+    )
   const [day] = await locals.db.$client<
     { today: string }[]
   >`select (now() at time zone 'Europe/Zurich')::date::text today`
@@ -16,7 +24,7 @@ export const load: PageServerLoad = async ({ locals, url }) => {
     .filter((c) => c.available)
     .map(({ id, name, photo, location }) => ({ id, name, photo, location }))
   if (selected && !cats.some((c) => c.id === selected)) error(404)
-  return { selected, today: day.today, cats, key: crypto.randomUUID() }
+  return { months: Number(months || 3), selected, today: day.today, cats, key: crypto.randomUUID() }
 }
 export const actions = {
   default: async ({ locals, request, getClientAddress }) => {

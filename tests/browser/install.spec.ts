@@ -102,8 +102,7 @@ test('W2 install guide stays optional and keyboard accessible in all locales', a
   for (const lang of locales) {
     const t = install[lang]
     await page.goto('/' + lang)
-    await page.locator('[popovertarget=menu]:visible').click()
-    await page.getByRole('link', { name: t.link, exact: true }).click()
+    await page.locator('footer').getByRole('link', { name: t.link, exact: true }).click()
     await expect(page).toHaveURL(new RegExp('/' + lang + '/installieren$'))
     await expect(page.locator('main h1')).toContainText(t.title)
     await page.evaluate(() => document.fonts.ready)

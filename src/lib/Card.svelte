@@ -67,6 +67,9 @@
           loading={catalogue ? 'lazy' : 'eager'}
           decoding="async"
           src={urlFor(current)}
+          width="1200"
+          height="1154"
+          style:height="auto"
           srcset={urlFor(current, 480) + ' 480w, ' + urlFor(current) + ' 1200w'}
           sizes={detail ? '(max-width:760px) 92vw, 600px' : '(max-width:760px) 45vw, 310px'}
           alt={photos[current].alt}

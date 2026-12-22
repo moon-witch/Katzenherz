@@ -80,7 +80,7 @@ export async function sharedPhone(page: Page, supporter: Page) {
   await tab.close()
   await page.bringToFront()
   await page.goBack()
-  await expect(page.locator('[name=email]')).toBeVisible()
+  await expect(page.locator('.choices .login')).toBeVisible()
   await page.goBack()
   await expect(page.locator('[name=field1]')).toHaveCount(0)
   await page.goto('/launch')

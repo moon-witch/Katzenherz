@@ -171,7 +171,7 @@
     letter-spacing: -0.04em;
     color: inherit;
   }
-  section a,
+  section a:not(.action),
   .hero a:not(.action) {
     color: var(--kh-palette-rose);
     margin-right: 12px;

@@ -2,26 +2,40 @@
   import { journey } from '$lib/journey'
   import { gallery } from '$lib/i18n'
   import { gifts } from '$lib/gifts'
-  import { giving } from '$lib/giving'
+  import AccountEntry from '$lib/AccountEntry.svelte'
+  import { entryCopy } from '$lib/entry'
   import { mediaURL } from '$lib/profile'
   import Postcard from '$lib/Postcard.svelte'
   import { pendingDrafts, discardDrafts, lockCapture } from '$lib/offline/drafts'
   import Passkey from '$lib/Passkey.svelte'
-  import { page } from '$app/state'
+
   import { messages } from '$lib/i18n'
   let { data, form } = $props()
   let t = $derived(messages[data.locale])
   let j = $derived(journey[data.locale]),
     cat = $derived(data.cat)
+  let name = $derived(cat?.name ?? t.colony)
+  let copy = $derived(entryCopy(data.locale, name, cat?.location ?? ''))
+  let back = $derived(
+    '/' +
+      data.locale +
+      (cat
+        ? '/katzen/' + cat.id + data.context
+        : data.intent === 'saved'
+          ? '/katzen'
+          : data.intent === 'gift'
+            ? '/helfen'
+            : ''),
+  )
   let heading = $derived(
     {
       gift: j.gift,
-      sponsor: giving[data.locale].sponsor,
+      sponsor: j.support(name),
       claim: gifts[data.locale].redeem,
-      save: t.saved,
-      saved: t.saved,
+      save: copy.save,
+      saved: copy.saved,
       answer: t.login,
-      account: t.login,
+      account: data.member || data.pending || data.editor ? t.login : copy.account,
     }[data.intent],
   )
   let busy = $state(false)
@@ -61,7 +75,10 @@
 <div class={{ split: true, context: data.intent !== 'account' }}>
   <div class="moment">
     {#if cat?.photo}<img
-        src={mediaURL(cat.photo)}
+        src={mediaURL(cat.photo, false, 480)}
+        width="480"
+        height="360"
+        lang={cat.language}
         alt={cat.alt ?? ''}
       />{:else if data.intent === 'account'}<Postcard scene="team" />{/if}
   </div>
@@ -69,9 +86,13 @@
     <h1>{heading}</h1>
     {#if cat}<strong>{cat.name ?? t.colony} · {cat.location}</strong>{/if}
     {#if data.intent === 'sponsor'}<p>
-        {gallery[data.locale].monthly} · {j.updates}. {j.free}
+        {gallery[data.locale].monthly}. {copy.updates}
+        {j.free}
       </p>{:else if data.intent === 'gift'}<p>
-        {j.terms}
+        {copy.gift}
+        {#if data.months}{data.months}
+          {gifts[data.locale].months} · CHF {Number(data.months) * 15}. {gifts[data.locale]
+            .once}{:else}{j.terms}{/if}
         {j.free}
       </p>{:else if data.intent === 'claim'}<p>{gifts[data.locale].notice}</p>{/if}
     {#if data.pending || data.member || data.editor}
@@ -83,40 +104,28 @@
         {#if !data.pending}<button name="everywhere" disabled={busy}>{t.everywhere}</button>{/if}
       </form>
     {:else}
-      <p>{t.intro}</p>
-      <form method="POST" class="paper">
-        <label
-          >{t.email}<input
-            name="email"
-            type="email"
-            autocomplete="email"
-            required
-            readonly={!!form?.email}
-            value={form?.email}
-          /></label
-        >
-        {#if form?.email}<label
-            >{t.code}<input
-              name="otp"
-              autocomplete="one-time-code"
-              inputmode="numeric"
-              pattern={'[0-9]{6}'}
-              required
-            /></label
-          >{/if}
-        {#if form?.invalid}<p role="alert">{t.invalid}</p>{/if}
-        <button>{form?.email ? t.verify : t.send} →</button>
-        {#if form?.email}<a href={page.url.pathname + page.url.search} data-sveltekit-reload
-            >{t.again}</a
-          >{/if}
-      </form>{/if}
+      {#if data.intent === 'account'}<p>{copy.area}</p>
+      {:else if data.intent === 'saved'}<p>{copy.devices}</p>
+      {:else if data.intent === 'save'}<p>{copy.why}</p>
+      {:else if data.intent === 'answer'}<p>{copy.answer}</p>{/if}
+      {#if ['gift', 'sponsor', 'account'].includes(data.intent)}<p>{copy.free}</p>{/if}
+      {#key data.intent + (cat?.id ?? '')}<AccountEntry
+          locale={data.locale}
+          {copy}
+          {form}
+          {back}
+          first={['account', 'claim', 'answer'].includes(data.intent)}
+        />{/key}
+    {/if}
   </section>
 </div>
 
 <style>
   .moment img {
     width: 100%;
-    max-height: 520px;
+    max-width: 380px;
+    height: auto;
+    aspect-ratio: 4/3;
     object-fit: cover;
     border: 10px solid white;
     box-shadow: var(--kh-shadow-print);
@@ -149,7 +158,7 @@
   }
   p {
     font-size: var(--kh-size-lead);
-    margin-bottom: 32px;
+    margin: 10px 0 18px;
   }
   @media (max-width: 760px) {
     .moment {

@@ -103,7 +103,7 @@
   .body {
     overflow-wrap: anywhere;
     max-width: 680px;
-    margin: 2rem auto;
+    margin: 2rem auto 0;
     white-space: pre-wrap;
     line-height: 1.75;
   }

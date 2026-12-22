@@ -180,7 +180,11 @@
         class="give"
         aria-current={project || area === 'spenden' ? 'page' : undefined}
         aria-label={project ? j.give : undefined}
-        href={project ? '#donation' : area === 'aktionen' ? campaigns : base + '/spenden'}
+        href={area === 'aktionen' && page.data.campaign
+          ? '#donation'
+          : area === 'aktionen' && data.count
+            ? campaigns
+            : base + '/spenden'}
         ><svg viewBox="0 0 24 24" aria-hidden="true"
           ><path d="M3 8h18v5H3zM5 13v8h14v-8M12 21V8C1 8 7-3 12 8c5-11 11 0 0 0" /></svg
         >{giving[data.locale].donate}</a
@@ -255,6 +259,7 @@
           >{copy.nav[key]}</a
         >
       {/each}
+      <a href={base + '/installieren'}>{install[data.locale].link}</a>
     </nav>
   </footer>
 {/if}

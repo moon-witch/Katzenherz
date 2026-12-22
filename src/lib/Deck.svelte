@@ -142,6 +142,10 @@
           <img
             draggable="false"
             src={mediaURL(cat.photo!)}
+            srcset={mediaURL(cat.photo!, false, 480) + ' 480w, ' + mediaURL(cat.photo!) + ' 1200w'}
+            sizes="(max-width:760px) 90vw, 600px"
+            width="1200"
+            height="1000"
             alt={cat.alt ?? ''}
             lang={cat.language}
           />

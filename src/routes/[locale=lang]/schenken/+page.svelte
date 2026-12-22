@@ -10,7 +10,7 @@
     g = $derived(giving[data.locale])
   let animal = $state(untrack(() => data.selected ?? data.cats[0]?.id)),
     start = $state(untrack(() => data.today)),
-    months = $state(3),
+    months = $state(untrack(() => data.months)),
     sender = $state(''),
     recipient = $state(''),
     message = $state(''),

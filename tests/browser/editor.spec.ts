@@ -515,7 +515,7 @@ test('W1 D2 V4 D8 D3 D7 S1 S3 profile → favourite → sponsorship → private 
   await visitor.getByRole('button', { name: /Speichern Elio/ }).click()
   const email = crypto.randomUUID() + '@example.test'
   await login(visitor, email)
-  await expect(visitor).toHaveURL(/favoriten$/)
+  await expect(visitor).toHaveURL(/katzen\/.+saved=1$/)
   const other = await browser.newPage()
   await other.goto('/de/mein-bereich/favoriten')
   await login(other, email)
@@ -532,7 +532,7 @@ test('W1 D2 V4 D8 D3 D7 S1 S3 profile → favourite → sponsorship → private 
     storyJourney(page, visitor, outsider, photo, capture))
   await test.step('D6 campaign review, checkout, closure and refunds', () =>
     campaignJourney(page, visitor, photo, capture))
-  await page.goto('/de/katzen')
+  await page.goto('/de')
   await expect(page.locator('.front')).toContainText('Elio')
   await expect(page.locator('.arrow')).toHaveCount(0)
   const edits = [edit]

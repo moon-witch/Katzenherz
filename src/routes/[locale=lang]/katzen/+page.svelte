@@ -45,7 +45,7 @@
     form = $state<HTMLFormElement>(null!)
   function close(focus = false) {
     open = false
-    draft = { ...v }
+    draft = { sex: '', age: '', need: '', location: '', ...v }
     if (focus) trigger.focus()
   }
   function outside(target: EventTarget | null) {
@@ -109,7 +109,7 @@
         onclick={() => {
           if (open) close()
           else {
-            draft = { ...v }
+            draft = { sex: '', age: '', need: '', location: '', ...v }
             open = true
           }
         }}>{d.filter}{active.length ? ' (' + active.length + ')' : ''}</button
@@ -118,7 +118,7 @@
         {#each choices as c (c.name)}
           <label
             >{c.label}<select name={c.name} bind:value={draft[c.name]}>
-              <option value="">{c.label}</option>
+              <option value="">{l === 'el' ? 'Όλα' : l === 'en' ? 'All' : 'Alle'}</option>
               {#each Object.entries(c.items) as [key, label] (key)}<option value={key}
                   >{label}</option
                 >{/each}

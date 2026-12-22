@@ -25,7 +25,7 @@
 {#if index > 1 || total > size}
   <nav>
     {#if index > 1}<a rel="prev" href={href(index - 1)}>{labels[0]}</a>{/if}
-    <span>{index} / {Math.max(index, Math.ceil(total / size))}</span>
+    <span role="status">{index} / {Math.max(index, Math.ceil(total / size))}</span>
     {#if index * size < total}<a rel="next" href={href(index + 1)}>{labels[1]}</a>{/if}
   </nav>
 {/if}

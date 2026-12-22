@@ -1,4 +1,5 @@
-import { fail, redirect } from '@sveltejs/kit'
+import { searchSuffix, searchValues } from '$lib/browse'
+import { fail, redirect, error } from '@sveltejs/kit'
 import { z } from 'zod'
 import { destination } from '$lib/server/giving'
 import { catalogue, save } from '$lib/server/catalogue'
@@ -7,25 +8,42 @@ import { limit } from '$lib/server/editor'
 import type { PageServerLoad } from './$types'
 export const load: PageServerLoad = async ({ locals, url }) => {
   const q = url.searchParams
-  const intent =
-    q.get('gift') === 'buy'
+  const intent = z.uuid().safeParse(q.get('answer')).success
+    ? 'answer'
+    : q.get('gift') === 'buy'
       ? 'gift'
-      : ((['answer', 'claim', 'sponsor', 'save'] as const).find(
+      : ((['claim', 'sponsor', 'save'] as const).find(
           (k) => z.uuid().safeParse(q.get(k)).success,
         ) ?? (q.get('next') === 'favoriten' ? 'saved' : 'account'))
   const id = q.get(intent === 'gift' ? 'cat' : intent)
+  const valid = z.uuid().safeParse(id).data
   const cat =
-    id && ['gift', 'sponsor', 'save'].includes(intent)
-      ? (await catalogue(locals)).find((c) => c.id === id && (intent === 'save' || c.available))
+    valid && ['gift', 'sponsor', 'save'].includes(intent)
+      ? (await catalogue(locals, { id: valid })).find(
+          (c) => c.id === id && (intent === 'save' || c.available),
+        )
       : null
+  if ((intent === 'save' || intent === 'sponsor' || (intent === 'gift' && id)) && !cat) error(404)
   return {
+    context: searchSuffix(searchValues(q)),
+    months: giftMonths(q),
     intent,
     cat: cat
-      ? { id: cat.id, name: cat.name, location: cat.location, photo: cat.photo, alt: cat.alt }
+      ? {
+          id: cat.id,
+          name: cat.name,
+          language: cat.language,
+          location: cat.location,
+          photo: cat.photo,
+          alt: cat.alt,
+        }
       : null,
     draftOwner: locals.editor,
     enrolId: locals.editorPending ? locals.sid : null,
   }
+}
+function giftMonths(params: URLSearchParams) {
+  return z.enum(['3', '6', '12']).safeParse(params.get('months')).data
 }
 export const actions = {
   default: async ({ locals, request, getClientAddress, url, cookies }) => {
@@ -48,22 +66,24 @@ export const actions = {
     }
     const sql = locals.db.$client
     const email = z.email().safeParse(String(data.get('email')).trim().toLowerCase())
-    if (!email.success || (await limit(sql, 'ip', getClientAddress(), 40, 600)).blocked)
-      return fail(400, { invalid: true })
+    const mode = data.get('mode') === 'create' ? 'create' : 'login'
+    if (!email.success) return fail(400, { mode, invalid: true })
+    if ((await limit(sql, 'ip', getClientAddress(), 40, 600)).blocked)
+      return fail(429, { mode, invalid: true, wait: true })
     const otp = data.get('otp')
     const body = { email: email.data }
-    if (!otp) {
+    if (data.has('resend') || otp === null) {
       if (!(await limit(sql, 'send', email.data, 1, 60)).blocked) {
         try {
           await locals.auth.api.sendVerificationOTP({ headers, body: { ...body, type: 'sign-in' } })
         } catch {
-          return fail(503, { invalid: true })
+          return fail(503, { mode, invalid: true })
         }
-      }
-      return body
+      } else return fail(429, { mode, ...body, invalid: true, wait: true })
+      return { mode, ...body }
     }
     if ((await limit(sql, 'verify', email.data, 10, 600)).blocked)
-      return fail(429, { invalid: true })
+      return fail(429, { mode, ...body, wait: true, invalid: true })
     let result
     try {
       result = await locals.auth.api.signInEmailOTP({
@@ -71,7 +91,7 @@ export const actions = {
         body: { ...body, otp: String(otp) },
       })
     } catch {
-      return fail(400, { ...body, invalid: true })
+      return fail(400, { ...body, mode, invalid: true })
     }
     const { key } = await limit(sql, 'send', email.data, 1, 60)
     await sql`delete from throttle where key=${key}`
@@ -83,18 +103,27 @@ export const actions = {
     if (answer.success) redirect(303, root + '/mein-bereich/antwort/' + answer.data)
     if (url.searchParams.get('gift') === 'buy') {
       const cat = z.uuid().safeParse(url.searchParams.get('cat')).data
-      redirect(303, root + '/schenken' + (cat ? '?cat=' + cat : ''))
+      const q = new URLSearchParams()
+      if (cat) q.set('cat', cat)
+      const months = giftMonths(url.searchParams)
+      if (months) q.set('months', months)
+      redirect(303, root + '/schenken' + (q.size ? '?' + q : ''))
     }
     const claim = z.uuid().safeParse(url.searchParams.get('claim'))
     if (claim.success) redirect(303, root + '/einladung/' + claim.data)
     const sponsor = z.uuid().safeParse(url.searchParams.get('sponsor'))
     if (sponsor.success) redirect(303, root + '/patenschaft/' + sponsor.data)
     const intent = z.uuid().safeParse(url.searchParams.get('save'))
-    if (intent.success) await save({ ...locals, member: result.user.id }, intent.data)
+    if (intent.success) {
+      await save({ ...locals, member: result.user.id }, intent.data)
+      const q = new URLSearchParams(searchValues(url.searchParams))
+      q.set('saved', '1')
+      redirect(303, root + '/katzen/' + intent.data + '?' + q)
+    }
     const [account] = await sql<
       { websiteLocale: string | null }[]
     >`select "websiteLocale" from users where id=${result.user.id}`
-    const next = intent.success ? 'favoriten' : destination(url.searchParams.get('next'))
+    const next = destination(url.searchParams.get('next'))
     redirect(
       303,
       '/' + (account.websiteLocale ?? locals.locale) + '/mein-bereich' + (next ? '/' + next : ''),

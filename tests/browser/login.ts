@@ -7,6 +7,8 @@ export async function login(page: Page, email: string) {
     return result.messages[0]?.ID
   }
   const previous = await find()
+  await page.locator('html[data-hydrated=true]').waitFor()
+  await page.locator('.choices button').first().click()
   const address = page.locator('[name=email]')
   await address.fill(email)
   await expect(address).toHaveValue(email)
@@ -14,11 +16,11 @@ export async function login(page: Page, email: string) {
     (r) => r.request().method() === 'POST' && new URL(r.url()).pathname.endsWith('/anmelden'),
     { timeout: 10000 },
   )
-  await page.locator('form button').click()
+  await page.locator('form .continue').click()
   expect((await sent).status()).toBe(200)
   await expect(page.locator('[name=otp]')).toBeVisible()
   await expect.poll(find).not.toBe(previous)
   const mail = await (await fetch(api + 'message/' + (await find()))).json()
   await page.locator('[name=otp]').fill(mail.Text.match(/\d{6}/)[0])
-  await page.locator('form button').click()
+  await page.locator('form .continue').click()
 }
