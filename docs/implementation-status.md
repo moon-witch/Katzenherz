@@ -4,6 +4,14 @@
 
 Local development and isolated staging are active. Production remains out of scope. The first local demonstration starts with a supervised editor passkey and a manually entered profile. A supporter can filter the catalogue, choose a heart, sign in with a Mailpit code, see the favourite in another authenticated context and remove it. A different account sees its own records only.
 
+## Third navigation review · 22 December
+
+Implemented locally through `900929b`. [Screenshot index and acceptance notes](navigation-review/README.md) cover the public shell, the consolidated home and help pages, the archive, installation and the catalogue toolbar. The second review remains the deployed staging baseline. This iteration made no shared content, schema or deployment changes.
+
+The locale root now includes `#arbeit`. Help owns `#aktionen` and `#ergebnisse`. Old overview links resolve to those sections and regional and campaign details retain their URLs. News is a primary destination. Keep the existing editorial work revision and preview when changing the homepage. Preserve the fixed phone dock when maintaining the returning header.
+
+Local checks passed with zero Svelte diagnostics, lint, production build, 11 unit tests, 28 integration tests and 46 browser tests. The design check confirmed 219 tokens, 41 contrast pairs, 51 components and 46 screens. Browser evidence uses disposable fixtures. The next staging review requires an authorised deployment and physical device checks.
+
 ## Second staging review · 22 December
 
 The follow-up is deployed to [gated staging](https://katzenherz-staging.moonwitch.art/de) with the visual review captured at `e0ed227`. [Deployed checks and screenshots](staging-followup/deployed/README.md) cover the updated application and preserved public content. No import, publication, database migration or production change accompanied this deployment. The verified release fixes a service worker 404 when navigating before the window load event. The local suite passed with 11 unit, 28 integration and 44 browser tests at that revision. The follow-up registration hook now retries an interrupted script request once and waits for connectivity when offline. Both browser engines passed all 14 installation tests including simulated interruption.

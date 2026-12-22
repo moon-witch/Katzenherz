@@ -12,7 +12,8 @@ Use mobile-first styles, content-driven height and logical inline properties. Wi
 | 370–760 | Same | Stacked reading order. Form pairs may share a row only when both controls fit. | 2 columns, ratio .84, 12px column and 17px row gaps |
 | 761–980 | Tablet menu and dock, no side rail | Two columns where specified. Compact full-card deck. | 3 columns, ratio 1.04 |
 | 981–1020 | Same | Full deck geometry, no rail | 3 columns |
-| 1021 and wider | Full public header, persistent account or editor rail where relevant | Bounded desktop grid | 4 columns, ratio 1.04, 22px column and 30px row gaps |
+| 1021–1150 | Compact menu and dock | Bounded desktop grid | 4 columns |
+| 1151 and wider | Full public header, persistent account or editor rail where relevant | Bounded desktop grid | 4 columns, ratio 1.04, 22px column and 30px row gaps |
 
 Use min(90%, 1250px) for the centred page. At 390px this gives 351px, at 1440px it gives 1250px. Use minmax(0, 1fr) and min-inline-size 0 so fields and long names wrap. Respect safe-area insets in landscape. A translated header that no longer fits may switch to the compact menu earlier. Never shrink controls to keep a row.
 
@@ -20,7 +21,7 @@ Use min(90%, 1250px) for the centred page. At 390px this gives 351px, at 1440px 
 
 | Screen family | Desktop and tablet | Phone and constrained widths |
 |---|---|---|
-| Public chrome | 94px nominal desktop header. 78px tablet. Full logo, three primary links then favourites, account and giving. | 68px nominal header plus safe top. Logo and menu. Four equal dock targets above safe bottom. Footer and focused fields clear it. |
+| Public chrome | 94px nominal desktop header. 78px tablet. Full logo, four primary links then favourites, account and giving. | 68px nominal header plus safe top. Logo and menu. Four equal dock targets above safe bottom. Footer and focused fields clear it. |
 | Homepage | Welcome 52% collage, 4% gap, remainder copy. Collage ratio 1.32. Prints 58% wide rotated −10° and +7°. Below, three mission blocks and three linked stories. | Collage first, at most 390px. Centre headline and body, full-width main action. One mission block and one teaser per row. |
 | Association, news and memorial | Single poster with two equal tracks and 8% gap, then a 680px article. Two location or three story tiles. | Poster photo at 1.65, then story. Drop extra paper and never crop a name. Memorial remains free of animal checkout. |
 | Animal profile | Equal tracks with 6% gap. 1.12 photo and thumbnail strip beside facts, story lead and offer. | Photo at 1.3, thumbnails, name and jump to price, facts, offer and full story. Move price below long names. |
@@ -35,6 +36,8 @@ Use min(90%, 1250px) for the centred page. At 390px this gives 351px, at 1440px 
 ## Stacked postcards
 
 The homepage alone owns the interactive storytelling deck. The catalogue opens with its heading, search, filters, sort, active chips, count and grid. The non-modal filter panel sits beneath its trigger on desktop and expands in flow above results on phones. Keep two photo columns at 390px. The public shell owns a single 40px mobile or 56px desktop gap before the footer. Reserve dock clearance once after the footer.
+
+On public and standard supporter pages hide the header after deliberate downward movement beyond its height. Restore it on upward movement or keyboard focus. Keep the dock fixed. Share the measured inset with catalogue controls. Allow the expanded mobile filter to scroll away so every action stays reachable. Skip animation for reduced motion. Leave editor task headers independent.
 
 - Desktop uses one shared grid cell sized for the tallest available story. Inset the deck 7% each side. Front card is level with 46% image and 54% text, rear cards offset ±5% and rotated ±4°. Rotate only the print −2.5°. Pointer arrows sit outside the card at either edge. Picker below mirrors the selected ID. At 761–980 use 43% and 57%, 6.5% inset and 36px heading. On screens at most 820px tall with desktop deck, reduce vertical padding, use an 80px header and 48px primary action. Never crop text to fit the fold.
 - Phone uses a maximum 480px album with 1.48 width-to-height ratio. Prints occupy 62% × 78% of deck, centred. Rear prints offset ±25%, rotated ±12° and scaled .92. The text below stays level. Use a single live copy of the active story. A 44px previous and next pair and named picker remain outside the artwork.

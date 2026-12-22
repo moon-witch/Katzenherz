@@ -482,7 +482,7 @@ window.katzenherzDesign = {
       "Foundations and navigation",
       "PublicShell",
       "locale, current, account, editorVerified, main",
-      "Full logo links home. Desktop exposes cats, projects, help, association, favourites, account and giving. Keep the four-item Dock on phones. Footer language choices open above their own button. Keep a separate group in the mobile menu."
+      "Full logo links home. Desktop exposes cats, news, help, association, favourites, account and giving. Keep the four-item Dock on phones. Use a sage identity and appeal footer with contact, installation and language utilities. Omit the appeal during checkout and private tasks. Footer language choices open above their own button. Keep a separate group in the mobile menu."
     ],
     [
       "Foundations and navigation",
@@ -584,7 +584,7 @@ window.katzenherzDesign = {
       "Storytelling and discovery",
       "GalleryTools",
       "query, location, sex, age, need, sort, onApply, onClear",
-      "Shareable GET search and sort. Show 24 matching cats per page and count all matches including featured cats. The filter disclosure edits sex, age, need and location together. Cancel, outside dismissal and Escape discard changes. Removable chips retain search and sort. Global reset clears all."
+      "Pin search, filter and sort under the measured returning header. Keep the count and chips in flow. Use shareable GET search and sort. Show 24 matching cats per page and count all matches including featured cats. The filter disclosure edits sex, age, need and location together. Cancel, outside dismissal and Escape discard changes. Removable chips retain search and sort. Global reset clears all."
     ],
     [
       "Storytelling and discovery",
@@ -792,7 +792,7 @@ window.katzenherzDesign = {
       "/",
       "Public",
       "PublicShell, PostcardDeck, PhotoPrint, StoryTiles, Heading",
-      "Campaign teaser above the deck on phones and feature below on desktop. Close with the mission, one published story and a catalogue action.",
+      "Campaign teaser above the deck on phones and feature below on desktop. Follow the mission and catalogue action with both regional stories and the association appeal.",
       "home.html"
     ],
     [
@@ -834,10 +834,10 @@ window.katzenherzDesign = {
     [
       "Public discovery and giving",
       "work",
-      "/arbeit",
+      "/#arbeit",
       "Public",
       "StoryTiles, Article",
-      "Link both published locations to their own stories. Preserve reading order when stacked.",
+      "Redirect the former work overview here. Link both published locations to their own stories. Preserve reading order when stacked.",
       "site.html?view=work"
     ],
     [
@@ -864,7 +864,7 @@ window.katzenherzDesign = {
       "/helfen",
       "Public",
       "StoryTiles, Offer, Disclosure",
-      "Distinguish recurring, gift and guest routes. Existing contributors reach contact before a second agreement.",
+      "Show open projects at #aktionen, then recurring, gift and guest choices. Show past reports at #ergebnisse. Redirect the former /aktionen overview and archive links here. Existing contributors reach contact before a second agreement.",
       "site.html?view=help"
     ],
     [
@@ -873,7 +873,7 @@ window.katzenherzDesign = {
       "/aktuelles",
       "Public",
       "StoryTiles, Feedback",
-      "Page dated stories and memorials in groups of 12. Show the total. Keep historic appeals in archive context and restricted previews private.",
+      "Lead with current stories or label an archive-only collection. Page dated stories and memorials in groups of 12. Show the total. Keep historic appeals in archive context and restricted previews private.",
       "site.html?view=news"
     ],
     [

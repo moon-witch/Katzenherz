@@ -2,6 +2,10 @@
 
 Implement the [46 approved screens](screens/review.html) as responsive SvelteKit routes and shared TypeScript components. All files here are design references. No application, migration, authentication, payment or deployment work is included.
 
+## Third navigation review
+
+The [local desktop and phone captures](../navigation-review/README.md) show the revised public shell. The home work section and help project sections replace the two overview pages. Keep the old overview URLs as entry points and preserve regional and individual campaign routes. The public installation page describes device behaviour only. The authenticated editor launch remains private.
+
 ## December staging follow-up
 
 Use the [implementation comparisons](../staging-followup/index.html) and updated route contracts for discovery, language selection, account entry and page endings. The journey homepage owns the postcard deck. The historical stack screen ID now maps to a searchable catalogue without a deck. Keep the original prototype files as visual references for unchanged components.

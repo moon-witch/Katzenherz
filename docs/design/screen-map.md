@@ -10,16 +10,16 @@ Access terms describe server decisions. Public allows approved content only. Mem
 
 | ID | Route | Access | Composition | Required data and release check |
 |---|---|---|---|---|
-| home | / | Public | PublicShell, PostcardDeck, PhotoPrint, StoryTiles, Heading | Campaign teaser above the deck on phones and feature below on desktop. Close with the mission, one published story and a catalogue action. |
+| home | / | Public | PublicShell, PostcardDeck, PhotoPrint, StoryTiles, Heading | Campaign teaser above the deck on phones and feature below on desktop. Follow the mission and catalogue action with both regional stories and the association appeal. |
 | stack | /katzen | Public | GalleryTools, AnimalCard, Favourite, Dock | Discovery only. Include every eligible cat exactly once across stable pages of 24. Preserve filter query, order, page, scroll and focus on return. |
 | profile | /katzen/[slug] | Public | PhotoRail, Favourite, Offer, Article | Facts, needs, story, public news and availability by ID. Closed, withdrawn and deceased records cannot enter payment. |
 | checkout | /patenschaft/[animalId] | Member | SignIn, PaymentMethod, PaymentSummary, PaymentState, Choice, Sheet | Resolve intended cat after login. Validate availability and consent for exactly CHF 15 monthly. Refresh during pending and confirm only once. |
 | about | /verein | Public | StoryHero, Article | Team roles and locations. Preserve the contact route when pictures are unavailable. |
-| work | /arbeit | Public | StoryTiles, Article | Link both published locations to their own stories. Preserve reading order when stacked. |
+| work | /#arbeit | Public | StoryTiles, Article | Redirect the former work overview here. Link both published locations to their own stories. Preserve reading order when stacked. |
 | crete | /arbeit/chania | Public | StoryHero, Article | Chania, Piroska, colonies and feeding. Only link eligible local cats and current campaigns. |
 | athens | /arbeit/peristeri | Public | StoryHero, Article | Peristeri, Dora and care. Keep stable location distinct from legacy URL spelling. |
-| help | /helfen | Public | StoryTiles, Offer, Disclosure | Distinguish recurring, gift and guest routes. Existing contributors reach contact before a second agreement. |
-| news | /aktuelles | Public | StoryTiles, Feedback | Page dated stories and memorials in groups of 12. Show the total. Keep historic appeals in archive context and restricted previews private. |
+| help | /helfen | Public | StoryTiles, Offer, Disclosure | Show open projects at #aktionen, then recurring, gift and guest choices. Show past reports at #ergebnisse. Redirect the former /aktionen overview and archive links here. Existing contributors reach contact before a second agreement. |
+| news | /aktuelles | Public | StoryTiles, Feedback | Lead with current stories or label an archive-only collection. Page dated stories and memorials in groups of 12. Show the total. Keep historic appeals in archive context and restricted previews private. |
 | story | /aktuelles/[slug] | Public | StoryHero, Article, MediaViewer | Approved revision, byline, date and source. Display labelled German fallback for missing translation. |
 | memorial | /erinnerung/[slug] | Public | StoryHero, Article | Only after release. Preserve private history, omit animal sponsorship actions and avoid automatic suggestions. |
 | contact | /kontakt | Public | Field, Choice, Dialog, Feedback | Topic, email and message. Validate, preview and confirm submission. Do not collect payment credentials. Retain safe input on error. |
