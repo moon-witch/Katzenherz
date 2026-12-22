@@ -97,7 +97,12 @@
       </div>{/each}
   </div>
   <p>
-    {site.chania[1]} <a href={base + '/arbeit/chania'}>{site.chania[0]}</a>
+    {site.chania[1]}
+    {#if data.report}<a href={base + '/aktuelles/' + data.report.entry} lang={data.report.language}
+        >{data.report.title}</a
+      >{#if data.report.language !== l}
+        <small>{t.fallback}</small>{/if}{:else}<a href={base + '/arbeit/chania'}>{site.chania[0]}</a
+      >{/if}
   </p>
   <div class="more"><a class="action" href={all}>{j.all}</a></div>
 </section>

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import ListPages from '$lib/ListPages.svelte'
   import { archiveText } from '$lib/story'
   import { messages } from '$lib/i18n'
   import PageIntro from '$lib/PageIntro.svelte'
@@ -15,9 +16,19 @@
   fields={data.pages.aktuelles?.fields ?? association[locale].aktuelles}
   language={data.pages.aktuelles?.language ?? locale}
 />
+<p role="status">{impact[locale].news} · {data.total}</p>
 <div class="grid">
   {#each data.stories as item (item.kind + item.id)}
-    <a class="paper" href={'/' + locale + '/' + item.kind + '/' + item.id}>
+    <a
+      class="paper"
+      href={'/' +
+        locale +
+        '/' +
+        item.kind +
+        '/' +
+        item.id +
+        (data.page > 1 && item.kind === 'aktuelles' ? '?page=' + data.page : '')}
+    >
       {#if item.image}<img
           loading="lazy"
           decoding="async"
@@ -36,8 +47,7 @@
             ? item.location
             : impact[locale].news}</small
       >
-      <strong lang={item.fallback ? 'de' : locale}>{item.title ?? messages[locale].colony} →</strong
-      >
+      <strong lang={item.fallback ? 'de' : locale}>{item.title ?? messages[locale].colony}</strong>
       {#if item.excerpt}<span lang={item.fallback ? 'de' : locale}>{item.excerpt}</span>{/if}
       {#if item.fallback}<small>{messages[locale].fallback}</small>{/if}
     </a>
@@ -46,6 +56,14 @@
       <a href={'/' + locale + '/arbeit'}>{association[locale].nav.arbeit} →</a>
     </p>{/each}
 </div>
+
+<ListPages
+  {locale}
+  base={'/' + locale + '/aktuelles'}
+  values={{ page: String(data.page) }}
+  size={data.size}
+  total={data.total}
+/>
 
 <style>
   .grid {

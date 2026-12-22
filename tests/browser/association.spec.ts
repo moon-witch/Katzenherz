@@ -47,7 +47,9 @@ test('W1 mobile menu, desktop destinations and deep links in every locale', asyn
   }
   await page.goto('/el/katzen?q=Luna&location=Athen')
   await page.locator('footer button').click()
-  await page.locator('#menu [hreflang=en]').click()
+  await expect(page.locator('#menu')).toBeHidden()
+  await expect(page.locator('#languages a')).toHaveCount(4)
+  await page.locator('#languages [hreflang=en]').click()
   await expect(page).toHaveURL(/en\/katzen\?q=Luna&location=Athen$/)
   await expect(page.locator('main [name=q]')).toHaveValue('Luna')
 })

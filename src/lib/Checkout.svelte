@@ -84,7 +84,7 @@
       <h1>
         {#if data.locale.startsWith('de')}Deine <em>Spende</em>{:else}{t.donation}{/if}
       </h1>
-      <p>{t.association} · {t.donation}</p>
+
       {#if data.unavailable}<p role="status">{j.failed}</p>{/if}
     {/if}
     {#if !cat}<p>
@@ -94,9 +94,7 @@
       </p>{/if}
   </section>
   <div id="donation" role="region" tabindex="-1" aria-label={label}>
-    {#if campaign}
-      {#if campaign.open}<p><strong>{label}</strong></p>{/if}
-    {:else if cat}<h1>{t.title}</h1>{/if}
+    {#if cat}<h1>{t.title}</h1>{/if}
 
     {#if !campaign || campaign.open}
       <form
@@ -130,7 +128,7 @@
                 >{/each}</select
             ></label
           >{/if}
-        {#if !cat}<strong>{label}</strong>{/if}
+        {#if campaign}<strong lang={appeal(campaign, data.locale).lang}>{label}</strong>{/if}
         {#if target}<input type="hidden" name="campaign" value={target.id} />{/if}
         {#if !cat && data.member}<p>{impact[data.locale].saved}</p>{/if}
         {#if target?.revision}<input type="hidden" name="revision" value={target.revision} />{/if}

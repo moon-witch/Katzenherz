@@ -37,22 +37,24 @@
 {#if detail && item.src}<Postcard
     variant="poster"
     city=""
-    caption={copy.title}
+    caption={copy.alt || 'KatzenHerz'}
     {language}
     alt={copy.alt ?? ''}
     src={item.src + (preview ? '?preview=1' : '')}
   />{/if}
 <div class="meter">
-  {#if !detail && !meterOnly && item.src}<a {href} aria-label={copy.title}
-      ><img src={item.src} alt={copy.alt ?? ''} /></a
-    >{/if}
+  {#if !detail && !meterOnly && item.src}<img
+      src={item.src}
+      alt={copy.alt ?? ''}
+      lang={language}
+    />{/if}
   {#if item.demo}<small>{j.demo} · </small>{/if}
   {#if !meterOnly && locale !== 'de' && !translated}<small>{messages[locale].fallback}</small>{/if}
   {#if detail}
     <h1 lang={language}>{copy.title}</h1>
     <p lang={language}>{copy.purpose}</p>
   {:else if !meterOnly}
-    <h2><a {href} lang={language}>{copy.title} →</a></h2>
+    <h2><a {href} lang={language}>{copy.title}</a></h2>
     <p lang={language}>{copy.purpose}</p>
   {/if}
   <div class="numbers">
@@ -98,9 +100,6 @@
 </div>
 
 <style>
-  .meter > a:first-child:has(img) {
-    display: block;
-  }
   .meter > small {
     display: block;
   }

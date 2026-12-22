@@ -77,7 +77,7 @@ details {
   position: relative;
 }
 main {
-  padding: 30px 0 50px;
+  padding: 30px 0 56px;
 }
 h1 {
   font: 400 var(--kh-size-page)/var(--kh-leading-display) var(--kh-family-display);
@@ -217,6 +217,77 @@ button:hover,
     font-size: 0.92rem;
   }
 }
+main:has(+ footer) > :last-child {
+  margin-bottom: 0;
+}
+main:has(+ footer) > :last-child > :last-child:not(:only-child) {
+  margin-bottom: 0;
+}
+:where(input, textarea, select, button, a, [tabindex]) {
+  scroll-margin-block: 14px;
+}
+select {
+  appearance: none;
+  font-family: var(--kh-family-body);
+  min-height: 46px;
+  border: 1px solid var(--kh-border-control);
+  border-radius: 14px;
+  background-color: var(--kh-surface-raised);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='10' viewBox='0 0 16 10'%3E%3Cpath d='M2 2l6 6 6-6' fill='none' stroke='%23203e34' stroke-width='2'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 14px center;
+  padding-right: 40px;
+  white-space: normal;
+}
+select:hover:not(:disabled) {
+  border-color: var(--kh-text-accent);
+}
+select:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+select[aria-invalid='true'],
+select:user-invalid {
+  border-color: var(--kh-text-accent);
+  border-width: 2px;
+}
+@supports (appearance: base-select) {
+  select:not([multiple]),
+  select:not([multiple])::picker(select) {
+    appearance: base-select;
+  }
+  select:not([multiple])::picker-icon {
+    display: none;
+  }
+  select::picker(select) {
+    color: inherit;
+    font: inherit;
+    background: var(--kh-surface-raised);
+    border: 1px solid var(--kh-border-control);
+    border-radius: 14px;
+    box-shadow: var(--kh-shadow-floating);
+    padding: 6px;
+    max-width: 92vw;
+  }
+  option {
+    white-space: normal;
+    overflow-wrap: anywhere;
+    min-height: 44px;
+    padding: 8px 12px;
+    border-radius: 10px;
+  }
+  option:hover,
+  option:checked {
+    background: var(--kh-surface-private);
+    color: var(--kh-text-primary);
+  }
+}
+@media (forced-colors: active) {
+  select:not([multiple]) {
+    appearance: auto;
+    background-image: none;
+  }
+}
 .filters {
   grid-template-columns: repeat(auto-fit, minmax(min(150px, 100%), 1fr));
   gap: 10px;
@@ -290,7 +361,7 @@ label :is(input:not([type='checkbox'], [type='radio']), select, textarea) {
 @media (max-width: 1150px) {
   main {
     padding-top: 14px;
-    padding-bottom: var(--kh-layout-dock-clear);
+    padding-bottom: 40px;
   }
 }
 @media (max-width: 760px) {

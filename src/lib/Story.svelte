@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { page } from '$app/state'
+  import { searchValues } from './browse'
   import Postcard from './Postcard.svelte'
   import { archiveText, localStory, type Story } from './story'
   import { impact } from './impact'
@@ -45,7 +47,6 @@
             ? when(locale, item.published)
             : 'Vorschau'} · {item.content.location} · {item.content.byline}
       </p>
-      <a href={url}>{impact[locale].news} →</a>
     {/if}
   </div>
 </div>
@@ -53,10 +54,23 @@
   <div class="body">
     <p lang={copy.language}>{copy.story}</p>
     <small
-      >{locale === 'el' ? 'Πηγή' : locale === 'en' ? 'Source' : 'Quelle'} · {archived
-        ? item.content.source.split('#')[0]
-        : item.content.source}</small
+      >{locale === 'el' ? 'Πηγή' : locale === 'en' ? 'Source' : 'Quelle'} ·
+      {#if /^https:\/\/www\.katzenherz\.ch\//.test(item.content.source)}
+        <a href={item.content.source.split('#')[0]} rel="noreferrer"
+          >KatzenHerz · {item.content.location}</a
+        >
+      {:else}{item.content.source}{/if}</small
     >
+
+    <p>
+      <a
+        class="action"
+        href={url +
+          (searchValues(page.url.searchParams).page
+            ? '?page=' + searchValues(page.url.searchParams).page
+            : '')}>{impact[locale].news}</a
+      >
+    </p>
   </div>
 {/if}
 
@@ -82,7 +96,8 @@
       serif;
     margin: 1.5rem 0 0;
   }
-  a {
+  a:not(.action) {
+    text-decoration: underline;
     color: var(--kh-palette-rose);
   }
   .body {

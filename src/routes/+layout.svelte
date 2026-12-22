@@ -27,6 +27,56 @@
   let saved = $derived(data.path === '/mein-bereich/favoriten')
   let offline = $state(typeof navigator !== 'undefined' && !navigator.onLine)
   let menu: HTMLElement
+  let picker = $state<HTMLElement>(null!)
+  let anchor = $state<HTMLButtonElement>(null!)
+  let languageLabel = $derived(
+    data.locale === 'en'
+      ? 'Change language'
+      : data.locale === 'el'
+        ? 'Αλλαγή γλώσσας'
+        : 'Sprache ändern',
+  )
+  let suffix = $derived.by(() => {
+    const q = new URLSearchParams(data.search)
+    q.delete('card')
+    q.delete('catalogue')
+    const fragment = /^#[\w-]{1,120}$/.test(page.url.hash) ? page.url.hash : ''
+    return (q.size ? '?' + q : '') + fragment
+  })
+  let edited = false
+  function changeLanguage(e: MouseEvent) {
+    if (
+      edited &&
+      !confirm(
+        data.locale === 'en'
+          ? 'Discard your unsaved changes?'
+          : data.locale === 'el'
+            ? 'Να απορριφθούν οι μη αποθηκευμένες αλλαγές;'
+            : 'Ungespeicherte Eingaben verwerfen?',
+      )
+    )
+      e.preventDefault()
+  }
+  function position() {
+    if (!picker?.matches(':popover-open')) return
+    const box = anchor.getBoundingClientRect()
+    const bottom = innerWidth <= 1150 ? 90 : 12
+    const above = box.top - 10
+    const below = innerHeight - bottom - box.bottom - 10
+    picker.style.maxHeight = Math.max(60, Math.max(above, below) - 10) + 'px'
+    picker.style.left =
+      Math.max(10, Math.min(box.left, innerWidth - picker.offsetWidth - 10)) + 'px'
+    picker.style.top =
+      Math.max(
+        10,
+        Math.min(
+          above >= picker.offsetHeight || above >= below
+            ? above - picker.offsetHeight
+            : box.bottom + 10,
+          innerHeight - bottom - picker.offsetHeight,
+        ),
+      ) + 'px'
+  }
   // Let the router distinguish Back/Forward from hash and focus events.
   beforeNavigate(({ type }) => {
     if (type === 'popstate' && data.stamp)
@@ -37,6 +87,8 @@
       location.reload()
       return
     }
+    edited = false
+    picker?.hidePopover?.()
     dirty = false
     menu?.hidePopover?.()
     document.documentElement.lang = data.locale
@@ -53,7 +105,12 @@
 <svelte:window
   onoffline={() => (offline = true)}
   ononline={() => (offline = false)}
-  oninput={() => (dirty = true)}
+  onresize={position}
+  onscroll={position}
+  oninput={(e) => {
+    dirty = true
+    if (e.target instanceof HTMLElement && e.target.closest('form:not(.filters)')) edited = true
+  }}
   onpageshow={(e) => {
     if (e.persisted) location.reload()
   }}
@@ -153,7 +210,8 @@
         data-sveltekit-reload
         hreflang={lang}
         aria-current={lang === data.locale ? 'true' : undefined}
-        href={'/' + lang + data.path + data.search + page.url.hash}>{languages[lang]}</a
+        onclick={changeLanguage}
+        href={'/' + lang + data.path + suffix}>{languages[lang]}</a
       >{/each}
     <a href={base + '/installieren'}>{install[data.locale].link}</a>
     {#if data.editor}<a data-sveltekit-reload href={base + '/admin'}>Redaktion</a>{/if}
@@ -174,11 +232,24 @@
 <main id="main" class={{ opening: !area }}>{@render children()}</main>
 {#if !office}
   <footer>
-    <button class="toggle" aria-label={copy.menu} popovertarget="menu"
-      >{copy.language} · {languages[data.locale]}</button
+    <button class="toggle" bind:this={anchor} aria-label={languageLabel} popovertarget="languages"
+      >{copy.language} · {languages[data.locale]} ▴</button
     >
+    <div id="languages" popover="auto" bind:this={picker} ontoggle={position}>
+      {#each locales as lang (lang)}
+        <a
+          {lang}
+          hreflang={lang}
+          data-sveltekit-reload
+          onclick={changeLanguage}
+          href={'/' + lang + data.path + suffix}
+          aria-current={lang === data.locale ? 'true' : undefined}
+          >{languages[lang]}{#if lang === data.locale}<span aria-hidden="true">✓</span>{/if}</a
+        >
+      {/each}
+    </div>
     <nav aria-label={copy.menu}>
-      <a href={campaigns}>{j.projects}</a>
+      <a href={campaigns}>{j.projects}</a><a href={base + '/schenken'}>{j.gift}</a>
       {#each sections as key (key)}
         <a aria-current={area === key ? 'page' : undefined} href={base + '/' + key}
           >{copy.nav[key]}</a
@@ -266,7 +337,7 @@
   }
   footer {
     width: var(--kh-layout-page);
-    margin: 56px auto 0;
+    margin: 0 auto;
     padding: 24px 0;
     border-top: 1px solid var(--kh-border-divider);
     display: flex;
@@ -303,9 +374,7 @@
     footer {
       margin-bottom: var(--kh-layout-dock-clear);
     }
-    footer button.toggle {
-      display: none;
-    }
+
     .brand {
       width: 100px;
       height: 66px;
@@ -369,6 +438,27 @@
   }
   .toggle span {
     font-size: 1.35rem;
+  }
+  #languages {
+    margin: 0;
+    inset: auto;
+    position: fixed;
+    width: min(270px, 92vw);
+    padding: 10px;
+    border: 1px solid var(--kh-border-control);
+    color: inherit;
+    background: var(--kh-surface-raised);
+    border-radius: 18px;
+    box-shadow: var(--kh-shadow-floating);
+  }
+  #languages a {
+    display: flex;
+    justify-content: space-between;
+    padding: 8px 12px;
+    border-radius: 10px;
+  }
+  #languages a:hover {
+    background: var(--kh-surface-private);
   }
   #menu {
     margin: 0;

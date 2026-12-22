@@ -22,22 +22,27 @@
 <a href={'/' + data.locale + '/spenden'}>{journey[data.locale].general} →</a>
 
 {#if data.reports.length}
-  <section class="archive">
-    <h2>{archiveText(data.locale)[1]}</h2>
+  <details class="archive">
+    <summary>{archiveText(data.locale)[1]} · {data.reports.length}</summary>
     <p>{archiveText(data.locale)[2]}</p>
     <ul>
       {#each data.reports as item (item.entry)}
         <li>
           <a href={'/' + data.locale + '/aktuelles/' + item.entry} lang={item.language}
-            >{item.title} →</a
+            >{item.title}</a
           ><small>{item.place}</small>
         </li>
       {/each}
     </ul>
-  </section>
+  </details>
 {/if}
 
 <style>
+  summary {
+    display: list-item;
+    padding: 12px 0;
+    color: var(--kh-text-accent);
+  }
   .archive {
     margin-top: 3rem;
   }

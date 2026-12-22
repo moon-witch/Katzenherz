@@ -95,7 +95,7 @@
           <span lang={item.fallback ? 'de' : locale}>{item.title} →</span>{#if item.fallback}
             · {messages[locale].fallback}{/if}</a
         >{/each}{/if}
-    <a href={base + '/aktuelles'}>{t.nav.aktuelles} →</a>
+    <a href={base + '/aktuelles'}>{t.nav.aktuelles}</a>
   {/if}
 </section>
 
