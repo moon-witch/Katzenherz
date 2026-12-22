@@ -9,7 +9,7 @@ COPY static static
 COPY worker worker
 COPY ops/stage.ts ops/fixtures.ts ops/
 COPY docs/design/design-tokens.css docs/design/design-tokens.css
-RUN pnpm build && CI=true pnpm prune --prod
+RUN pnpm build && CI=true pnpm prune --prod && node build/prepare.mjs --check-runtime
 FROM node:22.21.1-bookworm-slim
 RUN apt-get update && apt-get install -y --no-install-recommends ffmpeg && rm -rf /var/lib/apt/lists/*
 WORKDIR /app

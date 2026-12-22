@@ -28,6 +28,18 @@
 <svelte:head><title>{copy[0]} · KatzenHerz</title></svelte:head>
 {#if section === 'arbeit' || section === 'helfen'}
   <PageIntro fields={copy} {language} {locale} />
+  {#if section === 'helfen' && campaigns.length}
+    <div class="appeals">
+      <strong>{t.campaigns}</strong>
+      {#each campaigns as item (item.slug)}
+        <a href={base + '/aktionen/' + item.slug}
+          ><span lang={item.fallback ? 'de' : locale}>{item.title} →</span>{item.fallback
+            ? ' · ' + messages[locale].fallback
+            : ''}</a
+        >
+      {/each}
+    </div>
+  {/if}
   <div class="tiles">
     {#if section === 'arbeit'}
       {#each areas as area (area)}
@@ -83,6 +95,22 @@
 </section>
 
 <style>
+  .appeals {
+    display: flex;
+    align-items: center;
+    gap: 4px 18px;
+    flex-wrap: wrap;
+    background: #edf1e8;
+    padding: 12px 20px;
+    border-radius: 16px;
+    margin-block: 16px;
+  }
+  .appeals a {
+    color: var(--kh-text-accent);
+    display: flex;
+    flex-wrap: wrap;
+    min-height: 44px;
+  }
   .hero :global(h1) {
     text-wrap: balance;
   }

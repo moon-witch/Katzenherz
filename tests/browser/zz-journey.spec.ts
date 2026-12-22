@@ -11,6 +11,9 @@ test('Approved journey · source publication, stack, catalogue, login and benefi
   const url = process.env.DATABASE_URL!
   if (!/\/kh_test_[a-f0-9]{32}$/.test(url)) throw Error('Use pnpm e2e')
   const sql = postgres(url)
+  // The two engines share one disposable server and loopback IP. Isolate this
+  // extra OTP journey from the other authentication suites' ten-minute window.
+  await sql`delete from throttle where key like 'ip:%'`
   const ids = selection.map((c) => c.id)
   const example = crypto.randomUUID()
   const prepare = (...args: string[]) =>

@@ -7,6 +7,8 @@ import { selection } from './selection'
 import { blank, profile } from '../profile'
 import { article } from '../story'
 
+// Smoke-test module resolution after the runtime image drops development packages.
+if (process.argv[2] === '--check-runtime') process.exit(0)
 const config = webConfig.parse(process.env)
 const local =
   /^postgres:\/\/kh:localonly@127\.0\.0\.1:55432\/kh(_test_[a-f0-9]{32})?$/.test(

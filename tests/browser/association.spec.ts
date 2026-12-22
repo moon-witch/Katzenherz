@@ -86,6 +86,10 @@ test('W1 public screens fit the dock and help routes stay separate', async ({ pa
     }
   }
   await page.goto('/el/helfen')
+  await expect(page.locator('main .appeals a').first()).toHaveAttribute(
+    'href',
+    '/el/aktionen/winter',
+  )
   const links = page.locator('main .tiles a')
   await expect(links).toHaveCount(3)
   for (const [i, key] of ['katzen', 'schenken', 'spenden'].entries())
