@@ -2,6 +2,43 @@ import { test, expect } from '@playwright/test'
 import sharp from 'sharp'
 import { locales } from '../../src/lib/i18n'
 import { install } from '../../src/lib/install'
+test('W2 a fast profile visit before load still registers the root service worker', async ({
+  page,
+}) => {
+  // The worker registers on window load. Hold the logo while the route depth changes.
+  let release!: () => void
+  const delayed = new Promise<void>((resolve) => {
+    release = resolve
+  })
+  await page.route('**/logo.png', async (route) => {
+    await delayed
+    await route.continue()
+  })
+  try {
+    await page.goto('/de/katzen', { waitUntil: 'domcontentloaded' })
+    await page.locator('html[data-hydrated=true]').waitFor()
+    await page
+      .locator('.grid h2 a')
+      .first()
+      .evaluate((a: HTMLAnchorElement) => a.click())
+    await page.locator('article.detail').waitFor()
+    expect(await page.evaluate(() => document.readyState)).not.toBe('complete')
+  } finally {
+    release()
+  }
+  await page.waitForLoadState('load')
+  await expect
+    .poll(
+      () =>
+        page.evaluate(async () => {
+          const registration = await navigator.serviceWorker.getRegistration('/')
+          return registration?.active && new URL(registration.active.scriptURL).pathname
+        }),
+      { timeout: 10000 },
+    )
+    .toBe('/service-worker.js')
+})
+
 test('W2 one app identity, supported icons and a same-origin cold start', async ({
   page,
   browserName,
