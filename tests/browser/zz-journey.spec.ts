@@ -34,8 +34,22 @@ test('Approved journey · source publication, stack, catalogue, login and benefi
             .filter((a) => a instanceof CSSTransition)
             .map((a) => a.finished.catch(() => {})),
         )
-        await Promise.all([...document.images].map((i) => i.decode()))
       })
+      // A viewport change can replace the selected srcset candidate while decode is pending.
+      // Require the final candidate to decode, including on the second viewport.
+      await expect(async () => {
+        await page.evaluate(async () => {
+          await new Promise(requestAnimationFrame)
+          await Promise.all(
+            Array.from(document.images, async (image) => {
+              const source = image.currentSrc
+              await image.decode()
+              if (!image.naturalWidth || image.currentSrc !== source)
+                throw Error('Image changed during capture')
+            }),
+          )
+        })
+      }).toPass({ timeout: 5000 })
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width)
       await page.screenshot({ path: info.outputPath(name + width + '.png') })
       if (name === 'journey')
@@ -137,8 +151,10 @@ test('Approved journey · source publication, stack, catalogue, login and benefi
     await expect(page.locator('a.back')).toBeVisible()
     await page.goBack()
     await expect(page).toHaveURL(/q=Luna&location=Patras&order=za#cat-/)
-    await expect(link).toHaveCount(1)
-    await page.goto('/de/katzen')
+    await expect(link).toBeFocused()
+    await page.locator('header nav .cats').click()
+    await expect(page).toHaveURL(/\/de\/katzen$/)
+    await expect(page.locator('.count a')).toHaveCount(0)
     await expect(page.locator('.post')).toHaveCount(0)
     await page.locator('#cat-' + ids[0]).click()
     await expect(page.locator('article.detail')).toContainText('Pirate')
