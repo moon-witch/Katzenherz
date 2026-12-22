@@ -1,8 +1,16 @@
-# Implementation record · 21 December 2026
+# Implementation record · 22 December 2026
 
 [Local setup and commands](../README.md) · [Acceptance criteria](delivery-backlog.md) · [Route contracts](design/screen-map.md) · [Technical tickets](technical-implementation-plan.md)
 
 Local development and isolated staging are active. Production remains out of scope. The first local demonstration starts with a supervised editor passkey and a manually entered profile. A supporter can filter the catalogue, choose a heart, sign in with a Mailpit code, see the favourite in another authenticated context and remove it. A different account sees its own records only.
+
+## Approved staging journeys · 22 December
+
+The [audit acceptance checklist and release instructions](staging-acceptance.md) supersede earlier home and public navigation notes. The public homepage now uses the approved journey stack, with the original stack remaining the gallery reference. The three profile examples and Pirate report come from the customer archive. Their displayed availability is for testing only. No live campaign could be established. The winter appeal is labelled as a test.
+
+The deployed [application revision 99bbeea passed CI](https://github.com/moon-witch/Katzenherz/actions/runs/51057683237). The [private release inputs](https://github.com/moon-witch/Katzenherz/actions/runs/51057713689) built successfully. Both staging services reported healthy, the browser gate returned 401 without credentials, /healthz returned 200 and both engines rendered the three profiles and published report after restart. The normal Compose definition is restored, the builder stopped and zero temporary download keys remain. The stage needed no new migrations. The owner authorised publication to the existing gated staging environment. The first preparation run on the server stopped at module resolution after pruning. Restoring normal startup recovered the site. The repaired build bundles the importer dependencies and checks them in the pruned image. The approved examples were loaded once under `f2ca017` and the normal runtime configuration restored. Keep the release and example import separate from production data and editor approval.
+
+Node 22 local verification passed with 0 check errors or warnings, lint, production build, post-build module smoke check, 11 unit tests, 28 integration tests and 38 browser tests. The 46-screen comparison uses journey for the home reference. Design validation confirmed 219 tokens, 41 contrast pairs, 51 components and 46 screens. No production changes, live mail, provider charges, visitor metrics or backup operations were part of this review.
 
 ## Sponsorship milestone
 
