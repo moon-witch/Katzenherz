@@ -4,6 +4,10 @@
 
 Local development and isolated staging are active. Production remains out of scope. The first local demonstration starts with a supervised editor passkey and a manually entered profile. A supporter can filter the catalogue, choose a heart, sign in with a Mailpit code, see the favourite in another authenticated context and remove it. A different account sees its own records only.
 
+## Authenticated workspace · staging release
+
+Deployed `cbbdc67` on 22 December 2026 using the existing staging runtime. [Deployment verification and member screenshots](workspace-evidence/staging/README.md) cover the shared staging member session and a separate synthetic editor run on the staging server with the same release image. The single active editor on the shared site was left untouched. Chromium and WebKit passed the desktop and phone checks. Both runtime services returned to healthy status. The public listing sets and nine page samples matched before and after deployment. No shared migrations, imports or editorial writes were required. Retain the STRATO login relay on future runtime renders.
+
 ## Authenticated workspace · local redesign
 
 The member layout now covers the overview and nested routes with four destinations. Account fields are under `konto?profile=1`. The overview selects a single authorised update with a stable tie break. Earlier and later posts remain in the animal timeline. Private notes and threads share Fragen. Synthetic before and after captures are in `docs/workspace-evidence`. The isolated Chromium and WebKit giving, supporter and workspace run passed 16 tests, followed by another two workspace checks covering member widths and locales. No staging changes.
@@ -12,7 +16,7 @@ The authenticated editor layout now hosts one assistant and six read-only views.
 
 Local verification on 22 December used a disposable database, Mailpit, synthetic payments and Chromium virtual passkeys. The design check passed for 219 tokens, 41 contrast pairs, 51 components and 46 screens. Type checking reported no errors or warnings. Lint, production build, 17 unit tests and 28 integration tests passed. The full browser suite passed 52 tests across Chromium and WebKit. The focused run also tested switching tasks with a draft save, reopening the exact draft, separate preview and approval, and verifying the resulting private update and reply. WebKit exercised the assistant with the same isolated verified session after Chromium enrolment.
 
-No staging or production deployment, owner session, live AI generation, real mail or real payment was used for this work. Physical device installation, camera capture, actual mobile keyboards, assistive technology and a full accessibility audit remain outstanding. See the matrix for remaining design differences.
+The local suite used no owner session, live AI generation, real mail or real payment. Physical device installation, camera capture, actual mobile keyboards, assistive technology and a full accessibility audit remain outstanding. See the matrix for remaining design differences.
 
 ## Staging login email · 22 December
 
