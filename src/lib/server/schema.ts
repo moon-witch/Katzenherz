@@ -584,3 +584,15 @@ export const instagramAliases = pgTable(
   },
   (t) => [primaryKey({ columns: [t.animal, t.alias] })],
 )
+
+export const editorChats = pgTable(
+  'editor_chats',
+  {
+    id: id(),
+    author: owner(),
+    revision: integer().notNull(),
+    state: jsonb().notNull(),
+    updated: time().defaultNow().notNull(),
+  },
+  (t) => [uniqueIndex('editor_chats_author_updated').on(t.author, t.updated, t.id)],
+)

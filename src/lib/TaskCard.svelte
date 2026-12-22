@@ -1,6 +1,9 @@
 <script lang="ts">
   import type { Message } from './chat'
   import Thinking from './Thinking.svelte'
+  import { inputs, assign } from './guide'
+  import type { ChatRecord, Progress } from './chatRecord'
+  import { recover } from './chatStorage'
   import ChatGuide from './ChatGuide.svelte'
   import type { Suggestion } from './dialog'
   import type { Locale } from './i18n'
@@ -12,6 +15,9 @@
     stamp,
     path,
     opening,
+    restore,
+    saveChat,
+    finishChat,
     proposal,
     changed,
     visited,
@@ -21,6 +27,9 @@
     stamp: string
     path: string
     opening: Message[]
+    restore?: ChatRecord
+    saveChat: (state: ChatRecord, files: Record<string, File>) => void
+    finishChat: (discard: boolean) => void
     proposal?: Suggestion
     changed: (v: boolean, b: boolean) => void
     visited: (path: string, subject: string) => void
@@ -42,7 +51,15 @@
   let notice = $state('')
   let lines = $state<Message[]>([])
   let first = $state(true)
+  let assistant = $state<ChatGuide>()
+  let savedGuide = $state.raw<Progress>()
+  let inputVersion = $state(0)
+  let ready = $state(false)
+  let stale = $state(false)
+  let baseVersion = ''
+  let rememberedFiles: ChatRecord['files'] = {}
   function showFields() {
+    savedGuide = assistant?.snapshot()
     detail = true
     void tick().then(() => {
       region.scrollTop = 0
@@ -57,6 +74,55 @@
   let region: HTMLElement
   let locked = $derived(busy || dirty)
   $effect(() => changed(locked, busy))
+  $effect(() => {
+    if (!ready || busy || stale || !card) return
+    void inputVersion
+    const values: Record<string, string> = {}
+    const files: Record<string, File> = {}
+    if (guide)
+      for (const f of inputs(guide)) {
+        if (f instanceof HTMLInputElement && f.type === 'file') {
+          if (f.files?.length) files[f.name] = f.files[0]
+        } else if (!['confirm', 'approval', 'password', 'token', 'passkey'].includes(f.name)) {
+          values[f.name] =
+            f instanceof HTMLInputElement && f.type === 'checkbox'
+              ? f.checked
+                ? 'yes'
+                : 'no'
+              : f.value
+        }
+      }
+    const progress = assistant?.snapshot() ?? savedGuide
+    const route = card.url.pathname.slice(base.length) + card.url.search
+    const topic =
+      (values.name && [values.name, values.location].filter(Boolean).join(' · ')) ||
+      values.title ||
+      subjectForRecord() ||
+      label ||
+      subjectFor(route)
+    const snapshot: ChatRecord = {
+      path: route,
+      title: topic.slice(0, 160),
+      version: baseVersion,
+      lines,
+      guide: progress,
+      values,
+      files: { ...rememberedFiles },
+      detail,
+      done: false,
+      dirty,
+    }
+    saveChat(JSON.parse(JSON.stringify(snapshot)), files)
+  })
+  function subjectForRecord() {
+    const data = card?.data
+    const copy = (data?.content ?? (data?.draft as { content?: unknown })?.content) as
+      { name?: string; location?: string; title?: string } | undefined
+    return copy?.name ? [copy.name, copy.location].filter(Boolean).join(' · ') : copy?.title
+  }
+  function subjectFor(route: string) {
+    return route.split('?')[0].split('/').filter(Boolean)[0] || 'Redaktion'
+  }
   // Only draft-saving operations may be invoked by the switch prompt.
   function draftForm() {
     return region?.querySelector<HTMLFormElement>('form[action^="?/save"],form[action="?/propose"]')
@@ -105,6 +171,9 @@
       response.data.stamp !== stamp
     )
       throw Error()
+    ready = false
+    savedGuide = undefined
+    rememberedFiles = {}
     first = !started
     if (first) lines = opening.slice()
     else if (
@@ -126,6 +195,7 @@
     const info = response.data
     const version = info.version ?? info.draft?.version
     const section = url.pathname.slice(base.length)
+    baseVersion = JSON.stringify([version, info.head, info.base, info.row?.version, info.draft?.id])
     const pageDraft = section.startsWith('/seiten/') && !!info.draft
     if (version && (pageDraft || info.step === 'preview' || info.step === 'review')) {
       const preview = new URL(url)
@@ -147,9 +217,38 @@
       if (info.section) label = info.section + ' · ' + language
       conversation = info.row ? (info.entries?.at(-1)?.body ?? '') : ''
       if (info.row) label = 'Privat · ' + info.row.name + ' · ' + info.row.location
+      if (first && restore) {
+        if (restore.version !== baseVersion) {
+          stale = true
+        } else {
+          savedGuide = restore.guide
+          detail = restore.detail
+          rememberedFiles = restore.files
+          for (const f of inputs(input)) {
+            if (f instanceof HTMLInputElement && f.type === 'file') {
+              const ref = restore.files[f.name]
+              if (ref) {
+                try {
+                  const dt = new DataTransfer()
+                  dt.items.add(await recover(ref))
+                  f.files = dt.files
+                  f.dispatchEvent(new Event('change', { bubbles: true }))
+                } catch {
+                  notice =
+                    'Anhang nur auf dem ursprünglichen Gerät verfügbar. Bitte erneut auswählen.'
+                  if (savedGuide) savedGuide = { ...savedGuide, current: f.name, list: false }
+                }
+              }
+            } else if (Object.hasOwn(restore.values, f.name)) assign(f, restore.values[f.name])
+          }
+          dirty = !!restore.dirty
+        }
+      }
       guide = input
-      if (pageDraft && !detail && (!first || !proposal)) reviewingPage = true
+      if (pageDraft && !detail && (!first || (!proposal && !savedGuide))) reviewingPage = true
     }
+    await tick()
+    ready = !!(input || linkToPreview || lines.length)
     region.scrollTop = 0
   }
   async function follow(url: URL) {
@@ -237,7 +336,16 @@
       if (next.type === 'error') throw Error()
       dirty = false
       await invalidateAll()
+      const terminal = action.search.match(/^\?\/(publish|send|discard|close)(?:&|$)/)
+      if (terminal) {
+        ready = false
+        finishChat(terminal[1] === 'discard')
+      }
       if (finish) {
+        if (next.type === 'redirect') {
+          const dest = new URL(next.location, card.url)
+          if (local(dest)) await load(dest)
+        }
         finish()
         return
       }
@@ -280,6 +388,7 @@
   bind:this={region}
   aria-busy={busy}
   oninput={(e) => {
+    inputVersion++
     if (e.target instanceof HTMLInputElement && e.target.name === 'name') {
       const name = e.target.value.trim().toLowerCase()
       const roster = card?.data.roster as
@@ -292,6 +401,7 @@
     if (e.target instanceof Element && e.target.closest('form[method=post]:not([name=note])'))
       dirty = true
   }}
+  onchange={() => inputVersion++}
   onclick={link}
   onkeydown={keys}
   onsubmitcapture={submit}
@@ -304,7 +414,15 @@
   {#if problem}<p role="alert">{problem}</p>{/if}
   {#if done}<p role="status">{done}</p>
     {#if outcome}<a class="action" href={outcome}>Ergebnis ansehen</a>{/if}{/if}
-  {#if card}
+  {#if stale}
+    <section class="next">
+      <strong>Der Entwurf hat eine neuere Fassung.</strong>
+      <p>
+        Deine früheren Angaben wurden nicht übertragen. Öffne die aktuelle Fassung über Aufgaben.
+      </p>
+    </section>
+    {#each lines as line, i (i)}<p>{line.text}</p>{/each}
+  {:else if card}
     {#key card}
       {#if linkToPreview && (!guide || detail || reviewingPage)}
         <section class="next">
@@ -325,6 +443,8 @@
       </div>
       {#if guide && !detail && !reviewingPage}
         <ChatGuide
+          bind:this={assistant}
+          resume={savedGuide}
           form={guide}
           {conversation}
           path={card.url.pathname.slice(base.length)}

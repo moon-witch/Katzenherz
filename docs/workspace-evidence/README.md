@@ -12,6 +12,8 @@ All captures use disposable local accounts. The images show application screens 
 | Selected animal | [Timeline](after-chromium-timeline-1440.png) | [Timeline](after-chromium-timeline-390.png) |
 | Editor before | [Editor](before-chromium-admin-1440.png) | [Editor](before-chromium-admin-390.png) |
 | Editor after | [Heute](after-chromium-admin-1440.png) | [Heute](after-chromium-admin-390.png) |
+| Resume a chat | [Desktop](after-chromium-chats-1440.png) | [Mobile](after-chromium-chats-390.png) |
+| Editable summary | [Desktop](after-chromium-summary-1440.png) | [Mobile](after-chromium-summary-390.png) |
 | Public proposal | [Desktop](after-chromium-proposal-1440.png) | [Mobile](after-chromium-proposal-390.png) |
 | Private draft preview link | [Desktop](after-chromium-draft-1440.png) | [Mobile](after-chromium-draft-390.png) |
 | Task selection | [Panel](after-chromium-assistant-1440.png) | [Overlay](after-chromium-assistant-390.png) |
@@ -53,6 +55,6 @@ One composer handles Enter and the send arrow. Public writing requests default t
 
 ## Limits of this verification
 
-The prototypes illustrate recognisable animal photos and a populated work queue. The seeded profiles have no approved image, so photo slots are omitted until the fixture supplies one. A submitted update has a real uploaded image. The queue is a snapshot of authorised server records, refreshed on actions or reconnect. Enrolled local uploads keep a separate device queue. There is no live push stream or new-message jump control. Task notes belong to saved updates. Other workflows resume from their own domain drafts and version history. Arbitrary unsaved form text cannot be recovered after closing the tab.
+The prototypes illustrate recognisable animal photos and a populated work queue. The seeded profiles have no approved image, so photo slots are omitted until the fixture supplies one. A submitted update has a real uploaded image. The queue is a snapshot of authorised server records, refreshed on actions or reconnect. Enrolled local uploads keep a separate device queue. There is no live push stream or new-message jump control. Task notes belong to saved updates. Other workflows resume from their own domain drafts and version history. Chats restores saved guided responses and composer text. Independent forms outside the assistant and unsynchronised changes are excluded.
 
-The local German router also works without an API key. OpenAI receives only opted-in editorial proposal inputs. The test transport verifies the request and response schema without a paid generation. There is no general model access to editorial records or autonomous multi-step execution. Real installation, camera and keyboard hardware, screen readers and complete zoom and contrast coverage require further verification.
+The local German router also works without an API key. Public writing instructions use the current conversation only. Restoring a chat does not call OpenAI. The test transport verifies the request and response schema without a paid generation. There is no general model access to editorial records or autonomous multi-step execution. Real installation, camera and keyboard hardware, screen readers and complete zoom and contrast coverage require further verification.

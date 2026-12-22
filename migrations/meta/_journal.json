@@ -225,6 +225,13 @@
       "when": 1797893898574,
       "tag": "0031_instagram_review",
       "breakpoints": true
+    },
+    {
+      "idx": 32,
+      "version": "7",
+      "when": 1797977033271,
+      "tag": "0032_editor_chats",
+      "breakpoints": true
     }
   ]
 }

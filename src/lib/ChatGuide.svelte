@@ -1,5 +1,6 @@
 <script lang="ts">
   import { onDestroy, untrack } from 'svelte'
+  import type { Progress } from './chatRecord'
   import Thinking from './Thinking.svelte'
   import { enter, contextOf, followChat, type Message } from './chat'
   import { askOpenAI, allowed, sensitive, keys, type Suggestion } from './dialog'
@@ -7,6 +8,7 @@
   import type { Locale } from './i18n'
   import Icon from './Icon.svelte'
   let {
+    resume,
     form,
     path,
     lines = $bindable(),
@@ -22,6 +24,7 @@
     conversation,
     duplicates,
   }: {
+    resume?: Progress
     form: HTMLFormElement
     path: string
     lines: Message[]
@@ -100,7 +103,12 @@
       { role: 'assistant', text: label(f) + ' · ' + question(f), local },
       {
         role: 'user',
-        text: f.type === 'file' ? 'Datei hinzugefügt' : valueOf(f) || 'Ohne Angabe',
+        text:
+          f.type === 'file'
+            ? valueOf(f)
+              ? 'Datei hinzugefügt'
+              : 'Ohne Anhang'
+            : valueOf(f) || 'Ohne Angabe',
         local,
       },
     )
@@ -175,6 +183,38 @@
   }
   let followup = $state('')
   let failed = $state('')
+  untrack(() => {
+    if (!resume) return
+    current = resume.current ? field(resume.current) : undefined
+    answer = resume.answer
+    completed = [...resume.completed]
+    list = resume.list
+    advanced = resume.advanced
+    offer = resume.offer
+    failed = resume.failed
+    followup = resume.followup
+    const attached = fields.find((f) => f instanceof HTMLInputElement && f.files?.length)
+    const file = attached instanceof HTMLInputElement && attached.files?.[0]
+    if (file) {
+      media = URL.createObjectURL(file)
+      video = file.type.startsWith('video/')
+    }
+  })
+  export function snapshot(): Progress {
+    void version
+    const last = lines.at(-1)
+    return {
+      current: current?.name,
+      answer: waiting && last?.role === 'user' ? last.text : answer,
+      completed: [...completed],
+      list,
+      advanced,
+      offer,
+      followup,
+      failed,
+    }
+  }
+
   async function generate() {
     const instruction = answer.trim()
     const focus = offer
@@ -353,25 +393,28 @@
             >{/if}
         {/if}
       {/key}
-    {:else}
-      <div class="bubble">
-        {list
-          ? 'Was möchtest du ändern?'
-          : 'Schau dir deine Angaben an. Du kannst sie ändern oder zur Prüfung weitergehen.'}
-      </div>
-      {#if !list}
-        <details>
-          <summary>Alle Angaben ansehen</summary>
-          {#each choices as item (item.name)}
-            <p><strong>{label(item)}</strong> · {valueOf(item) || '–'}</p>
-          {/each}
-        </details>
-        <button disabled={busy} onclick={save}
-          >{path.startsWith('/posteingang')
-            ? 'Antwort prüfen'
-            : 'Entwurf speichern und prüfen'}</button
-        >{/if}
-    {/if}
+    {:else if list}<div class="bubble">Was möchtest du ändern?</div>{:else}
+      <section class="summary" aria-label="Zusammenfassung">
+        <div class="intro">
+          <h3>Deine Zusammenfassung</h3>
+          <p>
+            {path.startsWith('/posteingang')
+              ? 'Nur für diese Unterhaltung. Vor dem Senden nochmals prüfen.'
+              : 'Bestätige den Entwurf für die Vorschau. Die Veröffentlichung gibst du danach separat frei.'}
+          </p>
+        </div>
+        {#each choices.filter((item) => item.type !== 'file' || valueOf(item)) as item (item.name)}
+          <button onclick={() => select(item)}
+            ><span><b>{label(item)}</b>{valueOf(item) || 'Ohne Angabe'}</span><em>Ändern</em
+            ></button
+          >
+        {/each}
+      </section>
+      <button disabled={busy} onclick={save}
+        >{path.startsWith('/posteingang')
+          ? 'Antwort prüfen'
+          : 'Entwurf speichern und prüfen'}</button
+      >{/if}
     {#if !waiting && !offer}
       {#if list}
         {#each advanced ? fields : choices as entry (entry.name)}
@@ -383,7 +426,7 @@
             >Weitere Angaben und Sprachen</button
           >{/if}
         <button class="pill" onclick={() => select()}>Zur Zusammenfassung</button>
-      {:else}
+      {:else if current}
         <button
           class="pill"
           onclick={() => {
@@ -448,6 +491,58 @@
 </div>
 
 <style>
+  .summary {
+    border: 1px solid var(--kh-border-divider);
+    border-radius: 20px;
+    overflow: hidden;
+    background: white;
+    margin: 10px 0 14px;
+  }
+  .summary .intro {
+    background: var(--kh-palette-mist);
+    padding: 16px;
+  }
+  .summary h3 {
+    margin: 0;
+    font: inherit;
+    font-weight: 850;
+    font-size: 19px;
+  }
+  .summary p {
+    margin: 6px 0 0;
+    font-size: 14px;
+  }
+  .summary button {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    text-align: left;
+    width: 100%;
+    border-radius: 0;
+    border-bottom: 1px solid var(--kh-border-divider);
+    color: inherit;
+    background: white;
+    box-shadow: none;
+    padding: 9px 14px;
+    gap: 12px;
+    font-weight: 500;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+  .summary button:hover {
+    background: var(--kh-palette-paper);
+  }
+  .summary b {
+    display: block;
+    font-size: 13px;
+  }
+  .summary em {
+    font-size: 13px;
+    font-family: inherit;
+    font-style: normal;
+    color: var(--kh-palette-pine);
+    text-decoration: underline;
+  }
   .thread {
     display: flex;
     flex-direction: column;

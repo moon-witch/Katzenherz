@@ -1,11 +1,13 @@
 <script lang="ts">
   import { page } from '$app/state'
   import { pushState, afterNavigate, invalidate } from '$app/navigation'
-  import { tick, onMount, setContext } from 'svelte'
+  import { tick, onMount, setContext, untrack } from 'svelte'
   import { classify, identify, tasks, intents, views, type Intent } from '$lib/workspace'
   import { askOpenAI, sensitive, type Suggestion } from '$lib/dialog'
   import { sections, association } from '$lib/association'
   import { onDestroy } from 'svelte'
+  import { ChatStorage, Recorder, forget, ticket, type Ticket } from '$lib/chatStorage'
+  import type { ChatRecord, Summary, Saved } from '$lib/chatRecord'
   import Thinking from '$lib/Thinking.svelte'
   import { enter, contextOf, followChat, type Message } from '$lib/chat'
   import Icon from '$lib/Icon.svelte'
@@ -31,7 +33,9 @@
     offline = $state(false),
     wide = $state(false)
   let panel: HTMLDialogElement, button: HTMLButtonElement
-  let mode = $state<'start' | 'queue' | 'all' | 'work' | 'select' | 'pages' | 'clarify'>('start')
+  let mode = $state<
+    'start' | 'queue' | 'all' | 'work' | 'select' | 'pages' | 'clarify' | 'history'
+  >('start')
   let text = $state(''),
     query = $state(''),
     intent = $state<Intent>('update')
@@ -118,10 +122,157 @@
               : ['newCat', 'update', 'instagram', 'page'],
   )
   let activeCard = $state<TaskCard>()
-  function switchTask(path: string) {
+  let writer: Recorder | undefined
+  let starter: Recorder | undefined
+  let restore = $state.raw<ChatRecord>()
+  let saved = $state('')
+  let issue = $state('')
+  let chats = $state<Summary[]>([])
+  let loading = $state(false)
+  let transcript = $state.raw<ChatRecord>()
+  const storage = new ChatStorage(untrack(() => data.stamp))
+  function begin(ref: Ticket = ticket()) {
+    const journal = new Recorder(storage, ref, (status) => {
+      if (journal === writer || journal === starter) saved = status
+    })
+    return journal
+  }
+  function retain(record: ChatRecord, files: Record<string, File>) {
+    untrack(() => {
+      if (!writer) writer = begin()
+      writer.put(record, files)
+    })
+  }
+  function finishChat(discard: boolean) {
+    if (writer) void writer.finish(discard)
+  }
+  $effect(() => {
+    if (!['clarify', 'select', 'pages', 'all', 'start'].includes(mode) || (!lines.length && !text))
+      return
+    const initial: ChatRecord = {
+      path: '',
+      title: (lines[0]?.text || text || 'Neue Unterhaltung').slice(0, 100),
+      detail: false,
+      values: {},
+      files: {},
+      version: '',
+      lines,
+      done: false,
+      start: {
+        mode: mode as NonNullable<ChatRecord['start']>['mode'],
+        text,
+        intent,
+        query,
+        selected,
+        proposal,
+        message,
+      },
+    }
+    const state = JSON.parse(JSON.stringify(initial))
+    untrack(() => {
+      starter ??= begin()
+      starter.put(state)
+    })
+  })
+  function flush() {
+    return Promise.all([writer?.flush(), starter?.flush()]).then(
+      (checks) => !checks.includes(false),
+    )
+  }
+  async function historyList() {
+    cancel()
+    loading = true
+    issue = ''
+    transcript = undefined
+    mode = 'history'
+    try {
+      if (!(await flush())) issue = 'Nicht alle Eingaben sind gesichert.'
+      chats = await storage.list()
+    } catch {
+      issue = 'Verlauf nicht erreichbar. Bitte Verbindung prüfen.'
+    } finally {
+      loading = false
+    }
+  }
+  async function resume(id: string) {
+    if (loading || sending) return
+    issue = ''
+    loading = true
+    try {
+      if (!(await flush())) {
+        issue = 'Sichere zuerst deine Änderungen.'
+        return
+      }
+      const item = await storage.read(id)
+      if (item.state.done) {
+        transcript = item.state
+        return
+      }
+      if (writer?.ref.id === id && pinned) {
+        mode = 'work'
+        return
+      }
+      if (item.state.start) {
+        const s = item.state.start
+        starter = begin({ id, revision: item.revision })
+        lines = item.state.lines
+        mode = s.mode
+        intent = intents.find((i) => i === s.intent) ?? 'newCat'
+        query = s.query
+        selected = s.selected
+        proposal = s.proposal
+        text = s.text
+        message = s.message
+        return
+      }
+      switchTask(item.state.path, item)
+    } catch {
+      issue = 'Gespräch konnte nicht geladen werden.'
+    } finally {
+      loading = false
+    }
+  }
+  async function removeChat(chat: Summary) {
+    if (!confirm('Chatverlauf löschen? Gespeicherte Entwürfe bleiben erhalten.')) return
+    try {
+      const latest = await storage.read(chat.id)
+      await storage.remove(chat)
+      for (const file of Object.values(latest.state.files)) void forget(file).catch(() => {})
+      if (writer?.ref.id === chat.id) {
+        writer = undefined
+        pinned = actual = ''
+        locked = false
+      }
+      if (starter?.ref.id === chat.id) {
+        starter = undefined
+        lines = []
+        text = ''
+      }
+      chats = chats.filter((c) => c.id !== chat.id)
+    } catch {
+      issue = 'Gespräch wurde geändert. Lade den Verlauf erneut.'
+    }
+  }
+  function newSession() {
+    cancel()
+    void starter?.flush()
+    starter = undefined
+    text = query = message = ''
+    lines = []
+    proposal = undefined
+    mode = 'start'
+  }
+  function switchTask(path: string, item?: Saved) {
+    void writer?.flush()
+    writer = item ? begin({ id: item.id, revision: item.revision }) : starter
+    starter = undefined
+    restore = item?.state
+    saved = ''
+    text = ''
+
     generation++
-    pinnedProposal = proposal
-    pinnedLines = lines
+    pinnedProposal = item ? undefined : proposal
+    pinnedLines = item ? item.state.lines : lines
     proposal = undefined
     lines = []
     subject = ''
@@ -136,7 +287,7 @@
       mode = 'work'
       return
     }
-    if (path === actual && pinned) {
+    if (path === actual && pinned && !(path.includes('/neu') && lines.length)) {
       mode = 'work'
       return
     }
@@ -216,7 +367,38 @@
       void tick().then(() => button?.focus({ preventScroll: true }))
     }
   }
+  let restoring = false
+  const hint = 'kh-chat-resume'
+  function leaving() {
+    void flush()
+    const active =
+      mode === 'work' ? writer : mode === 'history' || mode === 'queue' ? undefined : starter
+    try {
+      if (shown && active) sessionStorage.setItem(hint, active.ref.id)
+      else sessionStorage.removeItem(hint)
+    } catch {
+      /* Chat history remains available on the server. */
+    }
+  }
   onMount(() => {
+    try {
+      const latest = sessionStorage.getItem(hint)
+      sessionStorage.removeItem(hint)
+      if (
+        latest &&
+        (performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming)?.type ===
+          'reload'
+      ) {
+        restoring = true
+        mode = 'history'
+        shown = true
+        void resume(latest).finally(() => {
+          restoring = false
+        })
+      }
+    } catch {
+      /* Browser storage is optional. */
+    }
     const mq = matchMedia('(max-width:999px)')
     const resize = () => {
       narrow = mq.matches
@@ -243,6 +425,7 @@
   })
   afterNavigate(async () => {
     await tick()
+    if (restoring) return
     const params = page.url.searchParams
     if (
       params.has('assistant') ||
@@ -257,11 +440,32 @@
   $effect(() => {
     const modal = narrow
     if (!panel) return
-    if (panel.open) panel.close()
+    const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches
+    const frames = [
+      { transform: modal ? 'translateY(36px)' : 'translateX(100%)', opacity: 0 },
+      { transform: 'translate(0)', opacity: 1 },
+    ]
     if (shown) {
+      if (panel.open) panel.close()
       if (modal) panel.showModal()
       else panel.show()
+    } else if (!panel.open) return
+    if (reduce) {
+      if (!shown) panel.close()
+      return
     }
+    const anim = panel.animate(frames, {
+      direction: shown ? 'normal' : 'reverse',
+      duration: shown ? 260 : 190,
+      easing: shown ? 'cubic-bezier(.16,1,.3,1)' : 'ease-in',
+    })
+    anim.onfinish = () => {
+      if (!shown) {
+        panel.close()
+        button?.focus({ preventScroll: true })
+      }
+    }
+    return () => anim.cancel()
   })
   function back() {
     if (shown) {
@@ -272,6 +476,7 @@
 </script>
 
 <svelte:window
+  onpagehide={leaving}
   onpopstate={back}
   ononline={() => {
     offline = false
@@ -348,16 +553,7 @@
     <button aria-label="Minimieren" onclick={minimise}>×</button>
   </div>
   <div class="tabs">
-    <button
-      aria-pressed={mode === 'start'}
-      onclick={() => {
-        cancel()
-        proposal = undefined
-        lines = []
-        mode = 'start'
-        message = ''
-      }}>Start</button
-    >
+    <button aria-pressed={mode === 'start'} onclick={newSession}>Start</button>
     <button
       aria-pressed={mode === 'queue'}
       onclick={() => {
@@ -375,9 +571,47 @@
         else choose('drafts')
       }}>Entwurf</button
     >
+    <button aria-pressed={mode === 'history'} onclick={historyList}>Chats</button>
   </div>
+  {#if saved && mode !== 'history'}<button class="sync" onclick={() => void flush()}>{saved}</button
+    >{/if}
   {#if offline}<small>Offline · Stand möglicherweise veraltet</small>{/if}
-  {#if mode !== 'work'}
+  {#if mode === 'history'}
+    <div class="body journal">
+      <h2>Deine <em>Chats</em></h2>
+      {#if issue}<p role="alert">{issue}</p>{/if}
+      {#if loading}<Thinking />
+      {:else if transcript}
+        <button class="chip" onclick={() => (transcript = undefined)}>Alle Chats</button>
+        <h3>{transcript.title}</h3>
+        {#each transcript.lines as line, i (i)}<p
+            class={line.role === 'user' ? 'userline' : 'prompt'}
+          >
+            {line.text}
+          </p>{/each}
+      {:else}
+        <button class="chip" onclick={newSession}>＋ Neues Gespräch</button>
+        {#each chats as chat (chat.id)}
+          <article>
+            <button class="line" onclick={() => resume(chat.id)}>
+              <span
+                ><strong>{chat.title}</strong><small
+                  >{chat.done ? 'Abgeschlossen' : 'Fortsetzen'} · {when(
+                    data.locale,
+                    chat.updated,
+                  )}</small
+                ></span
+              >
+            </button><button
+              class="chip"
+              aria-label={'Chat löschen · ' + chat.title}
+              onclick={() => removeChat(chat)}>×</button
+            >
+          </article>
+        {:else}<p>Deine Gespräche erscheinen hier, sobald du eine Aufgabe beginnst.</p>{/each}
+      {/if}
+    </div>
+  {:else if mode !== 'work'}
     <div class="body">
       {#if mode === 'clarify'}<div {@attach followChat} class="stream">
           {#each lines as line, i (i)}<p class={line.role === 'user' ? 'userline' : 'prompt'}>
@@ -484,8 +718,14 @@
   {:else if protectedMode}<small>Geschützte Aufgabe · keine Weitergabe an KI</small>{/if}
   {#if pendingPath && mode === 'work'}
     <div class="switching" role="group" aria-label="Aufgabe wechseln">
-      <strong>Ungespeicherte Eingaben</strong>
+      <strong>Wie möchtest du mit diesem Chat fortfahren?</strong>
       <button class="chip" onclick={() => (pendingPath = '')}>Bei dieser Aufgabe bleiben</button>
+      <button
+        class="chip"
+        onclick={async () => {
+          if (await flush()) switchTask(pendingPath)
+        }}>Im Verlauf behalten und wechseln</button
+      >
       {#if activeCard?.canSave()}<button
           class="chip"
           onclick={() => {
@@ -497,7 +737,10 @@
       <button
         class="chip"
         onclick={() => {
-          if (confirm('Ungespeicherte Eingaben verwerfen?')) switchTask(pendingPath)
+          if (confirm('Ungespeicherte Eingaben verwerfen?')) {
+            finishChat(true)
+            switchTask(pendingPath)
+          }
         }}>Verwerfen und wechseln</button
       >
     </div>
@@ -510,6 +753,9 @@
           stamp={data.stamp}
           path={pinned}
           opening={pinnedLines}
+          {restore}
+          saveChat={retain}
+          {finishChat}
           proposal={pinnedProposal}
           changed={(v, b) => {
             locked = v
@@ -526,6 +772,53 @@
 </dialog>
 
 <style>
+  .journal article {
+    display: flex;
+    align-items: center;
+    border-bottom: 1px solid var(--kh-border-divider);
+    gap: 8px;
+  }
+  .journal article .line {
+    flex: 1;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  .journal article .chip {
+    font-size: 22px;
+    min-width: 44px;
+  }
+  .sync {
+    display: block;
+    color: var(--kh-palette-pine);
+    background: none;
+    box-shadow: none;
+    padding: 2px 14px 5px;
+    text-align: right;
+    font-size: 13px;
+    border: none;
+    min-height: 0;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .workspace {
+      transition: margin-right 0.26s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    dialog
+      :global(
+        :is(.bubble, .me, .summary, .userline, .prompt, .next, .journal article, [role='status'])
+      ) {
+      animation: appear 0.24s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+  }
+  @keyframes appear {
+    from {
+      opacity: 0;
+      transform: translateY(9px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
   .stream {
     max-height: 100%;
     overflow: auto;
@@ -678,7 +971,8 @@
     padding: 4px 16px;
   }
   .tabs {
-    padding: 8px 14px;
+    padding: 8px 8px;
+    gap: 2px;
   }
   .cap button,
   .tabs button,
@@ -705,6 +999,8 @@
   .tabs button {
     flex: 1;
     padding: 4px;
+    min-width: 0;
+    overflow-wrap: anywhere;
   }
   .body {
     padding: 8px 18px;

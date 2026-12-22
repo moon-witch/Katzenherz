@@ -41,7 +41,16 @@ test('workspace', async ({ page, browserName }) => {
     for (const width of [1440, 390]) {
       await target.setViewportSize({ width, height: width === 390 ? 844 : 960 })
       await target.evaluate(() => document.fonts.ready)
-      if (name === 'proposal')
+      if (process.env.KH_WORKSPACE_CAPTURE)
+        await target.evaluate(async () => {
+          await Promise.allSettled(
+            document
+              .getAnimations()
+              .filter((a) => a.effect?.getTiming().iterations !== Infinity)
+              .map((a) => a.finished),
+          )
+        })
+      if (name === 'proposal' || name === 'summary')
         await expect
           .poll(() =>
             target
@@ -119,6 +128,12 @@ test('workspace', async ({ page, browserName }) => {
     await mobile.getByLabel('Antwort übernehmen').click()
     await expect(mobile.getByText('Welchen Ort soll ich angeben?')).toBeVisible()
     const reply = mobile.getByLabel('Deine Antwort im Chat')
+    const saved = mobile.locator('#assistant .sync')
+    await reply.fill('Chan')
+    await expect(saved).toHaveText('Gespeichert')
+    await mobile.reload()
+    await expect(reply).toHaveValue('Chan')
+    await expect(mobile.getByText('Welchen Ort soll ich angeben?')).toBeVisible()
     await reply.fill('Chania')
     await reply.press('Enter')
     await expect(mobile.getByText('Was möchtest du erzählen?')).toBeVisible()
@@ -130,6 +145,9 @@ test('workspace', async ({ page, browserName }) => {
     await expect(mobile.locator('.me').last()).toHaveText('Sie spielt im Hof')
     await expect(mobile.getByLabel('Die Assistenz antwortet')).toBeVisible()
     await expect(mobile.getByText('Luna spielt im Hof in Chania.')).toBeVisible()
+    await expect(saved).toHaveText('Gespeichert')
+    await mobile.reload()
+    await expect(mobile.getByText('Luna spielt im Hof in Chania.')).toBeVisible()
     await mobile.getByLabel('Minimieren').click()
     await mobile.locator('.launcher').click()
     await reply.fill('Kürzer bitte')
@@ -140,6 +158,19 @@ test('workspace', async ({ page, browserName }) => {
     await expect(mobile.locator('#assistant [name=location]')).toHaveValue('Chania')
     await expect(mobile.locator('#assistant [name=story]')).toHaveValue('Luna spielt.')
     await expect(mobile.getByText('Möchtest du ein Foto hinzufügen?')).toBeVisible()
+    await mobile.getByRole('button', { name: 'Start', exact: true }).click()
+    await mobile.getByRole('button', { name: 'Katze anlegen', exact: true }).click()
+    await mobile.getByText('Im Verlauf behalten und wechseln').click()
+    await reply.fill('Milo')
+    await reply.press('Enter')
+    await expect(saved).toHaveText('Gespeichert')
+    await mobile.getByRole('button', { name: 'Chats', exact: true }).click()
+    await expect(mobile.locator('.journal')).toContainText('Milo')
+    await capture('chats', mobile)
+    await mobile.setViewportSize({ width: 390, height: 844 })
+    await mobile.locator('.journal .line').filter({ hasText: 'Luna · Chania' }).click()
+    await expect(mobile.getByText('Möchtest du ein Foto hinzufügen?')).toBeVisible()
+    await expect(mobile.locator('#assistant [name=story]')).toHaveValue('Luna spielt.')
     await mobile.getByText('Felder im Detail').click()
     await expect(mobile.getByText('Bitte Identität prüfen.', { exact: false })).toBeVisible()
     await mobile.locator('#assistant [name=name]').fill('Testprofil')
@@ -182,6 +213,8 @@ test('workspace', async ({ page, browserName }) => {
     await safari.close()
   }
   page.setDefaultTimeout(7500)
+  expect((await reader.request.get('/api/admin/chats')).status()).toBe(403)
+  expect((await page.request.get('/api/admin/chats')).status()).toBe(403)
   const panel = page.locator('#assistant')
   await page.locator('.launcher').click()
   await expect(panel).toBeVisible()
@@ -204,6 +237,12 @@ test('workspace', async ({ page, browserName }) => {
   }
   await panel.getByRole('button', { name: 'Überspringen' }).click()
   await panel.getByRole('button', { name: 'Ja', exact: true }).click()
+  await expect(panel.locator('.summary')).toContainText('Luna spielt.')
+  await capture('summary')
+  await panel.locator('.summary button').filter({ hasText: 'Testquelle' }).click()
+  await chat.fill('Testquelle korrigiert')
+  await send.click()
+  await expect(panel.locator('.summary')).toContainText('Testquelle korrigiert')
   await panel.getByRole('button', { name: 'Entwurf speichern und prüfen' }).click()
   const draftLink = panel.getByRole('link', { name: /Vorschau der Seite öffnen/ })
   await expect(draftLink).toBeVisible()
@@ -233,6 +272,15 @@ test('workspace', async ({ page, browserName }) => {
   await panel.locator('[name=photo]').setInputFiles('static/photos/cali.webp')
   await panel.locator('[name=alt]').fill('Testbild einer Katze im Garten')
   await panel.locator('[name=rights]').check()
+  await expect(panel.locator('.sync')).toHaveText('Gespeichert')
+  await page.reload()
+  await expect(panel.locator('[name=story]')).toHaveValue(story)
+  await expect(panel.locator('[name=alt]')).toHaveValue('Testbild einer Katze im Garten')
+  await expect
+    .poll(() =>
+      panel.locator('[name=photo]').evaluate((node) => (node as HTMLInputElement).files?.[0]?.name),
+    )
+    .toBe('cali.webp')
   await panel.getByLabel('Minimieren').click()
   await expect(panel).toBeHidden()
   await page.setViewportSize({ width: 1440, height: 960 })
