@@ -6,6 +6,8 @@
   import { askOpenAI, sensitive, type Suggestion } from '$lib/dialog'
   import { sections, association } from '$lib/association'
   import { onDestroy } from 'svelte'
+  import Thinking from '$lib/Thinking.svelte'
+  import { enter, contextOf, followChat, type Message } from '$lib/chat'
   import Icon from '$lib/Icon.svelte'
   import TaskCard from '$lib/TaskCard.svelte'
   import { when } from '$lib/giving'
@@ -43,8 +45,8 @@
     message = $state('')
   let proposal = $state<Suggestion>(),
     pinnedProposal = $state<Suggestion>(),
-    request = $state(''),
-    pinnedRequest = $state(''),
+    lines = $state<Message[]>([]),
+    pinnedLines = $state<Message[]>([]),
     thinking = $state(false)
   let controller: AbortController | undefined
   onDestroy(() => controller?.abort())
@@ -53,39 +55,40 @@
     controller = undefined
     thinking = false
   }
-  async function generate() {
-    if (!text.trim() || thinking || offline) return
-    const input = text.trim()
-    const id = classify(input)
-    if (
-      sensitive(input) ||
-      (id && (id === 'queue' || tasks[id].model === 'none' || id === 'update'))
-    ) {
-      message = 'Geschützte Angaben bleiben hier. Verwende den Pfeil für eine lokale Aufgabe.'
-      return
-    }
+  async function generate(input: string) {
     const job = (controller = new AbortController())
     message = ''
+    mode = 'clarify'
     thinking = true
+    const history = contextOf(lines)
+    lines.push({ role: 'user', text: input })
     try {
-      const prior = mode === 'clarify' ? request.slice(-1100) : ''
       const answer = await askOpenAI(
-        { scope: 'clarify', instruction: input, consent: true, language: 'de', previous: prior },
+        {
+          scope: 'clarify',
+          instruction: input,
+          consent: true,
+          language: 'de',
+          previous: '',
+          history,
+          focus: '',
+        },
         job.signal,
       )
       if (job.signal.aborted) return
-      request = [prior, input].filter(Boolean).join('\n')
-      text = ''
-      proposal = answer
       if (answer.intent === 'clarify') {
-        proposal = undefined
-        mode = 'clarify'
-        message = answer.question || 'Um welche öffentliche Seite geht es?'
+        lines.push({
+          role: 'assistant',
+          text: answer.question || 'Um welche öffentliche Seite geht es?',
+        })
         return
       }
       choose(answer.intent, answer.subject || input, answer)
     } catch (e) {
-      if (!job.signal.aborted) message = e instanceof Error ? e.message : 'Bitte erneut versuchen.'
+      if (!job.signal.aborted) {
+        message = e instanceof Error ? e.message : 'Bitte erneut versuchen.'
+        mode = 'all'
+      }
     } finally {
       if (controller === job) cancel()
     }
@@ -118,9 +121,9 @@
   function switchTask(path: string) {
     generation++
     pinnedProposal = proposal
-    pinnedRequest = request
+    pinnedLines = lines
     proposal = undefined
-    request = ''
+    lines = []
     subject = ''
     pendingPath = ''
     locked = false
@@ -147,7 +150,7 @@
   function choose(id: Intent, input = '', answer?: Suggestion) {
     cancel()
     proposal = answer
-    if (!answer) request = input || tasks[id].label
+    if (!answer) lines = [{ role: 'user', text: input || tasks[id].label }]
     if (id === 'page') {
       message = 'Welche Webseite möchtest du bearbeiten?'
       mode = 'pages'
@@ -173,9 +176,21 @@
   function send(e: SubmitEvent) {
     e.preventDefault()
     const input = text.trim()
-    if (!input) return
+    if (!input || thinking) return
     text = ''
     const id = classify(input)
+    const local =
+      sensitive(input) ||
+      (id &&
+        (id === 'queue' ||
+          tasks[id].model === 'none' ||
+          id === 'update' ||
+          input.toLowerCase() === tasks[id].label.toLowerCase())) ||
+      /^profil (von|für) [^ ]+$/i.test(input)
+    if (data.canSuggest && !offline && !local && mode !== 'select' && mode !== 'pages') {
+      void generate(input)
+      return
+    }
     if (id === 'queue') mode = 'queue'
     else if (id) choose(id, input)
     else if (mode === 'select' && input) {
@@ -184,8 +199,7 @@
       selected = named.map((c) => c.id)
       query = named.length ? '' : input
     } else {
-      request = input
-      if (data.canSuggest && !sensitive(input)) text = input
+      lines = [{ role: 'user', text: input, local: true }]
       mode = 'all'
       message = 'Welche Aufgabe meinst du? Bitte wähle einen Bereich.'
     }
@@ -339,23 +353,43 @@
       onclick={() => {
         cancel()
         proposal = undefined
-        request = ''
+        lines = []
         mode = 'start'
         message = ''
       }}>Start</button
     >
-    <button aria-pressed={mode === 'queue'} onclick={() => (mode = 'queue')}
-      >Aufgaben ({data.queue.length})</button
+    <button
+      aria-pressed={mode === 'queue'}
+      onclick={() => {
+        cancel()
+        lines = []
+        proposal = undefined
+        mode = 'queue'
+      }}>Aufgaben ({data.queue.length})</button
     >
     <button
       aria-pressed={mode === 'work'}
-      onclick={() => (pinned ? (mode = 'work') : choose('drafts'))}>Entwurf</button
+      onclick={() => {
+        cancel()
+        if (pinned) mode = 'work'
+        else choose('drafts')
+      }}>Entwurf</button
     >
   </div>
   {#if offline}<small>Offline · Stand möglicherweise veraltet</small>{/if}
   {#if mode !== 'work'}
     <div class="body">
-      {#if request && mode !== 'start' && mode !== 'queue'}<p class="userline">{request}</p>{/if}
+      {#if mode === 'clarify'}<div {@attach followChat} class="stream">
+          {#each lines as line, i (i)}<p class={line.role === 'user' ? 'userline' : 'prompt'}>
+              {line.text}
+            </p>{/each}
+          {#if thinking}<Thinking /><button class="chip" onclick={cancel}>Abbrechen</button>{/if}
+        </div>
+      {:else if mode !== 'queue'}{#each lines as line, i (i)}<p
+            class={line.role === 'user' ? 'userline' : 'prompt'}
+          >
+            {line.text}
+          </p>{/each}{/if}
       {#if message}<p class="prompt" role="status">{message}</p>{/if}
       {#if mode === 'start' || mode === 'queue'}
         {#if mode === 'start' && segment}<button class="context" onclick={() => start(context)}
@@ -420,7 +454,7 @@
             ></button
           >
         {:else}<p>Keine passende Katze.</p>{/each}
-      {:else if mode !== 'queue'}
+      {:else if mode !== 'queue' && mode !== 'clarify'}
         <h3>{mode === 'all' ? 'Alle Aufgabenbereiche' : 'Schnell starten'}</h3>
 
         {#each mode === 'all' ? intents : starters as id (id)}<button
@@ -432,26 +466,15 @@
           >{/if}
       {/if}
     </div>
-    {#if thinking}<button class="chip" onclick={cancel}>Vorschlag wird erstellt · Abbrechen</button
-      >{/if}
     {#if data.canSuggest && mode !== 'select' && mode !== 'pages'}
-      <div class="airow">
-        <small
-          >{mode === 'clarify' ? 'Mit deiner vorherigen Anfrage. ' : ''}Nur öffentliche Texte an
-          OpenAI senden. Kostenpflichtig.</small
-        >
-        <button
-          class="chip"
-          disabled={thinking || offline || text.trim().length < 3}
-          onclick={generate}>Mit OpenAI</button
-        >
-      </div>
+      <small>Öffentlicher Chat mit OpenAI · kostenpflichtig. Keine persönlichen Angaben.</small>
     {/if}
     <form class="ask" onsubmit={send}>
       <button type="button" aria-label="Fotos und Videos" onclick={() => choose('update')}>+</button
       ><textarea
         rows="2"
         readonly={thinking}
+        onkeydown={enter}
         placeholder="Was möchtest du tun?"
         aria-label="Aufgabe"
         maxlength="800"
@@ -486,7 +509,7 @@
           {base}
           stamp={data.stamp}
           path={pinned}
-          request={pinnedRequest}
+          opening={pinnedLines}
           proposal={pinnedProposal}
           changed={(v, b) => {
             locked = v
@@ -503,6 +526,10 @@
 </dialog>
 
 <style>
+  .stream {
+    max-height: 100%;
+    overflow: auto;
+  }
   .prompt,
   .userline {
     background: white;
@@ -520,18 +547,6 @@
   }
   .prompt p {
     margin: 4px 0 0;
-  }
-  .airow {
-    display: flex;
-    gap: 8px;
-    padding: 4px 14px;
-    align-items: center;
-  }
-  .airow small {
-    font-size: 13px;
-  }
-  .airow button {
-    flex: none;
   }
   .switching {
     padding: 14px;

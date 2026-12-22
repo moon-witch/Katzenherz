@@ -49,19 +49,40 @@ export function sensitive(text: string) {
     text,
   )
 }
+const line = z.strictObject({
+  role: z.enum(['user', 'assistant']),
+  text: z.string().min(1).max(18000),
+})
+export type Line = z.infer<typeof line>
 export const turn = z
   .strictObject({
-    instruction: z.string().trim().min(3).max(1200),
+    instruction: z.string().trim().min(1).max(2400),
     consent: z.literal(true),
     scope: z.enum(kinds),
     language: z.enum(locales),
-    // Previous proposals are manually selected by the editor. No transcript.
+    history: z.array(line).max(120).default([]),
+    focus: z.enum([...keys, '']).default(''),
     previous: z.string().max(2000).default(''),
   })
-  .refine((t) => !sensitive(t.instruction + ' ' + t.previous))
+  .refine(
+    (t) =>
+      (!t.focus || allowed[t.scope].includes(t.focus)) &&
+      t.history.reduce((sum, l) => sum + l.text.length, 0) <= 32000 &&
+      !t.history.some((l) => sensitive(l.text)) &&
+      !sensitive(t.instruction + ' ' + t.previous),
+  )
 export type Turn = z.infer<typeof turn>
 export async function askOpenAI(input: Turn, signal: AbortSignal) {
-  if (!navigator.onLine || !turn.safeParse(input).success)
+  if (!navigator.onLine)
+    throw Error('Keine Verbindung. Versuche es erneut oder übernimm den Text direkt.')
+  if (
+    input.history.length > 120 ||
+    input.history.reduce((sum, l) => sum + l.text.length, 0) > 32000
+  )
+    throw Error(
+      'Dieses Gespräch ist zu lang. Sichere deinen Entwurf und beginne ein neues Gespräch.',
+    )
+  if (!turn.safeParse(input).success)
     throw Error('Bitte nur öffentliche Angaben ohne persönliche Daten eingeben.')
   const r = await fetch('/api/admin/dialog', {
     method: 'POST',

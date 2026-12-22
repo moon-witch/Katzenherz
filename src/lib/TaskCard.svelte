@@ -1,4 +1,6 @@
 <script lang="ts">
+  import type { Message } from './chat'
+  import Thinking from './Thinking.svelte'
   import ChatGuide from './ChatGuide.svelte'
   import type { Suggestion } from './dialog'
   import type { Locale } from './i18n'
@@ -9,7 +11,7 @@
     base,
     stamp,
     path,
-    request,
+    opening,
     proposal,
     changed,
     visited,
@@ -18,7 +20,7 @@
     base: string
     stamp: string
     path: string
-    request: string
+    opening: Message[]
     proposal?: Suggestion
     changed: (v: boolean, b: boolean) => void
     visited: (path: string, subject: string) => void
@@ -38,6 +40,7 @@
   let alternatives = $state<string[]>([])
   let conversation = $state('')
   let notice = $state('')
+  let lines = $state<Message[]>([])
   let first = $state(true)
   function showFields() {
     detail = true
@@ -103,6 +106,12 @@
     )
       throw Error()
     first = !started
+    if (first) lines = opening.slice()
+    else if (
+      card?.url.pathname !== url.pathname &&
+      !(card?.url.pathname.endsWith('/neu') && card.data.id === url.pathname.split('/').at(-1))
+    )
+      lines = []
     started = true
     guide = undefined
     reviewingPage = false
@@ -132,6 +141,9 @@
       language = info.lang ?? 'de'
       image = !!(info.asset || info.draft?.photo || info.draft?.image || info.draft?.video)
       label = subject || region.querySelector('.original h1')?.textContent?.trim() || 'Entwurf'
+      if (section === '/katzen/neu') label = 'Katze anlegen'
+      if (section === '/inhalte/neu') label = 'Geschichte schreiben'
+      if (section === '/aktionen/neu') label = 'Spendenaktion anlegen'
       if (info.section) label = info.section + ' · ' + language
       conversation = info.row ? (info.entries?.at(-1)?.body ?? '') : ''
       if (info.row) label = 'Privat · ' + info.row.name + ' · ' + info.row.location
@@ -285,7 +297,10 @@
   onsubmitcapture={submit}
   data-sveltekit-preload-data="off"
 >
-  {#if busy}<p aria-live="polite">Bitte warten …</p>{/if}
+  {#if !card && !problem && !done}
+    {#each opening as line, i (i)}<p>{line.text}</p>{/each}
+    <Thinking />
+  {:else if busy}<Thinking />{/if}
   {#if problem}<p role="alert">{problem}</p>{/if}
   {#if done}<p role="status">{done}</p>
     {#if outcome}<a class="action" href={outcome}>Ergebnis ansehen</a>{/if}{/if}
@@ -316,7 +331,7 @@
           title={label}
           {language}
           ai={!!card.data.canSuggest}
-          request={first ? request : ''}
+          bind:lines
           proposal={first ? proposal : undefined}
           hasPhoto={image}
           {busy}

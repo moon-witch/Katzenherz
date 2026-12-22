@@ -7,7 +7,56 @@ globalThis.fetch = async (input, init) => {
   if (url.hostname !== 'api.openai.com') return network(input, init)
   const body = JSON.parse(String(init.body))
   if (body.tool_choice.name === 'plan_editorial_turn') {
-    const { instruction, scope } = JSON.parse(body.input)
+    const { instruction, scope, history, focus } = JSON.parse(body.input)
+    const chat = history.map((m) => m.text).join('\n')
+    if (scope === 'newCat') {
+      if (
+        focus !== 'story' ||
+        ![
+          'Katze anlegen',
+          'Luna',
+          'Chania',
+          'Wie heisst die Katze?',
+          'Welchen Ort soll ich angeben?',
+        ].every((x) => chat.includes(x))
+      )
+        return Response.json({}, { status: 400 })
+      const shorter = instruction === 'Kürzer bitte'
+      if (
+        shorter &&
+        !['Sie spielt im Hof', 'Luna spielt im Hof in Chania'].every((x) => chat.includes(x))
+      )
+        return Response.json({}, { status: 400 })
+      await new Promise((resolve) => setTimeout(resolve, 500))
+      return Response.json({
+        status: 'completed',
+        output: [
+          {
+            name: 'plan_editorial_turn',
+            type: 'function_call',
+            arguments: JSON.stringify({
+              intent: 'newCat',
+              subject: 'Chania',
+              section: '',
+              question: 'Wie heisst die Katze?',
+              edits: [
+                { field: 'name', value: 'Chania' },
+                {
+                  field: 'story',
+                  value: shorter ? 'Luna spielt.' : 'Luna spielt im Hof in Chania.',
+                },
+              ],
+            }),
+          },
+        ],
+      })
+    }
+    if (
+      scope === 'story' &&
+      (!chat.includes('Testgeschichte über Luna') ||
+        !chat.includes('Luna spielt in der Morgensonne.'))
+    )
+      return Response.json({}, { status: 400 })
     if (
       !['Testgeschichte über Luna', 'Bitte kürzer schreiben'].includes(instruction) ||
       !['clarify', 'story'].includes(scope)

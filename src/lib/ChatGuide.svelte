@@ -1,13 +1,15 @@
 <script lang="ts">
-  import { tick, onDestroy, untrack } from 'svelte'
-  import { askOpenAI, allowed, type Suggestion } from './dialog'
+  import { onDestroy, untrack } from 'svelte'
+  import Thinking from './Thinking.svelte'
+  import { enter, contextOf, followChat, type Message } from './chat'
+  import { askOpenAI, allowed, sensitive, keys, type Suggestion } from './dialog'
   import { inputs, label, valueOf, question, assign, scopeFor, steps, type Entry } from './guide'
   import type { Locale } from './i18n'
   import Icon from './Icon.svelte'
   let {
     form,
     path,
-    request,
+    lines = $bindable(),
     proposal,
     language,
     ai,
@@ -22,7 +24,7 @@
   }: {
     form: HTMLFormElement
     path: string
-    request: string
+    lines: Message[]
     proposal?: Suggestion
     language: Locale
     ai: boolean
@@ -46,7 +48,9 @@
       kind === 'page' ||
       (kind === 'profile' && !!field('name')?.value),
   )
-  let current = $state.raw<Entry | undefined>(editing ? undefined : initial[0])
+  let current = $state.raw<Entry | undefined>(
+    editing ? undefined : initial.find((f) => !(['name', 'location'].includes(f.name) && f.value)),
+  )
   let answer = $state(''),
     problem = $state(''),
     waiting = $state(false),
@@ -55,9 +59,11 @@
   let offer = $state<Suggestion | undefined>(
     untrack(() => (proposal?.intent === kind && proposal.edits.length ? proposal : undefined)),
   )
-  let turns = $state<{ ask: string; answer: string }[]>([])
-  let completed = $state<string[]>([])
-  let history: HTMLElement
+
+  let completed = $state<string[]>(
+    initial.filter((f) => ['name', 'location'].includes(f.name) && f.value).map((f) => f.name),
+  )
+
   let version = $state(0)
   let choices = $derived.by(() => {
     void version
@@ -65,7 +71,7 @@
   })
   let aiHere = $derived(ai && kind !== 'clarify')
   let previous = $state(false)
-  let clarification = $state('')
+
   let requestController: AbortController | undefined
   let media = $state(''),
     video = $state(false)
@@ -73,19 +79,13 @@
     requestController?.abort()
     if (media) URL.revokeObjectURL(media)
   })
-  function scroll() {
-    void tick().then(() => {
-      if (history) history.scrollTop = history.scrollHeight
-    })
-  }
   function select(next?: Entry) {
-    clarification = ''
+    followup = failed = ''
     current = next
     answer = problem = ''
     previous = false
     list = false
     advanced = false
-    scroll()
   }
   function advance() {
     const next = choices.find(
@@ -95,7 +95,15 @@
   }
   function record(f: Entry) {
     completed.push(f.name)
-    turns.push({ ask: label(f), answer: valueOf(f) || 'Ohne Angabe' })
+    const local = !allowed[kind].includes(f.name)
+    lines.push(
+      { role: 'assistant', text: label(f) + ' · ' + question(f), local },
+      {
+        role: 'user',
+        text: f.type === 'file' ? 'Datei hinzugefügt' : valueOf(f) || 'Ohne Angabe',
+        local,
+      },
+    )
     dirty()
     version++
     advance()
@@ -144,49 +152,68 @@
         return
       }
     }
+    archiveOffer()
+    lines.push({ role: 'user', text: 'Vorschlag übernommen' })
     for (const { input, value } of edits) {
       if (!input) continue
       assign(input, value)
       completed.push(input.name)
-      turns.push({ ask: label(input), answer: value })
     }
     offer = undefined
     version++
     dirty()
     advance()
   }
+  function archiveOffer() {
+    if (!offer) return
+    lines.push({
+      role: 'assistant',
+      text: ['Vorschlag', ...offer.edits.map((e) => labelFor(e.field) + ' · ' + e.value)].join(
+        '\n',
+      ),
+    })
+  }
+  let followup = $state('')
+  let failed = $state('')
   async function generate() {
-    if (waiting || !aiHere || !answer.trim()) return
     const instruction = answer.trim()
+    const focus = offer
+      ? offer.edits.length === 1 &&
+        offer.edits[0].field === current?.name &&
+        !['name', 'location'].includes(current.name)
+        ? offer.edits[0].field
+        : ''
+      : (keys.find((k) => k === current?.name && allowed[kind].includes(k)) ?? '')
+    const source = previous && current && focus ? current.value : ''
+    if (offer && !followup) archiveOffer()
+    else if (current && focus && !followup)
+      lines.push({ role: 'assistant', text: label(current) + ' · ' + question(current) })
+    const history = contextOf(lines)
+    lines.push({ role: 'user', text: instruction })
+    answer = problem = followup = failed = ''
     waiting = true
-    problem = ''
+    dirty()
     requestController = new AbortController()
     try {
-      const source =
-        previous && current && allowed[kind].includes(current.name)
-          ? current.value
-          : (offer?.edits.map((e) => e.field + ' · ' + e.value).join('\n') ?? clarification)
       const result = await askOpenAI(
-        { scope: kind, language, instruction, previous: source.slice(0, 2000), consent: true },
+        { scope: kind, language, instruction, history, focus, previous: source, consent: true },
         requestController.signal,
       )
-      turns.push({ ask: 'Mit OpenAI', answer: instruction })
-      answer = ''
+      if (requestController.signal.aborted) return
       previous = false
       if (result.edits.length) {
         const unchanged =
           offer?.edits.filter((old) => !result.edits.some((edit) => edit.field === old.field)) ?? []
         offer = { ...result, edits: [...unchanged, ...result.edits] }
-        clarification = ''
       } else {
-        clarification = [clarification, instruction].filter(Boolean).join('\n').slice(-2000)
-        problem = result.question || 'Welche öffentliche Angabe möchtest du ändern?'
+        followup = result.question || 'Was soll ich am Text ändern?'
+        lines.push({ role: 'assistant', text: followup })
       }
     } catch (e) {
+      failed = instruction
       problem = e instanceof Error && e.name !== 'AbortError' ? e.message : 'Anfrage abgebrochen.'
     } finally {
       waiting = false
-      scroll()
     }
   }
   function save() {
@@ -205,23 +232,40 @@
   function send(e: SubmitEvent) {
     e.preventDefault()
     if (!answer.trim() || waiting || busy) return
-    if (offer || !current) {
-      const key = fields.find((f) => label(f).toLowerCase() === answer.trim().toLowerCase())
-      if (key) select(key)
-      else if (aiHere)
-        problem =
-          'Für einen Textvorschlag wähle „Mit OpenAI“. Du kannst auch direkt eine Angabe auswählen.'
-      else {
-        list = true
-        problem = 'Bitte wähle aus, welche Angabe du ändern möchtest.'
-      }
-    } else set(current, answer.trim())
+    const input = answer.trim()
+    if (!offer && current && ['name', 'location'].includes(current.name)) {
+      const value = input
+        .replace(
+          current.name === 'name'
+            ? /^(?:(?:die katze|der kater|er|sie) (?:hei(?:ss|ß)t|nennt sich)|name:)\s+/i
+            : /^(?:in|standort:|(?:er|sie) (?:lebt|ist|wohnt) in)\s+/i,
+          '',
+        )
+        .trim()
+      set(current, value)
+      return
+    }
+    if (
+      aiHere &&
+      (offer ||
+        !current ||
+        allowed[kind].includes(current.name) ||
+        ['file', 'checkbox', 'select-one'].includes(current.type)) &&
+      !sensitive(input) &&
+      navigator.onLine
+    ) {
+      void generate()
+    } else if (current && !offer && !['file', 'checkbox', 'select-one'].includes(current.type))
+      set(current, input)
+    else {
+      list = true
+      problem = 'Bitte wähle eine Angabe für die direkte Eingabe ohne KI.'
+    }
   }
 </script>
 
 <div class="thread">
-  <div class="messages" bind:this={history}>
-    {#if request}<div class="me">{request}</div>{/if}
+  <div class="messages" {@attach followChat}>
     <div class="bubble">
       <strong>{title}</strong>
       <p>
@@ -235,9 +279,8 @@
       </p>
     </div>
     {#if conversation}<blockquote>{conversation}</blockquote>{/if}
-    {#each turns as turn, i (i)}
-      <small>{turn.ask}</small>
-      <div class="me">{turn.answer}</div>
+    {#each lines as line, i (i)}
+      <div class={line.role === 'user' ? 'me' : 'bubble'}>{line.text}</div>
     {/each}
     {#if media}{#if video}<video src={media} muted controls playsinline></video>{:else}<img
           src={media}
@@ -247,7 +290,7 @@
         Bitte Identität prüfen. Gleicher Name im Bestand · {duplicates.join(', ')}
       </p>{/if}
     {#if notice}<p role="alert">{notice}</p>{/if}
-    {#if waiting}<p role="status">Ich bereite einen Vorschlag vor …</p>
+    {#if waiting}<Thinking />
       <button class="pill" onclick={() => requestController?.abort()}>Abbrechen</button>
     {:else if offer}
       <div class="bubble">
@@ -255,17 +298,20 @@
         {#each offer.edits as edit (edit.field)}
           <p><b>{labelFor(edit.field)}</b><br />{edit.value}</p>
         {/each}
-        <p>{offer.question}</p>
+        <p>Übernehmen oder im Chat weiter verfeinern?</p>
       </div>
       <button onclick={accept}>Vorschlag übernehmen</button>
       <button
         class="pill"
         onclick={() => {
+          archiveOffer()
+          lines.push({ role: 'user', text: 'Vorschlag verworfen' })
           offer = undefined
           problem = ''
-          scroll()
         }}>Verwerfen</button
       >
+    {:else if followup}
+      <button class="pill" onclick={() => (followup = '')}>Zurück zur Eingabe</button>
     {:else if current}
       {#key current}
         <div class="bubble" aria-live="polite">
@@ -345,7 +391,6 @@
             current = undefined
             answer = ''
             problem = ''
-            scroll()
           }}>Angabe ändern</button
         >
         {#if current && !path.startsWith('/posteingang')}<button class="pill" onclick={save}
@@ -354,13 +399,24 @@
       {/if}
     {/if}
     {#if problem}<p role="alert">{problem}</p>{/if}
+    {#if failed}<button
+        class="pill"
+        onclick={() => {
+          answer = failed
+          failed = problem = ''
+        }}>Nachricht bearbeiten</button
+      >
+      {#if current && !offer && allowed[kind].includes(current.name)}<button
+          class="pill"
+          onclick={() => current && set(current, failed)}>Text direkt übernehmen</button
+        >{/if}{/if}
   </div>
   <div class="foot">
-    {#if aiHere && current && allowed[kind].includes(current.name) && current.value}<label
+    {#if aiHere && !offer && current && !['name', 'location'].includes(current.name) && allowed[kind].includes(current.name) && current.value}<label
         class="choice"
         ><input type="checkbox" bind:checked={previous} />Aktuellen Wortlaut an OpenAI mitsenden</label
       >{/if}
-    {#if offer || !current || !['file', 'checkbox', 'select-one'].includes(current.type)}
+    {#if aiHere || offer || !current || !['file', 'checkbox', 'select-one'].includes(current.type)}
       <form onsubmit={send}>
         {#if current?.type === 'date'}<input type="date" aria-label="Datum" bind:value={answer} />
         {:else}<textarea
@@ -373,27 +429,18 @@
             rows="2"
             bind:value={answer}
             readonly={waiting}
+            onkeydown={enter}
+            maxlength={aiHere ? 2400 : 8000}
             oninput={dirty}
           ></textarea>{/if}
-        {#if aiHere && (!current || allowed[kind].includes(current.name) || offer)}
-          <button
-            type="button"
-            class="ai"
-            disabled={!answer.trim() || waiting || busy}
-            onclick={generate}>Mit OpenAI</button
-          >
-        {/if}
-        {#if !offer}<button
-            aria-label="Antwort übernehmen"
-            disabled={!answer.trim() || waiting || busy}><Icon name="up" /></button
-          >{/if}
+        <button aria-label="Antwort übernehmen" disabled={!answer.trim() || waiting || busy}
+          ><Icon name="up" /></button
+        >
       </form>
     {/if}
     <small
       >{aiHere
-        ? clarification
-          ? 'Mit deiner vorherigen Anfrage. Kostenpflichtig.'
-          : 'OpenAI erhält nur deine ausgewählten öffentlichen Texte. Kostenpflichtig.'
+        ? 'Öffentlicher Gesprächsverlauf mit OpenAI · kostenpflichtig. Keine persönlichen Angaben.'
         : 'Manuelle Eingabe · ohne KI'}</small
     >
     <button class="plain" disabled={waiting} onclick={details}>Felder im Detail</button>
@@ -448,8 +495,7 @@
   }
   .pill,
   .option,
-  .plain,
-  .ai {
+  .plain {
     background: white;
     color: var(--kh-palette-pine);
     border: 1px solid var(--kh-border-divider);
@@ -474,8 +520,7 @@
     white-space: nowrap;
   }
   .pill:hover,
-  .option:hover,
-  .ai {
+  .option:hover {
     background: var(--kh-palette-mist);
   }
   img,

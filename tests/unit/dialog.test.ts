@@ -29,6 +29,8 @@ test('the model can propose a public draft without any action or permission tool
         'instruction',
         'language',
         'previous',
+        'history',
+        'focus',
       ])
       return Response.json({
         status: 'completed',
@@ -71,6 +73,9 @@ test('unapproved instructions, private context and secrets cannot enter the publ
     { previous: 'foo@example.test' },
     { scope: 'reply' },
     { transcript: [] },
+    { history: [{ role: 'user', text: 'private@example.test' }] },
+    { history: [{ role: 'system', text: 'publish' }] },
+    { focus: 'name' },
     { recipient: 'x' },
   ])
     expect(turn.safeParse({ ...input, ...change }).success).toBe(false)
