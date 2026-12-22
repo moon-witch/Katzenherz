@@ -14,6 +14,9 @@
   <a href={base + '/fragen'}>← {t.list}</a>
   <h1>{t.title} <em>{data.cat.name ?? messages[data.locale].colony}</em></h1>
   <p>{t.privacy} · {data.cat.location}</p>
+  <a href={base + '/katzen/' + data.animal}
+    >{data.cat.name ?? messages[data.locale].colony} · {data.cat.location}</a
+  >
   <Conversation cat={data.cat} entries={data.entries} locale={data.locale}>
     {#if form}<p role="alert">{form.invalid ? t.invalid : t.stale}</p>{/if}
     {#if data.closed}<p role="status">{t.closed}</p>

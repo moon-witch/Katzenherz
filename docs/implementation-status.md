@@ -4,6 +4,10 @@
 
 Local development and isolated staging are active. Production remains out of scope. The first local demonstration starts with a supervised editor passkey and a manually entered profile. A supporter can filter the catalogue, choose a heart, sign in with a Mailpit code, see the favourite in another authenticated context and remove it. A different account sees its own records only.
 
+## Authenticated workspace · local redesign
+
+The member layout now covers the overview and nested routes with four destinations. Account fields are under `konto?profile=1`. The overview selects a single authorised update with a stable tie break. Earlier and later posts remain in the animal timeline. Private notes and threads share Fragen. Synthetic before and after captures are in `docs/workspace-evidence`. The isolated Chromium and WebKit giving, supporter and workspace run passed 16 tests, followed by another two workspace checks covering member widths and locales. No staging changes.
+
 ## Staging login email · 22 December
 
 Staging runs `50cec2c` with STRATO enabled for signup and login. Keep `--login-relay` on subsequent staging runtime renders as described in [staging mail setup](../README.md#optional-staging-signup-and-login-mail). Only the web service receives the mailbox credentials. Other email and `.test` recipients remain on Mailpit. The local build, check, lint, 14 unit tests and 10 targeted Chromium and WebKit tests passed.

@@ -2,6 +2,9 @@
   import { locales, messages } from '$lib/i18n'
   import { install } from '$lib/install'
   import { giving } from '$lib/giving'
+  import { page } from '$app/state'
+  import { impact } from '$lib/impact'
+  import { gifts } from '$lib/gifts'
   import AreaSplit from '$lib/AreaSplit.svelte'
   import PageIntro from '$lib/PageIntro.svelte'
   import Icon from '$lib/Icon.svelte'
@@ -44,43 +47,73 @@
   )
 </script>
 
-<PageIntro {locale} language={locale} fields={[t[0], t[1] + ' ' + data.profile.email]} />
-<AreaSplit>
-  <form method="POST" class="paper">
-    <label
-      >{t[2]}<input
-        name="displayName"
-        autocomplete="nickname"
-        value={form?.name ?? data.profile.name}
-        required
-        maxlength="60"
-      /></label
-    >
-    <label
-      >{t[3]}<select name="language" value={form?.language ?? data.profile.websiteLocale ?? locale}
-        >{#each locales as lang (lang)}<option {lang} value={lang}
-            >{{ de: 'Deutsch', 'de-CH': 'Deutsch (Schweiz)', en: 'English', el: 'Ελληνικά' }[
-              lang
-            ]}</option
-          >{/each}</select
-      ></label
-    >
-    <small>{t[4]}</small>
-    <button>{m.save} <Icon name="arrow" /></button>
-    {#if form}<p role="alert">{t[7]}</p>{:else if data.saved}<p role="status">{t[6]}</p>{/if}
-  </form>
-  <section class="paper">
-    <h2>{t[5]}</h2>
-    {#each [['mein-bereich/benachrichtigungen', giving[locale].preferences], ['mein-bereich/favoriten', m.saved], ['installieren', install[locale].link]] as [path, label] (path)}<a
-        href={'/' + locale + '/' + path}>{label} <Icon name="arrow" /></a
+{#if !page.url.searchParams.has('profile') && !form && !data.saved}
+  <h1>{t[0]}</h1>
+  <section class="paper index">
+    {#each [['zahlungen', giving[locale].billing], ['wirkung', impact[locale].link], ['geschenke', gifts[locale].mine], ['konto?profile=1', t[2] + ' · ' + t[3]], ['benachrichtigungen', giving[locale].preferences]] as [path, label] (path)}<a
+        href={'/' + locale + '/mein-bereich/' + path}
+        ><Icon name="settings" />{label}<Icon name="arrow" /></a
       >{/each}
     <form method="POST" action={'/' + locale + '/anmelden'}>
-      <button name="logout">{m.logout} <Icon name="arrow" /></button>
+      <button name="logout">{m.logout}</button>
     </form>
   </section>
-</AreaSplit>
+{:else}
+  <PageIntro {locale} language={locale} fields={[t[0], t[1] + ' ' + data.profile.email]} />
+  <AreaSplit>
+    <form method="POST" class="paper">
+      <label
+        >{t[2]}<input
+          name="displayName"
+          autocomplete="nickname"
+          value={form?.name ?? data.profile.name}
+          required
+          maxlength="60"
+        /></label
+      >
+      <label
+        >{t[3]}<select
+          name="language"
+          value={form?.language ?? data.profile.websiteLocale ?? locale}
+          >{#each locales as lang (lang)}<option {lang} value={lang}
+              >{{ de: 'Deutsch', 'de-CH': 'Deutsch (Schweiz)', en: 'English', el: 'Ελληνικά' }[
+                lang
+              ]}</option
+            >{/each}</select
+        ></label
+      >
+      <small>{t[4]}</small>
+      <button>{m.save} <Icon name="arrow" /></button>
+      {#if form}<p role="alert">{t[7]}</p>{:else if data.saved}<p role="status">{t[6]}</p>{/if}
+    </form>
+    <section class="paper">
+      <h2>{t[5]}</h2>
+      {#each [['mein-bereich/benachrichtigungen', giving[locale].preferences], ['mein-bereich/favoriten', m.saved], ['installieren', install[locale].link]] as [path, label] (path)}<a
+          href={'/' + locale + '/' + path}>{label} <Icon name="arrow" /></a
+        >{/each}
+      <form method="POST" action={'/' + locale + '/anmelden'}>
+        <button name="logout">{m.logout} <Icon name="arrow" /></button>
+      </form>
+    </section>
+  </AreaSplit>
+{/if}
 
 <style>
+  .index {
+    max-width: 780px;
+  }
+  .index a {
+    display: flex;
+    align-items: center;
+    padding: 20px 4px;
+    gap: 18px;
+    border-bottom: 1px solid var(--kh-palette-sage);
+    font-weight: 800;
+  }
+  .index a :global(svg:last-child) {
+    margin-left: auto;
+  }
+
   h2 {
     margin: 0;
   }

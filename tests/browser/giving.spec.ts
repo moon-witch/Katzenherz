@@ -75,7 +75,7 @@ test('D3 D4 checkout, owner-only pending return and independent cancellation', a
       const entries = page.locator('#updates article .text p:last-child')
       for (const path of [timeline, dashboard]) {
         await page.goto(path)
-        await expect(entries).toHaveText(stories.slice(0, 5))
+        await expect(entries).toHaveText(stories.slice(0, path === dashboard ? 1 : 5))
         await expect(page.getByText('Geheim')).toHaveCount(0)
         await expect(page.locator('[rel=prev]')).toHaveCount(0)
         expect((await page.request.get(path + '?older=' + hidden.id)).status()).toBe(404)
@@ -83,6 +83,7 @@ test('D3 D4 checkout, owner-only pending return and independent cancellation', a
         expect(
           (await page.request.get(path + '?newer=' + hidden.id + '&older=' + hidden.id)).status(),
         ).toBe(400)
+        if (path === dashboard) continue
         if (path === timeline) {
           await sql`insert into supporter_updates(animal,author,recipient,content,published)
       values(${cat},${author},${order.payer},'{"story":"Neuer Beitrag","translations":{}}',now())`
@@ -385,17 +386,12 @@ async function mixed(
  where not exists(select from supporter_updates where animal=${animal} and content->>'story'=title) returning id`
     expect([0, 4]).toContain(rows.length)
     await page.goto(base)
-    const choices = page.locator('button.cat')
+    const choices = page.locator('a.cat')
     await expect(choices).toHaveCount(2)
     const specific = page.locator('#updates a[href="' + base + '/nachrichten/' + latest.id + '"]')
     const pick = async (id: string) => {
-      const button = page.locator('button.cat[value="' + id + '"]')
-      await button.click()
-      await expect(page).toHaveURL(base + '?cat=' + id)
-      await expect(button).toHaveAttribute('aria-pressed', 'true')
-      await expect(
-        page.locator('#updates .links a[href="' + base + '/katzen/' + id + '"]'),
-      ).toBeVisible()
+      await page.goto(base + '?cat=' + id)
+      await expect(page.locator('#updates a[href="' + base + '/katzen/' + id + '"]')).toBeVisible()
     }
     await pick(cat)
     await expect(specific).toHaveCount(0)

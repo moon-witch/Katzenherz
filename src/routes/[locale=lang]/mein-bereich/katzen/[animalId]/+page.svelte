@@ -20,7 +20,8 @@
 </script>
 
 <div class="finance timeline">
-  <a href={'/' + data.locale + '/mein-bereich'}>← {t.plans}</a>
+  <a href={'/' + data.locale + '/mein-bereich'}>← {messages[data.locale].login}</a>
+  <a href={base + '/patenschaften'}>{t.plans}</a>
   <h1>
     {data.locale === 'en' ? 'Time with' : data.locale === 'el' ? 'Μαζί με' : 'Zeit mit'}
     <em>{data.cat.name ?? messages[data.locale].colony}</em>

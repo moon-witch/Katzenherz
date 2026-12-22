@@ -32,14 +32,8 @@ test('D8 stack → login → saved across devices', async ({ browser, page }) =>
       await page.screenshot({ path: test.info().outputPath('saved' + width + '.png') })
     }
   await page.setViewportSize({ width: 390, height: 844 })
-  await page.locator('main .mobile').click()
-  const navigation = page.getByRole('dialog', { name: 'Mein Bereich' })
-  await expect(navigation.getByRole('link', { name: 'Favoriten' })).toHaveAttribute(
-    'aria-current',
-    'page',
-  )
-  await page.keyboard.press('Escape')
-  await expect(page.locator('main .mobile')).toBeFocused()
+  await expect(page.locator('main nav a')).toHaveCount(4)
+  await expect(page.locator('main nav a').last()).toBeVisible()
   await second.goto('/el/verein')
   await second.goto('/launch')
   await expect(second).toHaveURL(/\/el$/)
@@ -49,6 +43,7 @@ test('D8 stack → login → saved across devices', async ({ browser, page }) =>
   const settings = page.locator('main a[href="/de/mein-bereich/konto"]').first()
   await settings.click()
   await expect(page).toHaveURL(/konto$/)
+  await page.locator('a[href$="konto?profile=1"]').click()
   const name = page.locator('[name=displayName]')
   await name.fill('Lea')
   await name.blur()
@@ -62,7 +57,7 @@ test('D8 stack → login → saved across devices', async ({ browser, page }) =>
   const back = page.waitForResponse(
     (response) =>
       response.request().resourceType() === 'document' &&
-      new URL(response.url()).pathname === '/de/mein-bereich',
+      new URL(response.url()).pathname === '/de/mein-bereich/konto',
   )
   await page.goBack()
   expect((await back).status()).toBe(200)
@@ -82,13 +77,14 @@ test('D8 stack → login → saved across devices', async ({ browser, page }) =>
     document.querySelector<HTMLButtonElement>('.session-cover button')?.click(),
   )
   await expect(page.locator('main')).toBeVisible()
-  await second.goto('/de/mein-bereich/konto')
+  await second.goto('/de/mein-bereich/konto?profile=1')
   const hydrated = second.locator('html[data-hydrated=true]')
   await hydrated.waitFor()
   await second.locator('[name=displayName]').fill('   ')
   await second.locator('[name=language]').selectOption('el')
   const invalid = second.waitForResponse(
-    (r) => r.request().method() === 'POST' && r.url().endsWith('/mein-bereich/konto'),
+    (r) =>
+      r.request().method() === 'POST' && new URL(r.url()).pathname.endsWith('/mein-bereich/konto'),
   )
   await second.locator('main form.paper button').click()
   expect((await invalid).status()).toBe(400)
@@ -99,10 +95,10 @@ test('D8 stack → login → saved across devices', async ({ browser, page }) =>
   await second.locator('main form.paper button').click()
   await expect(second).toHaveURL(/el\/mein-bereich\/konto\?saved=1/)
   await expect(second.locator('main [role=status]')).toBeVisible()
-  await page.goto('/de/mein-bereich/konto')
+  await page.goto('/de/mein-bereich/konto?profile=1')
   await expect(name).toHaveValue('Lea')
   await expect(page.locator('[name=language]')).toHaveValue('el')
-  await other.goto('/de/mein-bereich/konto')
+  await other.goto('/de/mein-bereich/konto?profile=1')
   await expect(other.locator('[name=displayName]')).not.toHaveValue('Lea')
   await second.goto('/el/anmelden')
   await second.locator('[name=everywhere]').click()

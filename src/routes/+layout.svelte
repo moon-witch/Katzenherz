@@ -231,14 +231,7 @@
           ><path d="M12 21 3 12C-2 5 7 0 12 7c5-7 14-2 9 5Z" /></svg
         >{t.saved}</a
       >
-      <a
-        class="wide"
-        aria-current={area === 'mein-bereich' && !saved ? 'page' : undefined}
-        href={base + (data.member ? '/mein-bereich' : '/anmelden')}
-        ><svg viewBox="0 0 24 24" aria-hidden="true"
-          ><circle cx="12" cy="7" r="4" /><path d="M4 21a8 8 0 0 1 16 0" /></svg
-        >{t.login}</a
-      >
+      {@render accountLink('wide')}
       <a
         class="give"
         aria-current={area === 'spenden' ? 'page' : undefined}
@@ -248,14 +241,7 @@
           ><path d="M3 8h18v5H3zM5 13v8h14v-8M12 21V8C1 8 7-3 12 8c5-11 11 0 0 0" /></svg
         >{giving[data.locale].donate}</a
       >
-      <a
-        class="compact"
-        aria-current={area === 'mein-bereich' && !saved ? 'page' : undefined}
-        href={base + (data.member ? '/mein-bereich' : '/anmelden')}
-        ><svg viewBox="0 0 24 24" aria-hidden="true"
-          ><circle cx="12" cy="7" r="4" /><path d="M4 21a8 8 0 0 1 16 0" /></svg
-        >{t.login}</a
-      >
+      {@render accountLink('compact')}
     </nav>{/if}
   <button class="toggle" aria-label={copy.menu} popovertarget="menu"
     ><span aria-hidden="true">☰</span></button
@@ -314,6 +300,25 @@
     </div>
   </SiteFooter>
 {/if}
+
+{#snippet accountLink(variant: string)}
+  <a
+    class={variant}
+    aria-current={area === 'mein-bereich' && !saved ? 'page' : undefined}
+    href={base + (data.member ? '/mein-bereich' : '/anmelden')}
+    aria-label={data.member
+      ? t.login +
+        ', ' +
+        (data.locale === 'en' ? 'signed in' : data.locale === 'el' ? 'σε σύνδεση' : 'angemeldet')
+      : undefined}
+  >
+    <span class={{ signed: data.member }} aria-hidden="true"
+      ><svg viewBox="0 0 24 24"
+        ><circle cx="12" cy="7" r="4" /><path d="M4 21a8 8 0 0 1 16 0" /></svg
+      ></span
+    >{t.login}</a
+  >
+{/snippet}
 
 <style>
   header.moving {
@@ -469,6 +474,38 @@
     gap: 8px;
     text-align: center;
     line-height: 1.2;
+  }
+  nav .signed {
+    display: grid;
+    place-items: center;
+    position: relative;
+    width: 32px;
+    height: 32px;
+    background: var(--kh-palette-pine);
+    border-radius: 50%;
+    color: white;
+  }
+  nav .signed svg {
+    width: 65%;
+    height: 65%;
+    fill: white;
+  }
+  nav .signed::after {
+    content: '✓';
+    position: absolute;
+    bottom: -2px;
+    right: -4px;
+    background: var(--kh-palette-mist);
+    color: var(--kh-palette-pine);
+    font: bold 12px/15px Nunito;
+    text-align: center;
+    border-radius: 50%;
+    width: 15px;
+    border: 1px solid white;
+  }
+  nav .compact .signed {
+    width: 24px;
+    height: 24px;
   }
   nav svg {
     width: 21px;

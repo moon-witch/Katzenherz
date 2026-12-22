@@ -9,7 +9,15 @@
 
 <div class="finance">
   <a href={base}>← {messages[data.locale].login}</a>
-  <h1>{t.list}</h1>
+  <h1>{data.locale === 'en' ? 'Messages' : data.locale === 'el' ? 'Μηνύματα' : 'Nachrichten'}</h1>
+  {#each data.notes as n (n.id)}<a class="paper" href={base + '/nachrichten/' + n.id}
+      >{n.name ?? messages[data.locale].colony} · {n.location} · {data.locale === 'en'
+        ? 'Personal note'
+        : data.locale === 'el'
+          ? 'Προσωπικό μήνυμα'
+          : 'Persönliche Nachricht'} · {when(data.locale, n.published)}</a
+    >{/each}
+  <h2>{t.list}</h2>
   <p>{t.privacy}</p>
   {#each data.items as item (item.id)}
     <a class="paper" href={base + '/fragen/' + item.animal + '/' + item.id}>

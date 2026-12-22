@@ -1,5 +1,7 @@
 <script lang="ts">
   const paths = {
+    home: 'M3 11 12 3 21 11V21H14V14H10V21H3Z',
+    person: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8M4 21a8 7 0 0 1 16 0',
     settings: 'M3 7h5m4 0h9M3 17h10m4 0h4M8 5h4v4H8zM13 15h4v4h-4z',
     up: 'M12 20V4m-7 7 7-7 7 7',
     image: 'M3 3h18v18H3zM3 17l6-6 4 4 3-3 5 5M15 7h1v1h-1z',
