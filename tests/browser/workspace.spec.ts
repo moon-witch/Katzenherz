@@ -433,6 +433,19 @@ test('workspace', async ({ page, browserName }) => {
     await expect(page.locator('.launcher')).toHaveCount(1)
     await expect(page.locator('main .surface form[method=post]')).toHaveCount(0)
   }
+  await page.goto('/de/admin/katzen/' + animal)
+  await page.locator('html[data-hydrated=true]').waitFor()
+  await page.locator('.launcher').click()
+  await panel.getByRole('button', { name: 'Start', exact: true }).click()
+  const resume = panel.getByRole('button', { name: /Hier weiterarbeiten/ })
+  await expect(resume).toBeInViewport()
+  await expect(resume).toContainText('Patras')
+  await capture('context')
+  await resume.click()
+  await expect(panel.locator('.taskcard')).toHaveAttribute(
+    'data-path',
+    new RegExp('/katzen/' + animal),
+  )
   await page.goto('/launch')
   await expect(panel).toBeVisible()
   operator('revoke', Buffer.from((await credential()).credentialId, 'base64').toString('base64url'))

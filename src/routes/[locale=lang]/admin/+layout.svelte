@@ -28,6 +28,24 @@
   )
   let heading = $derived(views.find((v) => v[0] === category)?.[1] ?? 'Heute')
   let cat = $derived(data.roster.find((c) => data.path === '/admin/katzen/' + c.id))
+  let section = $derived(sections.find((key) => data.path === '/admin/seiten/' + key))
+  let destination = $derived(
+    cat
+      ? cat.name + ' · ' + cat.location
+      : section
+        ? association.de.nav[section]
+        : segment === 'gedenken'
+          ? 'Lebensstatus'
+          : segment === 'aktionen'
+            ? 'Spendenaktionen'
+            : segment === 'entwuerfe'
+              ? 'Entwürfe'
+              : segment === 'instagram'
+                ? 'Instagram'
+                : segment === 'offline'
+                  ? 'Offline'
+                  : heading,
+  )
   let narrow = $state(false),
     shown = $state(false),
     offline = $state(false),
@@ -613,6 +631,24 @@
     </div>
   {:else if mode !== 'work'}
     <div class="body">
+      {#if mode === 'start' && segment}
+        <button
+          class="context"
+          onclick={() => start(context)}
+          {@attach (node) => {
+            if (node.parentElement) node.parentElement.scrollTop = 0
+          }}
+        >
+          {#if cat?.photo}<img
+              src={mediaURL(cat.photo, false, 480)}
+              alt=""
+              width="50"
+              height="50"
+            />{/if}
+          <span><strong>Hier weiterarbeiten</strong><small>{destination}</small></span>
+          <span class="go"><Icon name="arrow" size={22} /></span>
+        </button>
+      {/if}
       {#if mode === 'clarify'}<div {@attach followChat} class="stream">
           {#each lines as line, i (i)}<p class={line.role === 'user' ? 'userline' : 'prompt'}>
               {line.text}
@@ -626,9 +662,6 @@
           </p>{/each}{/if}
       {#if message}<p class="prompt" role="status">{message}</p>{/if}
       {#if mode === 'start' || mode === 'queue'}
-        {#if mode === 'start' && segment}<button class="context" onclick={() => start(context)}
-            >Hier weiterarbeiten · {cat?.name ?? heading}</button
-          >{/if}
         {#if mode === 'start'}<div class="prompt">
             <strong>Wie kann ich dir helfen?</strong>
             <p>
@@ -873,7 +906,6 @@
     margin-bottom: 16px;
   }
   a[aria-current],
-  .context,
   .tabs [aria-pressed='true'] {
     background: var(--kh-palette-mist);
   }
@@ -978,7 +1010,6 @@
   .tabs button,
   .chip,
   .line,
-  .context,
   .ask button:first-child {
     color: inherit;
     background: transparent;
@@ -1007,8 +1038,7 @@
     overflow: auto;
     overscroll-behavior: contain;
   }
-  .line,
-  .context {
+  .line {
     width: 100%;
     font-size: 16px;
     text-align: left;
@@ -1018,10 +1048,77 @@
     border-bottom: 1px solid var(--kh-border-divider);
   }
   .context {
-    color: var(--kh-palette-rose);
-    background: var(--kh-palette-mist);
+    display: flex;
+    align-items: center;
+    text-align: left;
+    justify-content: space-between;
+    gap: 12px;
+    color: white;
+    background: var(--kh-palette-rose);
+    box-shadow: 0 5px 12px #87223c25;
     padding: 16px;
-    border-radius: 14px;
+    margin: 0 0 16px;
+    border-radius: 18px;
+  }
+  .context span:first-of-type {
+    flex: 1;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  .context strong {
+    font-size: 1.15rem;
+    line-height: 1.2;
+    font-weight: 900;
+  }
+  .context small {
+    margin-top: 3px;
+    color: inherit;
+    font-weight: 700;
+  }
+  .context img {
+    object-fit: cover;
+    border-radius: 12px;
+    border: 2px solid #ffffff99;
+  }
+  .go {
+    display: grid;
+    place-items: center;
+    background: var(--kh-palette-paper);
+    color: var(--kh-palette-berry);
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+  }
+  .context:hover,
+  .context:focus-visible {
+    background: var(--kh-palette-berry);
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .context,
+    .go {
+      transition:
+        background 0.2s,
+        transform 0.2s;
+    }
+    .context:is(:hover, :focus-visible) .go {
+      transform: translateX(3px);
+    }
+    .context:active {
+      transform: scale(0.985);
+    }
+  }
+  @media (max-width: 360px) {
+    .context {
+      gap: 8px;
+      padding: 12px;
+    }
+    .context img {
+      width: 38px;
+      height: 38px;
+    }
+    .context strong {
+      font-size: 1rem;
+    }
   }
   .line img {
     width: 46px;
