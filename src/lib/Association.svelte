@@ -84,7 +84,12 @@
     </details>
   {:else}
     {#if cats.length}<h2>{t.cats}</h2>
-      {#each cats as cat (cat.id)}<a href={base + '/katzen/' + cat.id}>{cat.name} →</a>{/each}{/if}
+      {#each cats as cat (cat.id)}<a href={base + '/katzen/' + cat.id}>{cat.name}</a
+        >{/each}{#if section === 'chania' || section === 'peristeri'}<a
+          class="action"
+          href={base + '/katzen?location=' + (section === 'chania' ? 'Chania' : 'Peristeri')}
+          >{messages[locale].cats} · {t[section][4]}</a
+        >{/if}{/if}
     {#if campaigns.length}<h2>{t.campaigns}</h2>
       {#each campaigns as item (item.slug)}<a href={base + '/aktionen/' + item.slug}>
           <span lang={item.fallback ? 'de' : locale}>{item.title} →</span>{#if item.fallback}

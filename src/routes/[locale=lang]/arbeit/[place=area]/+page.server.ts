@@ -5,7 +5,7 @@ export const load: PageServerLoad = async ({ locals, params }) => {
   const place = params.place
   const locations =
     place === 'chania' ? ['Chania', 'Chania auf Kreta'] : ['Peristeri', 'Peristeri bei Athen']
-  const cats = (await catalogue(locals))
+  const cats = (await catalogue(locals, { places: locations, limit: 6 }))
     .filter((c) => c.available && locations.includes(c.location))
     .map((c) => ({ name: c.name || messages[locals.locale].colony, id: c.id }))
   const rows = await locals.db.$client<

@@ -1,8 +1,11 @@
 import { catalogue, toggle } from '$lib/server/catalogue'
+import { z } from 'zod'
 import { error } from '@sveltejs/kit'
 import type { PageServerLoad } from './$types'
 export const load: PageServerLoad = async ({ locals, params }) => {
-  const cat = (await catalogue(locals)).find((c) => c.id === params.id) ?? error(404)
+  const cat =
+    (await catalogue(locals, { id: z.uuid().safeParse(params.id).data ?? error(404) }))[0] ??
+    error(404)
   const gallery = cat.photo
     ? await locals.db.$client<
         { alt: string }[]

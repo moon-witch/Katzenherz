@@ -25,7 +25,7 @@
     item = $derived(c && appeal(c, l)),
     other = $derived(data.appeals.slice(1).map((a) => appeal(a, l)))
   const icons = ['bowl', 'care', 'mail'] as const
-  let all = $derived(base + '/katzen?catalogue=1#catalogue')
+  let all = $derived(base + '/katzen')
 </script>
 
 {#if item}<a class="rapid" href={item.href}
@@ -47,7 +47,7 @@
       >
       {mission[l].intro}
     </p>
-    <a href={all}>{j.all} →</a> · <a href={base + '/arbeit'}>{site.nav.arbeit} →</a>
+    <a href={base + '/arbeit'}>{site.nav.arbeit} →</a>
   </section>{/if}
 {#if item}
   <article class="current">
@@ -97,16 +97,9 @@
       </div>{/each}
   </div>
   <p>
-    {site.chania[1]} <a href={base + '/arbeit/chania'}>{site.chania[0]} →</a>
-    <a href={base + '/arbeit/peristeri'}>{site.peristeri[0]} →</a>
+    {site.chania[1]} <a href={base + '/arbeit/chania'}>{site.chania[0]}</a>
   </p>
-  <div class="more">
-    <a class="action" href={all}>{j.all} →</a><a href={base + '/arbeit'}>{site.nav.arbeit} →</a><a
-      href={base + '/schenken'}>{j.gift} →</a
-    ><a href={base + '/aktuelles'}>{site.nav.aktuelles} →</a><a href={base + '/kontakt'}
-      >{site.nav.kontakt} →</a
-    >
-  </div>
+  <div class="more"><a class="action" href={all}>{j.all}</a></div>
 </section>
 
 <style>
@@ -191,7 +184,7 @@
     padding: 10px;
   }
   .mission {
-    margin: 52px 0;
+    margin: 52px 0 0;
   }
   .points {
     display: grid;
@@ -276,7 +269,7 @@
       margin-top: 18px;
     }
     .mission {
-      margin: 36px 0;
+      margin: 36px 0 0;
     }
     .points {
       grid-template-columns: auto;

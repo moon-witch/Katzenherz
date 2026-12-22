@@ -1,4 +1,5 @@
 import type { Locale } from '../i18n'
+import { searchSuffix, searchValues } from '../browse'
 import { sql, and, eq, isNotNull } from 'drizzle-orm'
 import {
   animals as a,
@@ -10,10 +11,25 @@ import {
 import { error, redirect } from '@sveltejs/kit'
 import type { RequestEvent } from '@sveltejs/kit'
 import { z } from 'zod'
-export function catalogue({ db, member, locale, fixtures }: App.Locals) {
+type Query = {
+  filters?: Record<string, string>
+  limit?: number
+  offset?: number
+  places?: string[]
+  id?: string
+  featured?: boolean
+}
+export function catalogue({ db, member, locale, fixtures }: App.Locals, options: Query = {}) {
+  const v = options.filters ?? {}
+  const age = sql`extract(year from age((now() at time zone 'Europe/Zurich')::date,${a.birth}))`
+  const byAge = v.order === 'old' || v.order === 'young'
+  const sort = byAge ? sql`${a.birth}` : sql`lower(${a.name})`
+  const rank = sql`coalesce((${r.content}->>'featured')::int,0)`
+
   const translation = sql`case when ${p.languages}->>${locale}::text='approved' then ${r.content}->'translations'->${locale}::text end`
   return db
     .select({
+      total: sql<number>`count(*) over()::int`,
       id: a.id,
       headline: sql<string | null>`${r.content}->>'headline'`,
       caregiver: sql<string | null>`${r.content}->>'caregiver'`,
@@ -25,7 +41,9 @@ export function catalogue({ db, member, locale, fixtures }: App.Locals) {
       needs: a.needs,
       available: a.available,
       language: sql<Locale>`case when (${translation}) is null then 'de' else ${locale}::text end`,
-      story: sql<string>`coalesce((${translation})->>'story',${p.story})`,
+      story: options.filters
+        ? sql<string>`''`
+        : sql<string>`coalesce((${translation})->>'story',${p.story})`,
       photo: p.photo,
       alt: sql<string | null>`coalesce((${translation})->>'alt',${p.alt})`,
       caption: sql<string | null>`coalesce((${translation})->>'caption',${r.content}->>'caption')`,
@@ -44,6 +62,16 @@ export function catalogue({ db, member, locale, fixtures }: App.Locals) {
     )
     .where(
       and(
+        options.id ? eq(a.id, options.id) : undefined,
+        options.featured ? sql`${rank}>0 and ${a.available} and ${p.photo} is not null` : undefined,
+        options.places ? sql`${a.available} and ${l.name} in ${options.places}` : undefined,
+        v.q ? sql`strpos(lower(coalesce(${a.name},'')),lower(${v.q}))>0` : undefined,
+        v.sex ? eq(a.sex, v.sex) : undefined,
+        v.location ? eq(l.name, v.location) : undefined,
+        v.need ? sql`${v.need}=any(${a.needs})` : undefined,
+        v.age
+          ? sql`case when ${a.birth} is null then 'unknown' when ${age}<=5 then 'young' when ${age}<=9 then 'adult' else 'senior' end=${v.age}`
+          : undefined,
         fixtures
           ? undefined
           : sql`not (${p.id} between '00000000-0000-4000-8000-000000000020' and '00000000-0000-4000-8000-000000000025')`,
@@ -53,18 +81,33 @@ export function catalogue({ db, member, locale, fixtures }: App.Locals) {
         isNotNull(p.publishedAt),
       ),
     )
-    .orderBy(a.id)
+    .orderBy(
+      options.featured
+        ? rank
+        : options.filters || options.places
+          ? sql`${sort} ${v.order === 'young' || v.order === 'za' ? sql`desc` : sql`asc`} nulls last`
+          : a.id,
+      a.id,
+    )
+    .limit(options.limit ?? 2147483647)
+    .offset(options.offset ?? 0)
 }
 export async function save(locals: App.Locals, id: string) {
   if (!locals.member) error(403)
-  if (!(await catalogue(locals)).some((cat) => cat.id === id)) error(404)
+  if (!(await catalogue(locals, { id })).some((cat) => cat.id === id)) error(404)
   await locals.db.insert(f).values({ userId: locals.member, animalId: id }).onConflictDoNothing()
 }
-export async function toggle({ locals, request }: RequestEvent) {
+export async function toggle({ locals, request, url }: RequestEvent) {
   const data = await request.formData()
   const id = z.uuid().safeParse(data.get('id'))
   if (!id.success) error(400)
-  if (!locals.member) redirect(303, '/' + locals.locale + '/anmelden?save=' + id.data)
+  if (!locals.member) {
+    const context = searchSuffix(searchValues(url.searchParams))
+    redirect(
+      303,
+      '/' + locals.locale + '/anmelden?save=' + id.data + (context ? '&' + context.slice(1) : ''),
+    )
+  }
   if (data.has('remove'))
     await locals.db.delete(f).where(and(eq(f.animalId, id.data), eq(f.userId, locals.member)))
   else await save(locals, id.data)

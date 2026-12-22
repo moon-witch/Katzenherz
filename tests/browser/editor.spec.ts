@@ -558,7 +558,7 @@ test('W1 D2 V4 D8 D3 D7 S1 S3 profile → favourite → sponsorship → private 
     await page.getByText('Jetzt veröffentlichen').click()
     await expect(page).toHaveURL(/\/de\/katzen\/[a-f0-9-]+$/)
     await expect(page.locator('article h1')).toContainText(name)
-    await page.goto('/de/katzen')
+    await page.goto('/de')
     await expect(page.locator('.post')).toHaveCount(rank + 2)
   }
   await test.step('V4 restore an earlier profile with fresh approval', () =>
@@ -568,6 +568,7 @@ test('W1 D2 V4 D8 D3 D7 S1 S3 profile → favourite → sponsorship → private 
   await capture('home')
   await page.goto('/de/katzen')
   await capture('stack')
+  await page.goto('/de')
   await page.locator('.next').click()
   await expect(page.locator('.front')).toContainText('Milo')
   await page.keyboard.press('ArrowRight')
@@ -581,7 +582,7 @@ test('W1 D2 V4 D8 D3 D7 S1 S3 profile → favourite → sponsorship → private 
   await page.mouse.up()
   await expect(page.locator('.front')).toContainText('Elio')
   await page.locator('.front .printLink').click()
-  await expect(page).toHaveURL(new RegExp(live + '[?]card=' + animal + '$'))
+  await expect(page).toHaveURL(new RegExp(live + '$'))
   await page.goto('/de/katzen?q=Elio')
   await expect(page.locator('.grid article')).toHaveCount(1)
   await test.step('W5 offline capture, interrupted multipart and idempotent recovery', () =>

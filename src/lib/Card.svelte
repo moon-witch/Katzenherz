@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { searchSuffix, searchValues } from './browse'
   import { page } from '$app/state'
   import { journey } from './journey'
   import Stamp from './Stamp.svelte'
@@ -34,14 +35,7 @@
     catalogue?: boolean
     detail?: boolean
   } = $props()
-  let query = $derived.by(() => {
-    const q = new URLSearchParams()
-    for (const k of ['q', 'location', 'order', 'age', 'need', 'sex', 'catalogue', 'card']) {
-      const v = page.url.searchParams.get(k)
-      if (v && v.length < 160 && (k !== 'card' || v === cat.id)) q.set(k, v)
-    }
-    return q.size ? '?' + q : ''
-  })
+  let query = $derived(searchSuffix(searchValues(page.url.searchParams)))
   let t = $derived(messages[locale])
   let choice = $state('')
   let photos = $derived(
@@ -63,13 +57,7 @@
   )
 </script>
 
-{#if detail && !preview}<a
-    class="back"
-    href={'/' +
-      locale +
-      '/katzen' +
-      query +
-      (query.includes('card=') ? '#deck' : query ? '#cat-' + cat.id : '')}
+{#if detail && !preview}<a class="back" href={'/' + locale + '/katzen' + query + '#cat-' + cat.id}
     ><Icon name="left" />{t.cats}</a
   >{/if}
 <article class={{ detail }}>
@@ -111,17 +99,17 @@
   </div>
   <div>
     {#if detail}<div class="name">
-        <h1><em>{cat.name || t.colony}</em></h1>
+        <h1><em>{cat.name || t.colony}</em><small>{cat.location}</small></h1>
         {#if cat.available && !preview}<a class="jump" href="#offer">{gallery[locale].monthly}</a
           >{/if}
       </div>{:else}<h2>
         <a
           id={catalogue ? 'cat-' + cat.id : undefined}
           href={'/' + locale + '/katzen/' + cat.id + (catalogue ? query : '')}
-          >{cat.name ?? t.colony}<Icon name="arrow" /></a
+          >{cat.name ?? t.colony}</a
         >
       </h2>{/if}
-    {cat.location}
+    {#if !detail}{cat.location}{/if}
     {#if !cat.available}<p>{t.closed}</p>{/if}
     {#if detail}
       {#if locale !== cat.language}<p>{t.fallback}</p>{/if}
@@ -144,6 +132,12 @@
 </article>
 
 <style>
+  h1 small {
+    display: block;
+    font: 600 1rem var(--kh-family-body);
+    letter-spacing: normal;
+    margin-top: 6px;
+  }
   .strip {
     display: flex;
     justify-content: center;

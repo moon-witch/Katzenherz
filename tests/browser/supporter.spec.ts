@@ -167,7 +167,7 @@ test('D1 profile filters, closed availability and draft denial', async ({ page }
   await expect(page.locator('select[name=age]')).toHaveValue('')
   await page.locator('.filters > button').click()
   await page.locator('select[name=age]').selectOption('unknown')
-  await page.locator('.filters dialog button:not([type])').click()
+  await page.locator('.filters .apply').click()
   await expect(page).toHaveURL((url) => url.searchParams.get('age') === 'unknown')
   await expect(page.locator('article')).toHaveCount(1)
   await page.locator('article a').click()

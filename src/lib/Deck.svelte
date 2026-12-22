@@ -122,7 +122,7 @@
         <a
           class="printLink"
           aria-hidden={i !== front}
-          href={'/' + locale + '/katzen/' + cat.id + (home ? '' : '?card=' + cat.id)}
+          href={'/' + locale + '/katzen/' + cat.id}
           draggable="false"
           tabindex={i === front ? 0 : -1}
           onpointerdown={start}
@@ -172,9 +172,7 @@
           >
           <small><b>{g.monthly}</b> · {j.updates}</small>
           <div class="read">
-            <a href={'/' + locale + '/katzen/' + cat.id + (home ? '' : '?card=' + cat.id)}
-              >{j.story} <Icon name="arrow" /></a
-            >
+            <a href={'/' + locale + '/katzen/' + cat.id}>{j.story} <Icon name="arrow" /></a>
             <Favourite {cat} {locale} />
           </div>
         </div>

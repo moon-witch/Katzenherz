@@ -1,37 +1,32 @@
 <script lang="ts">
-  import { discovery } from '$lib/discovery'
-  import Deck from '$lib/Deck.svelte'
   import Card from '$lib/Card.svelte'
+  import { discovery } from '$lib/discovery'
   import { filters, messages } from '$lib/i18n'
+  import { searchSuffix } from '$lib/browse'
+  import ListPages from '$lib/ListPages.svelte'
+  import { goto, afterNavigate } from '$app/navigation'
+  import { navigating } from '$app/state'
+  import { install } from '$lib/install'
   let { data } = $props()
-  let selected = $state('')
-  let filtered = $derived(Object.entries(data.filters).some(([k, v]) => k !== 'card' && !!v))
-  let active = $derived(
-    filtered
-      ? undefined
-      : (data.deck.find((c) => c.id === (selected || data.filters.card)) ?? data.deck[0]),
+  let v = $derived(data.filters),
+    l = $derived(data.locale),
+    base = $derived('/' + l + '/katzen')
+  let t = $derived(messages[l]),
+    d = $derived(discovery[l]),
+    f = $derived(filters[l])
+  let labels = $derived(
+    l === 'en'
+      ? ['Apply filters', 'Cancel', 'Loading…', 'Could not load cats', 'Sort']
+      : l === 'el'
+        ? ['Εφαρμογή φίλτρων', 'Ακύρωση', 'Φόρτωση…', 'Δεν φορτώθηκαν οι γάτες', 'Ταξινόμηση']
+        : [
+            'Filter anwenden',
+            'Abbrechen',
+            'Wird geladen…',
+            'Katzen konnten nicht geladen werden',
+            'Sortieren',
+          ],
   )
-  let matches = $derived(filtered ? data.cats : data.cats.filter((cat) => cat.id !== active?.id))
-  export const snapshot = {
-    capture: () => selected,
-    restore: (id: string) => {
-      selected = id
-    },
-  }
-  let t = $derived(messages[data.locale])
-  let d = $derived(discovery[data.locale])
-  let dialog = $state<HTMLDialogElement>()
-
-  let original: string[] = []
-  function openFilters() {
-    original = Array.from(dialog!.querySelectorAll('select'), (s) => s.value)
-    dialog?.showModal()
-  }
-  function dismiss() {
-    dialog!.querySelectorAll('select').forEach((s, i) => (s.value = original[i]))
-    dialog?.close()
-  }
-  let f = $derived(filters[data.locale])
   let choices = $derived([
     { name: 'sex', label: f[0], items: { w: f[1], m: f[2] } },
     { name: 'age', label: f[3], items: { young: f[4], adult: f[5], senior: f[6], unknown: f[7] } },
@@ -39,144 +34,213 @@
     {
       name: 'location',
       label: f[10],
-      items: Object.fromEntries(data.locations.map((l) => [l, l])),
-    },
-    {
-      name: 'order',
-      label: f[11],
-      items: { az: t.search + ' A–Z', za: t.search + ' Z–A', young: f[12], old: f[13] },
+      items: Object.fromEntries(data.locations.map((x) => [x, x])),
     },
   ])
+  let active = $derived(choices.filter((c) => v[c.name]))
+  let open = $state(false),
+    draft = $state<Record<string, string>>({})
+  let trigger = $state<HTMLButtonElement>(null!),
+    panel = $state<HTMLElement>(null!),
+    form = $state<HTMLFormElement>(null!)
+  function close(focus = false) {
+    open = false
+    draft = { ...v }
+    if (focus) trigger.focus()
+  }
+  function outside(target: EventTarget | null) {
+    if (open && target instanceof Node && !panel.contains(target) && !trigger.contains(target))
+      close()
+  }
+  function submit(apply = false) {
+    const fields = new FormData(form)
+    const values = {
+      ...(apply ? draft : v),
+      q: String(fields.get('q') || ''),
+      order: String(fields.get('order') || ''),
+      page: '',
+    }
+    close()
+    void goto(base + searchSuffix(values))
+  }
+  afterNavigate(({ type, from }) => {
+    close()
+    if (type === 'popstate' && from?.params?.id)
+      document.getElementById('cat-' + from.params.id)?.focus({ preventScroll: true })
+  })
 </script>
 
-<svelte:head><title>{d.title} · KatzenHerz</title></svelte:head>{#if active}<Deck
-    cats={data.deck}
-    {active}
-    locale={data.locale}
-    choose={(id) => (selected = id)}
-  />{/if}
+<svelte:head><title>{t.cats} · KatzenHerz</title></svelte:head>
+<svelte:window
+  onpointerdown={(e) => outside(e.target)}
+  onfocusin={(e) => outside(e.target)}
+  onkeydown={(e) => {
+    if (open && e.key === 'Escape') {
+      e.preventDefault()
+      close(true)
+    }
+  }}
+/>
 <div class="tools">
-  <h1 id="catalogue" tabindex="-1">{d.title}</h1>
-  {#key JSON.stringify(data.filters)}
-    <form method="get" class="filters" onsubmit={() => dialog?.close()}>
+  <h1 id="catalogue" tabindex="-1">{t.cats}</h1>
+  {#key JSON.stringify(v)}
+    <form
+      bind:this={form}
+      method="get"
+      class="filters"
+      onsubmit={(e) => {
+        e.preventDefault()
+        submit()
+      }}
+    >
       <input
         name="q"
         type="search"
-        aria-label={t.search}
+        maxlength="160"
         placeholder={d.search}
-        defaultValue={data.filters.q ?? ''}
+        aria-label={t.search}
+        defaultValue={v.q ?? ''}
       />
-      <button type="button" onclick={openFilters}>{d.filter}</button>
-      {#each choices.slice(-1) as choice (choice.name)}
-        <select
-          name={choice.name}
-          aria-label={choice.label}
-          onchange={(e) => e.currentTarget.form?.requestSubmit()}
-          defaultValue={data.filters[choice.name] ?? ''}
-        >
-          <option value="">{choice.label}</option>
-          {#each Object.entries(choice.items) as [key, label] (key)}<option value={key}
-              >{label}</option
-            >{/each}
-        </select>
-      {/each}
-      <dialog bind:this={dialog} oncancel={dismiss} aria-labelledby="filter-title">
-        <h2 id="filter-title">{d.filter}</h2>
-        {#each choices.slice(0, -1) as choice (choice.name)}
+      <button
+        type="button"
+        bind:this={trigger}
+        aria-controls="facets"
+        aria-expanded={open}
+        onclick={() => {
+          if (open) close()
+          else {
+            draft = { ...v }
+            open = true
+          }
+        }}>{d.filter}{active.length ? ' (' + active.length + ')' : ''}</button
+      >
+      <div hidden={!open} id="facets" bind:this={panel}>
+        {#each choices as c (c.name)}
           <label
-            >{choice.label}
-            <select
-              name={choice.name}
-              aria-label={choice.label}
-              defaultValue={data.filters[choice.name] ?? ''}
-            >
-              <option value="">{choice.label}</option>
-              {#each Object.entries(choice.items) as [key, label] (key)}<option value={key}
+            >{c.label}<select name={c.name} bind:value={draft[c.name]}>
+              <option value="">{c.label}</option>
+              {#each Object.entries(c.items) as [key, label] (key)}<option value={key}
                   >{label}</option
                 >{/each}
-            </select>
-          </label>
+            </select></label
+          >
         {/each}
-        <button>{t.filter}</button>
-        <button type="button" onclick={dismiss}
-          >{data.locale === 'en'
-            ? 'Cancel'
-            : data.locale === 'el'
-              ? 'Ακύρωση'
-              : 'Abbrechen'}</button
-        >
-      </dialog>
+        <button type="button" class="apply" onclick={() => submit(true)}>{labels[0]}</button>
+        <button type="button" class="cancel" onclick={() => close(true)}>{labels[1]}</button>
+      </div>
+      <select
+        name="order"
+        aria-label={f[11]}
+        defaultValue={v.order ?? ''}
+        onchange={() => submit()}
+      >
+        <option value="">{labels[4]}</option>
+        {#each Object.entries( { az: 'A–Z', za: 'Z–A', young: f[12], old: f[13] } ) as [key, label] (key)}<option
+            value={key}>{label}</option
+          >{/each}
+      </select>
     </form>
   {/key}
 </div>
-<div class="count" role="status">
-  {active ? d.more : t.cats} · {matches.length}
-  {#if filtered}<a href={'/' + data.locale + '/katzen'}>{f[14]}</a>{/if}
+{#if active.length}<div class="chips">
+    {#each active as c (c.name)}
+      <a
+        href={base + searchSuffix({ ...v, [c.name]: '', page: '' })}
+        aria-label={t.remove + ' ' + c.label + ' ' + (Reflect.get(c.items, v[c.name]) ?? v[c.name])}
+        >{Reflect.get(c.items, v[c.name]) ?? v[c.name]} ×</a
+      >
+    {/each}
+  </div>{/if}
+<div role="status" class="count">
+  {#if navigating.to}{labels[2]}{:else if data.failed}{labels[3]}
+    <button type="button" onclick={() => location.reload()}>{install[l].retry}</button>{:else}
+    {t.cats} · {data.total}
+    {#if active.length || v.q || v.order}<a href={base}>{f[14]}</a>{/if}
+  {/if}
 </div>
-<div class="grid">
-  {#each matches as cat (cat.id)}<Card catalogue {cat} locale={data.locale} />{:else}<p>
-      {t.empty}
-    </p>{/each}
-</div>
+{#if !data.failed}
+  <div class="grid">
+    {#each data.cats as cat (cat.id)}<Card catalogue {cat} locale={l} />{:else}<p>
+        {t.empty}
+      </p>{/each}
+  </div>
+  <ListPages locale={l} total={data.total} size={data.size} values={v} {base} />
+{/if}
 
 <style>
-  .tools {
+  .tools,
+  .count,
+  .chips {
     display: flex;
     align-items: center;
-    justify-content: space-between;
-    gap: 14px;
+    gap: 12px;
     flex-wrap: wrap;
+  }
+  .tools {
+    justify-content: space-between;
   }
   h1 {
     font-size: var(--kh-size-section);
     margin: 0;
+    scroll-margin-top: 24px;
   }
   .filters {
     grid-template-columns: minmax(0, 1.3fr) auto minmax(0, 1fr);
-    max-width: 100%;
+    width: min(100%, 560px);
+    position: relative;
   }
   .filters > button,
   .filters > input,
-  .filters > select {
+  .filters > select,
+  .chips a {
     border-radius: var(--kh-radius-pill);
-    background: var(--kh-surface-raised);
+    background-color: var(--kh-surface-raised);
     color: inherit;
-    min-height: 44px;
+    min-height: 46px;
     padding: 8px 16px;
     border: 1px solid var(--kh-border-control);
   }
-  dialog {
-    border: none;
-    border-radius: 26px;
-    width: min(94%, 470px);
-    padding: 24px;
-    color: inherit;
-    max-height: 92dvh;
+  .filters > select {
+    padding-right: 36px;
   }
-  dialog::backdrop {
-    background: var(--kh-surface-backdrop);
-  }
-  dialog label,
-  dialog button {
-    display: block;
-    margin-top: 12px;
-  }
-  dialog button[type='button'] {
-    color: inherit;
+  .filters > button[aria-expanded='true'],
+  .chips a,
+  .cancel {
     background: var(--kh-surface-private);
+    color: var(--kh-text-primary);
+  }
+  #facets {
+    position: absolute;
+    top: calc(100% + 8px);
+    right: 0;
+    z-index: 5;
+    width: min(400px, 100%);
+    background: var(--kh-surface-raised);
+    box-shadow: var(--kh-shadow-floating);
+    padding: 20px;
+    border-radius: 20px;
+    max-height: calc(100dvh - 180px);
+    overflow: auto;
+  }
+  #facets:not([hidden]) {
+    display: grid;
+    gap: 12px;
+  }
+  .chips {
+    margin-top: 14px;
   }
   .count {
-    font-size: 15px;
-    margin-top: 12px;
+    min-height: 44px;
     font-weight: 700;
+    font-size: 15px;
   }
   .count a {
     color: var(--kh-text-accent);
+    text-decoration: underline;
   }
   .grid {
     grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 30px 22px;
-    margin-top: 14px;
   }
   @media (max-width: 1020px) {
     .grid {
@@ -189,16 +253,19 @@
       gap: 17px 12px;
     }
     .filters {
-      width: 100%;
       grid-template-columns: auto minmax(0, 1fr);
+      width: 100%;
     }
-    .filters > input {
+    .filters > input,
+    #facets {
       grid-column: 1/-1;
     }
-  }
-  @media (max-width: 369px) {
-    .grid {
-      grid-template-columns: minmax(0, 1fr);
+    #facets {
+      position: static;
+      width: 100%;
+      order: 4;
+      max-height: none;
+      overflow: visible;
     }
   }
 </style>
