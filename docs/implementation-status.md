@@ -6,11 +6,11 @@ Local development and isolated staging are active. Production remains out of sco
 
 ## Third navigation review · 22 December
 
-Implemented locally through `900929b`. [Screenshot index and acceptance notes](navigation-review/README.md) cover the public shell, the consolidated home and help pages, the archive, installation and the catalogue toolbar. The second review remains the deployed staging baseline. This iteration made no shared content, schema or deployment changes.
+Deployed `baba112` to [gated staging](https://katzenherz-staging.moonwitch.art/de). [Deployed checks and screenshots](navigation-review/deployed/README.md) confirm healthy web and worker containers, preserved public destinations and the revised desktop and phone layouts. [Screenshot index and acceptance notes](navigation-review/README.md) cover the public shell, the consolidated home and help pages, the archive, installation and the catalogue toolbar. The release reused the existing runtime configuration without migration, import or publication.
 
 The locale root now includes `#arbeit`. Help owns `#aktionen` and `#ergebnisse`. Old overview links resolve to those sections and regional and campaign details retain their URLs. News is a primary destination. Keep the existing editorial work revision and preview when changing the homepage. Preserve the fixed phone dock when maintaining the returning header.
 
-Local checks passed with zero Svelte diagnostics, lint, production build, 11 unit tests, 28 integration tests and 46 browser tests. The design check confirmed 219 tokens, 41 contrast pairs, 51 components and 46 screens. Browser evidence uses disposable fixtures. The next staging review requires an authorised deployment and physical device checks.
+Local checks passed with zero Svelte diagnostics, lint, production build, 11 unit tests, 28 integration tests and 46 browser tests. The design check confirmed 219 tokens, 41 contrast pairs, 51 components and 46 screens. Local browser tests used disposable fixtures. Deployed checks used public staging content. Physical device installation remains unverified.
 
 ## Second staging review · 22 December
 
