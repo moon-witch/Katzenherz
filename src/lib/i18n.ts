@@ -162,7 +162,7 @@ const germanGallery = {
   profile: 'Geschichte lesen',
   monthly: 'CHF 15 pro Monat',
   mission: 'Wir unterstützen Menschen, die sich in Griechenland um Strassenkatzen kümmern.',
-  impact: 'Eine Patenschaft hilft bei Futter und medizinischer Versorgung.',
+  impact: 'Deine Patenschaft hilft bei Futter und Tierarztkosten.',
 }
 export const gallery: Record<Locale, typeof germanGallery> = {
   de: germanGallery,

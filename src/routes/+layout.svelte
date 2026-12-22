@@ -446,4 +446,25 @@
       width: 92%;
     }
   }
+  @media (min-width: 1151px) {
+    header:not(:has(.staff)) + .trial {
+      position: absolute;
+      inset: calc(68px + env(safe-area-inset-top)) 15% auto;
+      text-align: center;
+      background: none;
+      font-size: 11px;
+    }
+  }
+  @media (max-width: 1150px) {
+    header:not(:has(.staff)) + .trial {
+      position: absolute;
+      inset: calc(4px + env(safe-area-inset-top)) max(18%, 64px) auto max(30%, 112px);
+      display: grid;
+      place-items: center;
+      min-height: 58px;
+      background: none;
+      font-size: 11px;
+      line-height: 1.15;
+    }
+  }
 </style>

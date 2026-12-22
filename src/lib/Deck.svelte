@@ -679,4 +679,12 @@
       font-size: clamp(17px, 5vw, 20px);
     }
   }
+  @media (max-width: 360px) {
+    .picker button span {
+      display: none;
+    }
+    .picker {
+      margin-inline: 44px;
+    }
+  }
 </style>
