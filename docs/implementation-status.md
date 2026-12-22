@@ -4,6 +4,18 @@
 
 Local development and isolated staging are active. Production remains out of scope. The first local demonstration starts with a supervised editor passkey and a manually entered profile. A supporter can filter the catalogue, choose a heart, sign in with a Mailpit code, see the favourite in another authenticated context and remove it. A different account sees its own records only.
 
+## Resumable editor chats · 22 December 2026
+
+[Release inputs for 87e637b](https://github.com/moon-witch/Katzenherz/actions/runs/51183291700) include migration 0032. The **Chats** tab lists saved conversations for the currently verified editor. The original task URL is loaded again through role-checked routes. An editor can resume a question, unsent response, proposal, form, summary or private review page. A changed underlying draft prevents stale values from being applied. Chat history has separate revision checks. The summary allows individual corrections before saving the draft for preview. Confirmations, passkey verification, payment and publication actions cannot be restored from a chat snapshot.
+
+Chat data is stored in PostgreSQL under the editor account, including unsent composer text. The tab keeps only a conversation identifier for reload. Newly selected attachments are encrypted on the original device with a key in the server record. Reselect files on other devices or after storage eviction. Wait for **Gespeichert** before leaving. Interrupted generation requires sending again. Final approval steps and independent specialised forms retain their original safeguards. Deleting a conversation does not remove a saved domain draft. The previous section’s in-memory limitation no longer applies to saved guided tasks.
+
+Local checks passed for build, lint, Svelte diagnostics, 19 unit, 28 integration and 52 browser tests. Tests cover restoring partial answers and proposed copy on reload, switching between two new profiles, recovering a photo with its alternative text, editing a summary and opening a private preview. Panel and message animation honours reduced motion. [Conversation list and summary captures](workspace-evidence/README.md).
+
+Shared staging applied migration 0032 (33 migrations total), then started the new web and worker image. Both reported healthy. Public link inventories (144 cats, 190 news links and 27 campaigns) and sampled page content matched the pre-deployment baseline. Both desktop and mobile returned 403 for chat history without editor authentication. No shared editorial writes or production changes ran.
+
+On the same image in a disposable staging service, the synthetic editor resumed partial answers after reload, switched between new profiles, rejected stale revision changes and minimised the assistant at 1440 and 390. Desktop also restored a real OpenAI proposal, requested a revision, edited the summary and opened the private preview. Earlier probe attempts stopped during navigation and the task switch confirmation. The rerun used the in-panel keep-and-switch action and passed on both browsers. Test credentials were revoked and temporary services removed.
+
 ## Single composer and task memory · 22 December 2026
 
 [Release inputs for d9b7239](https://github.com/moon-witch/Katzenherz/actions/runs/51179134611) include one send arrow for the command and task stages. Enter sends and Shift+Enter inserts a newline. Public writing requests automatically use OpenAI when configured. Suggested prompts start the same conversation. An animated reply indicator and automatic scrolling work with reduced motion and responsive resizing. [Desktop conversation](workspace-evidence/after-chromium-proposal-1440.png) · [Mobile conversation](workspace-evidence/after-chromium-proposal-390.png).
