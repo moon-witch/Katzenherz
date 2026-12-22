@@ -58,6 +58,10 @@ test('workspace', async ({ page, browserName }) => {
               .evaluate((n) => n.scrollHeight - n.clientHeight - n.scrollTop),
           )
           .toBeLessThan(2)
+      if (name === 'recent' && width === 390)
+        await target
+          .getByRole('heading', { name: 'Zuletzt passiert' })
+          .evaluate((node) => node.scrollIntoView({ block: 'start', behavior: 'instant' }))
       if (process.env.KH_WORKSPACE_CAPTURE)
         await target.screenshot({
           path:

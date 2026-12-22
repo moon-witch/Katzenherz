@@ -4,6 +4,14 @@
 
 Local development and isolated staging are active. Production remains out of scope. The first local demonstration starts with a supervised editor passkey and a manually entered profile. A supporter can filter the catalogue, choose a heart, sign in with a Mailpit code, see the favourite in another authenticated context and remove it. A different account sees its own records only.
 
+## Editor history · 22 December 2026
+
+[Release 27260cd](https://github.com/moon-witch/Katzenherz/actions/runs/51186755394) is on staging. Each recent action on Heute opens its own actor-scoped event in Verlauf. Meine Aktivitäten groups the signed-in editor’s actions by Zurich date. Freigaben filters the publication history by content type. Linked releases show version details and delivery history. No schema change was needed.
+
+[Desktop and phone captures](workspace-evidence/README.md) use local fixtures. Design validation, check, lint, build, 19 unit, 28 integration and 52 browser tests passed. The focused workspace suite passed again after adjusting the phone capture. On an isolated staging instance, Chromium at 1440 and WebKit at 390 verified all six admin destinations, recent event IDs and labels, navigation back to Heute and history filtering. The synthetic editor signed out, the temporary passkey was revoked and the instance was removed.
+
+Shared staging web and worker passed health checks. Both browser sizes received 403 for signed-out activity access behind the staging gate. The public inventory of 144 cats, 190 news links and 27 campaign links and sampled content matched the pre-deployment snapshot. No personal account or private editorial records were inspected.
+
 ## Resumable editor chats · 22 December 2026
 
 [Release inputs for 87e637b](https://github.com/moon-witch/Katzenherz/actions/runs/51183291700) include migration 0032. The **Chats** tab lists saved conversations for the currently verified editor. The original task URL is loaded again through role-checked routes. An editor can resume a question, unsent response, proposal, form, summary or private review page. A changed underlying draft prevents stale values from being applied. Chat history has separate revision checks. The summary allows individual corrections before saving the draft for preview. Confirmations, passkey verification, payment and publication actions cannot be restored from a chat snapshot.
