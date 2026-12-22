@@ -6,7 +6,9 @@ Local development and isolated staging are active. Production remains out of sco
 
 ## Staging login email · 22 December
 
-The optional STRATO transport is implemented for signup and login. See [staging mail setup](../README.md#optional-staging-signup-and-login-mail). The web service needs a dedicated sending mailbox and its password before activation. Other email and synthetic test recipients remain on Mailpit. The local build, check, lint, 14 unit tests and 10 targeted Chromium and WebKit tests passed. External delivery has not been verified.
+Staging runs `50cec2c` with STRATO enabled for signup and login. Keep `--login-relay` on subsequent staging runtime renders as described in [staging mail setup](../README.md#optional-staging-signup-and-login-mail). Only the web service receives the mailbox credentials. Other email and `.test` recipients remain on Mailpit. The local build, check, lint, 14 unit tests and 10 targeted Chromium and WebKit tests passed.
+
+Verified real delivery to the configured sender mailbox using desktop Chromium signup and mobile WebKit returning login. Each fresh code opened the supporter dashboard. Both browsers passed sign-out and protected-route redirect checks, with a WebKit rerun after waiting for page hydration. Delivery to other providers remains unverified. The HTTPS redirect, anonymous access gate, health endpoint and web and worker health checks passed. No content imports or migrations ran.
 
 ## Fourth staging review · 22 December
 
