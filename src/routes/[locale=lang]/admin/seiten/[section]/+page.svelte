@@ -20,8 +20,37 @@
   let language = $derived(copy[lang] ? lang : 'de')
 </script>
 
-{#if !data.assistant}<h1>{fields[0]}</h1>
-  {#each fields.slice(1) as field, i (i)}<p lang={language}>{field}</p>{/each}{:else}
+{#if !data.assistant}<h1>Texte der <em>Webseiten</em></h1>
+  <p>
+    Hier findest du die festen Texte des Vereins und ihre Übersetzungen. Einzelne Beiträge unter
+    „Aktuelles“ bearbeitest du unter „Geschichten“.
+  </p>
+  <nav aria-label="Vereinsseiten">
+    {#each sections as key (key)}<a
+        href={base + key + '?lang=' + lang}
+        aria-current={key === data.section ? 'page' : undefined}>{association.de.nav[key]}</a
+      >{/each}
+  </nav>
+  <section class="paper">
+    <strong>{association.de.nav[data.section]} · {draft ? 'Privater Entwurf' : 'Öffentlich'}</strong
+    >
+    <nav aria-label="Sprachen">
+      {#each locales as l (l)}<a
+          href={base + data.section + '?lang=' + l}
+          aria-current={l === lang ? 'true' : undefined}>{languages[l]}</a
+        >{/each}
+    </nav>
+    {#if language !== lang}<p>Deutscher Originaltext · Übersetzung fehlt</p>{/if}
+    <h2 lang={language}>{fields[0]}</h2>
+    {#each fields.slice(1) as field, i (i)}<p lang={language}>{field}</p>{/each}
+    <a href={'/' + lang + (data.section === 'arbeit' ? '#arbeit' : '/' + data.section)}
+      >Veröffentlichte Seite ansehen</a
+    >
+  </section>
+  <p>
+    Zum Ändern „Chat“ öffnen und „Hier weiterarbeiten“ wählen. Erst deine Freigabe ersetzt den
+    öffentlichen Text.
+  </p>{:else}
   <div class="finance">
     <div class="switch">
       <a href={'/' + data.locale + '/admin'}>← Redaktion</a>

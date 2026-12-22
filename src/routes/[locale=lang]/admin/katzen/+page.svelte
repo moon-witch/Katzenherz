@@ -31,7 +31,8 @@
           ></span
         > Details</a
       >
-      {#if item.live}<a href={'/' + data.locale + '/admin/gedenken/' + item.id}>Lebensstatus →</a
+      {#if item.live}<a href={'/' + data.locale + '/admin/gedenken/' + item.id}
+          >Abschied & Nachsorge</a
         >{/if}
     </div>
   {/each}

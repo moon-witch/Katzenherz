@@ -8,6 +8,7 @@
   import Card from '$lib/Card.svelte'
   let { data, form } = $props()
   let p = $derived(data.content)
+  let livePhoto = $derived(data.roster.find((c) => c.id === data.id)?.photo)
   let base = $derived('/' + data.locale + '/admin/katzen')
   let path = $derived(base + '/' + data.id)
   let name = $state('')
@@ -51,7 +52,10 @@
 <svelte:window onoffline={() => (offline = true)} ononline={() => (offline = false)} />
 {#if !data.assistant}<h1>{p.name || 'Profil'} · {p.location}</h1>
   <div class="record">
-    {#if data.asset}<img src={mediaURL(data.asset, true)} alt={p.alt} />{/if}
+    {#if !data.version && livePhoto}<img src={mediaURL(livePhoto)} alt={p.alt} />
+    {:else if data.asset}<img src={mediaURL(data.asset, true)} alt={p.alt} />{:else}<p>
+        Kein Foto hinterlegt
+      </p>{/if}
     <div>
       <b>{data.version ? 'Entwurf' : p.listed ? 'Öffentlich' : 'Ausgeblendet'}</b>
       <p>{p.available ? 'Patenschaft möglich' : 'Keine neue Patenschaft'}</p>

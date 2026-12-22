@@ -236,29 +236,43 @@
     ><span aria-hidden="true">☰</span></button
   >
   <div id="menu" popover="auto" bind:this={menu}>
-    <a aria-current={!primary ? 'page' : undefined} href={base}>{copy.home}</a>
-    {#each ['aktuelles', 'helfen', 'verein', 'kontakt'] as const as key (key)}
-      <a aria-current={primary === key ? 'page' : undefined} href={base + '/' + key}
-        >{copy.nav[key]}</a
+    <div class="menu-title">{copy.menu}<Icon name="paw" size={25} /></div>
+    <div class="destinations">
+      <a aria-current={!primary ? 'page' : undefined} href={base}><Icon name="home" />{copy.home}</a
       >
-    {/each}
-    <strong>{copy.language}</strong>
-    {#each locales as lang (lang)}<a
-        {lang}
-        data-sveltekit-reload
-        hreflang={lang}
-        aria-current={lang === data.locale ? 'true' : undefined}
-        onclick={changeLanguage}
-        href={'/' + lang + data.path + suffix}
-        >{languages[lang]}{#if lang === data.locale}<span aria-hidden="true"> ✓</span>{/if}</a
-      >{/each}
-    <a href={base + '/installieren'}>{install[data.locale].link}</a>
-    {#if data.editor}<a data-sveltekit-reload href={base + '/admin'}>Redaktion</a>{/if}
-    {#if data.stamp && data.path !== '/anmelden'}<a
-        onclick={leaveEditor}
-        data-sveltekit-reload
-        href={base + '/anmelden'}>{t.logout}</a
-      >{/if}
+      {#each ['aktuelles', 'helfen', 'verein', 'kontakt'] as const as key (key)}
+        <a aria-current={primary === key ? 'page' : undefined} href={base + '/' + key}
+          ><Icon
+            name={(
+              { aktuelles: 'image', helfen: 'heart', verein: 'person', kontakt: 'mail' } as const
+            )[key]}
+          />{copy.nav[key]}</a
+        >
+      {/each}
+    </div>
+    <div class="menu-tools">
+      <a href={base + '/installieren'}><Icon name="settings" />{install[data.locale].link}</a>
+      {#if data.editor}<a data-sveltekit-reload href={base + '/admin'}
+          ><Icon name="chat" />Redaktion</a
+        >{/if}
+      {#if data.stamp && data.path !== '/anmelden'}<a
+          onclick={leaveEditor}
+          data-sveltekit-reload
+          href={base + '/anmelden'}><Icon name="lock" />{t.logout}</a
+        >{/if}
+    </div>
+    <div class="menu-locales" role="group" aria-label={copy.language}>
+      <strong>{copy.language}</strong>
+      {#each locales as lang (lang)}<a
+          {lang}
+          data-sveltekit-reload
+          hreflang={lang}
+          aria-current={lang === data.locale ? 'true' : undefined}
+          onclick={changeLanguage}
+          href={'/' + lang + data.path + suffix}
+          >{languages[lang]}{#if lang === data.locale}<span aria-hidden="true"> ✓</span>{/if}</a
+        >{/each}
+    </div>
   </div>
   {#if data.stage && !office}<div class="trial">
       {data.locale === 'en'
@@ -548,22 +562,81 @@
     margin: 0;
     inset: calc(72px + env(safe-area-inset-top)) max(4%, env(safe-area-inset-right)) auto auto;
     border: 1px solid var(--kh-palette-cream);
-    border-radius: 18px;
-    background: white;
-    color: inherit;
-    padding: 12px;
-    width: min(92vw, 320px);
+    border-radius: 24px;
+    background: var(--kh-palette-paper);
+    color: var(--kh-palette-pine);
+    padding: 14px;
+    width: min(94vw, 372px);
+    overscroll-behavior: contain;
+    overflow: auto;
     max-height: calc(100dvh - 166px - env(safe-area-inset-bottom) - env(safe-area-inset-top));
     box-shadow: 0 8px 30px #301b1726;
   }
-  #menu a,
-  #menu strong {
+  #menu::backdrop {
+    background: rgb(23 53 45 / 0.23);
+  }
+  .menu-title {
+    font:
+      28px Georgia,
+      serif;
+    letter-spacing: -0.7px;
     display: flex;
-    padding: 7px 12px;
+    align-items: center;
+    justify-content: space-between;
+    padding: 4px 12px 12px;
   }
-  #menu strong {
-    border-top: 1px solid var(--kh-palette-cream);
+  .menu-title :global(svg),
+  .destinations :global(svg) {
+    color: var(--kh-palette-rose);
   }
+  #menu a {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 8px 12px;
+    min-height: 44px;
+    border-radius: 12px;
+    line-height: 1.3;
+    overflow-wrap: anywhere;
+  }
+  #menu a[aria-current] {
+    background: var(--kh-palette-mist);
+    color: var(--kh-palette-pine);
+    text-decoration: none;
+  }
+  .menu-tools {
+    border-top: 1px solid var(--kh-border-divider);
+    margin: 8px 0;
+    padding-top: 6px;
+    font-size: 15px;
+  }
+  .menu-locales {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: stretch;
+    gap: 4px;
+    background: var(--kh-palette-cream);
+    border-radius: 16px;
+    padding: 10px;
+    font-size: 14px;
+  }
+  .menu-locales strong {
+    grid-column: 1/-1;
+    padding: 2px 8px 4px;
+  }
+  #menu .menu-locales a {
+    padding: 6px 8px;
+    gap: 4px;
+    justify-content: space-between;
+    background: var(--kh-palette-paper);
+  }
+  #menu .menu-locales a[aria-current] {
+    box-shadow: inset 0 0 0 2px var(--kh-palette-fern);
+  }
+  #menu .menu-locales a:hover {
+    background: var(--kh-palette-mist);
+  }
+
   #menu a:hover,
   .toggle:hover {
     background: var(--kh-palette-cream);

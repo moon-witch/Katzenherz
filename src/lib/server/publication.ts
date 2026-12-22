@@ -162,16 +162,21 @@ export async function publish(locals: App.Locals, id: string, version: string, o
     const review = reviewSchema.parse(draft.review)
     check(alternatives.every((l) => review.languages[l] === decision(p, l)))
     check(ready(p) && review.audience === (p.listed ? 'public' : 'withdrawn'))
-    const [media] =
-      await tx`select from profile_assets where id=${draft.asset} and animal=${id} and author=${actor}`
-    check(media)
+    // A replacement editor may reuse the reviewed base photos, never another editor's uploads.
+    const base = draft.base
+    async function checkAsset(asset: string) {
+      const [allowed] = await tx`select from profile_assets m where m.id=${asset} and m.animal=${id}
+        and (m.author=${actor} or exists(select from profiles p join profile_publications r on r.revision=p.id
+          where p.id=${base} and p."animalId"=m.animal and p.current and p.rights and p."publishedAt" is not null
+          and (r.asset=m.id or r.content->'gallery' @> jsonb_build_array(jsonb_build_object('asset',m.id)))))`
+      check(allowed)
+    }
+    await checkAsset(draft.asset)
     const revision = crypto.randomUUID()
     // Objects stay inaccessible until the SQL publication pointer commits.
     if (p.listed) await locals.media.release(draft.asset, revision)
     for (const [i, shot] of (p.gallery ?? []).entries()) {
-      const [owned] =
-        await tx`select from profile_assets where id=${shot.asset} and animal=${id} and author=${actor}`
-      check(owned)
+      await checkAsset(shot.asset)
       if (p.listed) await locals.media.release(shot.asset, revision + '/' + (i + 1))
     }
     const [place] =

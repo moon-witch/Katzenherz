@@ -16,13 +16,27 @@
 </script>
 
 <a href={root}>← Redaktion</a>
-<h1>Abschied von <em>{cat.name || 'Mitfutter-Katze'}</em></h1>
+<h1>{cat.died ? 'Abschied von' : 'Lebensstatus von'} <em>{cat.name || 'Mitfutter-Katze'}</em></h1>
+{#if !cat.died}
+  <section class="paper">
+    <strong>Kein Todesfall erfasst</strong>
+    <p>
+      Hier koordiniert das Team nach einem bestätigten Todesfall die Kündigungen, offene Geschenke
+      und persönliche Gespräche mit den Paten.
+    </p>
+    {#if !data.assistant}<p>
+        Nur wenn der Tod bestätigt ist, öffne „Chat“ und wähle „Hier weiterarbeiten“. Das Öffnen
+        dieser Seite ändert nichts.
+      </p>
+      <a href={root + '/katzen/' + data.animal}>Zum Katzenprofil</a>{/if}
+  </section>
+{/if}
 <p>{cat.location} · {data.animal.slice(-8)} · Nur für die Redaktion</p>
 {#if form?.problem}<p role="alert">{form.problem}</p>{/if}
 {#if !cat.died}
   <div class="split">
     <section class="paper">
-      <h2>Privat erfassen</h2>
+      <h2>Was passiert bei der Erfassung?</h2>
       <p>
         Das Profil wird ausgeblendet. Neue Patenschaften, Abbuchungen und Routinebenachrichtigungen
         stoppen. Wir fordern alle Kündigungen an und sperren offene Einladungen.

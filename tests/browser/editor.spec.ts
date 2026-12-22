@@ -495,6 +495,13 @@ test('W1 D2 V4 D8 D3 D7 S1 S3 profile → favourite → sponsorship → private 
   await expect(page).toHaveURL(new RegExp(live + '$'))
   await expect(page.locator('article')).toContainText('Elio spielt am Fenster.')
   await capture('profile')
+  await page.goto(edit)
+  const detailPhoto = page.locator('.surface .record img')
+  await expect(detailPhoto).toHaveAttribute('src', /^\/api\/media\/[^?]+\?w=1200$/)
+  await expect
+    .poll(() => detailPhoto.evaluate((img) => (img as HTMLImageElement).naturalWidth))
+    .toBeGreaterThan(0)
+  await page.goto(live)
   const again = await page.request.post(edit + '?/publish', {
     form: { version, approval, confirm: 'publish' },
     headers: { Origin: new URL(page.url()).origin, Accept: 'text/html' },
