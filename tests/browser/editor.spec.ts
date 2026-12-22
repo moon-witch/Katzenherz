@@ -1667,7 +1667,7 @@ async function campaignJourney(
   await capture('campaignLive')
   await guest.goto('/de')
   await expect(guest.locator('.current .action')).toHaveAttribute('href', live)
-  await expect(guest.locator('#menu a').nth(1)).toHaveAttribute('href', '/de/aktionen')
+  await expect(guest.locator('#menu a').nth(1)).toHaveAttribute('href', '/de/aktuelles')
   await guest.goto('/en/aktionen/' + id)
   await expect(guest.getByRole('heading', { name: 'Shelter for Chania' })).toBeVisible()
   await expect(guest.getByAltText('Shelters')).toBeVisible()

@@ -15,8 +15,7 @@ const de = {
     'Wähle „Zum Startbildschirm hinzufügen“ und dann „Installieren“.',
     'Bestätige die Installation. Wenn die Option fehlt, nutze KatzenHerz weiter im Browser.',
   ],
-  launch:
-    'Beim Start öffnet sich die Startseite. Für die mit Passkey angemeldete Redaktion öffnet sich der Chat.',
+  launch: 'Über das Symbol auf deinem Startbildschirm kommst du direkt zu KatzenHerz.',
   home: 'Startseite ansehen',
   ready: 'Du nutzt KatzenHerz bereits als App.',
   chat: 'Zum Chat',
@@ -42,7 +41,7 @@ export const install: Record<Locale, typeof de> = {
       'Choose Add to Home screen, then Install.',
       'Confirm installation. If the option is missing, keep using KatzenHerz in your browser.',
     ],
-    launch: 'The app opens on the homepage. Editors signed in with a passkey go straight to chat.',
+    launch: 'Tap the icon on your home screen to open KatzenHerz.',
     home: 'View homepage',
     ready: 'You’re already using KatzenHerz as an app.',
     chat: 'Back to chat',
@@ -66,8 +65,7 @@ export const install: Record<Locale, typeof de> = {
       'Επιλέξτε «Προσθήκη στην αρχική οθόνη» και μετά «Εγκατάσταση».',
       'Επιβεβαιώστε την εγκατάσταση. Αν δεν υπάρχει η επιλογή, συνεχίστε στο πρόγραμμα περιήγησης.',
     ],
-    launch:
-      'Η εφαρμογή ανοίγει στην αρχική σελίδα. Τα μέλη της συντακτικής ομάδας που έχουν συνδεθεί με κλειδί πρόσβασης μεταφέρονται στη συνομιλία.',
+    launch: 'Πάτησε το εικονίδιο στην αρχική οθόνη για να ανοίξεις το KatzenHerz.',
     home: 'Προβολή αρχικής σελίδας',
     ready: 'Χρησιμοποιείτε ήδη το KatzenHerz ως εφαρμογή.',
     chat: 'Στη συνομιλία',

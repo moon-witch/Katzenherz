@@ -165,6 +165,10 @@ test('W2 install guide stays optional and keyboard accessible in all locales', a
     await page.locator('footer').getByRole('link', { name: t.link, exact: true }).click()
     await expect(page).toHaveURL(new RegExp('/' + lang + '/installieren$'))
     await expect(page.locator('main h1')).toContainText(t.title)
+    await expect(page.locator('main')).toContainText(t.launch)
+    await expect(page.locator('main')).not.toContainText(
+      /passkey|redaktion|admin|chat|editor|συντακτικ|συνομιλία|κλειδί/i,
+    )
     await page.evaluate(() => document.fonts.ready)
     for (const width of [320, 369, 370, 390, 760, 761, 768, 980, 981, 1020, 1021, 1280, 1440]) {
       await page.setViewportSize({ width, height: width === 1440 ? 960 : 844 })

@@ -1,12 +1,13 @@
 <script lang="ts">
   import '../../docs/design/design-tokens.css'
   import './app.css'
-  import { association, languages, sections } from '$lib/association'
+  import { association, languages } from '$lib/association'
   import { lockCapture } from '$lib/offline/drafts'
   import { guard } from '$lib/session'
   import { afterNavigate, beforeNavigate } from '$app/navigation'
   import { page } from '$app/state'
   import { install } from '$lib/install'
+  import SiteFooter from '$lib/SiteFooter.svelte'
   import Icon from '$lib/Icon.svelte'
   import { journey } from '$lib/journey'
   import { giving } from '$lib/giving'
@@ -96,8 +97,29 @@
   })
   let j = $derived(journey[data.locale])
   let project = $derived(area === 'aktionen' && page.data.campaign?.open)
-  let campaigns = $derived(
-    '/' + data.locale + '/aktionen' + (data.count === 1 ? '/' + data.appeals[0].slug : ''),
+  let primary = $derived(
+    area === 'aktionen' || area === 'schenken' || area === 'patenschaft'
+      ? 'helfen'
+      : area === 'erinnerung'
+        ? 'aktuelles'
+        : area === 'arbeit'
+          ? ''
+          : area,
+  )
+  let donation = $derived(
+    area === 'aktionen' && page.data.campaign ? '#donation' : '/' + data.locale + '/spenden',
+  )
+  let appealFooter = $derived(
+    [
+      '',
+      'arbeit',
+      'verein',
+      'helfen',
+      'katzen',
+      'aktuelles',
+      'erinnerung',
+      'installieren',
+    ].includes(area),
   )
   let base = $derived('/' + data.locale)
 </script>
@@ -133,7 +155,9 @@
 </svelte:head>
 <a class="skip" href="#main">{t.skip}</a>
 <header class={{ office, capturing: ['/admin/offline', '/admin/instagram'].includes(data.path) }}>
-  <a class="brand" href={base}><img width="185" src="/logo.png" alt="KatzenHerz" /></a>
+  <a class="brand" aria-current={!primary ? 'page' : undefined} href={base}
+    ><img width="185" src="/logo.png" alt="KatzenHerz" /></a
+  >
   {#if office}
     {#if data.path === '/admin'}
       <button class="choose" popovertarget="task-list">Aufgaben</button>
@@ -158,11 +182,15 @@
       <a class="cats" aria-current={area === 'katzen' ? 'page' : undefined} href={base + '/katzen'}
         ><Icon name="paw" />{t.cats}</a
       >
-      <a class="wide" aria-current={area === 'aktionen' ? 'page' : undefined} href={campaigns}
-        >{j.projects}</a
+      <a
+        class="wide"
+        aria-current={primary === 'aktuelles' ? 'page' : undefined}
+        href={base + '/aktuelles'}>{copy.nav.aktuelles}</a
       >
-      <a class="wide" aria-current={area === 'helfen' ? 'page' : undefined} href={base + '/helfen'}
-        >{copy.nav.helfen}</a
+      <a
+        class="wide"
+        aria-current={primary === 'helfen' ? 'page' : undefined}
+        href={base + '/helfen'}>{copy.nav.helfen}</a
       >
       <a class="wide" aria-current={area === 'verein' ? 'page' : undefined} href={base + '/verein'}
         >{copy.nav.verein}</a
@@ -185,13 +213,9 @@
       >
       <a
         class="give"
-        aria-current={project || area === 'spenden' ? 'page' : undefined}
+        aria-current={area === 'spenden' ? 'page' : undefined}
         aria-label={project ? j.give : undefined}
-        href={area === 'aktionen' && page.data.campaign
-          ? '#donation'
-          : area === 'aktionen' && data.count
-            ? campaigns
-            : base + '/spenden'}
+        href={donation}
         ><svg viewBox="0 0 24 24" aria-hidden="true"
           ><path d="M3 8h18v5H3zM5 13v8h14v-8M12 21V8C1 8 7-3 12 8c5-11 11 0 0 0" /></svg
         >{giving[data.locale].donate}</a
@@ -209,12 +233,12 @@
     ><span aria-hidden="true">☰</span></button
   >
   <div id="menu" popover="auto" bind:this={menu}>
-    <a href={base}>{copy.home}</a>
-    <a href={campaigns}>{j.projects}</a>
-    <a href={base + '/helfen'}>{copy.nav.helfen}</a><a href={base + '/schenken'}>{j.gift}</a>
-    {#each sections.filter((k) => k !== 'helfen') as key (key)}<a href={base + '/' + key}
+    <a aria-current={!primary ? 'page' : undefined} href={base}>{copy.home}</a>
+    {#each ['aktuelles', 'helfen', 'verein', 'kontakt'] as const as key (key)}
+      <a aria-current={primary === key ? 'page' : undefined} href={base + '/' + key}
         >{copy.nav[key]}</a
-      >{/each}
+      >
+    {/each}
     <strong>{copy.language}</strong>
     {#each locales as lang (lang)}<a
         {lang}
@@ -242,9 +266,9 @@
   </div>{/if}
 <main id="main" class={{ opening: !area }}>{@render children()}</main>
 {#if !office}
-  <footer>
+  <SiteFooter locale={data.locale} donate={appealFooter ? donation : undefined}>
     <button class="toggle" bind:this={anchor} aria-label={languageLabel} popovertarget="languages"
-      >{copy.language} · {languages[data.locale]} ▴</button
+      >{languages[data.locale]} ▴</button
     >
     <div id="languages" popover="auto" bind:this={picker} ontoggle={position}>
       {#each locales as lang (lang)}
@@ -259,16 +283,7 @@
         >
       {/each}
     </div>
-    <nav aria-label={copy.menu}>
-      <a href={campaigns}>{j.projects}</a><a href={base + '/schenken'}>{j.gift}</a>
-      {#each sections as key (key)}
-        <a aria-current={area === key ? 'page' : undefined} href={base + '/' + key}
-          >{copy.nav[key]}</a
-        >
-      {/each}
-      <a href={base + '/installieren'}>{install[data.locale].link}</a>
-    </nav>
-  </footer>
+  </SiteFooter>
 {/if}
 
 <style>
@@ -347,22 +362,6 @@
     left: 50%;
     transform: translate(-50%, -50%);
   }
-  footer {
-    width: var(--kh-layout-page);
-    margin: 0 auto;
-    padding: 24px 0;
-    border-top: 1px solid var(--kh-border-divider);
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    flex-wrap: wrap;
-    font-size: var(--kh-size-small);
-  }
-  footer nav {
-    display: flex;
-    flex-wrap: wrap;
-    color: var(--kh-text-accent);
-  }
   main.opening {
     padding-top: 12px;
   }
@@ -383,10 +382,6 @@
     }
   }
   @media (max-width: 1150px) {
-    footer {
-      margin-bottom: var(--kh-layout-dock-clear);
-    }
-
     .brand {
       width: 100px;
       height: 66px;
@@ -436,7 +431,7 @@
     padding: 10px 24px;
     border-radius: 30px;
   }
-  [aria-current]:not(.give) {
+  [aria-current]:not(.give, .brand) {
     color: var(--kh-palette-rose);
     box-shadow: inset 0 -2px;
   }
@@ -450,6 +445,9 @@
   }
   .toggle span {
     font-size: 1.35rem;
+  }
+  .toggle[popovertarget='languages'] {
+    min-height: 44px;
   }
   #languages {
     margin: 0;
@@ -513,7 +511,7 @@
       justify-content: center;
       flex: 1;
     }
-    [aria-current]:not(.give),
+    [aria-current]:not(.give, .brand),
     .give[aria-current] {
       box-shadow: none;
       color: var(--kh-text-accent);
@@ -524,14 +522,6 @@
       background: transparent;
       color: inherit;
     }
-  }
-  footer nav a {
-    flex: none;
-    white-space: nowrap;
-    min-height: 44px;
-  }
-  footer nav {
-    gap: 4px 16px;
   }
   @media (min-width: 1151px) {
     header nav {

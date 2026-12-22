@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test'
 import { locales } from '../../src/lib/i18n'
-import { association, sections } from '../../src/lib/association'
+import { association } from '../../src/lib/association'
 test('W1 mobile menu, desktop destinations and deep links in every locale', async ({ page }) => {
   test.setTimeout(90000)
   await page.emulateMedia({ reducedMotion: 'reduce' })
@@ -21,7 +21,7 @@ test('W1 mobile menu, desktop destinations and deep links in every locale', asyn
     await page.keyboard.press('Escape')
     await expect(page.locator('#menu')).toBeHidden()
     await toggle.click()
-    for (const key of sections)
+    for (const key of ['aktuelles', 'helfen', 'verein', 'kontakt'] as const)
       await expect(page.locator('#menu a[href="' + base + '/' + key + '"]')).toHaveText(
         association[lang].nav[key],
       )
@@ -33,16 +33,21 @@ test('W1 mobile menu, desktop destinations and deep links in every locale', asyn
     await page.goto('/')
     await expect(page).toHaveURL('http://localhost:54173/' + next)
     await page.goto(base)
-    await toggle.click()
-    await page.locator('#menu a[href="' + base + '/arbeit"]').click()
-    await expect(page.locator('#menu')).toBeHidden()
+    await page.goto(base + '/arbeit')
     await page.locator('main a[href="' + base + '/arbeit/chania"]').click()
     await expect(page.locator('h1')).toHaveText(association[lang].chania[0])
     await page.setViewportSize({ width: 1440, height: 960 })
-    for (const key of sections) {
-      await page.locator('footer nav a[href="' + base + '/' + key + '"]').click()
+    for (const key of ['aktuelles', 'helfen', 'verein', 'kontakt'] as const) {
+      await page
+        .locator(
+          (key === 'kontakt' ? 'footer' : 'header nav') + ' a[href="' + base + '/' + key + '"]',
+        )
+        .click()
       await expect(page.locator('h1')).toHaveText(association[lang][key][0])
-      await expect(page.locator('footer nav [aria-current]')).toHaveText(association[lang].nav[key])
+      if (key !== 'kontakt')
+        await expect(page.locator('header nav [aria-current]')).toHaveText(
+          association[lang].nav[key],
+        )
     }
   }
   await page.goto('/el/katzen?q=Luna&location=Athen')
