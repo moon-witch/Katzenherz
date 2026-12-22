@@ -45,6 +45,37 @@ export function scrollHeader(node: HTMLElement) {
     if (distance <= -8) reveal()
     else if (top > height && distance >= 16) root.setAttribute('data-header-hidden', '')
   }
+  // A fragment may have been positioned before the font or measured header
+  // or archive disclosure was ready. Correct it once before user interaction.
+  let pending: AbortController | undefined
+  function navigate(restore: boolean) {
+    pending?.abort()
+    measure()
+    reveal()
+    const hash = location.hash
+    if (restore || !['#arbeit', '#aktionen', '#ergebnisse', '#donation'].includes(hash)) return
+    const target = document.getElementById(hash.slice(1))
+    if (!target) return
+    const stop = new AbortController()
+    pending = stop
+    for (const event of ['wheel', 'touchstart', 'pointerdown', 'keydown']) {
+      window.addEventListener(event, () => stop.abort(), { signal: stop.signal, passive: true })
+    }
+    void document.fonts.ready.then(() =>
+      requestAnimationFrame(() => {
+        if (stop.signal.aborted) return
+        stop.abort()
+        if (location.hash !== hash || !target.isConnected) return
+        const top = target.getBoundingClientRect().top
+        const inset = parseFloat(getComputedStyle(root).scrollPaddingTop)
+        const expanded = hash === '#ergebnisse' && target.querySelector('details[open]')
+        if (top < inset + 12 || (expanded && top > inset + 20 && y() < limit)) {
+          target.scrollIntoView({ block: 'start' })
+          reveal()
+        }
+      }),
+    )
+  }
   const size = new ResizeObserver(measure)
   size.observe(node)
   size.observe(document.body)
@@ -60,11 +91,9 @@ export function scrollHeader(node: HTMLElement) {
     { passive: true, signal },
   )
   return {
-    reset() {
-      measure()
-      reveal()
-    },
+    reset: navigate,
     destroy() {
+      pending?.abort()
       controller.abort()
       size.disconnect()
       cancelAnimationFrame(frame)

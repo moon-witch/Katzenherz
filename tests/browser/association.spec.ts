@@ -184,3 +184,77 @@ test('W1 contact preserves input, binds confirmation and delivers once to Mailpi
     )
     .toBe(1)
 })
+
+test('Public fragments clear the returning header and short pages fill the viewport', async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  const settled = async () => {
+    await page.waitForSelector('html[data-hydrated=true]')
+    await page.evaluate(async () => {
+      await document.fonts.ready
+      await new Promise<void>((resolve) =>
+        requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
+      )
+    })
+  }
+  const checkTarget = async (id: string) => {
+    await expect(page).toHaveURL(new RegExp('#' + id + '$'))
+    await settled()
+    await expect
+      .poll(() =>
+        page.evaluate((id) => {
+          const h = document.querySelector('header')!
+          return document.getElementById(id)!.getBoundingClientRect().top - h.offsetHeight
+        }, id),
+      )
+      .toBeGreaterThanOrEqual(11)
+  }
+  for (const [width, height] of [
+    [390, 844],
+    [1440, 960],
+  ]) {
+    await page.setViewportSize({ width, height })
+    await page.goto('/de/mein-bereich/favoriten')
+    await settled()
+    const footer = page.locator('footer')
+    await expect
+      .poll(() => footer.evaluate((f) => Math.abs(f.getBoundingClientRect().bottom - innerHeight)))
+      .toBeLessThan(1)
+    await page.setViewportSize({ width, height: height + 320 })
+    await expect
+      .poll(() => footer.evaluate((f) => Math.abs(f.getBoundingClientRect().bottom - innerHeight)))
+      .toBeLessThan(1)
+    await page.setViewportSize({ width, height })
+    for (const [path, id] of [
+      ['/de#arbeit', 'arbeit'],
+      ['/de/helfen#aktionen', 'aktionen'],
+      ['/de/aktionen', 'aktionen'],
+      ['/de/helfen#ergebnisse', 'ergebnisse'],
+      ['/de/aktionen/winter#donation', 'donation'],
+    ]) {
+      await page.goto(path)
+      await checkTarget(id)
+    }
+    await page.reload()
+    await checkTarget('donation')
+    await expect(page.locator('#donation [name=campaign]')).toHaveCount(1)
+    if (width === 390) {
+      await page.goto('/de/aktionen/winter')
+      await settled()
+      await page.evaluate(() => scrollTo(0, 200))
+      await expect
+        .poll(() => page.locator('header').evaluate((h) => h.getBoundingClientRect().bottom))
+        .toBeLessThanOrEqual(1)
+      await page.locator('.meter a.action').click()
+      await checkTarget('donation')
+      await expect(page.locator('#donation')).toBeFocused()
+    }
+    await page.goto('/de/helfen#aktionen')
+    await page.locator('#aktionen a.action[href$="/winter#donation"]').click()
+    await checkTarget('donation')
+    await page.goBack()
+    await expect(page).toHaveURL(/helfen#aktionen$/)
+    await expect(page.locator('#aktionen a.action[href$="/winter#donation"]')).toBeInViewport()
+  }
+})

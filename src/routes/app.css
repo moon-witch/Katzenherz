@@ -19,6 +19,23 @@ html {
   scroll-padding-top: calc(var(--header-height, 0px) + env(safe-area-inset-top, 0px));
   scroll-padding-bottom: calc(120px + env(safe-area-inset-bottom));
 }
+/* Native fragment scrolling can precede hydration and header measurement. */
+html:has(header.moving) {
+  --header-height: var(--kh-layout-header);
+}
+@media (max-width: 1150px) {
+  html:has(header.moving) {
+    --header-height: var(--kh-layout-header-tablet);
+  }
+}
+@media (max-width: 760px) {
+  html:has(header.moving) {
+    --header-height: var(--kh-layout-header-phone);
+  }
+}
+:where(#arbeit, #aktionen, #ergebnisse) {
+  scroll-margin-top: var(--kh-space-16);
+}
 html[data-header-hidden] {
   --site-inset: env(safe-area-inset-top, 0px);
 }
@@ -236,6 +253,17 @@ button:hover,
     padding: 10px;
     font-size: 0.92rem;
   }
+}
+body:has(main + footer.site) {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  min-height: 100dvh;
+}
+header:has(+ main + footer.site),
+main:has(+ footer.site) {
+  flex: none;
+  margin-block: 0;
 }
 main:has(+ footer) > :last-child {
   margin-bottom: 0;

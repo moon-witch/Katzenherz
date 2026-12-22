@@ -34,7 +34,7 @@
   )
 </script>
 
-<footer class={{ compact: !donate }}>
+<footer class={{ site: true, compact: !donate }}>
   <div class="wrap">
     <div class="base">
       <div class="identity">
@@ -63,6 +63,8 @@
 
 <style>
   footer {
+    flex: none;
+    margin-top: auto;
     background: var(--kh-palette-mist);
     border-top: 1px solid var(--kh-border-divider);
     font-size: 16px;

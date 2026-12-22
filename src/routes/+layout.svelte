@@ -27,7 +27,7 @@
   let area = $derived(data.path.split('/')[1] ?? '')
   let office = $derived(data.editor && area === 'admin')
   let mast: HTMLElement
-  let resetHeader: (() => void) | undefined
+  let resetHeader: ((restore: boolean) => void) | undefined
   let moving = $derived(
     !office &&
       area !== 'admin' &&
@@ -107,7 +107,12 @@
       location.reload()
       return
     }
-    resetHeader?.()
+    const restored =
+      type === 'popstate' ||
+      (type === 'enter' &&
+        (performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined)
+          ?.type === 'back_forward')
+    resetHeader?.(restored)
     edited = false
     picker?.hidePopover?.()
     dirty = false
