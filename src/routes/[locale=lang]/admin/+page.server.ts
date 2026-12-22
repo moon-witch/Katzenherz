@@ -1,3 +1,4 @@
+import { readActivity } from '$lib/server/activity'
 import { env } from '$env/dynamic/private'
 import { error } from '@sveltejs/kit'
 import { addNote, reviseTask } from '$lib/server/tasks'
@@ -52,6 +53,7 @@ export const load: PageServerLoad = async ({ locals, url }) => {
   const messages = await locals.db.$client<{ id: string; task: string; body: string }[]>`
      select n.id,n.task,n.body from editor_task_notes n where n.author=${locals.editor} and n.task=any(${drafts.map((d) => d.id)}::uuid[]) order by n.created,n.id`
   return {
+    recent: await readActivity(locals, 5),
     total: drafts[0]?.total ?? 0,
     writing: Boolean(env.OPENAI_API_KEY),
     drafts: drafts.map((d) => ({

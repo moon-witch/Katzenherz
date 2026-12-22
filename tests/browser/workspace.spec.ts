@@ -116,6 +116,11 @@ test('workspace', async ({ page, browserName }) => {
     mobile.setDefaultTimeout(9000)
     await mobile.context().addCookies(await page.context().cookies())
     await mobile.goto('/de/admin')
+    await mobile.locator('.recent').first().click()
+    await expect(mobile.locator('.highlight')).toContainText('Anmeldung bestätigt')
+    await mobile.getByText('Alle Aktivitäten', { exact: true }).click()
+    await expect(mobile.locator('.activity').first()).toBeVisible()
+    await mobile.goto('/de/admin')
     await mobile.locator('html[data-hydrated=true]').waitFor()
     await mobile.locator('.launcher').click()
     await expect(mobile.locator('#assistant')).toBeVisible()
@@ -340,6 +345,49 @@ test('workspace', async ({ page, browserName }) => {
   await reader.reload()
   await expect(reader.getByText('Luna ist heute sehr verspielt.')).toBeVisible()
   expect(calls).toBe(0)
+  await page.goto('/de/admin')
+  const recent = page.locator('a.recent')
+  const events = await recent.evaluateAll((nodes) =>
+    nodes.map((a) => [
+      a.getAttribute('href')!,
+      a.querySelector('span')!.firstChild!.textContent!.trim(),
+    ]),
+  )
+  expect(events.length).toBeGreaterThanOrEqual(5)
+  await capture('recent')
+  for (const [path, label] of events) {
+    const eventId = new URL(path, page.url()).searchParams.get('event')
+    expect(eventId).toBeTruthy()
+    await page.locator('a.recent[href="' + path + '"]').click()
+    await expect(page.locator('.highlight')).toHaveAttribute('data-event', eventId!)
+    await expect(page.locator('.highlight h2')).toHaveText(label)
+    if (label === 'Update veröffentlicht') {
+      await expect(page.locator('.detail')).toContainText(story)
+      await capture('event')
+    }
+    await page.goBack()
+  }
+  expect((await reader.request.get(events[0][0])).status()).toBe(403)
+  expect((await page.request.get('/de/admin/verlauf?event=' + crypto.randomUUID())).status()).toBe(
+    404,
+  )
+  expect((await page.request.get('/de/admin/verlauf?event=invalid')).status()).toBe(400)
+  await page.goto('/de/admin/verlauf?view=activity')
+  await capture('activity')
+  await expect(page.locator('.activity').first()).toHaveAttribute('href', events[0][0])
+  await page.locator('.views').getByText('Freigaben', { exact: true }).click()
+  await capture('releases')
+  await page.locator('.filters').getByText('Private Beiträge').click()
+  await page.waitForURL(/kind=private/)
+  await expect(page.locator('.ledger .record').nth(1)).toBeVisible()
+  await expect(
+    page.locator('.ledger .record').filter({ hasNotText: /Private Antwort|Privates Update/ }),
+  ).toHaveCount(0)
+  await expect(page.locator('.ledger .record').first()).toContainText('Private Antwort')
+  for (const width of [320, 390, 768, 1024, 1440]) {
+    await page.setViewportSize({ width, height: 844 })
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width)
+  }
   await reader.close()
   for (const path of [
     'katzen',

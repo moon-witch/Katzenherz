@@ -1,6 +1,10 @@
 <script lang="ts">
   import { revisionFields } from '$lib/revisionFields'
   import { states } from '$lib/noticeStates'
+  import { activity, filters } from '$lib/activity'
+  import { association } from '$lib/association'
+  import Icon from '$lib/Icon.svelte'
+  import { when } from '$lib/giving'
   const labels = {
     profile: 'Profil',
     story: 'Geschichte',
@@ -9,139 +13,537 @@
     answer: 'Private Antwort',
     memorial: 'Gedenkseite',
   }
-  import { when } from '$lib/giving'
+  const icons = {
+    profile: 'paw',
+    story: 'image',
+    campaign: 'heart',
+    update: 'mail',
+    answer: 'chat',
+    memorial: 'care',
+  } as const
   let { data, form } = $props()
   let base = $derived('/' + data.locale + '/admin/verlauf')
+  let personal = $derived(base + '?view=activity')
   let offline = $state(typeof navigator !== 'undefined' && !navigator.onLine)
+  let event = $derived(data.subject)
+  let releases = $derived(
+    data.items.map((item) => ({
+      ...item,
+      email: delivery(item.counts),
+      heading: item.title + (item.number ? ' · Version ' + item.number : ''),
+    })),
+  )
+  const zone = { timeZone: 'Europe/Zurich' }
+  let dates = $derived(
+    new Intl.DateTimeFormat(data.locale, {
+      ...zone,
+      weekday: 'long',
+      day: 'numeric',
+      month: 'long',
+      year: 'numeric',
+    }),
+  )
+  let times = $derived(new Intl.DateTimeFormat(data.locale, { ...zone, timeStyle: 'short' }))
+  let exact = $derived(
+    new Intl.DateTimeFormat(data.locale, { ...zone, dateStyle: 'long', timeStyle: 'medium' }),
+  )
+  function date(at: string) {
+    return dates.format(new Date(at))
+  }
+  function delivery(counts: Record<string, number>) {
+    return Object.entries(counts)
+      .map(([state, count]) => count + ' × ' + (states[state] ?? state))
+      .join(' · ')
+  }
+  const descriptions: Record<string, string> = {
+    'editor-verified': 'Die Anmeldung für die Redaktion wurde mit einem Passkey bestätigt.',
+    'key-added': 'Ein neuer Passkey wurde für deinen Redaktionszugang registriert.',
+    'key-revoked': 'Dieser Passkey kann nicht mehr für die Anmeldung verwendet werden.',
+    'enrol-authorised': 'Die Einrichtung eines Passkeys auf einem Gerät wurde freigegeben.',
+    'revoke-sessions': 'Die aktiven Sitzungen deines Kontos wurden beendet.',
+    'page-review': 'Die Fassung wurde vor der Veröffentlichung geprüft.',
+    'question-closed': 'Die private Unterhaltung wurde geschlossen.',
+    'private-stop':
+      'Der Status wurde intern erfasst. Eine öffentliche Gedenkseite erfordert eine eigene Freigabe.',
+  }
 </script>
 
 <svelte:window onoffline={() => (offline = true)} ononline={() => (offline = false)} />
-<h1>Verlauf der <em>Redaktion</em></h1>
-<p>Freigaben, Änderungen und Benachrichtigungen</p>
-{#if data.entity || data.detail || data.before}<a href={base}>← Gesamter Verlauf</a>{/if}
-{#if form?.problem}<p role="alert">{form.problem}</p>{/if}
-{#if offline}<p role="status">Offline · Entwürfe können erst online geöffnet werden.</p>{/if}
-<div class="paper">
-  {#each data.items as item (item.revision)}
-    <div class="record" data-revision={item.revision}>
-      <div class="row">
-        <div>
-          <strong
-            >{#if item.kind === 'story' || item.kind === 'campaign'}{labels[item.kind]} ·
-            {/if}{item.title} · {item.number ? 'Version ' + item.number : labels[item.kind]}</strong
-          >
-          <p>
-            {when(data.locale, item.published)} · {item.actor} · {item.audience} · {Object.entries(
-              item.counts,
-            )
-              .map(([state, count]) => count + ' × ' + states[state])
-              .join(' · ') || 'Keine E-Mails'}
-          </p>
-        </div>
-        {#if !data.detail}<a href={base + '?revision=' + item.revision}>Ansehen →</a>{/if}
+<section class="ledger">
+  <h1>Verlauf <em>der Redaktion</em></h1>
+  <div class="views" role="group" aria-label="Ansicht">
+    <a href={base} aria-current={!data.mine ? 'page' : undefined}
+      ><Icon name="image" size={18} />Freigaben</a
+    >
+    <a href={personal} aria-current={data.mine ? 'page' : undefined}
+      ><Icon name="person" size={18} />Meine Aktivitäten</a
+    >
+  </div>
+  {#if form?.problem}<p role="alert">{form.problem}</p>{/if}
+  {#if offline}<p role="status">Offline · Entwürfe können erst online geöffnet werden.</p>{/if}
+  {#if event}
+    <div class="highlight" data-event={event.id}>
+      <span class="symbol"><Icon name={activity(event.action).icon} size={26} /></span>
+      <div>
+        <time>{exact.format(new Date(event.at))} · Zürich</time>
+        <h2>{activity(event.action).label}</h2>
+        {#if !event.revision && event.title}<p>{event.title}</p>{/if}
+        {#if descriptions[event.action]}<p>{descriptions[event.action]}</p>{/if}
+        {#if event.section}<a
+            class="inline"
+            href={'/' + data.locale + '/admin/seiten/' + event.section}
+            >{association.de.nav[event.section]} ansehen <Icon name="arrow" size={17} /></a
+          >{/if}
       </div>
-      {#if data.detail}
-        <p>{labels[item.kind]} · {item.revision.slice(-8)} · Freigabe {item.approval.slice(-8)}</p>
-        {#if item.body}<p>{item.body}</p>{/if}
-        {#if item.kind === 'answer'}<a
-            href={'/' + data.locale + '/admin/posteingang/' + item.entity}
-            >Zum privaten Gespräch →</a
-          >{/if}
-        {#if item.deliveries.length}
-          <h2>Versandverlauf</h2>
-          <p>
-            Die Übergabe an den Mailserver bestätigt keinen Empfang. Bereits versandte E-Mails
-            können nicht zurückgerufen werden.
-          </p>
-          {#each item.deliveries as mail (mail.id)}
-            <strong>E-Mail · {mail.id.slice(-8)} · {states[mail.state]}</strong>
-            <ol>
-              {#each mail.events as event (event.state)}
-                <li>
-                  {event.at ? when(data.locale, event.at) : 'Zeitpunkt unbekannt'} · {states[
-                    event.state
-                  ]}
-                </li>
+    </div>
+  {:else if !data.mine && !data.entity && !data.detail}
+    <div class="filters" role="group" aria-label="Freigaben filtern">
+      <a href={base} aria-current={!data.kind ? 'true' : undefined}>Alle</a>
+      {#each Object.entries(filters) as [key, label] (key)}
+        <a href={base + '?kind=' + key} aria-current={data.kind === key ? 'true' : undefined}
+          >{label}</a
+        >
+      {/each}
+    </div>
+  {:else if data.entity}
+    <h2>Alle Versionen</h2>
+  {/if}
+  {#if data.mine && !data.subject}
+    {#each data.activities as item, i (item.id)}
+      {#if i === 0 || date(item.at) !== date(data.activities[i - 1].at)}<h2 class="day">
+          {date(item.at)}
+        </h2>{/if}
+      <a href={base + '?event=' + item.id} class="row activity" data-event={item.id}>
+        <time>{times.format(new Date(item.at))}</time>
+        <span class="symbol"><Icon name={activity(item.action).icon} /></span>
+        <span class="content"
+          ><strong>{activity(item.action).label}</strong>
+          {#if item.section}<small>{association.de.nav[item.section]}</small
+            >{:else if item.title}<small>{item.title}</small>{/if}
+        </span>
+        <span class="more"><Icon name="arrow" /></span>
+      </a>
+    {:else}<p class="empty">Noch keine Aktivitäten.</p>{/each}
+  {:else if !data.mine || data.items.length}
+    {#each releases as item, i (item.revision)}
+      {#if !data.detail && (i === 0 || date(item.published) !== date(data.items[i - 1].published))}<h2
+          class="day"
+        >
+          {date(item.published)}
+        </h2>{/if}
+      <div class={['record', { detail: data.detail }]} data-revision={item.revision}>
+        {#if !data.detail}
+          <a class="row" href={base + '?revision=' + item.revision}>
+            <time>{times.format(new Date(item.published))}</time>
+            <span class="symbol"><Icon name={icons[item.kind]} /></span>
+            <span class="content"
+              ><small>{labels[item.kind]} · {item.actor}</small>
+              <strong>{item.heading}</strong>
+              {#if item.email}<small class="mail"><Icon name="mail" size={15} />{item.email}</small
+                >{/if}
+            </span>
+            <span class={['badge', { private: item.kind === 'answer' || item.kind === 'update' }]}
+              >{item.audience}</span
+            >
+            <span class="more">Ansehen →</span>
+          </a>
+        {:else}
+          <div class="heading">
+            <span class="symbol"><Icon name={icons[item.kind]} /></span>
+            <div>
+              <small>{labels[item.kind]} · {item.audience}</small>
+              <h2>{item.heading}</h2>
+              <small>{when(data.locale, item.published)} · {item.actor}</small>
+            </div>
+          </div>
+          {#if item.body}<p class="copy">{item.body}</p>{/if}
+          {#if item.alt}<p class="alt">Alternativtext · {item.alt}</p>{/if}
+          {#if data.changes}<p class="changes">
+              Änderungen · {data.changes.map((k) => revisionFields[k] ?? k).join(', ') ||
+                'Inhalt unverändert'}
+            </p>{/if}
+          {#if item.kind === 'answer'}<a
+              class="inline"
+              href={'/' + data.locale + '/admin/posteingang/' + item.entity}
+              >Zum privaten Gespräch →</a
+            >{/if}
+          {#if item.deliveries.length}
+            <section class="delivery">
+              <h3>Versandverlauf</h3>
+              <p>{item.email}</p>
+              {#each item.deliveries as mail (mail.id)}
+                <strong>E-Mail · {mail.id.slice(-8)} · {states[mail.state]}</strong>
+                <ol>
+                  {#each mail.events as event, index (index)}<li>
+                      {event.at ? when(data.locale, event.at) : 'Zeitpunkt unbekannt'} · {states[
+                        event.state
+                      ]}
+                    </li>{/each}
+                </ol>
               {/each}
-            </ol>
-          {/each}
+              <small
+                >Die Übergabe an den Mailserver bestätigt keinen Empfang. Bereits versandte E-Mails
+                können nicht zurückgerufen werden.</small
+              >
+            </section>
+          {/if}
+          <div class="links">
+            {#if item.previous && !data.changes}<p>
+                Vorherige Version · {item.previous.slice(-8)} · Kein archivierter Inhalt
+              </p>
+            {:else if item.previous}<a class="inline" href={base + '?revision=' + item.previous}
+                >Vorherige Version · {item.previous.slice(-8)} →</a
+              >{/if}
+            {#if item.source}<a class="inline" href={base + '?revision=' + item.source}
+                >Wiederhergestellt aus · {item.source.slice(-8)} →</a
+              >{/if}
+            {#if item.number}<a class="inline" href={base + '?entity=' + item.entity}
+                >Alle Versionen →</a
+              >{/if}
+          </div>
+          <small
+            >{labels[item.kind]} · {item.revision.slice(-8)} · Freigabe {item.approval.slice(
+              -8,
+            )}</small
+          >
+          {#if item.blocked}<p>Nur zur Ansicht</p>
+          {:else if item.busy}<p>Ein Entwurf ist bereits in Bearbeitung.</p>
+          {:else if item.base !== item.revision}<p>
+              Die aktuelle Fassung bleibt unverändert. Eine neue Freigabe ist erforderlich.
+              {#if item.kind === 'campaign'}Ziel und Enddatum bleiben auf dem aktuellen Stand.{/if}
+            </p>{/if}
         {/if}
-        {#if item.alt}<p>Alternativtext · {item.alt}</p>{/if}
-        {#if data.changes}<p>
-            Änderungen · {data.changes.map((k) => revisionFields[k] ?? k).join(', ') ||
-              'Inhalt unverändert'}
-          </p>{/if}
-        {#if item.previous && !data.changes}<p>
-            Vorherige Version · {item.previous.slice(-8)} · Kein archivierter Inhalt
-          </p>
-        {:else if item.previous}<a href={base + '?revision=' + item.previous}
-            >Vorherige Version · {item.previous.slice(-8)} →</a
-          >{/if}
-        {#if item.source}<a href={base + '?revision=' + item.source}
-            >Wiederhergestellt aus · {item.source.slice(-8)} →</a
-          >{/if}
-        {#if item.number}<a href={base + '?entity=' + item.entity}>Alle Versionen →</a>{/if}
-        {#if item.blocked}<p>Nur zur Ansicht</p>
-        {:else if item.busy}<p>Ein Entwurf ist bereits in Bearbeitung.</p>
-        {:else if item.base !== item.revision}<p>
-            Die aktuelle Fassung bleibt unverändert. Eine neue Freigabe ist erforderlich.
-            {#if item.kind === 'campaign'}Ziel und Enddatum bleiben auf dem aktuellen Stand.{/if}
-          </p>{/if}
-      {/if}
-      {#if !item.blocked && !item.busy && item.revision !== item.base}
-        {#if data.assistant}<form method="POST" action="?/restore">
+        {#if data.assistant && !item.blocked && !item.busy && item.revision !== item.base}
+          <form method="POST" action="?/restore">
             <input type="hidden" name="kind" value={item.kind} />
             <input type="hidden" name="entity" value={item.entity} />
             <input type="hidden" name="base" value={item.base} />
             <input type="hidden" name="revision" value={item.revision} />
             <button disabled={offline}>Als Entwurf öffnen →</button>
-          </form>{/if}
-      {/if}
-    </div>
-  {:else}<p>Noch keine Freigaben vorhanden.</p>{/each}
-</div>
-{#if data.more}<a
-    href={base +
-      '?before=' +
-      data.items[data.items.length - 1].revision +
-      (data.entity ? '&entity=' + data.entity : '')}>Ältere Einträge →</a
-  >{/if}
-<a href={'/' + data.locale + '/admin'}>← Redaktion</a>
+          </form>
+        {/if}
+      </div>
+    {:else}<p class="empty">
+        {data.kind ? 'Keine Freigaben in dieser Kategorie.' : 'Noch keine Freigaben vorhanden.'}
+      </p>{/each}
+  {/if}
+  <div class="foot">
+    {#if data.entity || data.detail || data.before}<a
+        class="inline"
+        href={data.mine ? personal : base}
+        ><Icon name="left" size={18} />{data.mine ? 'Alle Aktivitäten' : 'Gesamter Verlauf'}</a
+      >{/if}
+    {#if data.more}<a
+        class="inline"
+        href={data.mine
+          ? personal + '&before=' + data.activities.at(-1)?.id
+          : base +
+            '?before=' +
+            data.items.at(-1)?.revision +
+            (data.entity ? '&entity=' + data.entity : '') +
+            (data.kind ? '&kind=' + data.kind : '')}>Ältere Einträge →</a
+      >{/if}
+    {#if data.subject}<a class="inline" href={'/' + data.locale + '/admin'}>Zurück zu Heute</a>{/if}
+  </div>
+</section>
 
 <style>
-  .paper {
-    max-width: 870px;
-    margin: 1.75rem 0;
+  .ledger {
+    container-type: inline-size;
+    max-width: 980px;
+    overflow-wrap: anywhere;
   }
-  .record {
-    padding: 1rem 0;
-    border-bottom: 1px solid var(--kh-palette-cream);
+  .ledger a {
+    font-weight: 800;
+    text-decoration: none;
+  }
+  .views,
+  .filters,
+  .inline,
+  .links,
+  .foot,
+  .heading,
+  .highlight,
+  .mail {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .views,
+  .filters,
+  .links,
+  .foot {
+    flex-wrap: wrap;
+  }
+  .views {
+    background: var(--kh-palette-mist);
+    border-radius: 18px;
+    padding: 5px;
+    width: fit-content;
+    gap: 3px;
+    margin: 18px 0;
+  }
+  .views a,
+  .filters a {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    min-height: 44px;
+    padding: 6px 16px;
+    color: inherit;
+    border-radius: 14px;
+  }
+  .views a[aria-current] {
+    background: white;
+    box-shadow: 0 2px 6px #20362415;
+  }
+  .filters {
+    gap: 4px;
+  }
+  .filters a {
+    font-size: 15px;
+    padding-inline: 13px;
+    border-radius: 30px;
+  }
+  .filters a[aria-current] {
+    background: var(--kh-palette-pine);
+    color: white;
+  }
+  .filters a:not([aria-current]):hover,
+  .views a:hover {
+    background: var(--kh-palette-postcard);
+  }
+  .day {
+    font: 800 16px/1.35 var(--kh-family-body);
+    letter-spacing: normal;
+    margin: 28px 0 12px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+  .day:after {
+    content: '';
+    flex: 1;
+    background: var(--kh-border-divider);
+    height: 1px;
+  }
+  .record,
+  .activity,
+  .empty {
+    background: white;
+    border: 1px solid var(--kh-sheet-border);
+    border-radius: 20px;
+    margin-bottom: 10px;
+    box-shadow: 0 3px 8px #3e351407;
   }
   .row {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: space-between;
+    display: grid;
+    grid-template-columns: 48px 46px minmax(0, 1fr) auto auto;
+    gap: 16px;
     align-items: center;
-    gap: 0.5rem;
+    padding: 18px 20px;
+    color: inherit;
+    border-radius: 20px;
+    transition: background 0.16s;
   }
-  .row div {
-    flex: 1 1 165px;
-    min-width: 0;
+  .activity {
+    grid-template-columns: 48px 46px minmax(0, 1fr) auto;
   }
-  .row p {
-    margin: 0;
-    font-size: 0.95rem;
+  .row:hover,
+  .row:focus-visible {
+    background: var(--kh-palette-postcard);
   }
-  a,
-  button {
-    color: var(--kh-palette-rose);
-    display: block;
+  time,
+  small,
+  .badge {
+    font-size: 14px;
+    line-height: 1.45;
+    font-weight: 650;
+  }
+  time {
+    font-variant-numeric: tabular-nums;
+  }
+  .symbol {
+    width: 46px;
+    height: 46px;
+    display: grid;
+    place-items: center;
+    flex: none;
+    border-radius: 50%;
+    background: var(--kh-palette-mist);
+    color: var(--kh-palette-pine);
+  }
+  .content {
+    display: grid;
+    gap: 3px;
+  }
+  .content strong {
+    font-size: 18px;
+    line-height: 1.35;
+  }
+  .mail {
+    gap: 6px;
+  }
+  .badge {
+    font-size: 13px;
     font-weight: 800;
+    padding: 5px 11px;
+    background: var(--kh-palette-mist);
+    border-radius: 25px;
+    justify-self: start;
   }
-  button {
-    background: none;
-    width: auto;
-    margin-left: auto;
-    padding: 8px 0;
+  .private {
+    background: var(--kh-palette-postcard);
+  }
+  .more,
+  .inline {
+    color: var(--kh-palette-rose);
+    font-size: 15px;
+  }
+  .more {
+    display: flex;
+    align-items: center;
+  }
+  .inline {
+    min-height: 44px;
+  }
+  .inline:hover {
+    text-decoration: underline;
+  }
+  .highlight,
+  .detail,
+  .empty {
+    padding: clamp(16px, 4cqi, 34px);
+  }
+  .highlight {
+    background: var(--kh-palette-mist);
+    border-radius: 22px;
+    gap: 18px;
+    align-items: flex-start;
+    margin-bottom: 14px;
+  }
+  .highlight .symbol {
+    background: white;
+  }
+  .heading {
+    gap: 16px;
+  }
+  .heading h2,
+  .highlight h2 {
+    font-size: clamp(24px, 4cqi, 34px);
+    margin: 4px 0;
+  }
+  .copy {
+    white-space: pre-wrap;
+    line-height: 1.65;
+    max-width: 70ch;
+    margin: 22px 0 16px;
+  }
+  .alt {
+    font-size: 15px;
+  }
+  .changes,
+  .delivery {
+    background: var(--kh-palette-paper);
+    border-radius: 16px;
+    padding: 16px 18px;
+    margin-block: 18px;
+  }
+  .delivery h3 {
+    margin: 0;
+  }
+  .delivery ol {
+    border-left: 2px solid var(--kh-palette-sage);
+    margin: 10px 0 18px 6px;
+    padding-left: 17px;
+    list-style: none;
+  }
+  .delivery li {
+    padding: 5px 0;
+    font-size: 15px;
+  }
+  .links {
+    border-top: 1px solid var(--kh-border-divider);
+    margin-top: 16px;
+    column-gap: 24px;
+  }
+  .foot {
+    justify-content: space-between;
+    margin-top: 14px;
+  }
+  .record form {
+    padding: 0 16px 14px;
+  }
+  .detail form {
+    padding: 0;
+  }
+  @container (max-width:740px) {
+    .row {
+      grid-template-columns: 38px minmax(0, 1fr) auto;
+      grid-template-areas: 'icon content time' 'icon badge more';
+      gap: 9px 10px;
+      padding: 14px;
+    }
+    .activity {
+      grid-template-areas: 'icon content time' 'icon content more';
+    }
+    .row .symbol {
+      grid-area: icon;
+      width: 38px;
+      height: 38px;
+      align-self: start;
+    }
+    .content {
+      grid-area: content;
+    }
+    .content strong {
+      font-size: 16px;
+    }
+    .row time {
+      grid-area: time;
+      justify-self: end;
+    }
+    .more {
+      grid-area: more;
+      justify-self: end;
+      font-size: 14px;
+    }
+    .badge {
+      grid-area: badge;
+    }
+  }
+  @container (max-width:470px) {
+    .views {
+      width: 100%;
+      font-size: 14px;
+    }
+    .views a {
+      padding: 4px 6px;
+      flex: auto;
+    }
+    .filters a {
+      padding: 4px 9px;
+      font-size: 14px;
+    }
+    .heading,
+    .highlight {
+      gap: 10px;
+      align-items: flex-start;
+    }
+    .heading .symbol,
+    .highlight .symbol {
+      width: 35px;
+      height: 35px;
+    }
+    .row:not(.activity) {
+      grid-template-areas: 'icon content content' 'time badge more';
+    }
+    .row:not(.activity) time {
+      justify-self: center;
+    }
+    .row small {
+      font-size: 13px;
+    }
   }
 </style>

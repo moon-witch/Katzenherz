@@ -22,14 +22,10 @@ export const load: LayoutServerLoad = async ({ locals, depends }) => {
   const roster = await sql<
     { id: string; name: string; location: string; photo: string | null; active: boolean }[]
   >`select a.id,coalesce(a.name,'Mitfutter-Katze') name,l.name location,p.id photo,exists(select from supporters s where s.animal=a.id and has_access(s.person,a.id,null,now())) active from animals a join locations l on l.id=a."locationId" left join profiles p on p."animalId"=a.id and p.current and p.rights and a.listed and p."publishedAt" is not null where not a.memorial order by a.name,l.name,a.id`
-  const recent = await sql<
-    { id: string; action: string; at: string }[]
-  >`select id,action,at from audit where actor=${actor} order by at desc,id limit 5`
   return {
     assistant: false,
     canSuggest: Boolean(env.OPENAI_API_KEY),
     queue: Array.from(queue),
     roster: Array.from(roster),
-    recent: Array.from(recent),
   }
 }

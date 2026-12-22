@@ -1,4 +1,6 @@
 import { error, fail, redirect } from '@sveltejs/kit'
+import { filters } from '$lib/activity'
+import { readActivity, type Activity } from '$lib/server/activity'
 import { z } from 'zod'
 import { restoreContent } from '$lib/server/history'
 import { Conflict, restoreProfile } from '$lib/server/publication'
@@ -30,8 +32,35 @@ export const load: PageServerLoad = async ({ locals, url }) => {
   const param = (name: string) =>
     url.searchParams.has(name) ? uuid(url.searchParams.get(name)) : null
   const entity = param('entity'),
-    revision = param('revision'),
-    before = param('before')
+    before = param('before'),
+    event = param('event')
+  let revision = param('revision')
+  const mine = !!event || url.searchParams.get('view') === 'activity'
+  const kind = url.searchParams.get('kind')
+  if (kind && !Object.hasOwn(filters, kind)) error(400)
+  if ((mine && (entity || revision || kind)) || (event && before)) error(400)
+  let events: Activity[] = []
+  if (mine) {
+    events = await readActivity(locals, 21, event, before)
+    if ((event || before) && !events.length) error(404)
+    revision = event ? events[0].revision : null
+  }
+  const subject = event ? events[0] : null
+  const activities = events.slice(0, 20)
+  if (mine && !revision)
+    return {
+      items: [] as Entry[],
+      more: events.length > 20,
+      detail: !!event,
+      changes: null,
+      entity,
+      before,
+      activities,
+      mine,
+      subject,
+      kind,
+    }
+
   const rows = await sql<Entry[]>`
  select h.kind,h.revision,h.entity,h.published,h.title,h.previous,h.source,h.approval,h.audience,h.base,h.busy,h.blocked,h.number,
  case when ${revision}::uuid is not null then h.body end body,
@@ -46,7 +75,8 @@ export const load: PageServerLoad = async ({ locals, url }) => {
    from notices n where n.purpose=h.kind and n.target=h.revision
  ),'[]') else '[]'::jsonb end deliveries
  from release_history h join users u on u.id=h.author
- where (${entity}::uuid is null or h.entity=${entity}) and (${revision}::uuid is null or h.revision=${revision})
+ where (${kind}::text is null or h.kind=${kind} or (${kind}='private' and h.kind in ('answer','update')))
+ and (${entity}::uuid is null or h.entity=${entity}) and (${revision}::uuid is null or h.revision=${revision})
  and (${before}::uuid is null or (h.published,h.revision)<(select published,revision from release_history where revision=${before}))
  order by h.published desc,h.revision desc limit 21`
   if ((before || revision) && !rows.length) error(404)
@@ -68,6 +98,10 @@ export const load: PageServerLoad = async ({ locals, url }) => {
     changes = diff?.keys ?? null
   }
   return {
+    activities,
+    mine,
+    subject,
+    kind,
     items: Array.from(rows.slice(0, 20)),
     more: rows.length > 20,
     detail,

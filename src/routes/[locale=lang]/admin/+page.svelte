@@ -9,13 +9,8 @@
   let base = $derived('/' + data.locale + '/admin')
   let active = $derived(data.drafts[0])
   let offline = $state(false)
-  const activity: Record<string, string> = {
-    'editor-verified': 'Anmeldung bestätigt',
-    'key-added': 'Schlüssel registriert',
-    'enrol-authorised': 'Gerät freigegeben',
-    'page-publish': 'Webseite veröffentlicht',
-    'update-published': 'Update veröffentlicht',
-  }
+  import { association } from '$lib/association'
+  import { activity } from '$lib/activity'
   let photo = $derived(data.roster.find((c) => c.photo))
 </script>
 
@@ -85,16 +80,31 @@
     </section>
     <section class="paper">
       <h2>Zuletzt passiert</h2>
-      {#each data.recent as item (item.id)}<div class="line">
-          <Icon name="heart" /><span
-            >{activity[item.action] ?? item.action}<small>{when(data.locale, item.at)}</small></span
-          >
-        </div>{:else}<a href={base + '/verlauf'}>Verlauf ansehen</a>{/each}
+      {#each data.recent as item (item.id)}
+        <a class="line recent" href={base + '/verlauf?event=' + item.id}>
+          <Icon name={activity(item.action).icon} /><span
+            >{activity(item.action).label}<small
+              >{#if item.section}{association.de.nav[item.section]} ·
+              {:else if item.title}{item.title} ·
+              {/if}{when(data.locale, item.at)}</small
+            ></span
+          ><Icon name="arrow" size={18} />
+        </a>{:else}<a href={base + '/verlauf'}>Verlauf ansehen</a>{/each}
     </section>
   </div>
 {/if}
 
 <style>
+  .recent span {
+    flex: 1;
+  }
+  .recent:hover,
+  .recent:focus-visible {
+    color: var(--kh-palette-rose);
+  }
+  .recent:last-child {
+    border-bottom: 0;
+  }
   .brief,
   .line {
     display: flex;

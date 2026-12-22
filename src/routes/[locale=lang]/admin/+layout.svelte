@@ -881,7 +881,7 @@
   .surface :global(h1 em) {
     font-size: clamp(34px, 4vw, 48px);
   }
-  .surface :global(.record) {
+  .surface :global(.record:not([data-revision])) {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr));
     background: var(--kh-palette-postcard);
@@ -889,7 +889,7 @@
     border-radius: 20px;
     overflow: hidden;
   }
-  .surface :global(.record div) {
+  .surface :global(.record:not([data-revision]) div) {
     padding: 20px;
   }
   .surface :global(img) {
