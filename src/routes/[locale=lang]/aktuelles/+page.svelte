@@ -32,10 +32,13 @@
             : locale === 'el'
               ? 'Στη μνήμη'
               : 'In Erinnerung'
-          : impact[locale].news}</small
+          : item.archive
+            ? item.location
+            : impact[locale].news}</small
       >
       <strong lang={item.fallback ? 'de' : locale}>{item.title ?? messages[locale].colony} →</strong
       >
+      {#if item.excerpt}<span lang={item.fallback ? 'de' : locale}>{item.excerpt}</span>{/if}
       {#if item.fallback}<small>{messages[locale].fallback}</small>{/if}
     </a>
   {:else}<p>
@@ -63,6 +66,15 @@
     box-shadow: var(--kh-shadow-print);
     display: grid;
     gap: 8px;
+  }
+  a.paper:has(span) {
+    padding: clamp(16px, 2vw, 28px);
+    gap: 14px;
+  }
+  span {
+    font-size: 1rem;
+    line-height: 1.55;
+    color: var(--kh-text-primary);
   }
   strong {
     font: 600 var(--kh-size-caption)/1 var(--kh-family-hand);

@@ -53,9 +53,9 @@
   <div class="body">
     <p lang={copy.language}>{copy.story}</p>
     <small
-      >{locale === 'el' ? 'Πηγή' : locale === 'en' ? 'Source' : 'Quelle'} · {item.content.source.split(
-        '#',
-      )[0]}</small
+      >{locale === 'el' ? 'Πηγή' : locale === 'en' ? 'Source' : 'Quelle'} · {archived
+        ? item.content.source.split('#')[0]
+        : item.content.source}</small
     >
   </div>
 {/if}
