@@ -158,8 +158,8 @@
           {#if i === front}<Stamp city={cat.location} />{/if}
         </a>
         <div class={{ copy: true, translated: cat.language !== locale }} inert={i !== front}>
-          {#snippet title()}<span lang={cat.language === 'de' && cat.headline ? 'de' : locale}
-              >{cat.language === 'de' && cat.headline ? cat.headline : cat.location + ' ·'}</span
+          {#snippet title()}<span lang={cat.headline ? cat.language : locale}
+              >{cat.headline ? cat.headline : cat.location + ' ·'}</span
             > <em>{cat.name || t.colony}</em>{/snippet}
           {#if home && i === front}<h1>{@render title()}</h1>{:else}<h2>{@render title()}</h2>{/if}
           {#if cat.language !== locale}<small>{t.fallback}</small>{/if}

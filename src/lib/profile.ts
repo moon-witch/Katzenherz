@@ -2,6 +2,8 @@ import { z } from 'zod'
 import type { Locale } from './i18n'
 export const alternatives = ['de-CH', 'en', 'el'] as const
 const translation = z.object({
+  headline: z.string().trim().max(55).optional(),
+  transcript: z.string().trim().max(8000).optional(),
   personality: z.string().trim().max(200),
   story: z.string().trim().max(8000),
   alt: z.string().trim().max(300),
@@ -13,6 +15,8 @@ export function translationsFrom(data: FormData) {
   for (const locale of alternatives) {
     const text = (key: string) => String(data.get(locale + '-' + key) ?? '').trim()
     const value = {
+      ...(text('headline') ? { headline: text('headline') } : {}),
+      ...(text('transcript') ? { transcript: text('transcript') } : {}),
       story: text('story'),
       alt: text('alt'),
       caption: text('caption'),
@@ -25,7 +29,15 @@ export function translationsFrom(data: FormData) {
 export const extraPhotos = [0, 1, 2, 3] as const
 export const profile = z.object({
   gallery: z
-    .array(z.object({ asset: z.uuid(), alt: z.string().trim().min(1).max(300) }))
+    .array(
+      z.object({
+        asset: z.uuid(),
+        translations: z
+          .partialRecord(z.enum(alternatives), z.string().trim().min(1).max(300))
+          .optional(),
+        alt: z.string().trim().min(1).max(300),
+      }),
+    )
     .max(extraPhotos.length)
     .optional(),
   headline: z.string().trim().max(55).optional(),

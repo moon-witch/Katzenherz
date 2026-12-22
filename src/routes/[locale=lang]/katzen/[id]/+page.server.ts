@@ -9,7 +9,7 @@ export const load: PageServerLoad = async ({ locals, params }) => {
   const gallery = cat.photo
     ? await locals.db.$client<
         { alt: string }[]
-      >`select shot->>'alt' as alt from profile_publications r cross join lateral jsonb_array_elements(r.content->'gallery') with ordinality as images(shot,position) where revision=${cat.photo} order by position`
+      >`select coalesce(shot->'translations'->>${cat.language}::text,shot->>'alt') as alt from profile_publications r cross join lateral jsonb_array_elements(r.content->'gallery') with ordinality as images(shot,position) where revision=${cat.photo} order by position`
     : []
   return { cat: { ...cat, gallery: Array.from(gallery) } }
 }

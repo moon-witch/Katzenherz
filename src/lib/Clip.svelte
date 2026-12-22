@@ -37,6 +37,8 @@
     if (player.error) failed = true
   })
   let copy = $derived(copyFor(post.content, locale))
+  let translated = $derived(locale !== 'de' && post.content.translations[locale]?.transcript)
+  let language = $derived(translated ? locale : 'de')
 </script>
 
 <div class="player">
@@ -50,7 +52,13 @@
     src={base + 'video'}
     onerror={() => (failed = true)}
   >
-    <track kind="captions" srclang="de" label="Deutsch" src={base + 'captions'} default />
+    <track
+      kind="captions"
+      srclang={language}
+      label={language}
+      src={base + 'captions&lang=' + language}
+      default
+    />
   </video>
   <article>
     {#if copy.caption}<h2 lang={copy.language}>{copy.caption}</h2>{/if}
@@ -63,8 +71,8 @@
         }}>{text[2]}</button
       >{/if}
     <details open={failed || preview}>
-      <summary>{text[1]}</summary>
-      <p lang="de">{post.content.transcript}</p>
+      <summary>{translated ? text[1].split(' (')[0] : text[1]}</summary>
+      <p lang={language}>{translated || post.content.transcript}</p>
     </details>
     {#if !preview}<a href={'/' + locale + '/mein-bereich/katzen/' + post.animal}>{text[3]} →</a
       >{/if}

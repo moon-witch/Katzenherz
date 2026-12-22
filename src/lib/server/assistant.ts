@@ -37,9 +37,9 @@ async function proposal(args: unknown, name: Tool) {
   const copy = shape.parse(await validatedTool(name, shape, args))
   return 'title' in copy ? publicDraft.parse(copy) : copy.text
 }
-async function validatedTool(
-  name: Tool | 'plan_editorial_turn',
-  shape: typeof publicDraft | typeof wording | typeof suggestion,
+export async function validatedTool(
+  name: Tool | 'plan_editorial_turn' | 'draft_translation',
+  shape: z.ZodObject,
   args: unknown,
 ) {
   const value = shape.parse(args)
@@ -55,7 +55,7 @@ async function validatedTool(
     const result = await client.callTool({ name, arguments: value }, undefined, { timeout: 2000 })
     const response = z
       .object({
-        content: z.tuple([z.object({ type: z.literal('text'), text: z.string().max(18000) })]),
+        content: z.tuple([z.object({ type: z.literal('text'), text: z.string().max(65000) })]),
         isError: z.literal(false).optional(),
       })
       .parse(result).content[0].text

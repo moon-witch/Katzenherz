@@ -44,7 +44,12 @@ async function device(page: Page) {
 // The long regression journey checks all individual fields and approval controls.
 async function preferDetailedFields(page: Page) {
   const details = page.getByRole('button', { name: 'Felder im Detail', exact: true })
-  await page.addLocatorHandler(details, async () => details.click())
+  // Exercise deliberate German fallback and manually supplied translations in this journey.
+  await page.addLocatorHandler(details, async () => {
+    await details.click()
+    const automatic = page.getByRole('checkbox', { name: /Automatisch übersetzen/ })
+    if (await automatic.isVisible()) await automatic.uncheck()
+  })
 }
 async function openTask(page: Page, path: string) {
   await page.goto(path + (path.includes('?') ? '&' : '?') + 'assistant=1')

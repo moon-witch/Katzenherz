@@ -187,6 +187,16 @@ export async function approveUpdate(
     }
     const content = u.content as Content
     if (u.video && (!u.playback || !captions(content.transcript, u.duration))) error(422)
+    if (u.video)
+      for (const translation of Object.values(content.translations)) {
+        if (
+          translation?.transcript &&
+          (!captions(translation.transcript, u.duration) ||
+            translation.transcript.match(/^00:\d\d/gm)?.join() !==
+              content.transcript.match(/^00:\d\d/gm)?.join())
+        )
+          error(422)
+      }
     if (u.photo && u.video && !content.videoAlt?.de) error(422)
     if ((u.photo || u.video) && (!content.alt || !content.rights)) error(422)
     const snapshot = await audience(tx, u.animal, u.recipient)

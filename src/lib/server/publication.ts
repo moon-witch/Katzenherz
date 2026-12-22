@@ -126,7 +126,13 @@ export async function saveDraft(
       if (!alt) error(422)
       if (photo)
         await tx`insert into profile_assets(id,author,animal,checksum) values(${photo.id},${actor},${id},${photo.checksum})`
-      gallery.push({ asset, alt })
+      const translations: Partial<Record<(typeof alternatives)[number], string>> = {}
+      for (const lang of alternatives) {
+        const text = String(fields.get(lang + '-description' + i) ?? '').trim()
+        if (text.length > 300) error(422)
+        if (text && content.translations[lang]) translations[lang] = text
+      }
+      gallery.push({ asset, alt, translations })
     }
     content.gallery = gallery
     if (upload)

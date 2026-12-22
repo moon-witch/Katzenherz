@@ -1,5 +1,6 @@
 <script lang="ts">
   import type { Message } from './chat'
+  import { planTranslation } from './translation'
   import Thinking from './Thinking.svelte'
   import { inputs, assign } from './guide'
   import type { ChatRecord, Progress } from './chatRecord'
@@ -130,6 +131,19 @@
   export function canSave() {
     return !!draftForm() && !busy
   }
+  let initial: FormData | undefined
+  let translating = $state(false)
+  let translationProblem = $state('')
+  let automatic = $state(true)
+  let manual = false
+  function saveManually() {
+    manual = true
+    try {
+      draftForm()?.requestSubmit()
+    } finally {
+      manual = false
+    }
+  }
   let onSaved: (() => void) | undefined
   export function saveThen(next: () => void) {
     const form = draftForm()
@@ -207,6 +221,8 @@
     const input =
       draftForm() ??
       region.querySelector<HTMLFormElement>('form[action="?/review"]:has([name=message])')
+    initial = input ? new FormData(input) : undefined
+    translationProblem = ''
     if (input) {
       language = info.lang ?? 'de'
       image = !!(info.asset || info.draft?.photo || info.draft?.image || info.draft?.video)
@@ -317,6 +333,39 @@
     busy = true
     problem = done = ''
     try {
+      if (form === draftForm() && initial && card.data.canSuggest) {
+        const plan = planTranslation(card.url.pathname.slice(base.length), body, initial)
+        translationProblem = ''
+        if (plan && (manual || !automatic)) plan.apply()
+        else if (plan) {
+          translating = true
+          const current = card
+          try {
+            const res = await fetch('/api/admin/translations', {
+              method: 'POST',
+              headers: { 'content-type': 'application/json' },
+              body: JSON.stringify(plan.input),
+              redirect: 'error',
+            })
+            if (!res.ok) {
+              translationProblem =
+                res.status === 429
+                  ? 'Zu viele Anfragen. Bitte später erneut versuchen.'
+                  : res.status === 400
+                    ? 'Bitte prüfe den Text auf sensible Angaben und Links.'
+                    : 'Die Übersetzung ist gerade nicht verfügbar.'
+              return
+            }
+            plan.apply(await res.json())
+          } catch {
+            translationProblem = 'Die Übersetzung konnte nicht geladen werden.'
+            return
+          } finally {
+            translating = false
+          }
+          if (current !== card || !form.isConnected) return
+        }
+      }
       const response = await fetch(action, {
         method: 'POST',
         body,
@@ -411,6 +460,15 @@
     {#each opening as line, i (i)}<p>{line.text}</p>{/each}
     <Thinking />
   {:else if busy}<Thinking />{/if}
+  {#if translating}<p role="status">
+      Ich übersetze den Entwurf ins Schweizer Hochdeutsch, Englische und Griechische …
+    </p>{/if}
+  {#if translationProblem}<div class="next">
+      <p role="alert">{translationProblem} Der Entwurf wurde noch nicht gespeichert.</p>
+      <button onclick={() => draftForm()?.requestSubmit()}>Erneut versuchen</button><button
+        onclick={saveManually}>Ohne automatische Übersetzung speichern</button
+      >
+    </div>{/if}
   {#if problem}<p role="alert">{problem}</p>{/if}
   {#if done}<p role="status">{done}</p>
     {#if outcome}<a class="action" href={outcome}>Ergebnis ansehen</a>{/if}{/if}
@@ -438,7 +496,17 @@
             reviewingPage = false
           }}>Zurück zum Gespräch</button
         >{/if}
-      <div class={['original', { reviewingPage }]} hidden={!!guide && !detail && !reviewingPage}>
+      {#if guide && detail && language === 'de' && card.data.canSuggest && !card.url.pathname.includes('/posteingang')}
+        <label class="choice"
+          ><input type="checkbox" bind:checked={automatic} disabled={busy} /> Automatisch übersetzen
+          <small>OpenAI · Nur öffentliche Texte und gemeinsame Neuigkeiten</small></label
+        >
+      {/if}
+      <div
+        class={['original', { reviewingPage }]}
+        inert={translating}
+        hidden={!!guide && !detail && !reviewingPage}
+      >
         <card.View data={card.data} form={result} />
       </div>
       {#if guide && !detail && !reviewingPage}
@@ -450,6 +518,7 @@
           path={card.url.pathname.slice(base.length)}
           title={label}
           {language}
+          {automatic}
           ai={!!card.data.canSuggest}
           bind:lines
           proposal={first ? proposal : undefined}

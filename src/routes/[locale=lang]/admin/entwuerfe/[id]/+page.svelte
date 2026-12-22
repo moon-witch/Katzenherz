@@ -115,6 +115,14 @@
           <details>
             <summary>Fassung {lang}</summary>
             <label
+              >Untertitel mit Zeitmarken<textarea
+                {lang}
+                name={lang + '-transcript'}
+                maxlength="8000"
+                value={p?.translations[lang]?.transcript ?? ''}
+              ></textarea></label
+            >
+            <label
               >Nachricht<textarea
                 name={lang + '-story'}
                 rows="4"
@@ -205,6 +213,7 @@
                 {p.translations[lang]?.story} · {p.translations[lang]?.alt} · {p.translations[lang]
                   ?.caption}
                 {p.videoAlt?.[lang] ?? ''}
+                {p.translations[lang]?.transcript ?? ''}
               </p>{/if}
             <label class="choice"
               ><input

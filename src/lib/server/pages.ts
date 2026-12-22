@@ -97,7 +97,24 @@ export async function changePage(
       const before = draft?.content ?? live
       if (JSON.stringify(before[lang]) === JSON.stringify(fields)) error(422)
       // Source changes invalidate every dependent language review.
-      const content = lang === 'de' ? { de: fields } : { ...before, [lang]: fields }
+      const content: Copy = lang === 'de' ? { de: fields } : { ...before, [lang]: fields }
+      if (lang === 'de' && form.get('translated') === 'yes') {
+        for (const locale of locales) {
+          if (locale === 'de') continue
+          content[locale] = fields.map((value, i) => {
+            const old = before[locale]?.[i]
+            if (old && before.de[i] === value) return old
+            return (
+              z
+                .string()
+                .trim()
+                .min(1)
+                .max(i % 2 === 0 ? 120 : 2000)
+                .safeParse(form.get(locale + '-field' + i)).data ?? error(422)
+            )
+          })
+        }
+      }
       const [row] =
         await sql`insert into page_revisions(section,author,previous,base,content,language,created)
  values(${section},${actor},${head || null},${base},${JSON.stringify(content)}::jsonb,${lang},clock_timestamp()) returning version`

@@ -6,6 +6,29 @@ globalThis.fetch = async (input, init) => {
   const url = new URL(input instanceof Request ? input.url : input)
   if (url.hostname !== 'api.openai.com') return network(input, init)
   const body = JSON.parse(String(init.body))
+  if (body.tool_choice.name === 'draft_translation') {
+    const { source } = JSON.parse(body.input)
+    const copies = Object.fromEntries(
+      ['de-CH', 'en', 'el'].map((lang) => [
+        lang,
+        Object.fromEntries(
+          Object.entries(source).map(([field, text]) => [
+            field,
+            text === 'Luna spielt.'
+              ? { 'de-CH': 'Luna spielt.', en: 'Luna is playing.', el: 'Η Λούνα παίζει.' }[lang]
+              : lang + ' ' + text,
+          ]),
+        ),
+      ]),
+    )
+    return Response.json({
+      status: 'completed',
+      output: [
+        { name: 'draft_translation', type: 'function_call', arguments: JSON.stringify(copies) },
+      ],
+      usage: { input_tokens: 40, output_tokens: 90 },
+    })
+  }
   if (body.tool_choice.name === 'plan_editorial_turn') {
     const { instruction, scope, history, focus } = JSON.parse(body.input)
     const chat = history.map((m) => m.text).join('\n')

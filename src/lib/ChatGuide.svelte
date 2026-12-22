@@ -14,6 +14,7 @@
     lines = $bindable(),
     proposal,
     language,
+    automatic,
     ai,
     hasPhoto,
     title,
@@ -30,6 +31,7 @@
     lines: Message[]
     proposal?: Suggestion
     language: Locale
+    automatic: boolean
     ai: boolean
     hasPhoto: boolean
     title: string
@@ -397,6 +399,12 @@
       <section class="summary" aria-label="Zusammenfassung">
         <div class="intro">
           <h3>Deine Zusammenfassung</h3>
+          {#if ai && automatic && language === 'de' && (kind !== 'clarify' || (path.startsWith('/entwuerfe/') && field('recipient')?.value === 'shared') || path.endsWith('/seite'))}
+            <p>
+              Beim Speichern erstellt OpenAI die Fassungen für Deutsch (Schweiz), Englisch und
+              Griechisch. Bitte prüfe alle Sprachen vor der Freigabe.
+            </p>
+          {/if}
           <p>
             {path.startsWith('/posteingang')
               ? 'Nur für diese Unterhaltung. Vor dem Senden nochmals prüfen.'

@@ -162,6 +162,24 @@
             <details class="translation">
               <summary>Fassung {lang}</summary>
               <label
+                >Kurzzeile<input
+                  {lang}
+                  name={lang + '-headline'}
+                  maxlength="55"
+                  value={p.translations?.[lang]?.headline ?? ''}
+                /></label
+              >
+              {#each extraPhotos as i (i)}
+                <label
+                  >Alternativtext · Foto {i + 2}<input
+                    {lang}
+                    name={lang + '-description' + i}
+                    maxlength="300"
+                    value={p.gallery?.[i]?.translations?.[lang] ?? ''}
+                  /></label
+                >
+              {/each}
+              <label
                 >Geschichte<textarea
                   {lang}
                   rows="4"
@@ -363,7 +381,11 @@
               {#if lang !== 'de' && p.translations?.[lang]}
                 <div {lang} class="story">
                   <strong>{lang} · {p.translations[lang]?.personality}</strong>
+                  <p>{p.translations[lang]?.headline}</p>
                   <p>{p.translations[lang]?.story}</p>
+                  {#each p.gallery ?? [] as shot, i (shot.asset)}{#if shot.translations?.[lang]}<p>
+                        Foto {i + 2} · {shot.translations[lang]}
+                      </p>{/if}{/each}
                   <p>{p.translations[lang]?.alt}</p>
                   <p>{p.translations[lang]?.caption}</p>
                 </div>

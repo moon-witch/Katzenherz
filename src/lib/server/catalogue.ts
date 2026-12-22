@@ -33,7 +33,9 @@ export function catalogue({ db, member, locale, fixtures }: App.Locals, options:
     .select({
       total: sql<number>`count(*) over()::int`,
       id: a.id,
-      headline: sql<string | null>`${r.content}->>'headline'`,
+      headline: sql<
+        string | null
+      >`case when (${translation}) is null then ${r.content}->>'headline' else (${translation})->>'headline' end`,
       caregiver: sql<string | null>`${r.content}->>'caregiver'`,
       featured: sql<number>`coalesce((${r.content}->>'featured')::int,0)`,
       name: a.name,
