@@ -308,7 +308,7 @@
 
 <div class="thread">
   <div class="messages" {@attach followChat}>
-    <div class="bubble">
+    <div class="bubble intro">
       <strong>{title}</strong>
       <p>
         {kind === 'page'
@@ -317,7 +317,7 @@
             ? 'Deine Antwort bleibt privat. Prüfe vor dem Senden den Empfänger.'
             : kind === 'clarify'
               ? 'Ich begleite dich Schritt für Schritt. Diese Aufgabe bleibt ohne KI.'
-              : 'Wir erstellen gemeinsam einen Entwurf. Du entscheidest nach der Vorschau, ob er veröffentlicht wird.'}
+              : 'Erst Vorschau, dann deine Freigabe.'}
       </p>
     </div>
     {#if conversation}<blockquote>{conversation}</blockquote>{/if}
@@ -576,6 +576,14 @@
     border: 1px solid var(--kh-border-divider);
     padding: 12px 15px;
     margin: 6px 0 14px;
+  }
+  .intro {
+    padding-block: 9px;
+  }
+  .intro p {
+    margin: 2px 0 0;
+    font-size: 14px;
+    line-height: 1.4;
   }
   .me {
     margin-left: auto;

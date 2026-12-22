@@ -670,19 +670,23 @@
           </p>{/each}{/if}
       {#if message}<p class="prompt" role="status">{message}</p>{/if}
       {#if mode === 'start' || mode === 'queue'}
-        {#if mode === 'start'}<div class="prompt">
-            <strong>Wie kann ich dir helfen?</strong>
-            <p>
-              Beschreibe dein Vorhaben oder wähle einen Vorschlag. Ich frage nach, was noch fehlt.
-            </p>
-          </div>
-        {:else}<h2>Offene <em>Aufgaben</em></h2>{/if}
-        {#each data.queue.slice(0, mode === 'start' ? 3 : undefined) as item (item.path)}
-          <button class="line" onclick={() => start(item.path)}
-            ><Icon name="chat" /><span>{item.title}<small>{when(data.locale, item.at)}</small></span
-            ></button
+        {#if mode === 'start'}
+          <div class="prompt greeting"><strong>Wie kann ich dir helfen?</strong></div>
+        {:else}
+          <h2>Offene <em>Aufgaben</em></h2>
+        {/if}
+        {#each mode === 'start' ? data.queue.slice(0, 1) : data.queue as item (item.path)}
+          <button
+            class={['line task', { priority: mode === 'start' }]}
+            onclick={() => start(item.path)}
           >
-        {:else}{#if !offline}<p>Keine offenen Aufgaben</p>{/if}{/each}
+            <span
+              >{#if mode === 'start'}<small>Nächste Aufgabe</small>{/if}{item.title}</span
+            >
+            <time datetime={new Date(item.at).toISOString()}>{when(data.locale, item.at)}</time>
+            <Icon name="arrow" size={16} />
+          </button>
+        {:else}{#if mode === 'queue' && !offline}<p>Keine offenen Aufgaben</p>{/if}{/each}
       {/if}
       {#if mode === 'pages'}
         {#each sections as section (section)}
@@ -730,14 +734,14 @@
           >
         {:else}<p>Keine passende Katze.</p>{/each}
       {:else if mode !== 'queue' && mode !== 'clarify'}
-        <h3>{mode === 'all' ? 'Alle Aufgabenbereiche' : 'Schnell starten'}</h3>
-
-        {#each mode === 'all' ? intents : starters as id (id)}<button
-            class="chip"
-            onclick={() => choose(id)}>{tasks[id].label}</button
-          >{/each}
-        {#if mode !== 'all'}<button class="line" onclick={() => (mode = 'all')}
-            >Alle Aufgabenbereiche</button
+        {#if mode === 'all'}<h3>Alle Aufgabenbereiche</h3>{/if}
+        <div class="suggestions" role="group" aria-label="Vorschläge">
+          {#each mode === 'all' ? intents : starters as id (id)}
+            <button class="chip" onclick={() => choose(id)}>{tasks[id].label}</button>
+          {/each}
+        </div>
+        {#if mode !== 'all'}<button class="more" onclick={() => (mode = 'all')}
+            >Alle Aufgabenbereiche <Icon name="arrow" size={16} /></button
           >{/if}
       {/if}
     </div>
@@ -880,8 +884,64 @@
     border-radius: 18px 18px 4px 18px;
     margin-left: auto;
   }
-  .prompt p {
-    margin: 4px 0 0;
+  .greeting {
+    padding: 9px 14px;
+    margin: 0 0 12px;
+  }
+  .line.task {
+    font-size: 15px;
+    line-height: 1.3;
+    padding-block: 8px;
+  }
+  .task span {
+    flex: 1;
+    overflow-wrap: anywhere;
+  }
+  .task time,
+  .task small {
+    font-size: 13px;
+    font-weight: 650;
+  }
+  .task time {
+    max-width: 40%;
+    text-align: right;
+  }
+  .task.priority {
+    background: var(--kh-palette-mist);
+    padding: 10px 12px;
+    border: 0;
+    border-radius: 14px;
+  }
+  .task.priority:hover {
+    box-shadow: inset 0 0 0 1px var(--kh-palette-fern);
+  }
+  .suggestions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 6px;
+    margin-top: 12px;
+  }
+  .suggestions:has(> :nth-child(4):last-child) {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .suggestions .chip {
+    margin: 0;
+    overflow-wrap: anywhere;
+  }
+  .more {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--kh-palette-berry);
+    background: transparent;
+    font-size: 14px;
+    width: fit-content;
+    padding: 4px;
+    min-height: 44px;
+  }
+  .more:hover {
+    text-decoration: underline;
   }
   .switching {
     padding: 14px;

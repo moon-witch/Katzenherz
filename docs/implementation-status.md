@@ -4,6 +4,10 @@
 
 Local development and isolated staging are active. Production remains out of scope. The first local demonstration starts with a supervised editor passkey and a manually entered profile. A supporter can filter the catalogue, choose a heart, sign in with a Mailpit code, see the favourite in another authenticated context and remove it. A different account sees its own records only.
 
+## Compact assistant · 23 December 2026
+
+The assistant opens with one greeting, the highest-priority task when available and contextual suggestions. Aufgaben retains the full queue. The misleading plus shortcut was removed and chat bubbles reserve space opposite the sender. Local [desktop](workspace-evidence/compact-assistant-1440.png) and [mobile](workspace-evidence/compact-assistant-390.png) panel captures use synthetic accounts. Build, type checks, lint and all four workspace browser tests passed. These changes have not been deployed to staging.
+
 ## Tab transitions · 23 December 2026
 
 Revision ed28bf2 adds shared selection and content motion to the site navigation, member and editor sections, history, assistant and preview changes. The incoming DOM animates without snapshots of previous private content. Rapid switches pick up the indicator at its current position. Reduced motion skips the movement. Local verification passed design validation, type checking, lint, build, 23 unit, 28 integration and 54 browser tests. The four focused browser checks passed again while recording the [desktop assistant](workspace-evidence/tabs-1440.webm) and [mobile member area](workspace-evidence/tabs-390.webm). [Release 5c60cb0](https://github.com/moon-witch/Katzenherz/actions/runs/51196944729) is deployed to staging with both tab motion and Hier weiterarbeiten. Isolated staging checks with a synthetic editor verified the contextual cat action and switching between Start, Aufgaben and Chats at 1440 px in Chromium and 390 px in WebKit. The editor signed out and the temporary passkey was revoked.

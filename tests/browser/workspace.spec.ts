@@ -139,6 +139,11 @@ test('workspace', async ({ page, browserName }) => {
           )
           .toBeLessThan(2)
       if (name === 'assistant') {
+        const start = target.locator('#assistant .body')
+        await expect(start.locator('.task')).toHaveCount(1)
+        await expect(start.locator('.suggestions button')).toHaveCount(4)
+        await expect(start.getByText('Alle Aufgabenbereiche')).toBeInViewport({ ratio: 1 })
+        expect(await start.evaluate((node) => node.scrollHeight - node.clientHeight)).toBe(0)
         await expect(target.locator('#assistant .ask button')).toHaveCount(1)
         await expect(target.locator('#assistant .ask button')).toHaveAccessibleName('Senden')
       }
@@ -351,6 +356,9 @@ test('workspace', async ({ page, browserName }) => {
   await watchTabs(page)
   const tabs = panel.locator('.tabs button')
   await tabs.nth(1).press('Enter')
+  const count = Number((await tabs.nth(1).innerText()).match(/\d+/)?.[0])
+  expect(count).toBeGreaterThan(1)
+  await expect(panel.locator('.body .task')).toHaveCount(count)
   await expect(tabs.nth(1)).toBeFocused()
   await expectMotion(page)
   await tabs.first().click()
