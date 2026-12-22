@@ -4,6 +4,24 @@
 
 Local development and isolated staging are active. Production remains out of scope. The first local demonstration starts with a supervised editor passkey and a manually entered profile. A supporter can filter the catalogue, choose a heart, sign in with a Mailpit code, see the favourite in another authenticated context and remove it. A different account sees its own records only.
 
+## Full staging catalogue · 22 December
+
+The [gated catalogue](https://katzenherz-staging.moonwitch.art/de/katzen?catalogue=1) now has 143 published profiles. Application image `33d3e3b` used [private build inputs](https://github.com/moon-witch/Katzenherz/actions/runs/51063676764). No migrations were needed. The 140 additions have 413 photos. The three original publication IDs for Pirate, Onkel and Azhar were identical before and after the import. Availability remains simulated.
+
+The live [source sitemap](https://www.katzenherz.ch/sitemap_blog.xml) matched the 143 archived profile URLs. Article requests returned HTTP 500, so text and images use the 20 December snapshot. [The manifest](../ops/catalogue.json) retains dates, URLs and approved image paths. Historic appeals and sensitive details were trimmed. Cinnamon and Wanja have no substantive source story. Two group articles remain grouped and four unnamed colony cats have separate records. Fifteen lead photos come from the photographic portion of the cover. Identifiable faces and graphic clinical images were excluded.
+
+Only the private staging build packages this subset outside the web root. Use `node build/prepare.mjs --catalogue-preview` before an explicitly authorised `--catalogue-publish` in the staging runtime. The command checks existing IDs, names, drafts and publication history and never updates a matching profile. Normal startup runs neither command. To reproduce the isolated test with local compose, run `pnpm build`, `node ops/pack-catalogue.mjs`, then `node --env-file=.env ops/test-catalogue.mjs`. The second pass skipped all 140 entries and preserved an editorial rename and withdrawal.
+
+Local checks passed for types, lint, build, 11 unit tests, 28 integration tests and 38 browser tests. The follow-up navigation test uses the visible home link and passed all four journey cases across both engines. Staging verification opened all 143 details and decoded all 832 WebP variants at the 480 and 1200 endpoints.
+
+After restoring normal startup, both services were healthy, the gate returned 401 and health returned 200. Chromium and mobile WebKit verified the full grid, search for Mara, the four colony records and switching to the fifth photo without overflow.
+
+| Staging capture | Desktop 1440 × 960 | Mobile 390 × 844 |
+| --- | --- | --- |
+| catalogue | [Desktop](catalogue-review/catalogue-1440.png) | [Mobile](catalogue-review/catalogue-390.png) |
+| profile | [Desktop](catalogue-review/profile-1440.png) | [Mobile](catalogue-review/profile-390.png) |
+| gallery | [Desktop](catalogue-review/gallery-1440.png) | [Mobile](catalogue-review/gallery-390.png) |
+
 ## Approved staging journeys · 22 December
 
 The [audit acceptance checklist and release instructions](staging-acceptance.md) supersede earlier home and public navigation notes. The public homepage now uses the approved journey stack, with the original stack remaining the gallery reference. The three profile examples and Pirate report come from the customer archive. Their displayed availability is for testing only. No live campaign could be established. The winter appeal is labelled as a test.
