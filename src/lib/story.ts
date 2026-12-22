@@ -1,6 +1,25 @@
 import { z } from 'zod'
 import { alternatives } from './profile'
 import type { Locale } from './i18n'
+export function archiveText(locale: Locale) {
+  return locale === 'el'
+    ? [
+        'Αρχείο',
+        'Παλαιότερες δράσεις',
+        'Ιστορικές αναφορές. Δεν γίνονται δεκτές δωρεές για αυτές τις δράσεις.',
+      ]
+    : locale === 'en'
+      ? [
+          'Archive',
+          'Past campaigns',
+          'Historical reports. These campaigns are closed to donations.',
+        ]
+      : [
+          'Archiv',
+          'Frühere Aktionen',
+          'Berichte aus dem Archiv. Für diese Aktionen werden keine Spenden mehr gesammelt.',
+        ]
+}
 const short = z.string().trim().min(1).max(160)
 const copy = z.object({
   title: short,

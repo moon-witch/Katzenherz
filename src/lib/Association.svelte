@@ -156,6 +156,7 @@
     margin: 52px auto;
   }
   section p {
+    white-space: pre-line;
     font-size: var(--kh-size-lead);
   }
   section h2 {

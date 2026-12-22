@@ -3,6 +3,7 @@ import { drizzle } from 'drizzle-orm/postgres-js'
 import postgres from 'postgres'
 import { webConfig } from './config'
 import { storage } from './storage'
+import { importRegional } from './regional-import'
 import { importCatalogue } from './catalogue-import'
 import { selection } from './selection'
 import { blank, profile } from '../profile'
@@ -32,7 +33,8 @@ if (
 // Trial eligibility never comes from the archive and is confined to disposable data.
 const example = process.argv[2] === '--approved-stage-20261222'
 const catalogue = ['--catalogue-preview', '--catalogue-publish'].includes(process.argv[2])
-if ((example || catalogue) && local && !db.pathname.startsWith('/kh_test_'))
+const regional = ['--regional-preview', '--regional-publish'].includes(process.argv[2])
+if ((example || catalogue || regional) && local && !db.pathname.startsWith('/kh_test_'))
   throw Error('Use an isolated test database')
 const apply = example || process.argv[2] === '--apply'
 const languages = { de: 'approved', 'de-CH': 'fallback', en: 'fallback', el: 'fallback' }
@@ -48,7 +50,8 @@ const sql = postgres(config.DATABASE_URL, { max: 1 })
 drizzle(sql)
 const media = storage(config)
 try {
-  if (catalogue) await importCatalogue(sql, media, process.argv[2] === '--catalogue-publish')
+  if (regional) await importRegional(sql, media, process.argv[2] === '--regional-publish')
+  else if (catalogue) await importCatalogue(sql, media, process.argv[2] === '--catalogue-publish')
   else {
     for (const item of selection)
       await sql.begin(async (tx) => {

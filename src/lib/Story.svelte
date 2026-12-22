@@ -1,6 +1,6 @@
 <script lang="ts">
   import Postcard from './Postcard.svelte'
-  import { localStory, type Story } from './story'
+  import { archiveText, localStory, type Story } from './story'
   import { impact } from './impact'
   import { messages, type Locale } from './i18n'
   import { when } from './giving'
@@ -11,6 +11,9 @@
     card = false,
   }: { item: Story; locale: Locale; preview?: boolean; card?: boolean } = $props()
   let copy = $derived(localStory(item, locale))
+  let archived = $derived(
+    /^https:\/\/www\.katzenherz\.ch\/(kreta|elefsiaathen)#/.test(item.content.source),
+  )
   let url = $derived('/' + locale + '/aktuelles')
 </script>
 
@@ -36,8 +39,11 @@
     {:else}
       <h1 lang={copy.language}>{copy.title}</h1>
       <p>
-        {item.published ? when(locale, item.published) : 'Vorschau'} · {item.content.location} · {item
-          .content.byline}
+        {archived
+          ? archiveText(locale)[0]
+          : item.published
+            ? when(locale, item.published)
+            : 'Vorschau'} · {item.content.location} · {item.content.byline}
       </p>
       <a href={url}>{impact[locale].news} →</a>
     {/if}
@@ -47,8 +53,9 @@
   <div class="body">
     <p lang={copy.language}>{copy.story}</p>
     <small
-      >{locale === 'el' ? 'Πηγή' : locale === 'en' ? 'Source' : 'Quelle'} · {item.content
-        .source}</small
+      >{locale === 'el' ? 'Πηγή' : locale === 'en' ? 'Source' : 'Quelle'} · {item.content.source.split(
+        '#',
+      )[0]}</small
     >
   </div>
 {/if}
@@ -79,6 +86,7 @@
     color: var(--kh-palette-rose);
   }
   .body {
+    overflow-wrap: anywhere;
     max-width: 680px;
     margin: 2rem auto;
     white-space: pre-wrap;

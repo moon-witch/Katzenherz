@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { archiveText } from '$lib/story'
   import { journey } from '$lib/journey'
   import { impact } from '$lib/impact'
   import { giving } from '$lib/giving'
@@ -20,7 +21,43 @@
 </div>
 <a href={'/' + data.locale + '/spenden'}>{journey[data.locale].general} →</a>
 
+{#if data.reports.length}
+  <section class="archive">
+    <h2>{archiveText(data.locale)[1]}</h2>
+    <p>{archiveText(data.locale)[2]}</p>
+    <ul>
+      {#each data.reports as item (item.entry)}
+        <li>
+          <a href={'/' + data.locale + '/aktuelles/' + item.entry} lang={item.language}
+            >{item.title} →</a
+          ><small>{item.place}</small>
+        </li>
+      {/each}
+    </ul>
+  </section>
+{/if}
+
 <style>
+  .archive {
+    margin-top: 3rem;
+  }
+  .archive ul {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+    gap: 1.2rem;
+    list-style: none;
+    padding: 0;
+  }
+  .archive li {
+    display: grid;
+    align-content: start;
+    gap: 0.3rem;
+  }
+  .archive a {
+    padding: 0.75rem 0;
+    color: var(--kh-text-accent);
+    overflow-wrap: anywhere;
+  }
   .projects {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 440px), 1fr));

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { archiveText } from '$lib/story'
   import { messages } from '$lib/i18n'
   import PageIntro from '$lib/PageIntro.svelte'
   import { association } from '$lib/association'
@@ -17,9 +18,15 @@
 <div class="grid">
   {#each data.stories as item (item.kind + item.id)}
     <a class="paper" href={'/' + locale + '/' + item.kind + '/' + item.id}>
-      {#if item.image}<img src={'/api/stories/' + item.image + '?w=480'} alt="" />{/if}
+      {#if item.image}<img
+          loading="lazy"
+          decoding="async"
+          src={'/api/stories/' + item.image + '?w=480'}
+          alt=""
+        />{/if}
       <small
-        >{when(locale, item.published)} · {item.kind === 'erinnerung'
+        >{item.archive ? archiveText(locale)[0] : when(locale, item.published)} · {item.kind ===
+        'erinnerung'
           ? locale === 'en'
             ? 'In memory'
             : locale === 'el'
@@ -48,6 +55,8 @@
     object-fit: cover;
   }
   a.paper {
+    overflow-wrap: anywhere;
+    min-width: 0;
     padding: 10px 10px 20px;
     align-content: start;
     border-radius: 4px;
