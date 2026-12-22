@@ -14,6 +14,7 @@
   let { days, locale }: { days: Day[]; locale: Locale } = $props()
   let range = $state(30),
     node: HTMLDivElement,
+    details: HTMLDivElement,
     chart = $state.raw<ReturnType<typeof plot>>()
   let visible = $derived(days.slice(-range))
   let index = $state(29)
@@ -27,7 +28,15 @@
       .then(({ plot }) => {
         if (!gone)
           chart = plot(node, (i) => {
-            if (visible[i]) index = i
+            if (visible[i]) {
+              index = i
+              details.scrollIntoView({
+                block: 'nearest',
+                behavior: matchMedia('(prefers-reduced-motion: reduce)').matches
+                  ? 'instant'
+                  : 'smooth',
+              })
+            }
           })
       })
       .catch(() => (failed = true))
@@ -69,7 +78,7 @@
   <p>Netto pro Tag in CHF · Zürich · Heute vorläufig</p>
   {#if failed}<p role="alert">Diagramm nicht verfügbar. Wähle unten einen Tag aus.</p>{/if}
   <div class="plot" hidden={failed} bind:this={node} aria-hidden="true"></div>
-  <div class="detail">
+  <div class="detail" bind:this={details}>
     <div class="dates">
       <button aria-label="Vorheriger Tag" disabled={!index} onclick={() => index--}>‹</button>
       <select aria-label="Tag auswählen" bind:value={index}
@@ -164,11 +173,14 @@
     margin-top: 0.7rem;
   }
   .plot {
+    contain: inline-size;
+    overflow: hidden;
     width: 100%;
     height: 230px;
     cursor: pointer;
   }
   .detail {
+    scroll-margin-bottom: 90px;
     margin-top: 1rem;
     background: #eef1e8;
     border-radius: 18px;
