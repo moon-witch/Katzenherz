@@ -1,6 +1,7 @@
 <script lang="ts">
   import { revisionFields } from '$lib/revisionFields'
   import { states } from '$lib/noticeStates'
+  import { tabStrip } from '$lib/tabMotion'
   import { activity, filters } from '$lib/activity'
   import { association } from '$lib/association'
   import Icon from '$lib/Icon.svelte'
@@ -71,7 +72,14 @@
 <svelte:window onoffline={() => (offline = true)} ononline={() => (offline = false)} />
 <section class="ledger">
   <h1>Verlauf <em>der Redaktion</em></h1>
-  <div class="views" role="group" aria-label="Ansicht">
+  <div
+    class="views"
+    data-tabs="pill"
+    data-sveltekit-keepfocus
+    {@attach tabStrip}
+    role="group"
+    aria-label="Ansicht"
+  >
     <a href={base} aria-current={!data.mine ? 'page' : undefined}
       ><Icon name="image" size={18} />Freigaben</a
     >
@@ -97,7 +105,7 @@
       </div>
     </div>
   {:else if !data.mine && !data.entity && !data.detail}
-    <div class="filters" role="group" aria-label="Freigaben filtern">
+    <div class="filters" data-sveltekit-keepfocus role="group" aria-label="Freigaben filtern">
       <a href={base} aria-current={!data.kind ? 'true' : undefined}>Alle</a>
       {#each Object.entries(filters) as [key, label] (key)}
         <a href={base + '?kind=' + key} aria-current={data.kind === key ? 'true' : undefined}

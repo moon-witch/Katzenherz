@@ -1,6 +1,7 @@
 <script lang="ts">
   import '../../docs/design/design-tokens.css'
   import './app.css'
+  import { revealTab, tabStrip } from '$lib/tabMotion'
   import { association, languages } from '$lib/association'
   import { lockCapture } from '$lib/offline/drafts'
   import { guard } from '$lib/session'
@@ -102,7 +103,20 @@
     if (type === 'popstate' && data.stamp)
       document.documentElement.classList.add('session-traversal')
   })
-  afterNavigate(({ type }) => {
+  afterNavigate(({ type, from, to }) => {
+    if (type === 'link' && from && to && !to.url.hash) {
+      const changed =
+        from.url.pathname !== to.url.pathname ||
+        ['view', 'kind', 'lang', 'post'].some(
+          (key) => from.url.searchParams.get(key) !== to.url.searchParams.get(key),
+        )
+      if (changed) {
+        const body = document.querySelector<HTMLElement>('#main [data-tab-content]')
+        if (body) revealTab(body)
+        else if (from.url.pathname.split('/')[2] !== to.url.pathname.split('/')[2])
+          revealTab(document.getElementById('main'), true)
+      }
+    }
     if (type === 'popstate' && document.documentElement.classList.contains('session-traversal')) {
       location.reload()
       return
@@ -195,7 +209,7 @@
         href={data.chat?.includes('/seiten/') ? data.chat + '&assistant=1' : base + '/admin'}
         >Redaktion</a
       >{/if}
-    <nav aria-label="KatzenHerz">
+    <nav aria-label="KatzenHerz" data-tabs="site" {@attach tabStrip}>
       <a class="cats" aria-current={area === 'katzen' ? 'page' : undefined} href={base + '/katzen'}
         ><Icon name="paw" />{t.cats}</a
       >

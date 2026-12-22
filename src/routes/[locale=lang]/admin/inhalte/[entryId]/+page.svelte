@@ -171,8 +171,10 @@
         <button disabled={offline}>Zur Vorschau</button>
       </form>
     {:else}
-      {#each locales as lang (lang)}<a class="lang" href={path + '?step=preview&lang=' + lang}
-          >{lang}</a
+      {#each locales as lang (lang)}<a
+          aria-current={lang === data.lang ? 'page' : undefined}
+          class="lang"
+          href={path + '?step=preview&lang=' + lang}>{lang}</a
         >{/each}
       <FinalReview subject={p.title} placement="Öffentlich · Aktuelles und Geschichte"
         ><form method="POST" action="?/publish" onsubmit={() => (busy = true)}>

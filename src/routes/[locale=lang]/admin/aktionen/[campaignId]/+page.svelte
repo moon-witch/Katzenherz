@@ -256,7 +256,9 @@
       </form>
     {:else}
       <nav>
-        {#each locales as lang (lang)}<a href={path + '?step=preview&lang=' + lang}>{lang}</a
+        {#each locales as lang (lang)}<a
+            aria-current={lang === data.lang ? 'page' : undefined}
+            href={path + '?step=preview&lang=' + lang}>{lang}</a
           >{/each}
       </nav>
       <FinalReview

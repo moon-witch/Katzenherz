@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { tabStrip, revealTab } from '$lib/tabMotion'
   import { page } from '$app/state'
   import { pushState, afterNavigate, invalidate } from '$app/navigation'
   import { tick, onMount, setContext, untrack } from 'svelte'
@@ -54,6 +55,13 @@
   let mode = $state<
     'start' | 'queue' | 'all' | 'work' | 'select' | 'pages' | 'clarify' | 'history'
   >('start')
+  let lastMode = 'start'
+  $effect(() => {
+    if (shown && mode !== lastMode) {
+      revealTab(panel.querySelector<HTMLElement>(':scope > .body, :scope > .work:not([hidden])'))
+    }
+    lastMode = mode
+  })
   let text = $state(''),
     query = $state(''),
     intent = $state<Intent>('update')
@@ -514,7 +522,7 @@
   }}
 />
 <div class={['workspace', { 'workspace-open': shown, wide: wide && shown }]}>
-  <nav aria-label="Redaktion">
+  <nav aria-label="Redaktion" data-tabs="pill" data-sveltekit-keepfocus {@attach tabStrip}>
     {#each views as [path, label, icon] (path)}<a
         href={base + (path ? '/' + path : '')}
         aria-current={category === path ? 'page' : undefined}><Icon name={icon} />{label}</a
@@ -522,7 +530,7 @@
   </nav>
   <div class="surface">
     {#if category === 'inhalte'}
-      <div class="sub">
+      <div class="sub" data-tabs="pill" data-sveltekit-keepfocus {@attach tabStrip}>
         {#each [['inhalte', 'Geschichten'], ['seiten/verein', 'Webseiten'], ['entwuerfe', 'Entwürfe'], ['instagram', 'Instagram'], ['aktionen', 'Aktionen'], ['offline', 'Uploads']] as [path, label] (path)}
           <a
             href={base + '/' + path}
@@ -532,7 +540,7 @@
       </div>
     {/if}
     {#if offline}<p role="status">Offline · Aufgabenstand möglicherweise veraltet</p>{/if}
-    {@render children()}
+    <div data-tab-content>{@render children()}</div>
   </div>
 </div>
 <button
@@ -570,7 +578,7 @@
     {#if !narrow}<button aria-label="Breite ändern" onclick={() => (wide = !wide)}>↔</button>{/if}
     <button aria-label="Minimieren" onclick={minimise}>×</button>
   </div>
-  <div class="tabs">
+  <div class="tabs" data-tabs="pill" {@attach tabStrip}>
     <button aria-pressed={mode === 'start'} onclick={newSession}>Start</button>
     <button
       aria-pressed={mode === 'queue'}

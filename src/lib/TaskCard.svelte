@@ -1,5 +1,6 @@
 <script lang="ts">
   import type { Message } from './chat'
+  import { revealTab } from './tabMotion'
   import { planTranslation } from './translation'
   import Thinking from './Thinking.svelte'
   import { inputs, assign } from './guide'
@@ -276,7 +277,9 @@
     busy = true
     problem = done = ''
     try {
+      const switching = !!card
       await load(url)
+      if (switching) revealTab(region)
     } catch {
       problem = 'Aufgabe nicht verfügbar. Verbindung und Anmeldung prüfen.'
     } finally {

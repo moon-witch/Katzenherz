@@ -35,6 +35,86 @@ async function device(page: Page) {
   return async () => (await cdp.send('WebAuthn.getCredentials', { authenticatorId })).credentials[0]
 }
 
+// Optional real-time recordings with the same disposable accounts as the screenshots.
+async function recordTabs(page: Page, editor: boolean) {
+  if (!process.env.KH_TAB_CAPTURE) return
+  const viewport = editor ? { width: 1440, height: 960 } : { width: 390, height: 844 }
+  const browser = page.context().browser()!
+  const context = await browser.newContext({
+    viewport,
+    baseURL: new URL(page.url()).origin,
+    recordVideo: { dir: '.local', size: viewport },
+  })
+  const demo = await context.newPage()
+  const video = demo.video()!
+  // Pause for the viewer between actions, leaving real animation timing unchanged.
+  const hold = () => demo.waitForTimeout(780)
+  try {
+    await context.addCookies(await page.context().cookies())
+    await demo.goto(editor ? '/de/admin' : '/de/mein-bereich')
+    await demo.locator('html[data-hydrated=true]').waitFor()
+    await hold()
+    if (editor) {
+      const nav = demo.locator('.workspace > nav')
+      for (const path of ['inhalte', 'verlauf']) {
+        await nav.locator('a[href$="/' + path + '"]').click()
+        await hold()
+      }
+      await demo.locator('.views a').last().click()
+      await hold()
+      await demo.locator('.launcher').click()
+      await hold()
+      for (const index of [1, 3, 0]) {
+        await demo.locator('.tabs button').nth(index).click()
+        await hold()
+      }
+    } else {
+      for (const index of [1, 2, 3, 0]) {
+        await demo.locator('.member nav a').nth(index).click()
+        await hold()
+      }
+    }
+  } finally {
+    await context.close()
+  }
+  await video.saveAs('docs/workspace-evidence/tabs-' + viewport.width + '.webm')
+  await video.delete()
+}
+
+// Observe the actual Web Animations calls, independent of browser timing in CI.
+async function watchTabs(page: Page) {
+  await page.evaluate(() => {
+    const animate = Element.prototype.animate
+    Element.prototype.animate = function (frames, options) {
+      const animation = animate.call(this, frames, options)
+      if (animation.id.startsWith('tab-'))
+        document.documentElement.dataset.motion =
+          (document.documentElement.dataset.motion ?? '') + animation.id + ' '
+      return animation
+    }
+  })
+}
+async function expectMotion(page: Page) {
+  const html = page.locator('html')
+  await expect(html).toHaveAttribute('data-motion', /tab-indicator/)
+  await expect(html).toHaveAttribute('data-motion', /tab-content/)
+  await expect(page.locator('.tab-marker')).toHaveCount(0)
+  await html.evaluate((el) => delete el.dataset.motion)
+}
+test('workspace navigation animates once and respects reduced motion', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 960 })
+  await page.goto('/de/katzen')
+  await page.locator('html[data-hydrated=true]').waitFor()
+  await watchTabs(page)
+  const nav = page.locator('header nav')
+  await nav.locator('a[href="/de/aktuelles"]').click()
+  await expectMotion(page)
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await nav.locator('a[href="/de/katzen"]').click()
+  await expect(page).toHaveURL(/\/de\/katzen$/)
+  await expect(page.locator('html')).not.toHaveAttribute('data-motion', /tab-/)
+})
+
 test('workspace', async ({ page, browserName }) => {
   test.setTimeout(90000)
   async function capture(name: string, target: Page = page) {
@@ -83,6 +163,13 @@ test('workspace', async ({ page, browserName }) => {
   await expect(page.getByRole('link', { name: 'Mein Bereich, angemeldet' })).toBeVisible()
   await expect(page.locator('main nav a')).toHaveCount(4)
   await capture('member')
+  if (browserName === 'chromium') await recordTabs(page, false)
+  await watchTabs(page)
+  const account = page.locator('.member nav a').last()
+  await account.press('Enter')
+  await expect(account).toHaveAttribute('aria-current', 'page')
+  await expect(account).toBeFocused()
+  await expectMotion(page)
   for (const lang of ['el', 'de-CH', 'en', 'de']) {
     await page.goto('/' + lang + '/mein-bereich')
     for (const width of [320, 390, 768, 1024, 1440]) {
@@ -109,6 +196,7 @@ test('workspace', async ({ page, browserName }) => {
   await register(page)
   await verify(page)
   await capture('admin')
+  await recordTabs(page, true)
   const safari = await webkit.launch()
   try {
     const mobile = await safari.newPage({
@@ -128,6 +216,10 @@ test('workspace', async ({ page, browserName }) => {
     await mobile.locator('html[data-hydrated=true]').waitFor()
     await mobile.locator('.launcher').click()
     await expect(mobile.locator('#assistant')).toBeVisible()
+    await watchTabs(mobile)
+    await mobile.locator('.tabs button').nth(1).click()
+    await mobile.locator('.tabs button').first().click()
+    await expect(mobile.locator('html')).not.toHaveAttribute('data-motion', /tab-/)
     await mobile.goBack()
     await expect(mobile.locator('#assistant')).toBeHidden()
     await mobile.locator('.launcher').click()
@@ -228,6 +320,16 @@ test('workspace', async ({ page, browserName }) => {
   await page.locator('.launcher').click()
   await expect(panel).toBeVisible()
   await capture('assistant')
+  await watchTabs(page)
+  const tabs = panel.locator('.tabs button')
+  await tabs.nth(1).press('Enter')
+  await expect(tabs.nth(1)).toBeFocused()
+  await expectMotion(page)
+  await tabs.first().click()
+  await tabs.last().click()
+  await tabs.first().click()
+  await expectMotion(page)
+  await expect(tabs.first()).toHaveAttribute('aria-pressed', 'true')
   const ask = panel.getByLabel('Aufgabe', { exact: true })
   const chat = panel.getByLabel('Deine Antwort im Chat')
   const send = panel.getByLabel('Antwort übernehmen')
@@ -382,8 +484,10 @@ test('workspace', async ({ page, browserName }) => {
   expect((await page.request.get('/de/admin/verlauf?event=invalid')).status()).toBe(400)
   await page.goto('/de/admin/verlauf?view=activity')
   await capture('activity')
+  await watchTabs(page)
   await expect(page.locator('.activity').first()).toHaveAttribute('href', events[0][0])
   await page.locator('.views').getByText('Freigaben', { exact: true }).click()
+  await expectMotion(page)
   await capture('releases')
   await page.locator('.filters').getByText('Private Beiträge').click()
   await page.waitForURL(/kind=private/)

@@ -420,3 +420,51 @@ label :is(input:not([type='checkbox'], [type='radio']), select, textarea) {
     padding: var(--kh-sheet-pad-phone);
   }
 }
+
+/* A temporary selection marker sits behind the controls while the active tab changes. */
+[data-tabs]:not([data-tabs='site']) {
+  position: relative;
+  isolation: isolate;
+}
+@media (min-width: 1151px) {
+  [data-tabs='site'] {
+    position: relative;
+    isolation: isolate;
+  }
+}
+.tab-marker {
+  position: absolute;
+  pointer-events: none;
+  transform-origin: top left;
+  z-index: -1;
+}
+[data-tabs]:has(> .tab-marker) > :is([aria-pressed='true'], [aria-current]) {
+  background: transparent !important;
+  box-shadow: none !important;
+  border-bottom-color: transparent !important;
+}
+@media (prefers-reduced-motion: no-preference) {
+  nav:not([data-tabs]) a,
+  [data-tabs='site'] a {
+    transition: color 0.18s ease;
+  }
+  .languages a,
+  .lang,
+  .language,
+  .filters a {
+    transition:
+      color 0.18s ease,
+      border-color 0.18s ease,
+      box-shadow 0.18s ease;
+  }
+  .filters a,
+  .trend [role='group'] button {
+    transition:
+      background-color 0.2s ease,
+      color 0.2s ease;
+  }
+}
+:is(.lang, .language, .finance nav a)[aria-current] {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}

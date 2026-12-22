@@ -1,4 +1,7 @@
 <script lang="ts">
+  import { slide } from 'svelte/transition'
+  import { prefersReducedMotion } from 'svelte/motion'
+  import { tabStrip } from '$lib/tabMotion'
   import Icon from '$lib/Icon.svelte'
   import { messages } from '$lib/i18n'
   import { page } from '$app/state'
@@ -27,11 +30,16 @@
 </script>
 
 <div class="member">
-  {#if !section}<h1>
+  {#if !section}<h1 transition:slide={{ duration: prefersReducedMotion.current ? 0 : 225 }}>
       {name ? (locale === 'el' ? 'Γεια σου,' : locale === 'en' ? 'Hello,' : 'Hallo,') : tabs[4]}
       <em>{name ? name + '!' : tabs[5]}</em>
     </h1>{/if}
-  <nav aria-label={messages[locale].login}>
+  <nav
+    aria-label={messages[locale].login}
+    data-tabs="line"
+    data-sveltekit-keepfocus
+    {@attach tabStrip}
+  >
     {#each paths as path, i (path)}
       <a
         href={'/' + locale + '/mein-bereich' + path}
@@ -40,7 +48,7 @@
       >
     {/each}
   </nav>
-  {@render children()}
+  <div data-tab-content>{@render children()}</div>
 </div>
 
 <style>
