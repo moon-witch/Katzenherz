@@ -36,7 +36,7 @@ const de = {
     'Mehr als eine Mahlzeit',
     'An den Futterstellen baut Piroska Vertrauen auf. So kann sie verletzte Tiere versorgen lassen und Kastrationen organisieren.',
     'Chania auf Kreta',
-    'Mit Piroska unterwegs zu den Futterstellen.',
+    'Am Futternapf merkt Piroska schnell, wenn jemand fehlt. Begleite sie auf ihrer täglichen Runde.',
   ],
   peristeri: [
     'Ein Zuhause bei Dora',
@@ -44,7 +44,7 @@ const de = {
     'Zeit zum Gesundwerden',
     'Seit 2024 unterstützen wir Dora. Vor und nach der Arbeit versorgt sie ihre Schützlinge in einer eigens gemieteten Wohnung und gibt ihnen ihre Medikamente. Manche bleiben dauerhaft bei ihr.',
     'Peristeri bei Athen',
-    'Dora öffnet ihre Tür für kranke Straßenkatzen.',
+    'Vor und nach ihrer Schicht gibt Dora Medikamente und versorgt die Tiere. Viele ihrer Schützlinge sind chronisch krank.',
   ],
   helfen: [
     'So kannst du helfen',
@@ -132,7 +132,7 @@ export const association: Record<Locale, typeof de> = {
       'More than a meal',
       'The cats learn to trust Piroska at the feeding stations. This helps her arrange care for injured cats and organise neutering.',
       'Chania on Crete',
-      'Join Piroska on her feeding rounds.',
+      'Piroska notices when a cat misses a meal. Join her on her daily rounds.',
     ],
     peristeri: [
       'A home with Dora',
@@ -140,7 +140,7 @@ export const association: Record<Locale, typeof de> = {
       'Time to heal',
       'Dora takes cats for check-ups, gives them medicine and watches their recovery. Some stay with her for good.',
       'Peristeri near Athens',
-      'Dora opens her door to sick street cats.',
+      'Before and after her shift, Dora cares for the cats and gives them medicine. Many have chronic conditions.',
     ],
     helfen: [
       'How to help',
@@ -216,7 +216,7 @@ export const association: Record<Locale, typeof de> = {
       'Κάτι παραπάνω από ένα γεύμα',
       'Στα σημεία σίτισης η Πιρόσκα κερδίζει την εμπιστοσύνη των γατών. Έτσι οργανώνει στειρώσεις και εξασφαλίζει περίθαλψη για τραυματισμένα ζώα.',
       'Χανιά, Κρήτη',
-      'Με την Πιρόσκα στα σημεία σίτισης.',
+      'Η Πιρόσκα προσέχει αμέσως αν λείπει κάποια γάτα από το φαγητό. Ακολούθησέ την στην καθημερινή διαδρομή της.',
     ],
     peristeri: [
       'Ένα σπίτι με τη Δώρα',
@@ -224,7 +224,7 @@ export const association: Record<Locale, typeof de> = {
       'Χρόνος για ανάρρωση',
       'Η Δώρα συνοδεύει τις γάτες στις εξετάσεις, τους δίνει φάρμακα και παρακολουθεί την ανάρρωσή τους. Μερικές μένουν μαζί της μόνιμα.',
       'Περιστέρι, Αττική',
-      'Η Δώρα ανοίγει την πόρτα της σε άρρωστες αδέσποτες γάτες.',
+      'Πριν και μετά τη βάρδια της η Δώρα δίνει φάρμακα και φροντίζει τις γάτες. Πολλές έχουν χρόνιες παθήσεις.',
     ],
     helfen: [
       'Πώς να βοηθήσετε',

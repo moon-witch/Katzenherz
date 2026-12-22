@@ -35,9 +35,10 @@
   </nav>
   <h2>{association.de.nav[data.section]} · Öffentlich</h2>
   <p>
-    Quelle · <a href={'/' + lang + '/' + data.section}>/{lang}/{data.section}</a> · {data.base?.slice(
-      -8,
-    ) ?? 'Startfassung'}
+    Quelle · <a href={'/' + lang + (data.section === 'arbeit' ? '#arbeit' : '/' + data.section)}
+      >/{lang}{data.section === 'arbeit' ? '#arbeit' : '/' + data.section}</a
+    >
+    · {data.base?.slice(-8) ?? 'Startfassung'}
   </p>
   {#if form}<p role="alert">{form.problem}</p>{/if}
   <nav aria-label="Sprachen">

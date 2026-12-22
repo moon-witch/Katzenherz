@@ -1,6 +1,8 @@
 <script lang="ts">
   import { association } from './association'
   import { messages, type Locale } from './i18n'
+  import Work from './Work.svelte'
+  import type { Snippet } from 'svelte'
   import PageIntro from './PageIntro.svelte'
   import Postcard from './Postcard.svelte'
   let {
@@ -9,14 +11,18 @@
     revision,
     cats = [],
     campaigns = [],
+    work,
+    projects,
   }: {
     locale: Locale
+    projects?: Snippet
+    work?: { fields: string[]; language: Locale }
     revision?: { fields: string[]; language: Locale }
     section: 'verein' | 'arbeit' | 'helfen' | 'chania' | 'peristeri'
     cats?: { name: string; id: string }[]
     campaigns?: { slug: string; title: string; fallback: boolean }[]
   } = $props()
-  const areas = ['chania', 'peristeri'] as const
+
   let t = $derived(association[locale])
   let base = $derived('/' + locale)
   let copy = $derived(revision?.fields ?? t[section])
@@ -25,96 +31,67 @@
 </script>
 
 <svelte:head><title>{copy[0]} · KatzenHerz</title></svelte:head>
-{#if section === 'arbeit' || section === 'helfen'}
+{#if section === 'arbeit'}<Work {locale} {revision} preview />
+{:else if section === 'helfen'}
   <PageIntro fields={copy} {language} {locale} />
-  {#if section === 'helfen' && campaigns.length}
-    <div class="appeals">
-      <strong>{t.campaigns}</strong>
-      {#each campaigns as item (item.slug)}
-        <a href={base + '/aktionen/' + item.slug}
-          ><span lang={item.fallback ? 'de' : locale}>{item.title}</span>{item.fallback
-            ? ' · ' + messages[locale].fallback
-            : ''}</a
-        >
-      {/each}
-    </div>
-  {/if}
+  {@render projects?.()}
   <div class="tiles">
-    {#if section === 'arbeit'}
-      {#each areas as area (area)}
-        <a href={base + '/arbeit/' + area}
-          ><Postcard variant="tile" scene={area} />
-          <h2>{t[area][4]}</h2>
-          {t[area][5]}</a
-        >
-      {/each}
-    {:else}
-      {#each ['katzen', 'schenken', 'spenden'] as path, i (path)}
-        <a href={base + '/' + path}
-          ><Postcard variant="tile" scene={i === 0 ? 'pirate' : i === 1 ? 'cali' : 'team'} />
-          <h2>{t.offers[2 * i]}</h2>
-          {t.offers[2 * i + 1]}</a
-        >
-      {/each}
-    {/if}
+    {#each ['katzen', 'schenken', 'spenden'] as path, i (path)}
+      <a href={base + '/' + path}
+        ><Postcard variant="tile" scene={i === 0 ? 'pirate' : i === 1 ? 'cali' : 'team'} />
+        <h2>{t.offers[2 * i]}</h2>
+        {t.offers[2 * i + 1]}</a
+      >
+    {/each}
   </div>
 {:else}
   <div class="hero">
     <Postcard variant="poster" scene={section === 'verein' ? 'team' : section} />
     <div>
       <PageIntro fields={copy} {language} {locale} />
-      <a class="action" href={base + '/arbeit'}>{t.nav.arbeit}</a>
+      <a class="action" href={base + '#arbeit'}>{t.nav.arbeit}</a>
       {#if about}<a href={base + '/kontakt'}>{t.nav.kontakt}</a>{/if}
     </div>
   </div>
 {/if}
-<section>
-  <h2 lang={language}>{copy[2]}</h2>
-  <p lang={language}>{copy[3]}</p>
-  {#if section === 'helfen'}
-    <details>
-      <summary>{t.faq[0]}</summary>
-      <p>{t.faq[1]}</p>
-    </details>
-    <details>
-      <summary>{t.faq[2]}</summary>
-      <p>{t.faq[3]}</p>
-      <a href={base + '/kontakt'}>{t.nav.kontakt}</a>
-    </details>
-  {:else}
-    {#if cats.length}<h2>{t.cats}</h2>
-      {#each cats as cat (cat.id)}<a href={base + '/katzen/' + cat.id}>{cat.name}</a
-        >{/each}{#if section === 'chania' || section === 'peristeri'}<a
-          class="action"
-          href={base + '/katzen?location=' + (section === 'chania' ? 'Chania' : 'Peristeri')}
-          >{messages[locale].cats} · {t[section][4]}</a
-        >{/if}{/if}
-    {#if campaigns.length}<h2>{t.campaigns}</h2>
-      {#each campaigns as item (item.slug)}<a href={base + '/aktionen/' + item.slug}>
-          <span lang={item.fallback ? 'de' : locale}>{item.title}</span>{#if item.fallback}
-            · {messages[locale].fallback}{/if}</a
-        >{/each}{/if}
-    <a href={base + '/aktuelles'}>{t.nav.aktuelles}</a>
-  {/if}
-</section>
+{#if section !== 'arbeit'}<section>
+    <h2 lang={language}>{copy[2]}</h2>
+    <p lang={language}>{copy[3]}</p>
+    {#if section === 'helfen'}
+      <details>
+        <summary>{t.faq[0]}</summary>
+        <p>{t.faq[1]}</p>
+      </details>
+      <details>
+        <summary>{t.faq[2]}</summary>
+        <p>{t.faq[3]}</p>
+        <a href={base + '/kontakt'}>{t.nav.kontakt}</a>
+      </details>
+    {:else}
+      {#if work}
+        <details>
+          <summary lang={work.language}>{work.fields[2]}</summary>
+          {#if work.language !== locale}<small>{messages[locale].fallback}</small>{/if}
+          <p lang={work.language}>{work.fields[3]}</p>
+        </details>
+      {/if}
+      {#if cats.length}<h2>{t.cats}</h2>
+        {#each cats as cat (cat.id)}<a href={base + '/katzen/' + cat.id}>{cat.name}</a
+          >{/each}{#if section === 'chania' || section === 'peristeri'}<a
+            class="action"
+            href={base + '/katzen?location=' + (section === 'chania' ? 'Chania' : 'Peristeri')}
+            >{messages[locale].cats} · {t[section][4]}</a
+          >{/if}{/if}
+      {#if campaigns.length}<h2>{t.campaigns}</h2>
+        {#each campaigns as item (item.slug)}<a href={base + '/aktionen/' + item.slug}>
+            <span lang={item.fallback ? 'de' : locale}>{item.title}</span>{#if item.fallback}
+              · {messages[locale].fallback}{/if}</a
+          >{/each}{/if}
+      <a href={base + '/aktuelles'}>{t.nav.aktuelles}</a>
+    {/if}
+  </section>{/if}
 
 <style>
-  .appeals {
-    display: flex;
-    align-items: center;
-    gap: 4px 18px;
-    flex-wrap: wrap;
-    background: #edf1e8;
-    padding: 12px 20px;
-    border-radius: 16px;
-    margin-block: 16px;
-  }
-  .appeals a {
-    color: var(--kh-text-accent);
-    display: flex;
-    flex-wrap: wrap;
-    min-height: 44px;
-  }
   .hero :global(h1) {
     text-wrap: balance;
   }

@@ -14,7 +14,8 @@
   }: { item: Story; locale: Locale; preview?: boolean; card?: boolean } = $props()
   let copy = $derived(localStory(item, locale))
   let archived = $derived(
-    /^https:\/\/www\.katzenherz\.ch\/(kreta|elefsiaathen)#/.test(item.content.source),
+    item.content.source === 'https://www.katzenherz.ch/blog/pirate' ||
+      /^https:\/\/www\.katzenherz\.ch\/(kreta|elefsiaathen)#/.test(item.content.source),
   )
   let url = $derived('/' + locale + '/aktuelles')
 </script>
@@ -42,7 +43,10 @@
       <h1 lang={copy.language}>{copy.title}</h1>
       <p>
         {archived
-          ? archiveText(locale)[0]
+          ? archiveText(locale)[0] +
+            (item.content.source === 'https://www.katzenherz.ch/blog/pirate'
+              ? ' · ' + when(locale, '2025-10-21')
+              : '')
           : item.published
             ? when(locale, item.published)
             : 'Vorschau'} · {item.content.location} · {item.content.byline}

@@ -33,7 +33,8 @@ test('W1 mobile menu, desktop destinations and deep links in every locale', asyn
     await page.goto('/')
     await expect(page).toHaveURL('http://localhost:54173/' + next)
     await page.goto(base)
-    await page.goto(base + '/arbeit')
+    await page.goto(base + '/arbeit?ref=test')
+    await expect(page).toHaveURL('http://localhost:54173' + base + '?ref=test#arbeit')
     await page.locator('main a[href="' + base + '/arbeit/chania"]').click()
     await expect(page.locator('h1')).toHaveText(association[lang].chania[0])
     await page.setViewportSize({ width: 1440, height: 960 })
@@ -43,7 +44,19 @@ test('W1 mobile menu, desktop destinations and deep links in every locale', asyn
           (key === 'kontakt' ? 'footer' : 'header nav') + ' a[href="' + base + '/' + key + '"]',
         )
         .click()
-      await expect(page.locator('h1')).toHaveText(association[lang][key][0])
+      await expect(page).toHaveURL('http://localhost:54173' + base + '/' + key)
+      if (key === 'aktuelles') {
+        const archiveTitle =
+          lang === 'en'
+            ? 'Stories from the archive'
+            : lang === 'el'
+              ? 'Ιστορίες από το αρχείο'
+              : 'Geschichten aus dem Archiv'
+        await expect(page.locator('h1')).toBeVisible()
+        expect([association[lang][key][0], archiveTitle]).toContain(
+          await page.locator('h1').innerText(),
+        )
+      } else await expect(page.locator('h1')).toHaveText(association[lang][key][0])
       if (key !== 'kontakt')
         await expect(page.locator('header nav [aria-current]')).toHaveText(
           association[lang].nav[key],
@@ -92,8 +105,10 @@ test('W1 public screens fit the dock and help routes stay separate', async ({ pa
       }
     }
   }
+  await page.goto('/el/aktionen?ref=test#archiv')
+  await expect(page).toHaveURL(/helfen\?ref=test#ergebnisse$/)
   await page.goto('/el/helfen')
-  await expect(page.locator('main .appeals a').first()).toHaveAttribute(
+  await expect(page.locator('main .projects h2 a').first()).toHaveAttribute(
     'href',
     '/el/aktionen/winter',
   )
@@ -101,8 +116,8 @@ test('W1 public screens fit the dock and help routes stay separate', async ({ pa
   await expect(links).toHaveCount(3)
   for (const [i, key] of ['katzen', 'schenken', 'spenden'].entries())
     await expect(links.nth(i)).toHaveAttribute('href', '/el/' + key)
-  await page.locator('main summary').last().press('Enter')
-  await expect(page.locator('main details a')).toHaveAttribute('href', '/el/kontakt')
+  await page.locator('main details:not(.archive) summary').last().press('Enter')
+  await expect(page.locator('main details:not(.archive) a')).toHaveAttribute('href', '/el/kontakt')
   expect((await page.request.get('/el/arbeit/other')).status()).toBe(404)
 })
 test('W1 contact preserves input, binds confirmation and delivers once to Mailpit', async ({

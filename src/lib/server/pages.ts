@@ -23,7 +23,11 @@ export function pageKey(key: string) {
 export async function publishedPages(sql: Sql, locale: Locale, path: string) {
   const pages: Partial<Record<Section, { fields: string[]; language: Locale }>> = {}
   const keys =
-    path === '' ? ['verein', 'arbeit', 'helfen'] : sections.filter((s) => path === '/' + s)
+    path === ''
+      ? ['verein', 'arbeit']
+      : path.startsWith('/arbeit/')
+        ? ['arbeit']
+        : sections.filter((s) => path === '/' + s)
   if (!keys.length) return pages
   const rows = await sql<{ section: Section; fields: string[]; language: Locale }[]>`
  select section,coalesce(content->${locale}::text,content->'de') fields,

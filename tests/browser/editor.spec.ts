@@ -131,7 +131,9 @@ async function pageJourney(page: Page, visitor: Page) {
     if (section === 'verein') expect(await send(base + 'arbeit', 'publish', ready)).toBe(409)
     await page.locator('[name=confirm]').check()
     await page.getByText('Jetzt veröffentlichen').click()
-    await expect(page).toHaveURL(new RegExp('/de/' + section + '$'))
+    await expect(page).toHaveURL(
+      new RegExp('/de' + (section === 'arbeit' ? '#arbeit' : '/' + section) + '$'),
+    )
     expect(await page.locator('main').innerText()).not.toContain(text)
     await visitor.goto('/en/' + section)
     await expect(visitor.locator('main')).toContainText(text)

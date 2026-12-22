@@ -6,6 +6,7 @@
 <Association
   locale={data.locale}
   section={data.place}
+  work={data.pages.arbeit}
   cats={data.cats}
   campaigns={data.campaigns}
 />

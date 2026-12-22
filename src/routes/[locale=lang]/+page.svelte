@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Work from '$lib/Work.svelte'
   import Deck from '$lib/Deck.svelte'
   import { journey, appeal, day } from '$lib/journey'
   import { messages } from '$lib/i18n'
@@ -47,7 +48,7 @@
       >
       {mission[l].intro}
     </p>
-    <a href={base + '/arbeit'}>{site.nav.arbeit}</a>
+    <a href={base + '#arbeit'}>{site.nav.arbeit}</a>
   </section>{/if}
 {#if item}
   <article class="current">
@@ -75,10 +76,10 @@
           >{#if a.src}<img src={a.src} alt="" />{/if}<span lang={a.lang}>{a.title}</span>{a.demo
             ? ' · ' + j.demo
             : ''}{a.lang !== l ? ' · ' + t.fallback : ''}</a
-        >{/each}<a href={base + '/aktionen'}>{j.more} ({data.count})</a>
+        >{/each}<a href={base + '/helfen#aktionen'}>{j.more} ({data.count})</a>
     </div>{/if}
 {:else if data.unavailable}<p role="status">{j.failed}</p>{:else if data.results}<a
-    href={base + '/aktionen'}>{j.projects} · {impact[l].results}</a
+    href={base + '/helfen#ergebnisse'}>{j.projects} · {impact[l].results}</a
   >{/if}
 <section class="mission">
   {#if active && data.pages.verein}<p>
@@ -96,16 +97,9 @@
         </div>
       </div>{/each}
   </div>
-  <p>
-    {site.chania[1]}
-    {#if data.report}<a href={base + '/aktuelles/' + data.report.entry} lang={data.report.language}
-        >{data.report.title}</a
-      >{#if data.report.language !== l}
-        <small>{t.fallback}</small>{/if}{:else}<a href={base + '/arbeit/chania'}>{site.chania[0]}</a
-      >{/if}
-  </p>
   <div class="more"><a class="action" href={all}>{j.all}</a></div>
 </section>
+<Work locale={l} revision={data.pages.arbeit} />
 
 <style>
   .empty {

@@ -57,7 +57,7 @@
           {campaign}
           {locale}
         />{/each}
-      <a href={base + '/aktionen'}>{t.campaigns}</a>
+      <a href={base + '/helfen#ergebnisse'}>{t.campaigns}</a>
     {/if}
   </aside>
 </div>

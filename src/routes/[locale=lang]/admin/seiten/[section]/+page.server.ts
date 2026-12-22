@@ -27,7 +27,12 @@ function action(step: Parameters<typeof changePage>[3]) {
       })
     }
     const path = '/' + locals.locale
-    redirect(303, step === 'publish' ? path + '/' + section : path + '/admin/seiten/' + section)
+    redirect(
+      303,
+      step === 'publish'
+        ? path + (section === 'arbeit' ? '#arbeit' : '/' + section)
+        : path + '/admin/seiten/' + section,
+    )
   }
 }
 export const actions = {

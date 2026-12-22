@@ -8,12 +8,23 @@
   import { giving, when } from '$lib/giving'
   let { data } = $props()
   let locale = $derived(data.locale)
+  let title = $derived(
+    data.archiveOnly
+      ? locale === 'en'
+        ? 'Stories from the archive'
+        : locale === 'el'
+          ? 'Ιστορίες από το αρχείο'
+          : 'Geschichten aus dem Archiv'
+      : impact[locale].news,
+  )
+  let fields = $derived(data.pages.aktuelles?.fields ?? association[locale].aktuelles)
 </script>
 
-<svelte:head><title>{impact[locale].news} · KatzenHerz</title></svelte:head>
+<svelte:head><title>{title} · KatzenHerz</title></svelte:head>
 <PageIntro
   {locale}
-  fields={data.pages.aktuelles?.fields ?? association[locale].aktuelles}
+  {fields}
+  heading={data.archiveOnly ? title : undefined}
   language={data.pages.aktuelles?.language ?? locale}
 />
 <p role="status">{impact[locale].news} · {data.total}</p>
@@ -36,8 +47,9 @@
           alt=""
         />{/if}
       <small
-        >{item.archive ? archiveText(locale)[0] : when(locale, item.published)} · {item.kind ===
-        'erinnerung'
+        >{item.archive
+          ? archiveText(locale)[0] + (item.original ? ' · ' + when(locale, item.original) : '')
+          : when(locale, item.published)} · {item.kind === 'erinnerung'
           ? locale === 'en'
             ? 'In memory'
             : locale === 'el'
@@ -53,7 +65,7 @@
     </a>
   {:else}<p>
       {giving[locale].empty}
-      <a href={'/' + locale + '/arbeit'}>{association[locale].nav.arbeit}</a>
+      <a href={'/' + locale + '#arbeit'}>{association[locale].nav.arbeit}</a>
     </p>{/each}
 </div>
 

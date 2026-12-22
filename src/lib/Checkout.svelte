@@ -88,7 +88,7 @@
       {#if data.unavailable}<p role="status">{j.failed}</p>{/if}
     {/if}
     {#if !cat}<p>
-        <a href={base + '/aktionen'}
+        <a href={base + '/helfen#aktionen'}
           >{impact[data.locale].campaigns} &amp; {impact[data.locale].results}</a
         >
       </p>{/if}

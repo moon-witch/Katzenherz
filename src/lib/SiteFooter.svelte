@@ -34,7 +34,7 @@
   )
 </script>
 
-<footer class={{compact:!donate}}>
+<footer class={{ compact: !donate }}>
   <div class="wrap">
     <div class="base">
       <div class="identity">
