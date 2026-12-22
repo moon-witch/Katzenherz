@@ -9,7 +9,7 @@ export async function importJourney(page: Page, visitor: Page, info: TestInfo) {
   const open = page.getByRole('button', { name: 'Entwurf öffnen' })
   try {
     expect((await visitor.request.get(path)).status()).toBe(403)
-    await page.goto(path)
+    await page.goto(path + '?assistant=1')
     await expect(page.locator('.candidate')).toContainText('Elio')
     await page.locator('section figure img').evaluate((img: HTMLImageElement) => img.decode())
     for (const width of [1440, 320, 768, 1024, 390]) {
@@ -24,9 +24,9 @@ export async function importJourney(page: Page, visitor: Page, info: TestInfo) {
     await expect(page.getByRole('alert')).toContainText('Tier und Ort')
     await region.selectOption('Patras')
     await open.click()
-    await expect(page).toHaveURL(/admin\?task=/)
+    await expect(page.locator('.taskcard')).toHaveAttribute('data-path', /admin\?task=/)
     await expect(page.locator('article.draft')).toContainText('Gänseblümchen')
-    await page.goto(path)
+    await page.goto(path + '?assistant=1')
     await expect(match).toHaveValue('')
     const luna = '00000000-0000-4000-8000-000000000010'
     await match.selectOption(luna)
@@ -36,15 +36,16 @@ export async function importJourney(page: Page, visitor: Page, info: TestInfo) {
     await page.locator('[name=target]').selectOption('public')
     await page.locator('[name=split]').check()
     await open.click()
+    await expect(page.locator('.taskcard')).toHaveAttribute('data-path', /admin\/inhalte\//)
     await expect(page.locator('[name=source]')).toHaveValue(/IG-052/)
     await expect(page.locator('[name=rights]')).not.toBeChecked()
-    await page.goto(path)
+    await page.goto(path + '?assistant=1')
     await match.selectOption('00000000-0000-4000-8000-000000000013')
     await region.selectOption('Patras')
     await open.click()
-    await expect(page).toHaveURL(/admin\?task=/)
+    await expect(page.locator('.taskcard')).toHaveAttribute('data-path', /admin\?task=/)
     await sql`update instagram_account set denied=true`
-    await page.goto(path)
+    await page.goto(path + '?assistant=1')
     await expect(page.getByRole('alert')).toContainText('Zugriff verweigert')
     await expect(page.getByText('Manuell hochladen')).toBeVisible()
     await page.locator('[name=reconnect]').click()
@@ -54,14 +55,14 @@ export async function importJourney(page: Page, visitor: Page, info: TestInfo) {
     await region.selectOption('Athen')
     await page.locator('[name=split]').check()
     await open.click()
-    await expect(page).toHaveURL(/admin\?task=/)
+    await expect(page.locator('.taskcard')).toHaveAttribute('data-path', /admin\?task=/)
     execFileSync('pnpm', ['worker', '--drain'])
     expect(
       (
         await sql`select u.playback from supporter_updates u join instagram_targets t on u.id=t.draft where t.source='IG-053' and u.published is null`
       )[0].playback,
     ).toBeTruthy()
-    await page.goto(path)
+    await page.goto(path + '?assistant=1')
     await match.selectOption(luna)
     await region.selectOption('Athen')
     await open.click()

@@ -71,8 +71,16 @@
 </div>
 
 <style>
+  #updates :global(article:first-child) {
+    background: var(--kh-palette-postcard);
+    border-radius: 24px;
+    box-shadow: none;
+  }
+  .timeline > a:first-child {
+    margin-inline-end: 18px;
+  }
   .timeline {
-    max-width: 980px;
+    max-width: 1180px;
   }
   .columns {
     display: grid;
@@ -102,7 +110,7 @@
   }
   @media (min-width: 960px) {
     .columns {
-      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      grid-template-columns: minmax(0, 1.75fr) minmax(0, 1fr);
       gap: 24px;
     }
     aside {

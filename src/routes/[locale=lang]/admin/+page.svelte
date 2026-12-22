@@ -4,7 +4,7 @@
   import Icon from '$lib/Icon.svelte'
   import { mediaURL } from '$lib/profile'
   import { getContext } from 'svelte'
-  const refreshTask = getContext<() => Promise<void>>('refreshTask')
+  const refreshTask = getContext<(note: boolean) => Promise<void>>('refreshTask')
   let { data, form } = $props()
   let base = $derived('/' + data.locale + '/admin')
   let active = $derived(data.drafts[0])
@@ -24,7 +24,7 @@
   {#if active}
     <h2>{active.name ?? 'Mitfutter-Katze'} · {active.location}</h2>
     <p>{active.personal ? 'Persönlich' : 'Für Paten'} · Entwurf</p>
-    <div class="paper">
+    <article class="paper draft">
       {#if active.image}<img
           width="120"
           src={'/api/updates/' + active.id + '?preview=1&v=' + active.version}
@@ -33,7 +33,7 @@
       <p>{active.story}</p>
       <a href={base + '/entwuerfe/' + active.id}>Bearbeiten</a>
       <a class="action" href={base + '/entwuerfe/' + active.id + '?step=review'}>Prüfen</a>
-    </div>
+    </article>
     <TaskChat
       refresh={refreshTask}
       task={active}
@@ -64,7 +64,9 @@
             ? 'offene Aufgaben'
             : 'offenen Aufgaben'}
       </h2>
-      {#if data.queue.length}<p>{data.queue[0].title}</p>{/if}
+      {#if data.queue.length}<p role={data.queue[0].priority === 1 ? 'alert' : undefined}>
+          {data.queue[0].title}
+        </p>{/if}
     </div>
     {#if photo?.photo}<img src={mediaURL(photo.photo, false, 480)} alt={photo.name} />{/if}
   </div>

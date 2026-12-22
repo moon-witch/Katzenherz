@@ -13,13 +13,14 @@
     base: string
     stamp: string
     path: string
-    changed: (v: boolean) => void
-    visited: (path: string) => void
+    changed: (v: boolean, b: boolean) => void
+    visited: (path: string, subject: string) => void
     close: () => void
   } = $props()
   // Use the same typed route components, loaders and protected POST actions as direct requests.
   const modules = import.meta.glob<{ default: Component }>('/src/routes/*/admin/**/+page.svelte')
   let card = $state.raw<{ View: Component; data: Record<string, unknown>; url: URL }>()
+  let outcome = $state('')
   let result = $state.raw<unknown>(null),
     busy = $state(false),
     problem = $state(''),
@@ -27,9 +28,28 @@
     dirty = $state(false)
   let region: HTMLElement
   let locked = $derived(busy || dirty)
-  $effect(() => changed(locked))
-  setContext('refreshTask', async () => {
-    if (card) await load(card.url)
+  $effect(() => changed(locked, busy))
+  // Only draft-saving operations may be invoked by the switch prompt.
+  function draftForm() {
+    return region?.querySelector<HTMLFormElement>('form[action^="?/save"],form[action="?/propose"]')
+  }
+  export function canSave() {
+    return !!draftForm() && !busy
+  }
+  let onSaved: (() => void) | undefined
+  export function saveThen(next: () => void) {
+    const form = draftForm()
+    if (!form || !form.reportValidity() || busy || !navigator.onLine) return
+    onSaved = next
+    form.requestSubmit()
+    onSaved = undefined
+  }
+  setContext('refreshTask', async (note: boolean) => {
+    if (card) {
+      await invalidateAll()
+      await load(card.url)
+      done = note ? 'Als private Notiz gespeichert.' : 'Entwurf gespeichert. Bitte erneut prüfen.'
+    }
   })
   function local(url: URL) {
     return (
@@ -59,7 +79,9 @@
       throw Error()
     result = form
     card = { View: component.default, url, data: { ...response.data, assistant: true } }
-    visited(url.pathname.slice(base.length) + url.search)
+    const record = response.data.cat ?? response.data.drafts?.[0] ?? response.data.content
+    const subject = record?.name && record?.location ? record.name + ' · ' + record.location : ''
+    visited(url.pathname.slice(base.length) + url.search, subject)
     dirty = false
     await tick()
     region.scrollTop = 0
@@ -116,6 +138,7 @@
     }
     const action = new URL(form.getAttribute('action') || card.url.href, card.url)
     if (!local(action)) return
+    const finish = form === draftForm() ? onSaved : undefined
     const body = new FormData(form, event.submitter)
     if (form.method.toLowerCase() === 'get') {
       action.search = ''
@@ -137,16 +160,23 @@
       const next = deserialize(await response.text())
       if (next.type === 'failure') {
         result = next.data
-        problem = 'Bitte Eingaben und Stand prüfen.'
+        if (!next.data) problem = 'Bitte Eingaben und Stand prüfen.'
+        await tick()
+        region.querySelector('[role=alert]')?.scrollIntoView({ block: 'nearest' })
         return
       }
       if (next.type === 'error') throw Error()
       dirty = false
       await invalidateAll()
+      if (finish) {
+        finish()
+        return
+      }
       if (next.type === 'redirect') {
         const dest = new URL(next.location, card.url)
         if (!local(dest)) {
           card = undefined
+          if (dest.origin === location.origin) outcome = dest.href
           done = 'Vorgang abgeschlossen.'
         } else await load(dest)
       } else await load(card.url, next.data)
@@ -159,6 +189,14 @@
   function keys(e: KeyboardEvent) {
     if (
       e.key === 'Enter' &&
+      e.target instanceof HTMLButtonElement &&
+      e.target.form?.matches(
+        '[action="?/publish"],[action="?/send"],[action="?/close"],[action="?/record"]',
+      )
+    )
+      e.preventDefault()
+    if (
+      e.key === 'Enter' &&
       e.target instanceof HTMLInputElement &&
       e.target.form?.method === 'post'
     )
@@ -166,21 +204,25 @@
   }
 </script>
 
-<!-- svelte-ignore a11y_no_static_element_interactions a11y_click_events_have_key_events (native links and forms retain keyboard controls) -->
+<!-- svelte-ignore a11y_no_static_element_interactions (native links and forms retain keyboard controls) -->
 <div
   class="taskcard"
   data-path={(card?.url.pathname ?? '') + (card?.url.search ?? '')}
   bind:this={region}
   aria-busy={busy}
-  oninput={() => (dirty = true)}
+  oninput={(e) => {
+    if (e.target instanceof Element && e.target.closest('form[method=post]:not([name=note])'))
+      dirty = true
+  }}
   onclick={link}
   onkeydown={keys}
   onsubmitcapture={submit}
   data-sveltekit-preload-data="off"
 >
-  {#if busy}<p role="status">Bitte warten …</p>{/if}
+  {#if busy}<p aria-live="polite">Bitte warten …</p>{/if}
   {#if problem}<p role="alert">{problem}</p>{/if}
-  {#if done}<p role="status">{done}</p>{/if}
+  {#if done}<p role="status">{done}</p>
+    {#if outcome}<a class="action" href={outcome}>Ergebnis ansehen</a>{/if}{/if}
   {#if card}
     {#key card}
       <card.View data={card.data} form={result} />

@@ -141,7 +141,9 @@
   {#if cat.published}<a href={'/' + data.locale + '/erinnerung/' + data.animal}
       >Gedenkseite ansehen →</a
     >
-  {:else if cat.ready}<a class="action" href={path + '/seite'}>Gedenkseite vorbereiten</a>{/if}
+  {:else if data.assistant && cat.ready}<a class="action" href={path + '/seite'}
+      >Gedenkseite vorbereiten</a
+    >{/if}
 {/if}
 
 <style>

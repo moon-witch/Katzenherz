@@ -1,12 +1,13 @@
 <script lang="ts">
   import { page } from '$app/state'
   import { pushState, afterNavigate, invalidate } from '$app/navigation'
-  import { tick, onMount } from 'svelte'
+  import { tick, onMount, setContext } from 'svelte'
   import { classify, identify, tasks, intents, views, type Intent } from '$lib/workspace'
   import Icon from '$lib/Icon.svelte'
   import TaskCard from '$lib/TaskCard.svelte'
   import { when } from '$lib/giving'
   import { mediaURL } from '$lib/profile'
+  setContext('noteDrafts', new Map<string, string>())
   let { data, children } = $props()
   let base = $derived('/' + data.locale + '/admin')
   let segment = $derived(data.path.split('/')[2] ?? '')
@@ -31,7 +32,11 @@
     intent = $state<Intent>('update')
   let pinned = $state(''),
     actual = $state(''),
+    subject = $state(''),
     locked = $state(false),
+    sending = $state(false),
+    pendingPath = $state(''),
+    generation = $state(0),
     message = $state('')
   let selected = $state<string[]>([])
   let matches = $derived(
@@ -57,24 +62,36 @@
               ? ['restore']
               : ['newCat', 'update', 'instagram', 'page'],
   )
-  function start(path: string) {
-    if (path === actual && pinned) {
-      mode = 'work'
-      return
-    }
-    if (locked && !confirm('Ungespeicherte Eingaben verwerfen und Aufgabe wechseln?')) {
-      mode = 'work'
-      return
-    }
+  let activeCard = $state<TaskCard>()
+  function switchTask(path: string) {
+    generation++
+    subject = ''
+    pendingPath = ''
     locked = false
     pinned = actual = path
     mode = 'work'
     message = ''
   }
+  function start(path: string) {
+    if (sending) {
+      mode = 'work'
+      return
+    }
+    if (path === actual && pinned) {
+      mode = 'work'
+      return
+    }
+    if (locked) {
+      pendingPath = path
+      mode = 'work'
+      return
+    }
+    switchTask(path)
+  }
   function choose(id: Intent, input = '') {
     message = ''
     intent = id
-    if (['update', 'profile', 'memorial'].includes(id)) {
+    if (tasks[id].context === 'animal') {
       const named = input ? identify(data.roster, input) : cat ? [cat] : []
       selected = named.map((c) => c.id)
       query = ''
@@ -82,7 +99,7 @@
       return
     }
     const next = id === 'reply' ? data.queue.find((q) => q.path.startsWith('/posteingang/')) : null
-    start(next?.path ?? tasks[id][1])
+    start(next?.path ?? tasks[id].path)
   }
   function send(e: SubmitEvent) {
     e.preventDefault()
@@ -113,6 +130,13 @@
     const mq = matchMedia('(max-width:999px)')
     const resize = () => {
       narrow = mq.matches
+      const active = document.activeElement
+      if (
+        active instanceof HTMLElement &&
+        panel.contains(active) &&
+        active.matches('textarea,input,select')
+      )
+        requestAnimationFrame(() => active.scrollIntoView({ block: 'center' }))
       panel.style.setProperty('--visible', (visualViewport?.height ?? innerHeight) + 'px')
       panel.style.setProperty('--top', (visualViewport?.offsetTop ?? 0) + 'px')
     }
@@ -223,9 +247,11 @@
       Assistenz<small
         >{protectedMode && mode === 'work'
           ? 'Geschützt · ohne KI'
-          : cat
-            ? cat.name + ' · ' + cat.location
-            : heading}</small
+          : mode === 'work' && subject
+            ? subject + ' / ' + heading
+            : cat && mode !== 'work'
+              ? cat.name + ' · ' + cat.location
+              : heading}</small
       >
     </div>
     {#if !narrow}<button aria-label="Breite ändern" onclick={() => (wide = !wide)}>↔</button>{/if}
@@ -267,7 +293,7 @@
         {:else}{#if !offline}<p>Keine offenen Aufgaben</p>{/if}{/each}
       {/if}
       {#if mode === 'select'}
-        <h2>{tasks[intent][0]}</h2>
+        <h2>{tasks[intent].label}</h2>
         <p>Für welche Katze?</p>
         {#if selected.length}<button class="chip" onclick={() => (selected = [])}
             >Alle Katzen</button
@@ -298,7 +324,7 @@
         {#if message}<p role="status">{message}</p>{/if}
         {#each mode === 'all' ? intents : starters as id (id)}<button
             class="chip"
-            onclick={() => choose(id)}>{tasks[id][0]}</button
+            onclick={() => choose(id)}>{tasks[id].label}</button
           >{/each}
         {#if mode !== 'all'}<button class="line" onclick={() => (mode = 'all')}
             >Alle Aufgabenbereiche</button
@@ -309,21 +335,48 @@
       <button type="button" aria-label="Fotos und Videos" onclick={() => choose('update')}>+</button
       ><textarea
         rows="2"
-        placeholder="Was möchtest du tun?"
+        placeholder="Zum Beispiel: Was ist noch offen?"
         aria-label="Aufgabe"
         maxlength="800"
         bind:value={text}
       ></textarea><button aria-label="Senden"><Icon name="up" /></button>
     </form>
   {:else if protectedMode}<small>Geschützte Aufgabe · keine Weitergabe an KI</small>{/if}
+  {#if pendingPath && mode === 'work'}
+    <div class="switching" role="group" aria-label="Aufgabe wechseln">
+      <strong>Ungespeicherte Eingaben</strong>
+      <button class="chip" onclick={() => (pendingPath = '')}>Bei dieser Aufgabe bleiben</button>
+      {#if activeCard?.canSave()}<button
+          class="chip"
+          onclick={() => {
+            const target = pendingPath
+            pendingPath = ''
+            activeCard?.saveThen(() => switchTask(target))
+          }}>Entwurf speichern und wechseln</button
+        >{/if}
+      <button
+        class="chip"
+        onclick={() => {
+          if (confirm('Ungespeicherte Eingaben verwerfen?')) switchTask(pendingPath)
+        }}>Verwerfen und wechseln</button
+      >
+    </div>
+  {/if}
   {#if pinned}
     <div class="work" hidden={mode !== 'work'}>
-      {#key pinned}<TaskCard
+      {#key generation}<TaskCard
+          bind:this={activeCard}
           {base}
           stamp={data.stamp}
           path={pinned}
-          changed={(v) => (locked = v)}
-          visited={(v) => (actual = v)}
+          changed={(v, b) => {
+            locked = v
+            sending = b
+          }}
+          visited={(v, target) => {
+            actual = v
+            subject = target
+          }}
           close={() => (mode = 'start')}
         />{/key}
     </div>
@@ -331,6 +384,12 @@
 </dialog>
 
 <style>
+  .switching {
+    padding: 14px;
+    background: var(--kh-palette-postcard);
+    overflow: auto;
+    max-height: 42dvh;
+  }
   .workspace {
     display: grid;
     grid-template-columns: 190px minmax(0, 1fr);
@@ -442,6 +501,8 @@
     font-weight: 900;
   }
   .cap div {
+    min-width: 0;
+    overflow-wrap: anywhere;
     flex: 1;
   }
   small {

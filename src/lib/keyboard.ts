@@ -13,6 +13,14 @@ export function keyboard(node: HTMLElement) {
         !field.matches('textarea,input,select')
       )
         return
+      const panel = field.closest('.taskcard')
+      if (panel) {
+        const bounds = panel.getBoundingClientRect()
+        const rect = field.getBoundingClientRect()
+        if (rect.bottom > bounds.bottom - 12 || rect.top < bounds.top + 12)
+          panel.scrollTop += rect.top - bounds.top - 12
+        return
+      }
       const top = viewport?.offsetTop ?? 0
       const bottom = top + (viewport?.height ?? window.innerHeight)
       const box = field.getBoundingClientRect()

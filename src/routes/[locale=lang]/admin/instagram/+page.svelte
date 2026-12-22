@@ -3,7 +3,7 @@
   import Postcard from '$lib/Postcard.svelte'
   import Icon from '$lib/Icon.svelte'
   import { mediaURL } from '$lib/profile'
-  import { page } from '$app/state'
+
   let { data, form } = $props()
   let post = $derived(data.post)
   let base = $derived('/' + data.locale + '/admin')
@@ -47,7 +47,7 @@
         <button name="reconnect">Erneut verbinden</button>
       </form>{/if}
   {:else}<p>Kein Instagram-Zugang eingerichtet. Bitte lade Medien manuell hoch.</p>{/if}
-  {#if page.url.searchParams.has('ignored')}<p role="status">
+  {#if new URLSearchParams(data.search).has('ignored')}<p role="status">
       Vorschlag verworfen. Kein Versand.
     </p>{/if}
   {#if post}

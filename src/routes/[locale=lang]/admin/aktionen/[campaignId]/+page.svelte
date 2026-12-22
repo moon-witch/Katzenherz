@@ -1,4 +1,7 @@
 <script lang="ts">
+  import { journey, appeal } from '$lib/journey'
+  import FinalReview from '$lib/FinalReview.svelte'
+  import WritingHelp from '$lib/WritingHelp.svelte'
   import Campaign from '$lib/Campaign.svelte'
   import { alternatives } from '$lib/profile'
   import { locales } from '$lib/i18n'
@@ -32,6 +35,7 @@
         }
       : null,
   )
+  let item = $derived(preview && appeal(preview, data.lang))
 </script>
 
 <svelte:window onoffline={() => (offline = true)} ononline={() => (offline = false)} />
@@ -114,7 +118,13 @@
               maxlength="4000"
               value={p?.purpose ?? d?.purpose ?? ''}
             ></textarea></label
-          >
+          ><WritingHelp
+            section="campaign"
+            task={data.id}
+            language="de"
+            version={d?.version ?? ''}
+            enabled={data.canSuggest}
+          />
           <label
             >Quelle für die Redaktion<input
               name="source"
@@ -179,6 +189,27 @@
           preview
         />
       </details>{/if}
+    {#if data.step === 'preview' && item}
+      <details>
+        <summary>Helfen · Aktionskarte</summary><Campaign
+          campaign={preview}
+          locale={data.lang}
+          preview
+        />
+      </details>
+      {#if p.featured}
+        <details>
+          <summary>Startseite · Hauptaktion</summary>
+          {#if item.src}<img src={item.src + '?preview=1'} alt={item.alt ?? ''} />{/if}
+          <small>{journey[data.lang].project}</small>
+          <h2 lang={item.lang}>{item.title}</h2>
+          <p lang={item.lang}>{item.purpose}</p>
+          <Campaign campaign={preview} locale={data.lang} preview meterOnly />
+          <strong>{journey[data.lang].open}</strong>
+        </details>
+      {/if}
+      <h2>Aktionsseite</h2>
+    {/if}
     <div class={{ split: preview.image, paper: true }}>
       <Campaign campaign={preview} locale={data.lang} detail preview />
     </div>
@@ -218,12 +249,16 @@
         {#each locales as lang (lang)}<a href={path + '?step=preview&lang=' + lang}>{lang}</a
           >{/each}
       </nav>
-      <form method="POST" action="?/publish" onsubmit={() => (busy = true)}>
-        <input name="version" type="hidden" value={d.version} />
-        <input name="approval" type="hidden" value={d.approval} />
-        <input name="confirm" type="hidden" value="publish" />
-        <button disabled={offline || busy}>Jetzt veröffentlichen</button>
-      </form>
+      <FinalReview
+        subject={p.title}
+        placement={'Öffentlich · Aktion und Helfen' + (p.featured ? ' · Startseite' : '')}
+        ><form method="POST" action="?/publish" onsubmit={() => (busy = true)}>
+          <input name="version" type="hidden" value={d.version} />
+          <input name="approval" type="hidden" value={d.approval} />
+          <input name="confirm" type="hidden" value="publish" />
+          <button disabled={offline || busy}>Aktion veröffentlichen</button>
+        </form></FinalReview
+      >
     {/if}
   {/if}
   {#if live?.open && d && data.step === 'edit'}

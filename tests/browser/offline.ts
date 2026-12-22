@@ -9,7 +9,7 @@ export async function offlineJourney(
   info: TestInfo,
 ) {
   const context = editor.context()
-  const path = '/de/admin/offline'
+  const path = '/de/admin/offline?assistant=1'
   const note = 'Heute an der Futterstelle in Chania.'
   const tab = await context.newPage()
   await tab.goto(path)

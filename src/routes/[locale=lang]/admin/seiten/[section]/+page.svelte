@@ -1,4 +1,5 @@
 <script lang="ts">
+  import FinalReview from '$lib/FinalReview.svelte'
   import WritingHelp from '$lib/WritingHelp.svelte'
   import { fromAction } from 'svelte/attachments'
   import { keyboard } from '$lib/keyboard'
@@ -150,15 +151,16 @@
         <Association section={data.section} locale={lang} revision={{ fields, language }} />
       {/if}
     </section>
-    <form class="finance" method="POST" action="?/publish">
-      <p>{association.de.nav[data.section]} · Öffentlich · Alle vier Sprachen · Keine E-Mails</p>
-      <input type="hidden" name="version" value={data.head} />
-      <input type="hidden" name="approval" value={draft.approval} />
-      <label class="choice"
-        ><input type="checkbox" name="confirm" required value="yes" />Vorschau und Ziel geprüft</label
-      >
-      <button>Jetzt veröffentlichen</button>
-    </form>
+    <FinalReview subject={association.de.nav[data.section]} placement="Öffentliche Vereinsseite"
+      ><form class="finance" method="POST" action="?/publish">
+        <input type="hidden" name="version" value={data.head} />
+        <input type="hidden" name="approval" value={draft.approval} />
+        <label class="choice"
+          ><input type="checkbox" name="confirm" required value="yes" />Vorschau und Ziel geprüft</label
+        >
+        <button>Seite veröffentlichen</button>
+      </form></FinalReview
+    >
   {/if}
 {/if}
 

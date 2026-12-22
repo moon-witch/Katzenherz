@@ -2,7 +2,7 @@
   import { deserialize } from '$app/forms'
   import { invalidateAll } from '$app/navigation'
   import { fromAction } from 'svelte/attachments'
-  import { tick } from 'svelte'
+  import { tick, getContext, untrack } from 'svelte'
   import { keyboard } from './keyboard'
   import Icon from './Icon.svelte'
   import WritingHelp from './WritingHelp.svelte'
@@ -28,10 +28,11 @@
     writing: boolean
     offline: boolean
     edit: string
-    refresh?: () => Promise<void>
+    refresh?: (note: boolean) => Promise<void>
   } = $props()
   let dialog: HTMLDialogElement
-  let body = $state(''),
+  const drafts = getContext<Map<string, string>>('noteDrafts')
+  let body = $state(untrack(() => drafts?.get(task.id) ?? '')),
     busy = $state(false),
     problem = $state(''),
     status = $state('')
@@ -58,7 +59,8 @@
             : 'Bitte Anmeldung und Entwurf prüfen.'
         return
       }
-      await (refresh ? refresh() : invalidateAll())
+      if (note) drafts?.delete(task.id)
+      await (refresh ? refresh(note) : invalidateAll())
       if (note) body = ''
       else dialog.close()
       status = note ? 'Als private Notiz gespeichert.' : 'Entwurf gespeichert. Bitte erneut prüfen.'
@@ -111,6 +113,7 @@
       maxlength="2000"
       required
       readonly={busy}
+      oninput={(e) => drafts?.set(task.id, e.currentTarget.value)}
       bind:value={body}
       onkeydown={(e) => {
         if (!e.isComposing && e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {

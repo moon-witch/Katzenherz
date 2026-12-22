@@ -33,6 +33,8 @@ Access terms describe server decisions. Public allows approved content only. Mem
 
 ## Supporter area
 
+The four member destinations apply throughout the protected tree. Übersicht owns the latest eligible update and the favourites shortcut. Patenschaften includes animal timelines and media. Nachrichten contains private threads and individual notes. Konto links to billing, gifts, impact, preferences and profile editing at `/mein-bereich/konto?profile=1`. Older `?cat=` links select a single animal on the overview. Pagination belongs to the timeline. The original component contracts below describe capabilities. AreaShell now provides four links and AnimalSwitcher can use direct animal rows.
+
 | ID | Route | Access | Composition | Required data and release check |
 |---|---|---|---|---|
 | dashboard | /mein-bereich | Member | PublicShell, AnimalSwitcher, Update, Impact | Personal greeting, eligible animals and latest permitted update. Changing animal must immediately clear previous private content. Offer discovery when empty. |
@@ -50,6 +52,8 @@ Access terms describe server decisions. Public allows approved content only. Mem
 | settings | /mein-bereich/konto | Member | Preferences, Field, Choice, Action | Profile and interface language. Confirm save, restore failed input, sign out and recheck browser back navigation. |
 
 ## Administration
+
+Heute, Katzen, Inhalte, Posteingang, Beiträge and Verlauf are browsing views. The action components listed below render inside the session-scoped assistant. Its launcher persists across these routes. The verified installed launch adds `assistant=1` and may restore a section and language. This parameter opens the interface only. See the [workspace parity matrix](../workspace-evidence/README.md) for action boundaries.
 
 | ID | Route | Access | Composition | Required data and release check |
 |---|---|---|---|---|

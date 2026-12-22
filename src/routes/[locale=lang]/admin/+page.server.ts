@@ -26,9 +26,10 @@ export const actions = {
 } satisfies Actions
 
 export const load: PageServerLoad = async ({ locals, url }) => {
-  const task = url.searchParams.has('task')
-    ? (z.uuid().safeParse(url.searchParams.get('task')).data ?? error(400))
-    : null
+  const task =
+    url.searchParams.has('_card') && url.searchParams.has('task')
+      ? (z.uuid().safeParse(url.searchParams.get('task')).data ?? error(400))
+      : null
   const drafts = await locals.db.$client<
     {
       id: string
@@ -46,7 +47,7 @@ export const load: PageServerLoad = async ({ locals, url }) => {
     u.content->>'story' story,u.content->>'alt' alt
     from supporter_updates u join animals a on a.id=u.animal join locations l on l.id=a."locationId"
     where u.id=${task} and u.author=${locals.editor} and u.published is null and not a.memorial
-    order by (u.id=${task ?? null}::uuid) desc,u.created desc,u.id limit 5`
+    limit 1`
   if (task && !drafts.some((d) => d.id === task)) error(404)
   const messages = await locals.db.$client<{ id: string; task: string; body: string }[]>`
      select n.id,n.task,n.body from editor_task_notes n where n.author=${locals.editor} and n.task=any(${drafts.map((d) => d.id)}::uuid[]) order by n.created,n.id`

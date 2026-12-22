@@ -41,6 +41,16 @@ async function device(page: Page) {
   })
   return async () => (await cdp.send('WebAuthn.getCredentials', { authenticatorId })).credentials[0]
 }
+async function openTask(page: Page, path: string) {
+  await page.goto(path + (path.includes('?') ? '&' : '?') + 'assistant=1')
+  await expect(page.locator('.taskcard')).toHaveAttribute('data-path', /admin/)
+}
+async function current(page: Page) {
+  return (await page.locator('.taskcard').getAttribute('data-path'))!
+}
+async function outcome(page: Page) {
+  await page.getByText('Ergebnis ansehen').click()
+}
 async function pageJourney(page: Page, visitor: Page) {
   const base = '/de/admin/seiten/'
   const headers = { Origin: new URL(page.url()).origin, Accept: 'text/html' }
@@ -63,7 +73,8 @@ async function pageJourney(page: Page, visitor: Page) {
       confirm: 'yes',
     }
   }
-  await page.getByText('Vereinsseiten im Chat →').click()
+  await page.locator('.launcher').click()
+  await page.getByText('Webseite ändern').click()
   const about = base + 'verein'
   expect((await visitor.request.get(about)).status()).toBe(403)
   const endpoint = '/api/admin/suggestions'
@@ -104,11 +115,12 @@ async function pageJourney(page: Page, visitor: Page) {
   const stale = await approve()
   await propose('Zweiter Entwurf')
   expect(await send(about, 'publish', stale)).toBe(409)
+  page.once('dialog', (d) => d.accept())
   await page.getByText('Entwurf verwerfen').click()
   await expect(page.locator('.reply')).toHaveCount(0)
   for (const section of sections) {
     const path = base + section
-    await page.goto(path + '?lang=en')
+    await openTask(page, path + '?lang=en')
     await propose('Public text for ' + section)
     expect((await visitor.request.get('/en/' + section)).status()).toBe(200)
     expect(await (await visitor.request.get('/en/' + section)).text()).not.toContain(
@@ -117,20 +129,21 @@ async function pageJourney(page: Page, visitor: Page) {
   }
   for (const section of sections) {
     const path = base + section
-    await page.goto(path)
+    await openTask(page, path)
     const text = 'Public text for ' + section
     await expect(page.locator('.reply')).toContainText(text)
     const version = await page.locator('form[action="?/review"] [name=version]').inputValue()
     expect(await send(path, 'review', { version, public: 'yes' })).toBe(422)
     expect(await send(path, 'publish', { version, confirm: 'yes' })).toBe(409)
     const ready = await approve()
-    await expect(page.locator('main section.paper')).toContainText(text)
+    await expect(page.locator('.taskcard section.paper')).toContainText(text)
     expect(
       (await visitor.request.post(path + '?/publish', { headers, form: ready })).status(),
     ).toBe(403)
     if (section === 'verein') expect(await send(base + 'arbeit', 'publish', ready)).toBe(409)
     await page.locator('[name=confirm]').check()
-    await page.getByText('Jetzt veröffentlichen').click()
+    await page.locator('.final button').click()
+    await outcome(page)
     await expect(page).toHaveURL(
       new RegExp('/de' + (section === 'arbeit' ? '#arbeit' : '/' + section) + '$'),
     )
@@ -151,12 +164,13 @@ async function pageJourney(page: Page, visitor: Page) {
   } finally {
     await db.end()
   }
-  await page.goto(about)
+  await openTask(page, about)
   await propose('Das neue Original')
   await approve()
   const publish = async () => {
     await page.locator('[name=confirm]').check()
-    await page.getByText('Jetzt veröffentlichen').click()
+    await page.locator('.final button').click()
+    await outcome(page)
     await expect(page).toHaveURL(/\/de\/verein$/)
   }
   await publish()
@@ -166,11 +180,11 @@ async function pageJourney(page: Page, visitor: Page) {
   await expect(visitor.locator('main')).toContainText('Das neue Original')
   await expect(visitor.locator('header nav')).toContainText('Οι γάτες μας')
   for (const lang of ['en', 'el', 'de-CH'] as const) {
-    await page.goto(about + '?lang=' + lang)
+    await openTask(page, about + '?lang=' + lang)
     for (const [i, value] of association[lang].verein.entries())
       await page.locator('[name=field' + i + ']').fill(value)
     await page.getByText('Als Entwurf senden').click()
-    await expect(page).toHaveURL(/\/seiten\/verein$/)
+    await expect(page.locator('.taskcard')).toHaveAttribute('data-path', /\/seiten\/verein$/)
   }
   await approve()
   await publish()
@@ -184,7 +198,8 @@ test('F4 admin two supervised passkeys, rotation, replay, revocation and backup'
   browserName,
 }, info) => {
   test.skip(browserName !== 'chromium', 'CDP virtual authenticators')
-  test.setTimeout(150000)
+  page.setDefaultTimeout(7500)
+  test.setTimeout(210000)
   await page.setViewportSize({ width: 390, height: 844 })
   const firstKey = await device(page)
   const id = await begin(page)
@@ -345,13 +360,17 @@ async function review(page: Page) {
   await expect(checks).toHaveCount(9)
   for (const box of await checks.all()) await box.check()
   await page.getByText('Zur Vorschau', { exact: true }).click()
-  await expect(page.getByText('Jetzt veröffentlichen')).toBeVisible()
+  await expect(page.locator('.taskcard')).toHaveAttribute('data-path', /step=preview/)
+  if ((await current(page)).includes('/entwuerfe/'))
+    await expect(page.getByText('Empfänger prüfen')).toBeVisible()
+  else await expect(page.locator('.final button')).toBeVisible()
 }
 test('W1 D2 V4 D8 D3 D7 S1 S3 profile → favourite → sponsorship → private updates', async ({
   browser,
   page,
 }, info) => {
-  test.setTimeout(150000)
+  page.setDefaultTimeout(7500)
+  test.setTimeout(210000)
   const capture = async (name: string) => {
     for (const width of [1440, 320, 768, 1024, 390]) {
       await page.setViewportSize({ width, height: width === 1440 ? 960 : 844 })
@@ -371,7 +390,7 @@ test('W1 D2 V4 D8 D3 D7 S1 S3 profile → favourite → sponsorship → private 
     }
   }
   await page.setViewportSize({ width: 390, height: 844 })
-  await device(page)
+  const signingKey = await device(page)
   const id = await begin(page)
   operator('enrol', id)
   await register(page)
@@ -384,8 +403,7 @@ test('W1 D2 V4 D8 D3 D7 S1 S3 profile → favourite → sponsorship → private 
   await test.step('W1 guided page edits, stale review and independent public releases', () =>
     pageJourney(page, reader))
   await reader.close()
-  await page.goto('/de/admin')
-  await page.getByRole('link', { name: 'Katzen verwalten →' }).click()
+  await openTask(page, '/de/admin/katzen')
   await expect(page.getByText('Neue Katze anlegen →')).toBeVisible()
   await capture('animals')
   await page.getByText('Neue Katze anlegen →').click()
@@ -426,8 +444,8 @@ test('W1 D2 V4 D8 D3 D7 S1 S3 profile → favourite → sponsorship → private 
     await page.locator('[name=description' + i + ']').fill('Elio · ' + (i + 2))
   }
   await page.getByText('Entwurf speichern und prüfen').click()
-  await expect(page).toHaveURL(/step=review/)
-  const edit = page.url().split('?')[0]
+  await expect(page.locator('.taskcard')).toHaveAttribute('data-path', /step=review/)
+  const edit = (await current(page)).split('?')[0]
   const animal = edit.split('/').pop()!
   const live = '/de/katzen/' + animal
   const visitor = await browser.newPage()
@@ -454,15 +472,15 @@ test('W1 D2 V4 D8 D3 D7 S1 S3 profile → favourite → sponsorship → private 
   await expect(page.locator('article')).toContainText('Στα γερμανικά')
   await capture('preview')
   const stale = await page.context().newPage()
-  await stale.goto(edit)
+  await openTask(stale, edit)
   await stale.locator('[name=story]').fill('Elio spielt am Fenster.')
   await stale.getByText('Fassung en', { exact: true }).click()
   await stale.locator('[name=en-story]').fill('Elio plays by the window.')
   await stale.locator('[name=en-alt]').fill('Synthetic colour sample')
   await stale.locator('[name=rights]').check()
   await stale.getByText('Entwurf speichern und prüfen').click()
-  await expect(stale).toHaveURL(/step=review/)
-  await page.getByText('Jetzt veröffentlichen').click()
+  await expect(stale.locator('.taskcard')).toHaveAttribute('data-path', /step=review/)
+  await page.locator('.final button').click()
   await expect(page.getByRole('alert')).toContainText('veraltet')
   expect((await visitor.request.get(live)).status()).toBe(404)
   await stale.close()
@@ -472,13 +490,14 @@ test('W1 D2 V4 D8 D3 D7 S1 S3 profile → favourite → sponsorship → private 
   await expect(page.locator('article')).toContainText('Elio plays by the window.')
   const version = await page.locator('[name=version]').inputValue()
   const approval = await page.locator('[name=approval]').inputValue()
-  await page.getByText('Jetzt veröffentlichen').click()
+  await page.locator('.final button').click()
+  await outcome(page)
   await expect(page).toHaveURL(new RegExp(live + '$'))
   await expect(page.locator('article')).toContainText('Elio spielt am Fenster.')
   await capture('profile')
   const again = await page.request.post(edit + '?/publish', {
     form: { version, approval, confirm: 'publish' },
-    headers: { Origin: new URL(edit).origin, Accept: 'text/html' },
+    headers: { Origin: new URL(page.url()).origin, Accept: 'text/html' },
     maxRedirects: 0,
   })
   expect(again.status()).toBe(303)
@@ -560,8 +579,9 @@ test('W1 D2 V4 D8 D3 D7 S1 S3 profile → favourite → sponsorship → private 
     await upload.setInputFiles({ name: 'test.jpg', mimeType: 'image/jpeg', buffer: portrait })
     await page.getByText('Entwurf speichern und prüfen').click()
     await review(page)
-    edits.push(page.url().split('?')[0])
-    await page.getByText('Jetzt veröffentlichen').click()
+    edits.push((await current(page)).split('?')[0])
+    await page.locator('.final button').click()
+    await outcome(page)
     await expect(page).toHaveURL(/\/de\/katzen\/[a-f0-9-]+$/)
     await expect(page.locator('article h1')).toContainText(name)
     await page.goto('/de')
@@ -597,21 +617,23 @@ test('W1 D2 V4 D8 D3 D7 S1 S3 profile → favourite → sponsorship → private 
   await test.step('G4 private stop, cancellation escalation, gift and personal outreach', () =>
     farewell(page, other, visitor, animal, capture))
   for (const path of edits.slice(1)) {
-    await page.goto(path)
+    await openTask(page, path)
     await page.locator('[name=listed]').uncheck()
     await page.locator('[name=available]').uncheck()
     await page.locator('[name=rights]').check()
     await page.getByText('Entwurf speichern und prüfen').click()
     await review(page)
-    await page.getByText('Jetzt veröffentlichen').click()
-    await expect(page).toHaveURL(/admin\/katzen$/)
+    await page.locator('.final button').click()
+    await expect(page.locator('.taskcard')).toHaveAttribute('data-path', /admin\/katzen$/)
   }
   await page.goto('/de/katzen')
   await expect(page.locator('.post')).toHaveCount(0)
   expect((await visitor.request.get(live)).status()).toBe(404)
   expect((await visitor.request.get(image!)).status()).toBe(404)
   expect((await visitor.request.get(extra)).status()).toBe(404)
+  const signingId = Buffer.from((await signingKey()).credentialId, 'base64').toString('base64url')
   await test.step('W4 shared phone, saved link and revoked forms', () => sharedPhone(page, other))
+  operator('revoke', signingId)
   await Promise.all([visitor.close(), other.close(), outsider.close()])
 })
 
@@ -653,19 +675,23 @@ async function journey(
   }
   const id = await sponsor(first, 'PayPal')
   execFileSync('pnpm', ['provider', id, 'timeout'])
-  await editor.goto('/de/admin/beitraege/' + id)
+  await openTask(editor, '/de/admin/beitraege/' + id)
   for (const n of [1, 0]) {
     await editor.getByText('Status erneut abgleichen').click()
-    await expect(editor.getByRole('status')).toContainText(n + ' neue Ereignisse verarbeitet')
+    await expect(editor.locator('.taskcard[aria-busy=false] [role=status]')).toContainText(
+      n + ' neue Ereignisse verarbeitet',
+    )
   }
   await first.reload()
   await expect(first.getByText('Zahlung bestätigt')).toBeVisible()
   const other = await sponsor(second, 'TWINT')
   execFileSync('pnpm', ['provider', other, 'paid'])
-  await editor.goto('/de/admin/beitraege')
+  await openTask(editor, '/de/admin/beitraege')
   await editor.getByText('Jetzt abgleichen').click()
-  await expect(editor.getByRole('status')).toContainText('Abgleich abgeschlossen')
-  await expect(editor.locator('section')).toContainText('Gebucht')
+  await expect(editor.locator('.taskcard[aria-busy=false] [role=status]')).toContainText(
+    'Abgleich abgeschlossen',
+  )
+  await expect(editor.locator('.taskcard section')).toContainText('Gebucht')
   for (const width of [1440, 320, 768, 1024, 390]) {
     await editor.setViewportSize({ width, height: width === 1440 ? 960 : 844 })
     await editor.evaluate(() => document.fonts.ready)
@@ -679,7 +705,7 @@ async function journey(
       await editor.locator('[name=recipient]').selectOption({ label: 'Nur für ' + email })
       await editor.locator('[name=story]').fill('Zweiter Entwurf zum selben Tier')
       await editor.getByText('Entwurf speichern und prüfen').click()
-      await expect(editor).toHaveURL(/step=review/)
+      await expect(editor.locator('.taskcard')).toHaveAttribute('data-path', /step=review/)
     }
     await editor.goto('/de/admin/entwuerfe/neu?animal=' + animal)
     if (personal)
@@ -693,8 +719,8 @@ async function journey(
     await editor.getByText('Entwurf speichern und prüfen').click()
     if (!personal) {
       await expect(editor.getByRole('heading', { name: 'Prüfung', exact: true })).toBeVisible()
-      const reviewUrl = editor.url()
-      await editor.goto('/de/admin')
+      const reviewUrl = await current(editor)
+      await editor.goto('/de/admin?task=' + reviewUrl.split('?')[0].split('/').pop())
       const note = 'Schreib den Paten, was Elio heute im Garten erlebt hat.'
       const form = editor.locator('form[name=note]').first()
       const fields = await form.evaluate(
@@ -726,8 +752,8 @@ async function journey(
       await expect(form).toBeInViewport()
       await form.locator('textarea').fill('Noch nicht gespeichert')
       const switchTo = async (label: string) => {
-        await editor.getByRole('button', { name: 'Aufgaben', exact: true }).click()
-        await editor.locator('#task-list .task').filter({ hasText: label }).click()
+        await editor.locator('.tabs button').nth(1).click()
+        await editor.locator('#assistant .line').filter({ hasText: label }).click()
       }
       await switchTo('Persönlich')
       await expect(preview).toContainText('Zweiter Entwurf zum selben Tier')
@@ -750,8 +776,8 @@ async function journey(
       await expect(editor.getByText('Nur im zweiten Entwurf')).not.toBeVisible()
       await expect(editor.getByText(note)).toBeVisible()
       await form.locator('textarea').fill('')
-      await editor.getByRole('button', { name: 'Aufgaben', exact: true }).click()
-      await editor.getByRole('link', { name: 'Alle Aufgaben →' }).click()
+      await editor.locator('.tabs button').nth(1).click()
+      await openTask(editor, '/de/admin/entwuerfe')
       const task = editor.locator('section a').filter({ hasText: 'Fortsetzen' }).first()
       await expect(task).toContainText('Elio')
       await task.locator('img').evaluate((img: HTMLImageElement) => img.decode())
@@ -761,7 +787,7 @@ async function journey(
         expect(await editor.evaluate(() => document.documentElement.scrollWidth)).toBe(width)
         await editor.screenshot({ path: info.outputPath('tasks' + width + '.png') })
       }
-      await task.click()
+      await editor.locator('.taskcard section a').filter({ hasText: 'Für Paten' }).first().click()
       await expect(editor.getByText(note)).toBeVisible()
       await editor.getByRole('button', { name: 'Text, Foto oder Video bearbeiten' }).click()
       const dialog = editor.getByRole('dialog', { name: 'Entwurf bearbeiten' })
@@ -778,23 +804,25 @@ async function journey(
       await expect(editor.getByText('Entwurf gespeichert. Bitte erneut prüfen.')).toBeVisible()
       const stale = await editor.request.post('/de/admin?/note', repeat)
       expect((await stale.json()).status).toBe(409)
-      await preview.getByRole('link', { name: 'Prüfen →' }).click()
-      await expect(editor).toHaveURL(reviewUrl)
+      await preview.getByRole('link', { name: 'Prüfen' }).click()
+      await expect(editor.locator('.taskcard')).toHaveAttribute('data-path', reviewUrl)
     }
     await review(editor)
-    const draft = editor.url().split('?')[0]
+    const draft = (await current(editor)).split('?')[0]
     const post = draft.split('/').pop()!
     expect((await first.request.get('/api/updates/' + post)).status()).toBe(404)
     if (!personal) {
       await expect(editor.getByText('2 aktive Empfänger · 2 E-Mails')).toBeVisible()
       await optOut(second, 'shared')
-      await editor.getByText('Jetzt veröffentlichen').click()
+      await editor.getByText('Empfänger prüfen').click()
+      await editor.getByText('Update für Paten freigeben').click()
       await expect(editor.getByRole('alert')).toContainText('erneut prüfen')
       await editor.goto(draft + '?step=review')
       await review(editor)
     }
     await expect(editor.getByText('1 E-Mail nach')).toBeVisible()
-    await editor.getByText('Jetzt veröffentlichen').click()
+    await editor.getByText('Empfänger prüfen').click()
+    await editor.getByText('Update für Paten freigeben').click()
     await expect(editor.getByRole('heading', { name: 'Veröffentlicht' })).toBeVisible()
     return post
   }
@@ -888,7 +916,7 @@ async function journey(
   await second.getByText('Privat senden →').click()
   await expect(second.getByText('Was spielt Elio gerne?')).toBeVisible()
   const muted = second.url().split('/').pop()!
-  await editor.goto('/de/admin/posteingang/' + muted)
+  await openTask(editor, '/de/admin/posteingang/' + muted)
   for (let n = 1; n <= 2; n++) {
     await editor.locator('textarea').fill('Antwort ' + n)
     await editor.getByText('Antwort prüfen').click()
@@ -924,7 +952,7 @@ async function journey(
   expect((await second.request.get(log + shared)).status()).toBe(403)
   await editor.goto(log + shared)
   await expect(editor.locator('ol li')).toHaveText([/Vorgemerkt/])
-  await expect(editor.locator('main form')).toHaveCount(0)
+  await expect(editor.locator('.surface form')).toHaveCount(0)
   execFileSync('pnpm', ['worker', '--drain'], {
     env: { ...process.env, ORIGIN: new URL(thread).origin },
   })
@@ -1011,8 +1039,8 @@ async function farewell(
     await queueReminder(db, order.contract)
     const detail = '/de/admin/beitraege/' + order.contract
     expect((await sponsor.request.get(detail)).status()).toBe(403)
-    await editor.goto(detail)
-    await expect(editor.getByText('Vorgemerkt')).toBeVisible()
+    await openTask(editor, detail)
+    await expect(editor.locator('.taskcard').getByText('Vorgemerkt')).toBeVisible()
     await capture('renewalCase')
   } finally {
     await db.end()
@@ -1021,6 +1049,7 @@ async function farewell(
   await editor.goto('/de/admin/katzen')
   await editor.locator('a[href="' + path + '"]').click()
   await capture('farewell')
+  await openTask(editor, path)
   await editor.getByText('Todesfall prüfen').click()
   const date = editor.locator('[name=died]')
   await date.fill((await date.getAttribute('max'))!)
@@ -1033,11 +1062,15 @@ async function farewell(
   await editor.locator('[name=identity]').fill(animal.slice(-8))
   await editor.locator('[name=confirm]').check()
   await editor.getByText('Todesfall verbindlich erfassen').click()
-  await expect(editor.getByRole('status')).toContainText('Freigabe gesperrt')
+  await expect(editor.locator('.taskcard[aria-busy=false] [role=status]')).toContainText(
+    'Freigabe gesperrt',
+  )
   expect((await visitor.request.get(memorial)).status()).toBe(404)
   expect((await visitor.request.get('/de/katzen/' + animal)).status()).toBe(404)
   expect((await sponsor.request.get('/de/patenschaft/' + animal)).status()).toBe(404)
-  await expect(editor.getByText('Bestätigung ausstehend', { exact: false })).toHaveCount(2)
+  await expect(
+    editor.locator('.taskcard').getByText('Bestätigung ausstehend', { exact: false }),
+  ).toHaveCount(2)
   const buyerPage = await sponsor.request.get('/de/mein-bereich/geschenke')
   expect(buyerPage.status()).toBe(200)
   expect(await buyerPage.text()).not.toMatch(/memorial|Einladung ersetzen|Todesfall/)
@@ -1054,21 +1087,27 @@ async function farewell(
     })
   drain('TWINT')
   await editor.goto('/de/admin')
-  await expect(editor.getByRole('alert')).toContainText('Kündigung prüfen')
+  await expect(editor.locator('main')).toContainText('Kündigung prüfen')
   await editor.locator('a[href="' + path + '"]').click()
   await expect(editor.getByRole('alert')).toContainText('TWINT')
-  await expect(editor.getByText('Kündigung bestätigt')).toHaveCount(1)
+  await openTask(editor, path)
+  await expect(editor.locator('.taskcard').getByText('Kündigung bestätigt')).toHaveCount(1)
   await capture('outage')
-  await editor.goto('/de/admin/beitraege')
-  await editor.getByRole('link', { name: /Kündigung · TWINT/ }).click()
+  await openTask(editor, '/de/admin/beitraege')
+  await editor
+    .locator('.taskcard')
+    .getByRole('link', { name: /Kündigung · TWINT/ })
+    .click()
   await expect(editor.getByText('Kein Versand')).toBeVisible()
   await editor.getByText('Erneut anfordern').click()
-  await expect(editor.getByRole('status')).toContainText('Erneut eingeplant')
-  await editor.goto(path)
+  await expect(editor.locator('.taskcard[aria-busy=false] [role=status]')).toContainText(
+    'Erneut eingeplant',
+  )
+  await openTask(editor, path)
   await expect(editor.getByRole('alert')).toHaveCount(0)
   drain()
   await editor.reload()
-  await expect(editor.getByText('Kündigung bestätigt')).toHaveCount(2)
+  await expect(editor.locator('.taskcard').getByText('Kündigung bestätigt')).toHaveCount(2)
   const tasks = editor.locator('form[action="?/complete"]')
   await expect(tasks).toHaveCount(5)
   const task = await tasks.first().locator('[name=task]').inputValue()
@@ -1079,7 +1118,9 @@ async function farewell(
     await form.locator('button').click()
     await expect(tasks).toHaveCount(n - 1)
   }
-  await expect(editor.getByRole('status')).toContainText('Alle Aufgaben abgeschlossen')
+  await expect(editor.locator('.taskcard[aria-busy=false] [role=status]')).toContainText(
+    'Alle Aufgaben abgeschlossen',
+  )
   expect(
     (
       await editor.request.post(path + '?/complete', {
@@ -1099,7 +1140,7 @@ async function farewell(
   expect(recovery.status()).toBe(200)
   expect(await recovery.text()).not.toMatch(/memorial|Todesfall/)
   await sponsor.goto('/de/mein-bereich/katzen/' + animal)
-  await editor.getByText('Gedenkseite vorbereiten').click()
+  await editor.locator('.taskcard').getByText('Gedenkseite vorbereiten').click()
   const image = '/api/gedenken/' + animal
   expect((await visitor.request.get(image + '?preview=1')).status()).toBe(404)
   expect((await sponsor.request.get(draft)).status()).toBe(403)
@@ -1126,7 +1167,7 @@ async function farewell(
   const stale = await editor.locator('[name=approval]').inputValue()
   execFileSync('pnpm', ['provider', gift, 'dispute'])
   expect((await publish(stale)).status()).toBe(409)
-  await editor.goto(path)
+  await openTask(editor, path)
   await expect(tasks).toHaveCount(1)
   await tasks.locator('[name=resolution]').fill('Testfall geprüft und geklärt')
   await tasks.locator('[name=confirm]').check()
@@ -1136,7 +1177,7 @@ async function farewell(
   await editor.goto(draft + '?step=review')
   await review(editor)
   const approval = await editor.locator('[name=approval]').inputValue()
-  await editor.getByText('Jetzt veröffentlichen').click()
+  await editor.locator('.final button').click()
   await expect(editor).toHaveURL(new RegExp(memorial + '$'))
   await capture('memorial')
   expect((await publish(approval)).status()).toBe(303)
@@ -1189,8 +1230,8 @@ async function reply(
   expect((await first.request.get(inbox)).status()).toBe(403)
   expect((await second.request.get(detail)).status()).toBe(403)
   await editor.goto('/de/admin')
-  await editor.getByText('Posteingang · 1 offen →').click()
-  await editor.locator('a[href="' + detail + '"]').click()
+  await openTask(editor, '/de/admin/posteingang')
+  await editor.locator('.taskcard a[href="' + detail + '"]').click()
   await expect(editor.getByText(/Hat Elio einen Lieblingsplatz/)).toBeVisible()
   for (const width of [1440, 320, 768, 1024, 390]) {
     await editor.setViewportSize({ width, height: width === 1440 ? 960 : 844 })
@@ -1216,7 +1257,7 @@ async function reply(
   expect((await editor.request.post(detail + '?/send', { headers, form: stale })).status()).toBe(
     409,
   )
-  await editor.goto(detail)
+  await openTask(editor, detail)
   await expect(editor.locator('textarea')).toHaveValue(answer)
   await editor.getByText('Antwort prüfen').click()
   const approved = {
@@ -1240,7 +1281,9 @@ async function reply(
   expect((await second.request.get(thread)).status()).toBe(404)
   await editor.locator('form[action="?/close"] [name=confirm]').check()
   await editor.getByText('Frage abschließen').click()
-  await expect(editor.getByRole('status')).toContainText('Abgeschlossen')
+  await expect(editor.locator('.taskcard[aria-busy=false] [role=status]')).toContainText(
+    'Abgeschlossen',
+  )
   await first.reload()
   await expect(first.getByRole('status')).toContainText('Abgeschlossen')
   await expect(first.locator('textarea')).toHaveCount(0)
@@ -1284,15 +1327,14 @@ async function videoJourney(
   const timeline = '/de/mein-bereich/katzen/' + animal
   const viewer = '/de/mein-bereich/medien/'
   let last = ''
-  await editor.goto('/launch')
-  await editor.getByText('Foto oder Video für Paten →').click()
-  const search = editor.getByRole('searchbox')
+  await openTask(editor, '/de/admin/entwuerfe')
+  const search = editor.locator('.taskcard').getByRole('searchbox')
   await search.fill('Luna')
-  await expect(editor.getByRole('status')).toHaveText('2 Treffer')
+  await expect(editor.locator('.taskcard[aria-busy=false] [role=status]')).toHaveText('2 Treffer')
   await expect(editor.locator('main')).toContainText('Luna · Athen')
   await expect(editor.locator('main')).toContainText('Luna · Patras')
   await search.fill('Elio')
-  await editor.locator('main a[href$="' + animal + '"]').click()
+  await editor.locator('.taskcard a[href$="' + animal + '"]').click()
   for (const personal of [false, true]) {
     if (personal) await editor.goto('/de/admin/entwuerfe/neu?animal=' + animal)
     const field = editor.locator('[name=story]')
@@ -1327,7 +1369,7 @@ async function videoJourney(
       await editor.getByText('Entwurf speichern und prüfen').click()
       await expect(editor.getByText('Zur Vorschau', { exact: true })).toBeDisabled()
       execFileSync('pnpm', ['worker', '--drain'])
-      await editor.reload()
+      await openTask(editor, await current(editor))
     }
     if (!personal) {
       await upload(Buffer.from('invalid'))
@@ -1336,26 +1378,27 @@ async function videoJourney(
     }
     await upload(buffer)
     await expect(editor.getByText('Zur Vorschau', { exact: true })).toBeEnabled()
-    const post = editor.url().split('?')[0].split('/').pop()!
+    const post = (await current(editor)).split('?')[0].split('/').pop()!
     last = post
     const base = '/api/updates/' + post + '?part='
     expect((await first.request.get(base + 'video')).status()).toBe(404)
     await review(editor)
-    await expect(editor.locator('video')).toBeVisible()
+    await expect(editor.locator('.taskcard video')).toBeVisible()
     if (!personal) {
       await editor.locator('.language').filter({ hasText: /^en$/ }).click()
-      await expect(editor.locator('video')).toHaveAccessibleName('Moving colours')
-      await expect(editor.locator('figure img')).toHaveAttribute('alt', 'Test photo')
+      await expect(editor.locator('.taskcard video')).toHaveAccessibleName('Moving colours')
+      await expect(editor.locator('.taskcard figure img')).toHaveAttribute('alt', 'Test photo')
       await expect(editor.locator('main')).toContainText('1 Foto und 1 Video')
       await editor.locator('.language').filter({ hasText: /^el$/ }).click()
       await expect(editor.locator('main')).toContainText('Στα γερμανικά')
       expect((await first.request.get('/api/updates/' + post)).status()).toBe(404)
     }
+    await editor.getByText('Empfänger prüfen').click()
     const form = editor.locator('form[action="?/publish"]')
     const publish = Object.fromEntries(
       await form.evaluate((f) => Array.from(new FormData(f as HTMLFormElement).entries())),
     ) as Record<string, string>
-    await editor.getByText('Jetzt veröffentlichen').click()
+    await editor.getByText('Update für Paten freigeben').click()
     await expect(editor.getByRole('heading', { name: 'Veröffentlicht' })).toBeVisible()
     const again = await editor.request.post('/de/admin/entwuerfe/' + post + '?/publish', {
       form: publish,
@@ -1473,7 +1516,7 @@ async function storyJourney(
   capture: (name: string) => Promise<void>,
 ) {
   await editor.goto('/de/admin')
-  await editor.getByText('Website & Sprachen →').click()
+  await openTask(editor, '/de/admin/inhalte')
   await editor.getByText('Neue Geschichte →').click()
   await editor.locator('[name=campaign]').selectOption({ label: 'Warme Plätze für kalte Nächte' })
   const title = 'Ein Winter in Chania'
@@ -1527,7 +1570,8 @@ async function storyJourney(
   const ready = await approval()
   await editor.locator('a.lang').filter({ hasText: /^en$/ }).click()
   await expect(editor.getByText('Winter in Chania', { exact: true })).toBeVisible()
-  await editor.getByText('Jetzt veröffentlichen').click()
+  await editor.locator('.final button').click()
+  await outcome(editor)
   await expect(editor).toHaveURL(new RegExp(story + '$'))
   await capture('story')
   await editor.goto('/de/aktuelles')
@@ -1547,7 +1591,7 @@ async function storyJourney(
   await editor.goto('/de/aktionen/winter')
   await capture('campaign')
   await expect(payer).toHaveURL(new RegExp(story + '$'))
-  await editor.goto(path)
+  await openTask(editor, path)
   await editor.locator('[name=story]').fill('Unveröffentlichte Änderung')
   await editor.locator('[name=rights]').check()
   await editor.getByText('Entwurf speichern und prüfen').click()
@@ -1557,11 +1601,12 @@ async function storyJourney(
   expect(await visitor.content()).not.toContain('Unveröffentlichte Änderung')
   await review(editor)
   const changed = await approval()
-  await editor.getByText('Jetzt veröffentlichen').click()
+  await editor.locator('.final button').click()
+  await outcome(editor)
   await expect(editor).toHaveURL(new RegExp(story + '$'))
-  await editor.goto('/de/admin/verlauf?revision=' + ready.version)
+  await openTask(editor, '/de/admin/verlauf?revision=' + ready.version)
   await editor.getByText('Als Entwurf öffnen →').click()
-  await expect(editor).toHaveURL(new RegExp(path + '$'))
+  await expect(editor.locator('.taskcard')).toHaveAttribute('data-path', new RegExp(path + '$'))
   await expect(editor.locator('[name=story]')).toHaveValue('Unser Team besucht die Kolonie.')
   await visitor.reload()
   await expect(visitor.getByText('Unveröffentlichte Änderung')).toBeVisible()
@@ -1571,7 +1616,8 @@ async function storyJourney(
   await review(editor)
   const restored = await approval()
   expect(restored.approval).not.toBe(ready.approval)
-  await editor.getByText('Jetzt veröffentlichen').click()
+  await editor.locator('.final button').click()
+  await outcome(editor)
   await expect(editor).toHaveURL(new RegExp(story + '$'))
   await visitor.reload()
   await expect(visitor.getByText('Unser Team besucht die Kolonie.')).toBeVisible()
@@ -1592,7 +1638,7 @@ async function campaignJourney(
 ) {
   editor.setDefaultTimeout(10000)
   await editor.goto('/de/admin')
-  await editor.getByText('Spendenaktionen →').click()
+  await openTask(editor, '/de/admin/aktionen')
   await editor.getByText('Neue Aktion →').click()
   const id = await editor.locator('[name=id]').inputValue()
   const path = '/de/admin/aktionen/' + id,
@@ -1638,14 +1684,17 @@ async function campaignJourney(
   const save = async () => {
     await editor.locator('[name=rights]').check()
     await editor.getByText('Entwurf speichern und prüfen').click()
-    await expect(editor).toHaveURL(new RegExp(id + '[?]step=review'))
+    await expect(editor.locator('.taskcard')).toHaveAttribute(
+      'data-path',
+      new RegExp(id + '[?]step=review'),
+    )
   }
   const approve = async () => {
     const checks = editor.locator('form[action="?/review"] input[type=checkbox]')
     await expect(checks).toHaveCount(8)
     for (const box of await checks.all()) await box.check()
     await editor.getByText('Zur Vorschau').click()
-    await expect(editor.getByText('Jetzt veröffentlichen')).toBeVisible()
+    await expect(editor.locator('.final button')).toBeVisible()
     return {
       version: await editor.locator('[name=version]').inputValue(),
       approval: await editor.locator('[name=approval]').inputValue(),
@@ -1655,10 +1704,12 @@ async function campaignJourney(
   await save()
   expect((await guest.request.get(live)).status()).toBe(404)
   const old = await approve()
+  await editor.getByText('Helfen · Aktionskarte').click()
+  await expect(editor.locator('.taskcard details[open] .meter h2')).toContainText(terms.title)
   expect((await guest.request.get('/api/campaigns/' + old.version + '?preview=1')).status()).toBe(
     404,
   )
-  await editor.goto(path)
+  await openTask(editor, path)
   await editor.locator('[name=title]').fill('Schlafhäuser in Chania')
   await editor.locator('[name=featured]').check()
   await capture('fundraiser')
@@ -1666,8 +1717,17 @@ async function campaignJourney(
   expect((await post(editor, path + '?/publish', old)).status()).toBe(409)
   const ready = await approve()
   await editor.locator('a[href$="lang=en"]').click()
-  await expect(editor.getByText('Shelters for cats')).toBeVisible()
-  await editor.getByText('Jetzt veröffentlichen').click()
+  await expect(editor.locator('.taskcard .split .meter p[lang=en]')).toHaveText('Shelters for cats')
+  for (const placement of ['Helfen · Aktionskarte', 'Startseite · Hauptaktion']) {
+    const preview = editor
+      .locator('.taskcard details')
+      .filter({ has: editor.getByText(placement, { exact: true }) })
+    await preview.locator('summary').click()
+    await expect(preview.getByText('Shelters for cats')).toBeVisible()
+    await expect(preview.locator('a')).toHaveCount(0)
+  }
+  await editor.locator('.final button').click()
+  await outcome(editor)
   await expect(editor).toHaveURL(new RegExp(live + '$'))
   expect((await post(editor, path + '?/publish', ready)).status()).toBe(303)
   await capture('campaignLive')
@@ -1690,7 +1750,7 @@ async function campaignJourney(
     return guest.locator('code').innerText()
   }
   const previous = await donate('TWINT')
-  await editor.goto(path)
+  await openTask(editor, path)
   await editor.locator('[name=target]').fill('3100,25')
   await editor.locator('[name=purpose]').fill('Schlafhäuser für Katzen in Chania')
   await save()
@@ -1698,7 +1758,8 @@ async function campaignJourney(
     'Schlafhäuser für Katzen in Chania',
   )
   const revised = await approve()
-  await editor.getByText('Jetzt veröffentlichen').click()
+  await editor.locator('.final button').click()
+  await outcome(editor)
   await expect(editor).toHaveURL(new RegExp(live + '$'))
   await expect(editor.getByText('Schlafhäuser für Katzen in Chania')).toBeVisible()
   expect(
@@ -1718,14 +1779,14 @@ async function campaignJourney(
   simulate(previous, 'paid')
   simulate(paid, 'paid')
   simulate(paid, 'paid')
-  await editor.goto(path)
+  await openTask(editor, path)
   await expect(editor.locator('progress')).toHaveAttribute('value', '1250')
   await expect(editor.locator('progress')).toHaveAttribute('max', '310025')
   await capture('fundraiserOpen')
   const history = '/de/admin/verlauf?revision=' + ready.version
-  await editor.goto(history)
+  await openTask(editor, history)
   await editor.getByText('Als Entwurf öffnen →').click()
-  await expect(editor).toHaveURL(new RegExp(path + '$'))
+  await expect(editor.locator('.taskcard')).toHaveAttribute('data-path', new RegExp(path + '$'))
   await expect(editor.locator('[name=purpose]')).toHaveValue(terms.purpose)
   await expect(editor.locator('[name=target]')).toHaveValue('3100.25')
   await expect(editor.locator('progress')).toHaveAttribute('value', '1250')
@@ -1746,9 +1807,9 @@ async function campaignJourney(
       })
     ).status(),
   ).toBe(400)
-  await editor.goto(history)
-  await expect(editor.getByText('Nur zur Ansicht')).toBeVisible()
-  await expect(editor.locator('main button:not(.mobile, .close)')).toHaveCount(0)
+  await openTask(editor, history)
+  await expect(editor.locator('.taskcard').getByText('Nur zur Ansicht')).toBeVisible()
+  await expect(editor.locator('.taskcard button')).toHaveCount(0)
   expect(
     (
       await post(editor, '/de/admin/verlauf?/restore', {
@@ -1760,8 +1821,8 @@ async function campaignJourney(
     ).status(),
   ).toBe(409)
   simulate(late, 'paid')
-  await editor.goto('/de/admin/beitraege/' + late)
-  await expect(editor.getByRole('alert')).toContainText('late-or-unexpected')
+  await openTask(editor, '/de/admin/beitraege/' + late)
+  await expect(editor.locator('.taskcard [role=alert]')).toContainText('late-or-unexpected')
   const ref = crypto.randomUUID()
   simulate(paid, 'refund', ref, '250')
   simulate(paid, 'refund', ref, '250')
@@ -1769,7 +1830,7 @@ async function campaignJourney(
   await expect(guest.locator('form')).toHaveCount(0)
   await expect(guest.locator('progress')).toHaveAttribute('value', '1000')
   await expect(guest.locator('.meter')).toContainText('Erstattungen 2,50 CHF')
-  await editor.goto(path)
+  await openTask(editor, path)
   await expect(editor.locator('progress')).toHaveAttribute('value', '1000')
   await expect(editor.locator('main')).toContainText('Erstattungen 2,50 CHF')
   simulate(paid, 'refund', crypto.randomUUID(), '1000')
@@ -1805,7 +1866,7 @@ async function restoreJourney(
   const animal = edit.split('/').pop()!,
     history = '/de/admin/verlauf',
     live = '/de/katzen/' + animal
-  const headers = { Origin: new URL(edit).origin, Accept: 'text/html' }
+  const headers = { Origin: new URL(editor.url()).origin, Accept: 'text/html' }
   const post = (page: Page, url: string, form: Record<string, string>) =>
     page.request.post(url, { headers, form, maxRedirects: 0 })
   const save = async () => {
@@ -1814,17 +1875,20 @@ async function restoreJourney(
     await review(editor)
     return editor.locator('[name=approval]').inputValue()
   }
-  await editor.goto(edit)
+  await openTask(editor, edit)
   const revision = await editor.locator('[name=base]').inputValue()
   await editor.locator('[name=story]').fill('Milo spielt im Garten.')
   const approval = await save()
-  await editor.getByText('Jetzt veröffentlichen').click()
+  await editor.locator('.final button').click()
+  await outcome(editor)
   await expect(editor).toHaveURL(new RegExp(live + '$'))
   await editor.goto('/de/admin')
-  await editor.getByText('Verlauf der Redaktion →').click()
-  await expect(editor.locator('.record').first()).toContainText('Milo · Athen · Version 2')
+  await openTask(editor, '/de/admin/verlauf')
+  await expect(editor.locator('.taskcard .record').first()).toContainText(
+    'Milo · Athen · Version 2',
+  )
   await capture('history')
-  const row = editor.locator('[data-revision="' + revision + '"]')
+  const row = editor.locator('.taskcard [data-revision="' + revision + '"]')
   const base = await row.locator('[name=base]').inputValue()
   const fields = { entity: animal, revision, base, kind: 'profile' }
   const restore = history + '?/restore'
@@ -1836,7 +1900,7 @@ async function restoreJourney(
   await row.getByText('Ansehen →').click()
   await expect(editor.locator('main')).toContainText('Milo liebt die Sonne.')
   await editor.getByText('Als Entwurf öffnen →').click()
-  await expect(editor).toHaveURL(edit)
+  await expect(editor.locator('.taskcard')).toHaveAttribute('data-path', edit)
   expect((await post(editor, restore, fields)).status()).toBe(409)
   await expect(editor.locator('[name=story]')).toHaveValue('Milo liebt die Sonne.')
   await expect(editor.locator('[name=rights]')).not.toBeChecked()
@@ -1848,7 +1912,8 @@ async function restoreJourney(
   await expect(visitor.locator('article')).toContainText('Milo spielt im Garten.')
   const fresh = await save()
   expect(fresh).not.toBe(approval)
-  await editor.getByText('Jetzt veröffentlichen').click()
+  await editor.locator('.final button').click()
+  await outcome(editor)
   await expect(editor).toHaveURL(new RegExp(live + '$'))
   await visitor.reload()
   await expect(visitor.locator('article')).toContainText('Milo liebt die Sonne.')

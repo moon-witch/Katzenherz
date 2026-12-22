@@ -8,8 +8,15 @@
     post,
     locale,
     preview = false,
+    separateImage = false,
     letter = false,
-  }: { post: Post; locale: Locale; preview?: boolean; letter?: boolean } = $props()
+  }: {
+    post: Post
+    separateImage?: boolean
+    locale: Locale
+    preview?: boolean
+    letter?: boolean
+  } = $props()
   let copy = $derived(copyFor(post.content, locale))
   let audience = $derived(
     locale === 'en'
@@ -34,7 +41,7 @@
       </a>
     {/if}
   {/if}
-  {#if post.image}
+  {#if post.image && !separateImage}
     <figure>
       <img
         src={'/api/updates/' + post.id + (preview ? '?preview=1' : '')}

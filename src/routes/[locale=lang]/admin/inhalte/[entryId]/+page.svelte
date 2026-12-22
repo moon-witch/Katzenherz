@@ -1,4 +1,6 @@
 <script lang="ts">
+  import FinalReview from '$lib/FinalReview.svelte'
+  import WritingHelp from '$lib/WritingHelp.svelte'
   import Story from '$lib/Story.svelte'
   import { alternatives } from '$lib/profile'
   import { locales } from '$lib/i18n'
@@ -53,7 +55,13 @@
               maxlength="10000"
               value={p?.story ?? ''}
             ></textarea></label
-          >
+          ><WritingHelp
+            section="story"
+            task={data.entry}
+            language="de"
+            version={d?.version ?? ''}
+            enabled={data.canSuggest}
+          />
           <label>Ort<input name="location" required value={p?.location ?? ''} /></label>
           <label
             >Öffentlicher Autorenname<input name="byline" required value={p?.byline ?? ''} /></label
@@ -161,12 +169,14 @@
       {#each locales as lang (lang)}<a class="lang" href={path + '?step=preview&lang=' + lang}
           >{lang}</a
         >{/each}
-      <form method="POST" action="?/publish" onsubmit={() => (busy = true)}>
-        <input type="hidden" name="version" value={d.version} />
-        <input type="hidden" name="approval" value={d.approval} />
-        <input type="hidden" name="confirm" value="publish" />
-        <button disabled={offline || busy}>Jetzt veröffentlichen</button>
-      </form>
+      <FinalReview subject={p.title} placement="Öffentlich · Aktuelles und Geschichte"
+        ><form method="POST" action="?/publish" onsubmit={() => (busy = true)}>
+          <input type="hidden" name="version" value={d.version} />
+          <input type="hidden" name="approval" value={d.approval} />
+          <input type="hidden" name="confirm" value="publish" />
+          <button disabled={offline || busy}>Geschichte veröffentlichen</button>
+        </form></FinalReview
+      >
     {/if}
   {/if}
 {/if}

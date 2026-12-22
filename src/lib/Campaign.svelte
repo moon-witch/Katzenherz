@@ -44,7 +44,7 @@
   />{/if}
 <div class="meter">
   {#if !detail && !meterOnly && item.src}<img
-      src={item.src}
+      src={item.src + (preview ? '?preview=1' : '')}
       alt={copy.alt ?? ''}
       lang={language}
     />{/if}
@@ -54,7 +54,11 @@
     <h1 lang={language}>{copy.title}</h1>
     <p lang={language}>{copy.purpose}</p>
   {:else if !meterOnly}
-    <h2><a {href} lang={language}>{copy.title}</a></h2>
+    <h2>
+      {#if preview}<span lang={language}>{copy.title}</span>{:else}<a {href} lang={language}
+          >{copy.title}</a
+        >{/if}
+    </h2>
     <p lang={language}>{copy.purpose}</p>
   {/if}
   <div class="numbers">
@@ -95,7 +99,7 @@
             : 'Wir zählen bestätigte Spenden abzüglich Erstattungen. Nach Abschluss nehmen wir keine neuen Spenden für diese Aktion an. Ergebnisse und veröffentlichte Berichte bleiben hier verfügbar.'}
       </p>
     </details>
-  {:else if !meterOnly && campaign.open}<a
+  {:else if !meterOnly && campaign.open && !preview}<a
       class="action"
       href={href + '#donation'}
       aria-label={j.give + ' · ' + copy.title}>{j.give}</a

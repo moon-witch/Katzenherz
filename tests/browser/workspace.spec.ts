@@ -1,4 +1,4 @@
-import { test, expect, type Page } from '@playwright/test'
+import { test, expect, type Page, webkit } from '@playwright/test'
 import { execFileSync } from 'node:child_process'
 import { login } from './login'
 function operator(...args: string[]) {
@@ -37,22 +37,23 @@ async function device(page: Page) {
 
 test('workspace', async ({ page, browserName }) => {
   test.setTimeout(90000)
-  async function capture(name: string) {
+  async function capture(name: string, target: Page = page) {
     for (const width of [1440, 390]) {
-      await page.setViewportSize({ width, height: width === 390 ? 844 : 960 })
-      await page.evaluate(() => document.fonts.ready)
-      await page.screenshot({
-        path:
-          'docs/workspace-evidence/' +
-          (process.env.BASELINE ? 'before' : 'after') +
-          '-' +
-          browserName +
-          '-' +
-          name +
-          '-' +
-          width +
-          '.png',
-      })
+      await target.setViewportSize({ width, height: width === 390 ? 844 : 960 })
+      await target.evaluate(() => document.fonts.ready)
+      if (process.env.KH_WORKSPACE_CAPTURE)
+        await target.screenshot({
+          path:
+            'docs/workspace-evidence/' +
+            (process.env.BASELINE ? 'before' : 'after') +
+            '-' +
+            browserName +
+            '-' +
+            name +
+            '-' +
+            width +
+            '.png',
+        })
     }
   }
   await page.goto('/de/anmelden')
@@ -74,7 +75,7 @@ test('workspace', async ({ page, browserName }) => {
   await page.locator('[name=logout]').click()
   await page.waitForURL('**/de')
   const reader = await page.context().browser()!.newPage()
-  const animal = '00000000-0000-4000-8000-000000000010'
+  const animal = '00000000-0000-4000-8000-000000000011'
   await reader.goto('/de/patenschaft/' + animal)
   await login(reader, crypto.randomUUID() + '@example.test')
   await reader.getByLabel('PayPal').check()
@@ -87,6 +88,52 @@ test('workspace', async ({ page, browserName }) => {
   await register(page)
   await verify(page)
   await capture('admin')
+  const safari = await webkit.launch()
+  try {
+    const mobile = await safari.newPage({
+      baseURL: new URL(page.url()).origin,
+      hasTouch: true,
+      viewport: { width: 390, height: 844 },
+      reducedMotion: 'reduce',
+    })
+    await mobile.context().addCookies(await page.context().cookies())
+    await mobile.goto('/de/admin')
+    await mobile.locator('html[data-hydrated=true]').waitFor()
+    await mobile.locator('.launcher').click()
+    await expect(mobile.locator('#assistant')).toBeVisible()
+    await mobile.goBack()
+    await expect(mobile.locator('#assistant')).toBeHidden()
+    await mobile.locator('.launcher').click()
+    await mobile.getByText('Katze anlegen').click()
+    await mobile.locator('#assistant [name=name]').fill('Luna')
+    await expect(mobile.getByText('Bitte Identität prüfen.', { exact: false })).toBeVisible()
+    await mobile.locator('#assistant [name=name]').fill('Testprofil')
+    const card = mobile.locator('#assistant')
+    await card.getByText('KI-Hilfe für Titel und Text', { exact: false }).click()
+    await card.getByLabel('Notizen für OpenAI').fill('Tierschutz')
+    await card.getByText('Notizen an OpenAI senden').click()
+    await expect(card.locator('blockquote')).toContainText('Testvorschlag')
+    await expect(card.locator('[name=headline]')).toHaveValue('')
+    await card.getByText('Titel und Text durch Vorschlag ersetzen').click()
+    await expect(card.locator('[name=headline]')).toHaveValue('Testvorschlag')
+    await expect(card.locator('[name=story]')).toHaveValue('Ein sicherer Platz für Katzen.')
+    await expect(card.locator('form[action="?/publish"]')).toHaveCount(0)
+    await mobile.setViewportSize({ width: 844, height: 390 })
+    await expect(card).toBeVisible()
+    await expect
+      .poll(() => card.evaluate((node) => node.getBoundingClientRect().height))
+      .toBeLessThanOrEqual(390)
+    for (const width of [320, 390, 768, 1024, 1440]) {
+      await mobile.setViewportSize({ width, height: 844 })
+      expect(await mobile.evaluate(() => document.documentElement.scrollWidth)).toBe(width)
+    }
+    await mobile.keyboard.press('Escape')
+    await expect(mobile.locator('#assistant')).toBeHidden()
+    await mobile.locator('.launcher').click()
+    await expect(mobile.locator('#assistant [name=name]')).toHaveValue('Testprofil')
+  } finally {
+    await safari.close()
+  }
   page.setDefaultTimeout(7500)
   const panel = page.locator('#assistant')
   await page.locator('.launcher').click()
@@ -94,9 +141,13 @@ test('workspace', async ({ page, browserName }) => {
   await capture('assistant')
   await panel.getByLabel('Aufgabe', { exact: true }).fill('Update für Luna')
   await panel.getByLabel('Senden').click()
-  await panel.getByRole('button', { name: /Luna · Athen/ }).click()
+  await panel.getByRole('button', { name: /Luna · Patras/ }).click()
   const story = 'Luna geniesst heute die Sonne auf der Terrasse.'
   await panel.locator('[name=story]').fill(story)
+  await panel.getByRole('button', { name: 'Start', exact: true }).click()
+  await panel.locator('.chip').filter({ hasText: 'Instagram prüfen' }).click()
+  await panel.getByText('Bei dieser Aufgabe bleiben').click()
+  await expect(panel.locator('[name=story]')).toHaveValue(story)
   await panel.locator('[name=photo]').setInputFiles('static/photos/cali.webp')
   await panel.locator('[name=alt]').fill('Testbild einer Katze im Garten')
   await panel.locator('[name=rights]').check()
@@ -106,7 +157,15 @@ test('workspace', async ({ page, browserName }) => {
   await page.locator('main nav a').nth(1).click()
   await page.locator('.launcher').click()
   await expect(panel.locator('[name=story]')).toHaveValue(story)
-  await panel.getByText('Entwurf speichern und prüfen').click()
+  await expect(panel.locator('.cap')).toContainText('Luna · Patras')
+  await panel.getByRole('button', { name: 'Start', exact: true }).click()
+  await panel.locator('.chip').filter({ hasText: 'Instagram prüfen' }).click()
+  await panel.getByText('Entwurf speichern und wechseln').click()
+  await expect(panel.locator('.taskcard')).toHaveAttribute('data-path', '/de/admin/instagram')
+  await panel.getByRole('button', { name: /Aufgaben \(/ }).click()
+  await panel.getByText('Privates Update · Luna · Patras', { exact: false }).first().click()
+  await expect(panel.getByText(story)).toBeVisible()
+  await panel.getByText('Prüfen', { exact: true }).click()
   const checks = panel.locator('form[action="?/review"] [type=checkbox]')
   await expect(checks).toHaveCount(9)
   for (const box of await checks.all()) await box.check()
@@ -115,13 +174,17 @@ test('workspace', async ({ page, browserName }) => {
   await capture('preview')
   await panel.getByText('Empfänger prüfen').click()
   await capture('confirm')
+  await panel.getByText('Update für Paten freigeben').press('Enter')
   await reader.goto('/de/mein-bereich')
   await expect(reader.getByText(story)).toHaveCount(0)
   await panel.getByText('Update für Paten freigeben').click()
   await expect(panel.getByText('Veröffentlicht', { exact: true })).toBeVisible()
   await reader.reload()
   await expect(reader.getByText(story)).toBeVisible()
+  await capture('returning', reader)
   await reader.locator('a.cat').first().click()
+  await reader.waitForURL('**/mein-bereich/katzen/*')
+  await capture('timeline', reader)
   await reader.getByText('Privat fragen', { exact: true }).click()
   await reader.locator('textarea').fill('Wie geht es Luna heute?')
   await reader.getByText('Privat senden →').click()
@@ -133,6 +196,11 @@ test('workspace', async ({ page, browserName }) => {
   })
   await panel.getByLabel('Aufgabe', { exact: true }).fill('Beantworte die nächste Frage')
   await panel.getByLabel('Senden').click()
+  await panel.locator('[name=message]').waitFor()
+  const thread = '/de/admin/posteingang/' + new URL(reader.url()).pathname.split('/').pop()
+  if ((await panel.locator('.taskcard').getAttribute('data-path')) !== thread)
+    await page.goto(thread + '?assistant=1')
+  await expect(panel.getByText('Wie geht es Luna heute?')).toBeVisible()
   await panel.locator('[name=message]').fill('Luna ist heute sehr verspielt.')
   await panel.getByText('Antwort prüfen').click()
   await panel.locator('form[action="?/send"] [name=confirm]').check()

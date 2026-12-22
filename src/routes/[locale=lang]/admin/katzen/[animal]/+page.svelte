@@ -1,4 +1,6 @@
 <script lang="ts">
+  import FinalReview from '$lib/FinalReview.svelte'
+  import WritingHelp from '$lib/WritingHelp.svelte'
   import { fromAction } from 'svelte/attachments'
   import { enhance } from '$app/forms'
   import { locales } from '$lib/i18n'
@@ -8,10 +10,26 @@
   let p = $derived(data.content)
   let base = $derived('/' + data.locale + '/admin/katzen')
   let path = $derived(base + '/' + data.id)
+  let name = $state('')
+  let similar = $derived(
+    data.roster.filter(
+      (c) => c.id !== data.id && name.trim() && c.name.toLowerCase() === name.trim().toLowerCase(),
+    ),
+  )
+  function display(value: unknown): string {
+    if (value === true) return 'Ja'
+    if (value === false) return 'Nein'
+    if (!value && value !== 0) return '–'
+    if (typeof value === 'object')
+      return Object.entries(value)
+        .map(([field, v]) => (fieldNames[field] ?? field) + ' · ' + display(v))
+        .join('\n')
+    return String(value)
+  }
   let busy = $state(false)
   let offline = $state(typeof navigator !== 'undefined' && !navigator.onLine)
   let changed = $derived(
-    Object.keys(p).filter(
+    [...new Set([...Object.keys(p), ...Object.keys(data.prior ?? {})])].filter(
       (k) =>
         !data.prior ||
         JSON.stringify(data.prior[k as keyof typeof p]) !== JSON.stringify(p[k as keyof typeof p]),
@@ -67,7 +85,18 @@
       <input type="hidden" name="base" value={data.base ?? ''} />
       <div class="columns">
         <section class="paper">
-          <label>Name<input name="name" maxlength="80" value={p.name} /></label>
+          <label
+            >Name<input
+              name="name"
+              maxlength="80"
+              value={p.name}
+              oninput={(e) => (name = e.currentTarget.value)}
+            /></label
+          >
+          {#if similar.length}<aside role="status">
+              Bitte Identität prüfen. Gleicher Name im Bestand
+              {#each similar as c (c.id)}<p>{c.name} · {c.location} · {c.id.slice(-8)}</p>{/each}
+            </aside>{/if}
           <label
             >Standort<input name="location" required maxlength="100" value={p.location} /></label
           >
@@ -101,7 +130,13 @@
           <label
             >Geschichte auf Deutsch<textarea rows="6" name="story" maxlength="8000" value={p.story}
             ></textarea></label
-          >
+          ><WritingHelp
+            section="profile"
+            task={data.id}
+            language="de"
+            version={data.version ?? ''}
+            enabled={data.canSuggest}
+          />
 
           <strong>Übersetzungen</strong>
           <small
@@ -249,7 +284,16 @@
       </p>
       {#if data.prior}<p>
           Änderungen · {changed.map((k) => fieldNames[k]).join(', ') || 'Text unverändert'}
-        </p>{/if}
+        </p>
+        {#if changed.length}<details>
+            <summary>Vorher und nachher vergleichen</summary>
+            {#each changed as field (field)}
+              <h3>{fieldNames[field] ?? field}</h3>
+              <p class="story">Bisher · {display(data.prior[field as keyof typeof p])}</p>
+              <p class="story">Entwurf · {display(p[field as keyof typeof p])}</p>
+            {/each}
+          </details>{/if}
+      {/if}
       {#if data.step === 'review'}
         {#if data.asset}<img src={mediaURL(data.asset, true)} alt={p.alt} />{/if}
         {#each p.gallery ?? [] as shot (shot.asset)}<figure>
@@ -332,13 +376,19 @@
               : 'Deutsch mit Hinweis'}<br />{/each}
         </p>
         <a href={path + '?step=review'}>Zurück zur Prüfung</a>
-        <form method="POST" action="?/publish" {@attach fromAction(enhance, () => submit)}>
-          <input type="hidden" name="version" value={data.version} />
-          <input type="hidden" name="approval" value={data.approval} />
-          <button name="confirm" value="publish" disabled={busy || offline}
-            >{busy ? 'Wird veröffentlicht …' : 'Jetzt veröffentlichen'}</button
-          >
-        </form>
+        <FinalReview
+          subject={p.name || 'Mitfutter-Katze'}
+          placement={p.listed
+            ? 'Öffentlich · Profil und Galerie' + (p.featured && p.available ? ' · Startseite' : '')
+            : 'Profil ausblenden · Bestehende Patenschaften bleiben erhalten'}
+          ><form method="POST" action="?/publish" {@attach fromAction(enhance, () => submit)}>
+            <input type="hidden" name="version" value={data.version} />
+            <input type="hidden" name="approval" value={data.approval} />
+            <button name="confirm" value="publish" disabled={busy || offline}
+              >{busy ? 'Wird veröffentlicht …' : 'Profil freigeben'}</button
+            >
+          </form></FinalReview
+        >
       {/if}
     </section>
   {/if}

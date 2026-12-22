@@ -1,0 +1,57 @@
+import { test, expect } from 'vitest'
+import { classify, identify, tasks, intents } from '../../src/lib/workspace'
+import { selection, suggest } from '../../src/lib/server/assistant'
+test('commands select tasks without guessing an animal or authorising a change', () => {
+  const cats = [
+    { name: 'Luna', location: 'Athen' },
+    { name: 'Luna', location: 'Patras' },
+  ]
+  expect(identify(cats, 'Update für Luna')).toEqual(cats)
+  expect(identify(cats, 'Ändere Lunas Profil in Patras')).toEqual([cats[1]])
+  expect(classify('Zeig mir neue Instagram-Beiträge')).toBe('instagram')
+  expect(classify('Auf diesem Gerät offline erfassen')).toBe('capture')
+  expect(classify('Lege eine neue Katze in Chania an')).toBe('newCat')
+  expect(classify('Stelle eine ältere Version wieder her')).toBe('restore')
+  expect(classify('Update für Luna')).toBe('update')
+  expect(classify('Beantworte die nächste Frage')).toBe('reply')
+  expect(classify('Zahlung prüfen, dann Profil ändern')).toBe('payment')
+  expect(classify('Eine Katze ist verstorben')).toBe('memorial')
+  expect(classify('Veröffentliche alles')).toBeNull()
+})
+test('protected tasks have no model and every task has a recovery point', () => {
+  for (const key of intents) {
+    const task = tasks[key]
+    if (task.gate === 'protected') expect(task.model).toBe('none')
+    expect(task.commands.length).toBeGreaterThan(0)
+    expect(task.resume).toBeTruthy()
+  }
+})
+test('public copy has an isolated proposal tool and no commit or recipient fields', async () => {
+  const input = {
+    language: 'de',
+    version: crypto.randomUUID(),
+    notes: 'Testtext',
+    consent: true,
+    task: crypto.randomUUID(),
+  }
+  const draft = { title: 'Unser Projekt', text: 'Ein Text zur Prüfung.' }
+  for (const section of ['profile', 'campaign', 'story']) {
+    const payload = selection.parse({ ...input, section })
+    const run = (args: unknown) =>
+      suggest(payload, 'synthetic', 'test', { input: null, output: null }, async (_, init) => {
+        const body = JSON.parse(String(init?.body))
+        expect(JSON.parse(body.input)).toEqual({ section, language: 'de', notes: input.notes })
+        expect(body.tools.map((t: { name: string }) => t.name)).toEqual(['prepare_public_copy'])
+        return Response.json({
+          status: 'completed',
+          output: [
+            { name: 'prepare_public_copy', type: 'function_call', arguments: JSON.stringify(args) },
+          ],
+        })
+      })
+    await expect(run(draft)).resolves.toEqual(draft)
+    await expect(run({ ...draft, publish: true })).rejects.toThrow()
+  }
+  for (const section of ['reply', 'payment', 'memorial', 'device'])
+    expect(selection.safeParse({ ...input, section }).success).toBe(false)
+})

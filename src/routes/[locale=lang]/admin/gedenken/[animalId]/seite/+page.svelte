@@ -1,4 +1,5 @@
 <script lang="ts">
+  import FinalReview from '$lib/FinalReview.svelte'
   import { copyFor } from '$lib/updates'
   import { locales } from '$lib/i18n'
   import { alternatives } from '$lib/profile'
@@ -134,12 +135,16 @@
       oder Patenschaftsangebote.
     </p>
     <a href={path + '/seite?step=review'}>Zurück zur Prüfung</a>
-    <form action="?/publish" method="POST" onsubmit={() => (busy = true)}>
-      <input type="hidden" name="version" value={d.version} />
-      <input type="hidden" name="approval" value={d.approval} />
-      <input type="hidden" name="confirm" value="publish" />
-      <button disabled={offline || busy}>Jetzt veröffentlichen</button>
-    </form>
+    <FinalReview
+      subject={data.cat.name || 'Mitfutter-Katze'}
+      placement="Öffentliche Gedenkseite · Keine Patenschaftsangebote"
+      ><form action="?/publish" method="POST" onsubmit={() => (busy = true)}>
+        <input type="hidden" name="version" value={d.version} />
+        <input type="hidden" name="approval" value={d.approval} />
+        <input type="hidden" name="confirm" value="publish" />
+        <button disabled={offline || busy}>Gedenkseite veröffentlichen</button>
+      </form></FinalReview
+    >
   {/if}
 {/if}
 

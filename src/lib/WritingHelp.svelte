@@ -8,12 +8,14 @@
     enabled,
     task,
   }: {
-    section: Section | 'update'
+    section: Section | 'update' | 'profile' | 'story' | 'campaign'
     task?: string
     language: Locale
     version: string
     enabled: boolean
   } = $props()
+  let title = $state('')
+  let structured = $derived(['profile', 'story', 'campaign'].includes(section))
   let notes = $state(''),
     text = $state(''),
     problem = $state(''),
@@ -32,8 +34,11 @@
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify({ section, task, language, version, notes, consent: true }),
       })
-      if (response.ok) text = (await response.json()).text
-      else
+      if (response.ok) {
+        const copy = await response.json()
+        text = copy.text
+        title = copy.title ?? ''
+      } else
         problem =
           response.status === 409
             ? 'Seite geändert. Bitte neu laden.'
@@ -49,7 +54,14 @@
     }
   }
   function apply(button: HTMLButtonElement) {
-    const field = button.form?.elements.namedItem(task ? 'story' : 'field1')
+    const field = button.form?.elements.namedItem(
+      section === 'campaign' ? 'purpose' : task ? 'story' : 'field1',
+    )
+    const heading = button.form?.elements.namedItem(section === 'profile' ? 'headline' : 'title')
+    if (title && heading instanceof HTMLInputElement) {
+      heading.value = title
+      heading.dispatchEvent(new Event('input', { bubbles: true }))
+    }
     if (field instanceof HTMLTextAreaElement) {
       field.value = text
       field.dispatchEvent(new Event('input', { bubbles: true }))
@@ -60,9 +72,11 @@
 
 <details>
   <summary
-    >{task ? 'KI-Hilfe für die Nachricht' : 'KI-Hilfe für die Einleitung'} · {languages[
-      language
-    ]}</summary
+    >{structured
+      ? 'KI-Hilfe für Titel und Text'
+      : task
+        ? 'KI-Hilfe für die Nachricht'
+        : 'KI-Hilfe für die Einleitung'} · {languages[language]}</summary
   >
   {#if enabled}
     <p>
@@ -85,13 +99,17 @@
     {#if problem}<p role="alert">{problem}</p>{/if}
     {#if text}
       <p>
-        Bitte prüfe alle Fakten. Das Ersetzen überschreibt deine aktuelle {task
-          ? 'Nachricht'
-          : 'Einleitung'} im Formular.
+        Bitte prüfe alle Fakten. Das Ersetzen überschreibt {structured
+          ? 'Titel und Text'
+          : task
+            ? 'die Nachricht'
+            : 'die Einleitung'} im Formular.
       </p>
-      <blockquote lang={language}>{text}</blockquote>
+      <blockquote lang={language}>
+        {#if title}<strong>{title}</strong><br />{/if}{text}
+      </blockquote>
       <button type="button" onclick={(e) => apply(e.currentTarget)}
-        >{task ? 'Nachricht' : 'Einleitung'} durch Vorschlag ersetzen</button
+        >{structured ? 'Titel und Text' : task ? 'Nachricht' : 'Einleitung'} durch Vorschlag ersetzen</button
       >
     {/if}
   {:else}<p>KI-Hilfe ist deaktiviert. Du kannst direkt weiterschreiben.</p>{/if}

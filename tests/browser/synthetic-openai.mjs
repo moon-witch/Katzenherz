@@ -12,13 +12,23 @@ globalThis.fetch = async (input, init) => {
     JSON.parse(body.input).notes !== 'Tierschutz'
   )
     return Response.json({ error: { message: 'unavailable' } }, { status: 503 })
+  const publicCopy = body.tool_choice.name === 'prepare_public_copy'
+  if (
+    publicCopy &&
+    JSON.stringify(JSON.parse(body.input)) !==
+      JSON.stringify({ section: 'profile', language: 'de', notes: 'Tierschutz' })
+  )
+    return Response.json({}, { status: 400 })
   return Response.json({
     status: 'completed',
     output: [
       {
         type: 'function_call',
-        name: 'propose_wording',
-        arguments: JSON.stringify({ text: 'Ein sicherer Platz für Katzen.' }),
+        name: publicCopy ? 'prepare_public_copy' : 'propose_wording',
+        arguments: JSON.stringify({
+          ...(publicCopy ? { title: 'Testvorschlag' } : {}),
+          text: 'Ein sicherer Platz für Katzen.',
+        }),
       },
     ],
     usage: { input_tokens: 22, output_tokens: 8 },

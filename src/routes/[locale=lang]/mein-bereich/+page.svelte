@@ -8,6 +8,7 @@
   import { coverage } from '$lib/coverage'
   import { questions } from '$lib/questions'
   import Icon from '$lib/Icon.svelte'
+  import { copyFor } from '$lib/updates'
   import Update from '$lib/Update.svelte'
   let { data } = $props()
   let l = $derived(data.locale),
@@ -62,14 +63,20 @@
       <div id="updates">
         {#if cat}
           <div class="feature">
-            {#if !data.post?.image && !data.post?.video && cat.photo}<img
+            {#if data.post?.image}
+              <img
+                src={'/api/updates/' + data.post.id}
+                lang={copyFor(data.post.content, l).language}
+                alt={copyFor(data.post.content, l).alt}
+              />
+            {:else if !data.post?.video && cat.photo}<img
                 src={mediaURL(cat.photo, false, 1200)}
                 alt={cat.alt ?? ''}
               />{/if}
             <div>
               <small>{cat.location}</small>
               <h2>{labels[7]} <em>{cat.name ?? m.colony}</em></h2>
-              {#if data.post}<Update post={data.post} locale={l} />{:else}<p>
+              {#if data.post}<Update post={data.post} locale={l} separateImage />{:else}<p>
                   {cat.active ? t.empty : coverage[l].ended}
                 </p>{/if}
               <a class="action" href={base + '/katzen/' + cat.id}>{labels[4]}</a>
@@ -166,6 +173,7 @@
     width: 53%;
   }
   .feature :global(article) {
+    background: transparent;
     padding: 0;
     box-shadow: none;
   }
