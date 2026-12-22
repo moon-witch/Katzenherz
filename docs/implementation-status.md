@@ -4,6 +4,28 @@
 
 Local development and isolated staging are active. Production remains out of scope. The first local demonstration starts with a supervised editor passkey and a manually entered profile. A supporter can filter the catalogue, choose a heart, sign in with a Mailpit code, see the favourite in another authenticated context and remove it. A different account sees its own records only.
 
+## Regional stories and association pages · 22 December
+
+The live [homepage](https://www.katzenherz.ch/), [Crete](https://www.katzenherz.ch/kreta), [Athens](https://www.katzenherz.ch/elefsiaathen), [donations](https://www.katzenherz.ch/spenden) and [blog](https://www.katzenherz.ch/blog) returned 200 on retry. Visible text matched the 20 December archive and both regional image lists matched. The individual Pirate article also responded. [Regional manifest](../ops/regional.json) keys identify source widgets, not event dates. Grouped updates stay together. The social prompt and two duplicate tellings of Pirate's published history were excluded. Copy was adapted for privacy, legacy appeals and incomplete captions. Only selected photographs and illustrations accompany the reports.
+
+The [staging news index](https://katzenherz-staging.moonwitch.art/de/aktuelles) has 189 stories including the existing Pirate report. [Earlier campaigns](https://katzenherz-staging.moonwitch.art/de/aktionen) links 26 archived appeals and outcomes to their reports. No verified current campaign, fundraising goal or deadline appeared on the source site. No payment campaign, goal, deadline, ledger entry, bank instructions or checkout was imported. The existing winter test appeal is unchanged. The five editable German pages cover the association, its work, ways to help, news and contact. Other locales explicitly fall back to German for the new copy.
+
+Run `node --env-file=.env ops/test-catalogue.mjs --regional` after the private build and packing steps below to reproduce the isolated test. Staging image `d61f688` ran `node build/prepare.mjs --regional-preview`, then `--regional-publish` once with owner authorization. The repeat preview reported zero additions. Stable entry IDs, source, story text, prior editorial titles and page histories guard against overwriting or duplicating content. Every insertion records an audit event. Normal startup is restored. No migration or production change was needed.
+
+[Import CI](https://github.com/moon-witch/Katzenherz/actions/runs/51072631418) passed. Local verification passed types, lint, build, 11 unit, 28 integration and 38 browser tests. The excerpt adjustment passed another 10 browser cases. After the [staging build](https://github.com/moon-witch/Katzenherz/actions/runs/51073949753) of `55b9419` restarted normally, both services were healthy, the gate returned 401 and health returned 200. All 143 profile IDs and existing story and campaign links survived. All 188 report URLs loaded and both WebP sizes for 95 images decoded. Chromium and mobile WebKit checked the five pages, 93 text excerpts, historical appeal navigation, German fallback and layout widths.
+
+| Staging view | Desktop 1440 × 960 | Mobile 390 × 844 |
+| --- | --- | --- |
+| News | [Desktop](regional-review/aktuelles-1440.png) | [Mobile](regional-review/aktuelles-390.png) |
+| Report | [Desktop](regional-review/story-1440.png) | [Mobile](regional-review/story-390.png) |
+| Campaigns | [Desktop](regional-review/aktionen-1440.png) | [Mobile](regional-review/aktionen-390.png) |
+| Historical appeals | [Desktop](regional-review/archive-1440.png) | [Mobile](regional-review/archive-390.png) |
+| Appeal report | [Desktop](regional-review/appeal-1440.png) | [Mobile](regional-review/appeal-390.png) |
+| Association | [Desktop](regional-review/verein-1440.png) | [Mobile](regional-review/verein-390.png) |
+| Work | [Desktop](regional-review/arbeit-1440.png) | [Mobile](regional-review/arbeit-390.png) |
+| Ways to help | [Desktop](regional-review/helfen-1440.png) | [Mobile](regional-review/helfen-390.png) |
+| Contact | [Desktop](regional-review/kontakt-1440.png) | [Mobile](regional-review/kontakt-390.png) |
+
 ## Full staging catalogue · 22 December
 
 The [gated catalogue](https://katzenherz-staging.moonwitch.art/de/katzen?catalogue=1) now has 143 published profiles. Application image `33d3e3b` used [private build inputs](https://github.com/moon-witch/Katzenherz/actions/runs/51063676764). No migrations were needed. The 140 additions have 413 photos. The three original publication IDs for Pirate, Onkel and Azhar were identical before and after the import. Availability remains simulated.
