@@ -4,6 +4,14 @@
 
 Local development and isolated staging are active. Production remains out of scope. The first local demonstration starts with a supervised editor passkey and a manually entered profile. A supporter can filter the catalogue, choose a heart, sign in with a Mailpit code, see the favourite in another authenticated context and remove it. A different account sees its own records only.
 
+## Contributions and multilingual drafts · 22 December 2026
+
+[Release b3da63a](https://github.com/moon-witch/Katzenherz/actions/runs/51190269896) adds a lazy-loaded Apache ECharts SVG to Beiträge. The 7, 30 and 90 day ranges use the Zurich date of accepted ledger events, including refunds. Click a point or select a date to inspect daily receipts, refunds, booking count and net totals by method. The chart respects reduced motion and includes keyboard date controls. Payment processing remains simulated. See [desktop](workspace-evidence/after-chromium-trend-1440.png) and [phone](workspace-evidence/after-chromium-trend-390.png) captures from local fixtures.
+
+With OpenAI configured, assistant draft saves prepare Swiss Standard German, English and Greek from German copy. This covers profiles, public stories, campaigns, association page copy, shared updates and public memorial text. Only selected text fields go to the model. Personal updates, questions, private life-status data, credentials, recipient lists, files and payment records are outside the translation workflow. New language versions use the existing revision, review and publication controls. Editors can correct them or disable automatic translation in detailed editing. If translation fails, the editor can retry or explicitly continue without generation. No translation or publication runs retroactively. Model output still needs editorial checking for idiom and factual accuracy.
+
+Design check, type check, lint, build, 23 unit tests, 28 integration tests and 52 browser tests passed. The release image on isolated staging passed chart interaction and real OpenAI draft generation in Chromium at 1440 and WebKit at 390 with synthetic content. All three translations were visible and approval boxes remained unchecked. The editor signed out, the test key was revoked and the temporary instance was removed. Shared staging web and worker passed health checks. Both admin routes denied signed-out access behind the gate. The public link inventory (144 cats, 190 news items and 27 campaign links) and sampled content matched the pre-deployment snapshot. No production changes.
+
 ## Editor history · 22 December 2026
 
 [Release 27260cd](https://github.com/moon-witch/Katzenherz/actions/runs/51186755394) is on staging. Each recent action on Heute opens its own actor-scoped event in Verlauf. Meine Aktivitäten groups the signed-in editor’s actions by Zurich date. Freigaben filters the publication history by content type. Linked releases show version details and delivery history. No schema change was needed.
