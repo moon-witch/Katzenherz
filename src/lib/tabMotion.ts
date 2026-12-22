@@ -2,15 +2,47 @@ const easing = 'cubic-bezier(.2,.8,.2,1)'
 const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches
 
 // Animate the incoming DOM only. Never snapshot private content or replace a live form.
-export function revealTab(panel: HTMLElement | null, fadeOnly = false) {
-  if (!panel || reduced() || !panel.animate) return
-  const previous = panel.getAnimations().find((a) => a.id === 'tab-content')
-  const opacity = previous ? getComputedStyle(panel).opacity : '0.48'
+function reveal(panel: HTMLElement | null, kind: 'page' | 'tab', distance: number) {
+  if (!panel || !panel.animate) return
+  const previous = panel
+    .getAnimations()
+    .find((a) => a.id === 'tab-content' || a.id === 'page-content')
+  const start = previous ? getComputedStyle(panel) : null
+  const opacity = start?.opacity ?? (kind === 'page' ? '0.32' : '0.48')
+  const translate = start?.translate
   previous?.cancel()
-  panel.animate(
-    { opacity: [opacity, '1'], ...(fadeOnly ? {} : { translate: ['0 6px', '0 0'] }) },
-    { id: 'tab-content', duration: 225, easing },
+  if (reduced()) return
+  const frames: PropertyIndexedKeyframes = { opacity: [opacity, '1'] }
+  if (distance) {
+    const from = translate && translate !== 'none' ? translate : '0 ' + distance + 'px'
+    frames.translate = [from, '0 0']
+  }
+  panel.animate(frames, {
+    id: kind + '-content',
+    duration: kind === 'page' ? 300 : 225,
+    easing,
+  })
+}
+
+export function revealTab(panel: HTMLElement | null) {
+  reveal(panel, 'tab', 6)
+}
+
+export function revealPage(from: URL, to: URL, restoring: boolean) {
+  const pageChanged =
+    from.pathname !== to.pathname ||
+    ['page', 'step', 'profile', 'event', 'revision', 'entity'].some(
+      (key) => from.searchParams.get(key) !== to.searchParams.get(key),
+    )
+  const tabChanged = ['view', 'kind', 'lang', 'post'].some(
+    (key) => from.searchParams.get(key) !== to.searchParams.get(key),
   )
+  if (!pageChanged && !tabChanged) return
+  const main = document.getElementById('main')
+  const panel = main?.querySelector<HTMLElement>('[data-tab-content]') ?? main
+  // Keep the landing position exact for anchors, history and the sticky catalogue toolbar.
+  const stationary = restoring || to.hash || to.pathname.endsWith('/katzen')
+  reveal(panel, pageChanged ? 'page' : 'tab', stationary ? 0 : pageChanged ? 10 : 6)
 }
 
 // Only the marker moves. The real selected style handles SSR, resize and reduced motion.

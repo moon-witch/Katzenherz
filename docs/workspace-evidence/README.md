@@ -2,9 +2,9 @@
 
 All captures use disposable local accounts. The images show application screens at 1440 × 960 and 390 × 844. They contain no staging records. The browser test is in `tests/browser/workspace.spec.ts`. Run with `pnpm e2e workspace` after building. Set `KH_WORKSPACE_CAPTURE=1` to refresh the after images using the isolated fixture. Open [the member baseline](before-chromium-member-1440.png), [member overview](after-chromium-member-1440.png), [the editor baseline](before-chromium-admin-1440.png), [Heute](after-chromium-admin-1440.png) and [the assistant](after-chromium-assistant-390.png).
 
-## Tab transitions
+## Page and tab transitions
 
-Watch the [desktop editor and assistant](tabs-1440.webm) and [mobile member area](tabs-390.webm) switch tabs in real time. Run `KH_TAB_CAPTURE=1 pnpm e2e workspace` to refresh these recordings with synthetic accounts. The suite also checks keyboard focus, interrupted animations and reduced motion.
+Watch the [desktop editor and assistant](tabs-1440.webm) and [mobile member area, catalogue and profile](tabs-390.webm) in real time. Run `KH_TAB_CAPTURE=1 pnpm e2e workspace` to refresh these recordings with synthetic accounts. The suite also checks keyboard focus, interrupted animations and reduced motion.
 
 ## Screen comparisons
 

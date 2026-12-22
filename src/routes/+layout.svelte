@@ -1,7 +1,7 @@
 <script lang="ts">
   import '../../docs/design/design-tokens.css'
   import './app.css'
-  import { revealTab, tabStrip } from '$lib/tabMotion'
+  import { revealPage, tabStrip } from '$lib/tabMotion'
   import { association, languages } from '$lib/association'
   import { lockCapture } from '$lib/offline/drafts'
   import { guard } from '$lib/session'
@@ -104,19 +104,6 @@
       document.documentElement.classList.add('session-traversal')
   })
   afterNavigate(({ type, from, to }) => {
-    if (type === 'link' && from && to && !to.url.hash) {
-      const changed =
-        from.url.pathname !== to.url.pathname ||
-        ['view', 'kind', 'lang', 'post'].some(
-          (key) => from.url.searchParams.get(key) !== to.url.searchParams.get(key),
-        )
-      if (changed) {
-        const body = document.querySelector<HTMLElement>('#main [data-tab-content]')
-        if (body) revealTab(body)
-        else if (from.url.pathname.split('/')[2] !== to.url.pathname.split('/')[2])
-          revealTab(document.getElementById('main'), true)
-      }
-    }
     if (type === 'popstate' && document.documentElement.classList.contains('session-traversal')) {
       location.reload()
       return
@@ -126,6 +113,7 @@
       (type === 'enter' &&
         (performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined)
           ?.type === 'back_forward')
+    if (from && to) revealPage(from.url, to.url, restored)
     resetHeader?.(restored)
     edited = false
     picker?.hidePopover?.()

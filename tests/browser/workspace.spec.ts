@@ -73,6 +73,12 @@ async function recordTabs(page: Page, editor: boolean) {
         await demo.locator('.member nav a').nth(index).click()
         await hold()
       }
+      await demo.locator('header nav a.cats').click()
+      await hold()
+      await demo.locator('main a[id^="cat-"]').first().click()
+      await hold()
+      await demo.locator('main a.back').click()
+      await hold()
     }
   } finally {
     await context.close()
@@ -87,17 +93,26 @@ async function watchTabs(page: Page) {
     const animate = Element.prototype.animate
     Element.prototype.animate = function (frames, options) {
       const animation = animate.call(this, frames, options)
-      if (animation.id.startsWith('tab-'))
+      if (animation.id === 'page-content') {
+        document.documentElement.dataset.entry =
+          this.id || (this.hasAttribute('data-tab-content') ? 'panel' : 'unexpected')
+      }
+      if (animation.id.startsWith('tab-') || animation.id === 'page-content')
         document.documentElement.dataset.motion =
           (document.documentElement.dataset.motion ?? '') + animation.id + ' '
       return animation
     }
   })
 }
-async function expectMotion(page: Page) {
+async function expectEntry(page: Page, target: 'main' | 'panel') {
+  const html = page.locator('html')
+  await expect(html).toHaveAttribute('data-entry', target)
+  await html.evaluate((el) => delete el.dataset.entry)
+}
+async function expectMotion(page: Page, route = false) {
   const html = page.locator('html')
   await expect(html).toHaveAttribute('data-motion', /tab-indicator/)
-  await expect(html).toHaveAttribute('data-motion', /tab-content/)
+  await expect(html).toHaveAttribute('data-motion', route ? /page-content/ : /tab-content/)
   await expect(page.locator('.tab-marker')).toHaveCount(0)
   await html.evaluate((el) => delete el.dataset.motion)
 }
@@ -108,11 +123,36 @@ test('workspace navigation animates once and respects reduced motion', async ({ 
   await watchTabs(page)
   const nav = page.locator('header nav')
   await nav.locator('a[href="/de/aktuelles"]').click()
-  await expectMotion(page)
+  await expectMotion(page, true)
+  await expectEntry(page, 'main')
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await nav.locator('a[href="/de/katzen"]').click()
   await expect(page).toHaveURL(/\/de\/katzen$/)
-  await expect(page.locator('html')).not.toHaveAttribute('data-motion', /tab-/)
+  await expect(page.locator('html')).not.toHaveAttribute('data-motion', /tab-|page-content/)
+})
+
+test('profile navigation and Back transition without moving focus or replaying filters', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('/de/katzen')
+  await page.locator('html[data-hydrated=true]').waitFor()
+  await watchTabs(page)
+  await page.selectOption('[name=order]', 'az')
+  await page.waitForURL(/order=az/)
+  await expect(page.locator('html')).not.toHaveAttribute('data-entry')
+  const cat = page.locator('main a[id^="cat-"]').first()
+  await cat.click()
+  await expectEntry(page, 'main')
+  await page.goBack()
+  await expectEntry(page, 'main')
+  await expect(cat).toBeFocused()
+  await expect(page.locator('[name=order]')).toHaveValue('az')
+  await cat.click()
+  await expectEntry(page, 'main')
+  await page.locator('main a.back').click()
+  await expectEntry(page, 'main')
+  await expect(cat).toBeInViewport()
 })
 
 test('workspace', async ({ page, browserName }) => {
@@ -202,7 +242,10 @@ test('workspace', async ({ page, browserName }) => {
   await account.press('Enter')
   await expect(account).toHaveAttribute('aria-current', 'page')
   await expect(account).toBeFocused()
-  await expectMotion(page)
+  await expectMotion(page, true)
+  await expectEntry(page, 'panel')
+  await page.locator('main a[href$="konto?profile=1"]').click()
+  await expectEntry(page, 'panel')
   for (const lang of ['el', 'de-CH', 'en', 'de']) {
     await page.goto('/' + lang + '/mein-bereich')
     for (const width of [320, 390, 768, 1024, 1440]) {
@@ -528,11 +571,13 @@ test('workspace', async ({ page, browserName }) => {
   )
   expect(events.length).toBeGreaterThanOrEqual(5)
   await capture('recent')
+  await watchTabs(page)
   for (const [path, label] of events) {
     const eventId = new URL(path, page.url()).searchParams.get('event')
     expect(eventId).toBeTruthy()
     await page.locator('a.recent[href="' + path + '"]').click()
     await expect(page.locator('.highlight')).toHaveAttribute('data-event', eventId!)
+    if (path === events[0][0]) await expectEntry(page, 'panel')
     await expect(page.locator('.highlight h2')).toHaveText(label)
     if (label === 'Update veröffentlicht') {
       await expect(page.locator('.detail')).toContainText(story)

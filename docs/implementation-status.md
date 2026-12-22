@@ -4,6 +4,10 @@
 
 Local development and isolated staging are active. Production remains out of scope. The first local demonstration starts with a supervised editor passkey and a manually entered profile. A supporter can filter the catalogue, choose a heart, sign in with a Mailpit code, see the favourite in another authenticated context and remove it. A different account sees its own records only.
 
+## Page transitions · 23 December 2026
+
+Public pages, member pages and admin views now share a 300 ms fade and subtle rise. The catalogue, history restoration and anchored destinations fade in place. Same-page filters and fragment jumps skip page motion. Full document loads use a short CSS fade. Navigation never waits for an animation or snapshots the old page, and the session guard still takes precedence on private history traversal. Reduced motion skips these effects. Local build, type checks, lint, 23 unit tests and eight focused Chromium and WebKit checks passed. See the [desktop](workspace-evidence/tabs-1440.webm) and [mobile](workspace-evidence/tabs-390.webm) recordings with synthetic accounts. Staging remains on 5c60cb0.
+
 ## Compact assistant · 23 December 2026
 
 The assistant opens with one greeting, the highest-priority task when available and contextual suggestions. Aufgaben retains the full queue. The question mark in the header opens the OpenAI cost and privacy notice on [desktop](workspace-evidence/assistant-help-1440.png) and [mobile](workspace-evidence/assistant-help-390.png). The misleading plus shortcut was removed and chat bubbles reserve space opposite the sender. Local [desktop](workspace-evidence/compact-assistant-1440.png) and [mobile](workspace-evidence/compact-assistant-390.png) panel captures use synthetic accounts. Build, type checks, lint and all four workspace browser tests passed. These changes have not been deployed to staging.
