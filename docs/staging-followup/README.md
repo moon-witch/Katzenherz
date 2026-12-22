@@ -1,5 +1,7 @@
 # Second staging review · 22 December 2026
 
+See the [deployed staging verification](deployed/README.md) for the final release.
+
 Open the [comparison gallery](index.html) locally. Switch between 390 × 844 and 1440 × 960 and choose Chromium or WebKit for the local result. Click a capture to inspect its original pixels.
 
 The 24 paired baseline captures came from the gated deployment before these changes. Three additional entry examples came from the owner's phone audit. The original account screen already displayed email, so both new steps use that baseline. A missing baseline appears as a single local capture. Local pages used the approved public catalogue and report archive in an isolated database. Campaigns, email, identity and ledger tests used disposable fixtures. The local simulation notice and the staging preview notice differ. No new deployment or publication is implied by these comparisons.

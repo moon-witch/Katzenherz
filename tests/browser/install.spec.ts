@@ -39,6 +39,29 @@ test('W2 a fast profile visit before load still registers the root service worke
     .toBe('/service-worker.js')
 })
 
+test('W2 an interrupted worker request retries once without an unhandled rejection', async ({
+  page,
+}) => {
+  const errors: string[] = []
+  page.on('pageerror', (error) => errors.push(error.name))
+  await page.addInitScript(() => {
+    const workers = navigator.serviceWorker
+    const register = workers.register.bind(workers)
+    let attempts = 0
+    workers.register = (...args) => {
+      document.documentElement.dataset.registrations = String(++attempts)
+      if (attempts === 1) return Promise.reject(new TypeError('Interrupted script fetch'))
+      return register(...args)
+    }
+  })
+  await page.goto('/de')
+  await expect(page.locator('html')).toHaveAttribute('data-registrations', '2')
+  await page.evaluate(async () => {
+    await navigator.serviceWorker.ready
+  })
+  expect(errors).toEqual([])
+})
+
 test('W2 one app identity, supported icons and a same-origin cold start', async ({
   page,
   browserName,

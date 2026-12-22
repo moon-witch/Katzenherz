@@ -6,7 +6,9 @@ Local development and isolated staging are active. Production remains out of sco
 
 ## Second staging review · 22 December
 
-The follow-up is implemented locally. [Review the comparison gallery](staging-followup/index.html) and [acceptance notes](staging-followup/README.md). Staging supplied the baseline only. No deployment, publication, real payment or external message was requested for this pass. Keep the existing approval workflow.
+The follow-up is deployed to [gated staging](https://katzenherz-staging.moonwitch.art/de) with the visual review captured at `e0ed227`. [Deployed checks and screenshots](staging-followup/deployed/README.md) cover the updated application and preserved public content. No import, publication, database migration or production change accompanied this deployment. The verified release fixes a service worker 404 when navigating before the window load event. The local suite passed with 11 unit, 28 integration and 44 browser tests at that revision. The follow-up registration hook now retries an interrupted script request once and waits for connectivity when offline. Both browser engines passed all 14 installation tests including simulated interruption.
+
+[Review the comparison gallery](staging-followup/index.html) and [acceptance notes](staging-followup/README.md). Keep the existing approval workflow.
 
 - The home deck and the locale-aware catalogue are independent. Discovery uses GET facets, search and stable server pages of 24. Returning to a profile result restores its query and focus. In both local browser engines the full archive yielded 143 distinct cats and 189 distinct stories, with 15 cats matching Peristeri.
 - Public navigation includes a footer-only locale popover. The shared shell owns the footer gap and dock clearance. Regional lists stop at six, news pages at twelve. The archive keeps expired appeals separate from giving. Named donation actions go straight to the matching form.
