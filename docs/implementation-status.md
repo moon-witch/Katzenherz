@@ -1,8 +1,14 @@
-# Implementation record · 22 December 2026
+# Implementation record · 23 December 2026
 
 [Local setup and commands](../README.md) · [Acceptance criteria](delivery-backlog.md) · [Route contracts](design/screen-map.md) · [Technical tickets](technical-implementation-plan.md)
 
 Local development and isolated staging are active. Production remains out of scope. The first local demonstration starts with a supervised editor passkey and a manually entered profile. A supporter can filter the catalogue, choose a heart, sign in with a Mailpit code, see the favourite in another authenticated context and remove it. A different account sees its own records only.
+
+## Assistant context action · 23 December 2026
+
+[Build adc111f](https://github.com/moon-witch/Katzenherz/actions/runs/51191736415) puts Hier weiterarbeiten first in the assistant Start view with a prominent rose action, the current destination and, when available, the cat photo, name and location. The existing contextual URL and task-switch protections remain in place. Local [desktop](workspace-evidence/after-chromium-context-1440.png) and [mobile](workspace-evidence/after-chromium-context-390.png) captures use fixtures. Check, lint, build, 23 unit, 28 integration and 52 browser tests passed.
+
+**Staging rollout pending.** Coolify finished the image build but returned no_container for the isolated verification service. A minimal independent Alpine service also failed to start. Temporary services and build link were removed. The shared web and worker remain healthy on the previous release. Public news links increased from 190 to 191 independently, with other sampled content unchanged. Investigate Coolify service startup logs on the host, verify the release image on isolated staging and then roll out web and worker. No changes were made to shared editorial content.
 
 ## Contributions and multilingual drafts · 22 December 2026
 
