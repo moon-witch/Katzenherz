@@ -50,6 +50,7 @@ export const handle: Handle = async ({ event, resolve }) => {
       secure: event.url.protocol === 'https:',
       maxAge: 31536000,
     })
+  locals.destination = event.url.pathname.split('/mein-bereich/')[1]
   locals.member = null
   locals.editorPending = false
   const session = await locals.auth.api.getSession({ headers: event.request.headers })

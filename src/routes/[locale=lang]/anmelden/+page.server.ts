@@ -1,13 +1,32 @@
 import { fail, redirect } from '@sveltejs/kit'
 import { z } from 'zod'
-import { save } from '$lib/server/catalogue'
+import { destination } from '$lib/server/giving'
+import { catalogue, save } from '$lib/server/catalogue'
 import type { Actions } from './$types'
 import { limit } from '$lib/server/editor'
 import type { PageServerLoad } from './$types'
-export const load: PageServerLoad = ({ locals }) => ({
-  draftOwner: locals.editor,
-  enrolId: locals.editorPending ? locals.sid : null,
-})
+export const load: PageServerLoad = async ({ locals, url }) => {
+  const q = url.searchParams
+  const intent =
+    q.get('gift') === 'buy'
+      ? 'gift'
+      : ((['answer', 'claim', 'sponsor', 'save'] as const).find(
+          (k) => z.uuid().safeParse(q.get(k)).success,
+        ) ?? (q.get('next') === 'favoriten' ? 'saved' : 'account'))
+  const id = q.get(intent === 'gift' ? 'cat' : intent)
+  const cat =
+    id && ['gift', 'sponsor', 'save'].includes(intent)
+      ? (await catalogue(locals)).find((c) => c.id === id && (intent === 'save' || c.available))
+      : null
+  return {
+    intent,
+    cat: cat
+      ? { id: cat.id, name: cat.name, location: cat.location, photo: cat.photo, alt: cat.alt }
+      : null,
+    draftOwner: locals.editor,
+    enrolId: locals.editorPending ? locals.sid : null,
+  }
+}
 export const actions = {
   default: async ({ locals, request, getClientAddress, url, cookies }) => {
     const data = await request.formData()
@@ -62,7 +81,10 @@ export const actions = {
       redirect(303, root + '/anmelden')
     const answer = z.uuid().safeParse(url.searchParams.get('answer'))
     if (answer.success) redirect(303, root + '/mein-bereich/antwort/' + answer.data)
-    if (url.searchParams.get('gift') === 'buy') redirect(303, root + '/schenken')
+    if (url.searchParams.get('gift') === 'buy') {
+      const cat = z.uuid().safeParse(url.searchParams.get('cat')).data
+      redirect(303, root + '/schenken' + (cat ? '?cat=' + cat : ''))
+    }
     const claim = z.uuid().safeParse(url.searchParams.get('claim'))
     if (claim.success) redirect(303, root + '/einladung/' + claim.data)
     const sponsor = z.uuid().safeParse(url.searchParams.get('sponsor'))
@@ -72,6 +94,10 @@ export const actions = {
     const [account] = await sql<
       { websiteLocale: string | null }[]
     >`select "websiteLocale" from users where id=${result.user.id}`
-    redirect(303, '/' + (account.websiteLocale ?? locals.locale) + '/mein-bereich/favoriten')
+    const next = intent.success ? 'favoriten' : destination(url.searchParams.get('next'))
+    redirect(
+      303,
+      '/' + (account.websiteLocale ?? locals.locale) + '/mein-bereich' + (next ? '/' + next : ''),
+    )
   },
 } satisfies Actions

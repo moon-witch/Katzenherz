@@ -140,7 +140,7 @@ test('D3 D4 checkout, owner-only pending return and independent cancellation', a
       const link = body.match(/https?:\/\/\S+/)![0]
       expect(link).toBe(origin + '/de/mein-bereich/zahlungen')
       await outsider.goto(link)
-      await expect(outsider).toHaveURL(/anmelden$/)
+      await expect(outsider).toHaveURL(/anmelden\?next=(zahlungen|wirkung)$/)
       await page.goto(link)
       await expect(page.locator('main section')).toContainText(id.slice(-8))
     })
@@ -185,7 +185,7 @@ test('D3 D4 checkout, owner-only pending return and independent cancellation', a
   await test.step('S4 signed donation and period totals', async () => {
     const path = '/de/mein-bereich/wirkung'
     await outsider.goto(path)
-    await expect(outsider).toHaveURL(/anmelden$/)
+    await expect(outsider).toHaveURL(/anmelden\?next=(zahlungen|wirkung)$/)
     await page.goto('/de/spenden')
     await expect(page.getByText(/Diese Spende/)).toBeVisible()
     await page.locator('[name=amount]').fill('8,25')

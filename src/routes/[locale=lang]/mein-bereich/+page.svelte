@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { journey } from '$lib/journey'
   import { navigating } from '$app/state'
   import Icon from '$lib/Icon.svelte'
   import { mediaURL } from '$lib/profile'
@@ -56,6 +57,10 @@
     ><Icon name="settings" /><span>{settings}</span></a
   >
 </div>
+{#if data.plans.some((p) => p.grace && !p.graceEnded && p.state === 'active')}<a
+    class="action"
+    href={base + '/zahlungen'}>{t.billing} · {t.retry} →</a
+  >{/if}
 <div class="columns">
   <section>
     <h2>{t.plans}</h2>
@@ -86,17 +91,19 @@
         <a href={'/' + data.locale + '/katzen'}>{messages[data.locale].cats} →</a>
       {/each}
     </form>
-    <a href={base + '/patenschaften'}>{t.plans} →</a>
-    <a href={base + '/fragen'}>{questions[data.locale].list} →</a>
-    <a href={base + '/geschenke'}>{gifts[data.locale].mine} →</a>
-    <a class="impact" href={base + '/wirkung'}
-      ><span
-        >{impact[data.locale].link}<small
-          >{impact[data.locale].all} · {money(data.locale, data.total)}</small
-        ></span
-      > →</a
-    >
-    <a href={base + '/zahlungen'}>{t.billing} →</a>
+    <nav aria-label={journey[data.locale].manage}>
+      <a href={base + '/patenschaften'}>{t.plans} →</a>
+      <a href={base + '/fragen'}>{questions[data.locale].list} →</a>
+      <a href={base + '/geschenke'}>{gifts[data.locale].mine} →</a>
+      <a class="impact" href={base + '/wirkung'}
+        ><span
+          >{impact[data.locale].link}<small
+            >{impact[data.locale].all} · {money(data.locale, data.total)}</small
+          ></span
+        > →</a
+      >
+      <a href={base + '/zahlungen'}>{t.billing} →</a>
+    </nav>
   </section>
   <section>
     <div id="updates" tabindex="-1" aria-live="polite" aria-busy={pending}>
@@ -253,7 +260,7 @@
       display: contents;
     }
     .columns section:last-child {
-      grid-row: 4;
+      grid-row: 3;
     }
     .columns h2 {
       margin-bottom: 8px;

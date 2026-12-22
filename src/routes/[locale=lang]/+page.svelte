@@ -40,7 +40,13 @@
 {#if active}<Deck home cats={data.deck} locale={l} {active} choose={(id) => (selected = id)} />
 {:else}<section class="empty">
     <h1>{site.verein[0]}</h1>
-    <p>{site.verein[1]} {mission[l].intro}</p>
+    <p>
+      {#if data.pages.verein && data.pages.verein.language !== l}<small>{t.fallback}</small
+        >{/if}<span lang={data.pages.verein?.language ?? l}
+        >{data.pages.verein?.fields[1] ?? site.verein[1]}</span
+      >
+      {mission[l].intro}
+    </p>
     <a href={all}>{j.all} →</a> · <a href={base + '/arbeit'}>{site.nav.arbeit} →</a>
   </section>{/if}
 {#if item}
@@ -75,6 +81,11 @@
     href={base + '/aktionen'}>{j.projects} · {impact[l].results} →</a
   >{/if}
 <section class="mission">
+  {#if active && data.pages.verein}<p>
+      {#if data.pages.verein.language !== l}<small>{t.fallback}</small>{/if}<span
+        lang={data.pages.verein.language}>{data.pages.verein.fields[1]}</span
+      >
+    </p>{/if}
   <h2>{site.impact}</h2>
   <div class="points">
     {#each mission[l].items as row, i (row[0])}<div>

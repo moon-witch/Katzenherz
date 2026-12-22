@@ -5,15 +5,18 @@ import { checkout, PaymentConflict } from '$lib/server/payments'
 import { member } from '$lib/server/giving'
 import { limit } from '$lib/server/editor'
 import type { Actions, PageServerLoad } from './$types'
-export const load: PageServerLoad = async ({ locals }) => {
-  if (!locals.member) redirect(303, '/' + locals.locale + '/anmelden?gift=buy')
+export const load: PageServerLoad = async ({ locals, url }) => {
+  const selected = z.uuid().safeParse(url.searchParams.get('cat')).data
+  if (!locals.member)
+    redirect(303, '/' + locals.locale + '/anmelden?gift=buy' + (selected ? '&cat=' + selected : ''))
   const [day] = await locals.db.$client<
     { today: string }[]
   >`select (now() at time zone 'Europe/Zurich')::date::text today`
   const cats = (await catalogue(locals))
     .filter((c) => c.available)
     .map(({ id, name, photo, location }) => ({ id, name, photo, location }))
-  return { today: day.today, cats, key: crypto.randomUUID() }
+  if (selected && !cats.some((c) => c.id === selected)) error(404)
+  return { selected, today: day.today, cats, key: crypto.randomUUID() }
 }
 export const actions = {
   default: async ({ locals, request, getClientAddress }) => {

@@ -50,9 +50,9 @@
     <strong>{post.name ?? messages[locale].colony}</strong>
     <small><Icon name="lock" size={15} />{audience[post.personal ? 1 : 0]}</small>
   </div>
+  {#if post.published}<time datetime={post.published}>{when(locale, post.published)}</time
+    >{:else}{giving[locale].updates}{/if}
   <div class="text">
-    {#if post.published}<time datetime={post.published}>{when(locale, post.published)}</time
-      >{:else}{giving[locale].updates}{/if}
     {#if copy.language !== locale}<p>{messages[locale].fallback}</p>{/if}
     <p lang={copy.language}>{copy.story}</p>
   </div>
@@ -107,6 +107,9 @@
     background: var(--kh-palette-paper);
   }
   figcaption,
+  article:not(.letter) time {
+    grid-row: 2;
+  }
   time {
     font-size: 0.9rem;
     color: var(--kh-palette-fern);
