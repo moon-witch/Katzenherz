@@ -2,7 +2,7 @@
   import { fromAction } from 'svelte/attachments'
   import { enhance } from '$app/forms'
   import { locales } from '$lib/i18n'
-  import { mediaURL, ready, alternatives, decision, localCopy } from '$lib/profile'
+  import { mediaURL, extraPhotos, ready, alternatives, decision, localCopy } from '$lib/profile'
   import Card from '$lib/Card.svelte'
   let { data, form } = $props()
   let p = $derived(data.content)
@@ -148,10 +148,10 @@
         <details>
           <summary>Weitere Fotos · optional</summary>
           <p>
-            Bis zu drei Fotos insgesamt. Bei grossen Bildern einzeln speichern. Rechte für alle
-            Fotos bestätigen.
+            Bis zu {1 + extraPhotos.length} Fotos insgesamt. Bei grossen Bildern einzeln speichern. Rechte
+            für alle Fotos bestätigen.
           </p>
-          {#each [p.gallery?.[0], p.gallery?.[1]] as shot, i (i)}
+          {#each extraPhotos.map((index) => p.gallery?.[index]) as shot, i (i)}
             {#if shot}<img src={mediaURL(shot.asset, true, 480)} alt={shot.alt} /><label
                 ><input type="checkbox" name={'remove' + i} /> Foto {i + 2} entfernen</label
               >{/if}

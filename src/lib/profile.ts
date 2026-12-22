@@ -22,10 +22,11 @@ export function translationsFrom(data: FormData) {
   }
   return translations
 }
+export const extraPhotos = [0, 1, 2, 3] as const
 export const profile = z.object({
   gallery: z
     .array(z.object({ asset: z.uuid(), alt: z.string().trim().min(1).max(300) }))
-    .max(2)
+    .max(extraPhotos.length)
     .optional(),
   headline: z.string().trim().max(55).optional(),
   caregiver: z.string().trim().max(60).optional(),

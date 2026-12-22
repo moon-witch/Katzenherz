@@ -1,4 +1,5 @@
 import { error } from '@sveltejs/kit'
+import { extraPhotos } from '$lib/profile'
 import { z } from 'zod'
 import type { RequestHandler } from './$types'
 export const GET: RequestHandler = async ({ locals, url, params }) => {
@@ -6,7 +7,7 @@ export const GET: RequestHandler = async ({ locals, url, params }) => {
   if (!id.success) error(404)
   const preview = url.searchParams.has('preview')
   const shot = url.searchParams.get('shot')
-  if (shot !== null && (preview || !['1', '2'].includes(shot))) error(404)
+  if (shot !== null && (preview || !extraPhotos.some((i) => String(i + 1) === shot))) error(404)
   const sql = locals.db.$client
   if (preview && !locals.editor) error(404)
   const [found] = preview

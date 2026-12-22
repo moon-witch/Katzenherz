@@ -4,6 +4,7 @@ import { z } from 'zod'
 import {
   decision,
   alternatives,
+  extraPhotos,
   profile,
   languageDecision,
   ready,
@@ -101,7 +102,7 @@ export async function saveDraft(
 ) {
   const upload = file ? await locals.media.prepare(file) : null
   const extras: { remove: boolean; alt: string; photo: typeof upload }[] = []
-  for (const i of [0, 1]) {
+  for (const i of extraPhotos) {
     const input = fields.get('extra' + i)
     const remove = fields.has('remove' + i)
     const alt = String(fields.get('description' + i) ?? '').trim()

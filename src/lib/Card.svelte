@@ -76,6 +76,8 @@
   <div>
     <div class="picture">
       {#if cat.photo}<img
+          loading={catalogue ? 'lazy' : 'eager'}
+          decoding="async"
           src={urlFor(current)}
           srcset={urlFor(current, 480) + ' 480w, ' + urlFor(current) + ' 1200w'}
           sizes={detail ? '(max-width:760px) 92vw, 600px' : '(max-width:760px) 45vw, 310px'}
@@ -145,12 +147,15 @@
   .strip {
     display: flex;
     justify-content: center;
-    gap: 12px;
+    gap: clamp(5px, 1.3vw, 12px);
+    flex-wrap: wrap;
     margin: 32px 0 0;
   }
   .strip button {
     display: block;
     width: 17%;
+    min-width: 44px;
+    min-height: 44px;
     aspect-ratio: 1;
     border: 3px solid transparent;
     padding: 2px;
@@ -275,6 +280,8 @@
     .strip button {
       display: block;
       width: 17%;
+      min-width: 44px;
+      min-height: 44px;
       aspect-ratio: 1;
       border: 3px solid transparent;
       padding: 2px;
