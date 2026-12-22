@@ -1,231 +1,275 @@
 <script lang="ts">
-  import Postcard from '$lib/Postcard.svelte'
+  import Deck from '$lib/Deck.svelte'
+  import { journey, appeal, day } from '$lib/journey'
+  import { messages } from '$lib/i18n'
   import { association } from '$lib/association'
   import { mission } from '$lib/mission'
-  import Stamp from '$lib/Stamp.svelte'
   import Icon from '$lib/Icon.svelte'
-  import { messages } from '$lib/i18n'
-  import { mediaURL } from '$lib/profile'
+  import { money, giving } from '$lib/giving'
+  import { impact } from '$lib/impact'
   let { data } = $props()
-  const links = ['verein', 'arbeit', 'helfen'] as const
+  let l = $derived(data.locale),
+    base = $derived('/' + l),
+    j = $derived(journey[l]),
+    site = $derived(association[l]),
+    t = $derived(messages[l])
+  let selected = $state(''),
+    active = $derived(data.deck.find((c) => c.id === selected) ?? data.deck[0])
+  export const snapshot = {
+    capture: () => selected,
+    restore: (id: string) => {
+      selected = id
+    },
+  }
+  let c = $derived(data.appeals[0]),
+    item = $derived(c && appeal(c, l)),
+    other = $derived(data.appeals.slice(1).map((a) => appeal(a, l)))
   const icons = ['bowl', 'care', 'mail'] as const
-  let story = $derived(mission[data.locale])
-  let site = $derived(association[data.locale])
-  let base = $derived('/' + data.locale)
-  let t = $derived(messages[data.locale])
+  let all = $derived(base + '/katzen?catalogue=1#catalogue')
 </script>
 
-<section class="hero">
-  <div class="album">
-    {#if data.deck.length}
-      {#each data.deck as cat (cat.id)}
-        <a href={base + '/katzen/' + cat.id}
-          ><Postcard
-            variant="collage"
-            src={mediaURL(cat.photo!)}
-            alt={cat.alt ?? ''}
-            caption={cat.name || t.colony}
-          /></a
-        >
-      {/each}
-    {:else}
-      <a href={base + '/arbeit/chania'} aria-label={site.chania[4]}
-        ><Postcard variant="collage" scene="cali" alt="Cali" caption="Cali" /></a
-      >
-      <a href={base + '/arbeit'} aria-label={site.nav.arbeit}
-        ><Postcard variant="collage" scene="amber" alt="Amber" caption="Amber" /></a
-      >
-    {/if}
-    <Stamp city={data.deck[0]?.location ?? 'Kreta'} />
-  </div>
-  <div>
-    <h1>
-      {#if data.locale.startsWith('de')}Ein Platz in<br /> deinem
-        <em>Herzen.</em>{:else}{t.title}{/if}
-    </h1>
-    <p>{story.intro}</p>
-    <a class="action" href={'/' + data.locale + '/katzen'}>{story.action} <Icon name="arrow" /></a>
-    <a class="donate" href={base + '/spenden'}><Icon name="heart" /> {site.offers[4]}</a>
-  </div>
-</section>
+{#if item}<a class="rapid" href={item.href}
+    >{#if item.src}<img src={item.src} alt="" />{/if}<strong
+      ><small
+        >{j.project}{item.demo ? ' · ' + j.demo : ''}{item.lang !== l
+          ? ' · ' + t.fallback
+          : ''}</small
+      ><span lang={item.lang}>{item.title}</span></strong
+    >→</a
+  >{/if}
+{#if active}<Deck home cats={data.deck} locale={l} {active} choose={(id) => (selected = id)} />
+{:else}<section class="empty">
+    <h1>{site.verein[0]}</h1>
+    <p>{site.verein[1]} {mission[l].intro}</p>
+    <a href={all}>{j.all} →</a> · <a href={base + '/arbeit'}>{site.nav.arbeit} →</a>
+  </section>{/if}
+{#if item}
+  <article class="current">
+    {#if item.src}<figure><img src={item.src} alt={item.alt ?? ''} lang={item.lang} /></figure>{/if}
+    <div>
+      <small><b>{j.project}</b>{item.lang !== l ? ' · ' + t.fallback : ''}</small>
+      <h2 lang={item.lang}>{item.title}</h2>
+      <p lang={item.lang}>{item.purpose}</p>
+      <small>{giving[l].by} {day(c, l)}{item.demo ? ' · ' + j.demo : ''}</small>
+    </div>
+    <div class="target">
+      <div>
+        <strong>{money(l, c.total)}</strong> <span>{giving[l].goal} {money(l, c.target)}</span>
+      </div>
+      <progress
+        aria-label={giving[l].goal}
+        max={c.target}
+        value={Math.max(0, Math.min(c.total, c.target))}
+      ></progress>
+      <a class="action" href={item.href}>{j.open} →</a>
+    </div>
+  </article>
+  {#if other.length}<div class="more">
+      {#each other as a (a.href)}<a href={a.href}
+          >{#if a.src}<img src={a.src} alt="" />{/if}<span lang={a.lang}>{a.title}</span>{a.demo
+            ? ' · ' + j.demo
+            : ''}{a.lang !== l ? ' · ' + t.fallback : ''} →</a
+        >{/each}<a href={base + '/aktionen'}>{j.more} ({data.count}) →</a>
+    </div>{/if}
+{:else if data.unavailable}<p role="status">{j.failed}</p>{:else if data.results}<a
+    href={base + '/aktionen'}>{j.projects} · {impact[l].results} →</a
+  >{/if}
 <section class="mission">
   <h2>{site.impact}</h2>
   <div class="points">
-    {#each story.items as item, i (item[0])}
-      <div>
+    {#each mission[l].items as row, i (row[0])}<div>
         <span><Icon name={icons[i]} size={26} /></span>
         <div>
-          <h3>{item[0]}</h3>
-          <p>{item[1]}</p>
+          <h3>{row[0]}</h3>
+          <p>{row[1]}</p>
         </div>
-      </div>
-    {/each}
+      </div>{/each}
   </div>
   <p>
-    <span lang={data.pages.arbeit?.language ?? data.locale}
-      >{#if data.pages.arbeit && data.pages.arbeit.language !== data.locale}<small
-          lang={data.locale}
-          >{t.fallback} ·
-        </small>{/if}{data.pages.arbeit?.fields[3] ?? site.arbeit[3]}</span
-    >
+    {site.chania[1]} <a href={base + '/arbeit/chania'}>{site.chania[0]} →</a>
+    <a href={base + '/arbeit/peristeri'}>{site.peristeri[0]} →</a>
   </p>
-  <div class="grid">
-    {#each links as key (key)}
-      <a class="paper" href={base + '/' + key}
-        ><strong>{site.nav[key]} →</strong
-        >{#if data.pages[key] && data.pages[key].language !== data.locale}<small>{t.fallback}</small
-          >{/if}<span lang={data.pages[key]?.language ?? data.locale}
-          >{data.pages[key]?.fields[1] ?? site[key][1]}</span
-        ></a
-      >
-    {/each}
+  <div class="more">
+    <a class="action" href={all}>{j.all} →</a><a href={base + '/arbeit'}>{site.nav.arbeit} →</a><a
+      href={base + '/schenken'}>{j.gift} →</a
+    ><a href={base + '/aktuelles'}>{site.nav.aktuelles} →</a><a href={base + '/kontakt'}
+      >{site.nav.kontakt} →</a
+    >
   </div>
-  <a href={base + '/aktuelles'}>{site.nav.aktuelles} →</a>
-  <a href={base + '/kontakt'}>{site.nav.kontakt} →</a>
 </section>
 
 <style>
-  .hero {
+  .empty {
+    padding: 4%;
+    background: var(--kh-surface-deck);
+    border-radius: 22px;
+    margin-bottom: 24px;
+  }
+  .rapid {
+    display: none;
+  }
+  .current {
     display: grid;
-    grid-template-columns: 52% minmax(0, 1fr);
+    grid-template-columns: 20% minmax(0, 1fr) 29%;
+    gap: 3%;
     align-items: center;
-    gap: 4%;
-    padding: 5% 5% 5% 3%;
-    background: var(--kh-surface-feature);
-    border-radius: 24px;
+    padding: 16px 3%;
+    background: #edf1e8;
+    border-radius: 22px;
+  }
+  .current:not(:has(figure)) {
+    grid-template-columns: minmax(0, 1fr) 29%;
+  }
+  figure {
+    margin: 0;
+    transform: rotate(-3deg);
+    border: 7px solid #fffef9;
+    box-shadow: var(--kh-shadow-print);
+  }
+  figure img {
+    display: block;
+    width: 100%;
+    aspect-ratio: 1.9;
+    object-fit: cover;
+  }
+  h2 {
+    font:
+      400 clamp(29px, 2.7vw, 40px)/1.14 Georgia,
+      serif;
+    letter-spacing: -0.04em;
+  }
+  .current h2 {
+    font-size: clamp(24px, 2.1vw, 32px);
+    line-height: 1.18;
+    margin: 5px 0;
+  }
+  .current p {
+    margin: 4px 0;
+    display: -webkit-box;
+    line-clamp: 3;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
     overflow: hidden;
   }
-  .album {
-    position: relative;
-    aspect-ratio: 1.32;
+  .target > div,
+  .more {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
   }
-  .album a {
-    position: absolute;
-    width: 58%;
-    height: 90%;
-    left: 3%;
-    top: 3%;
-    transform: rotate(-10deg);
+  .target span,
+  .target strong {
+    white-space: nowrap;
+  }
+  progress {
     display: block;
-  }
-  .album a:focus-visible {
-    z-index: 2;
-  }
-  .album a:only-of-type {
-    left: 21%;
-  }
-  .album a + a {
-    left: 40%;
-    top: 8%;
-    transform: rotate(7deg);
-  }
-  .album :global(.seal) {
-    left: 29%;
-    bottom: -6%;
-    width: 23%;
-  }
-  h1 {
-    font-size: var(--kh-size-welcome);
-  }
-  .hero p {
-    font-size: var(--kh-size-lead);
-    margin: 16px 0;
-  }
-  .action,
-  .donate {
-    gap: 8px;
-    width: auto;
+    width: 100%;
+    accent-color: var(--kh-palette-rose);
+    height: 16px;
+    margin: 6px 0;
   }
   .action {
-    margin: 8px 18px 8px 0;
-    padding-inline: 24px;
+    width: auto;
+    font-size: 16px;
+    padding: 10px 24px;
+    min-height: 44px;
   }
-  .donate,
-  .mission a {
-    color: var(--kh-text-accent);
+  .current .action {
+    width: 100%;
+    padding: 10px;
   }
   .mission {
-    margin-top: 68px;
-    text-align: center;
+    margin: 52px 0;
   }
-  .mission h2 {
-    font-size: var(--kh-size-section);
-  }
-  .points,
-  .mission .grid {
+  .points {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 4%;
-    margin: 32px 0 68px;
-    text-align: left;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 3%;
   }
   .points > div {
     display: flex;
-    gap: 16px;
+    gap: 14px;
   }
   .points span {
     display: grid;
     place-items: center;
     flex: none;
-    width: 54px;
-    height: 54px;
+    width: 50px;
+    height: 50px;
     border-radius: 50%;
-    background: var(--kh-surface-highlight);
+    background: var(--kh-palette-cream);
     color: var(--kh-text-accent);
   }
-  h3 {
-    font-size: 21px;
-    letter-spacing: -0.03em;
+  h3,
+  .points p {
     margin: 0 0 6px;
   }
-  .points p {
-    margin: 0;
+  .more {
+    gap: 8px 24px;
+    justify-content: start;
+    margin-top: 20px;
   }
-  .mission .paper,
-  .mission strong {
-    display: block;
+  a:not(.action) {
+    color: var(--kh-text-accent);
   }
-  .mission > a {
-    margin-inline: 8px;
+  .rapid img,
+  .more img {
+    width: 38px;
+    height: 38px;
+    object-fit: cover;
+    border-radius: 50%;
+    margin-right: 6px;
   }
-  @media (min-width: 761px) and (max-width: 1020px) {
-    .points > div {
+  @media (min-width: 1151px) and (max-height: 820px) {
+    .current {
+      padding: 10px 3%;
+    }
+  }
+  @media (max-width: 1150px) {
+    .rapid {
+      display: flex;
+      gap: 6px;
+      padding: 6px 10px;
+      border-radius: 14px;
+      background: #edf1e8;
+      font-size: 14px;
+      margin: 0 0 10px;
+      line-height: 1.2;
+    }
+    .rapid strong {
+      flex: 1;
+      color: var(--kh-text-primary);
+    }
+    .rapid small {
       display: block;
+      font-size: 12px;
+    }
+    .current {
+      grid-template-columns: 26% auto;
+      row-gap: 12px;
+    }
+    .target {
+      grid-column: 1/-1;
     }
   }
   @media (max-width: 760px) {
-    .hero,
-    .points,
-    .mission .grid {
-      display: flex;
-      flex-direction: column;
-      align-items: stretch;
-      gap: 24px;
+    .current {
+      display: block;
+      padding: 18px;
     }
-    .hero {
-      text-align: center;
-      padding: 7% 6%;
-      gap: 30px;
+    figure {
+      margin: 4px 5px 20px;
     }
-    .album {
-      width: min(95%, 390px);
-      margin: auto;
-    }
-    .hero p {
-      font-size: 16px;
-    }
-    .action {
-      width: 100%;
-      margin-right: 0;
-      font-size: 15px;
-      padding-inline: 10px;
+    .target {
+      margin-top: 18px;
     }
     .mission {
-      margin-top: 42px;
+      margin: 36px 0;
     }
-    .points,
-    .mission .grid {
-      margin: 22px 0 42px;
+    .points {
+      grid-template-columns: auto;
+      gap: 12px;
     }
   }
 </style>

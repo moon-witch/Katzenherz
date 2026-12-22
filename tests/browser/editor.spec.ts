@@ -564,7 +564,7 @@ test('W1 D2 V4 D8 D3 D7 S1 S3 profile → favourite → sponsorship → private 
   await test.step('V4 restore an earlier profile with fresh approval', () =>
     restoreJourney(page, visitor, edits[1], edits[2], capture))
   await page.goto('/de')
-  await expect(page.locator('.album a')).toHaveCount(2)
+  await expect(page.locator('.stack .printLink')).toHaveCount(3)
   await capture('home')
   await page.goto('/de/katzen')
   await capture('stack')

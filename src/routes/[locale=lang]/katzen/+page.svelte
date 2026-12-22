@@ -5,12 +5,13 @@
   import { filters, messages } from '$lib/i18n'
   let { data } = $props()
   let selected = $state('')
-  let active = $derived(data.deck.find((c) => c.id === selected) ?? data.deck[0])
-  let matches = $derived(
-    Object.values(data.filters).some(Boolean)
-      ? data.cats
-      : data.cats.filter((cat) => cat.id !== active?.id),
+  let filtered = $derived(Object.entries(data.filters).some(([k, v]) => k !== 'card' && !!v))
+  let active = $derived(
+    filtered
+      ? undefined
+      : (data.deck.find((c) => c.id === (selected || data.filters.card)) ?? data.deck[0]),
   )
+  let matches = $derived(filtered ? data.cats : data.cats.filter((cat) => cat.id !== active?.id))
   export const snapshot = {
     capture: () => selected,
     restore: (id: string) => {
@@ -48,14 +49,14 @@
   ])
 </script>
 
-{#if active}<Deck
+<svelte:head><title>{d.title} · KatzenHerz</title></svelte:head>{#if active}<Deck
     cats={data.deck}
     {active}
     locale={data.locale}
     choose={(id) => (selected = id)}
   />{/if}
 <div class="tools">
-  <h1>{d.title}</h1>
+  <h1 id="catalogue" tabindex="-1">{d.title}</h1>
   {#key JSON.stringify(data.filters)}
     <form method="get" class="filters" onsubmit={() => dialog?.close()}>
       <input
@@ -110,11 +111,12 @@
 </div>
 <div class="count" role="status">
   {active ? d.more : t.cats} · {matches.length}
-  {#if Object.values(data.filters).some(Boolean)}<a href={'/' + data.locale + '/katzen'}>{f[14]}</a
-    >{/if}
+  {#if filtered}<a href={'/' + data.locale + '/katzen'}>{f[14]}</a>{/if}
 </div>
 <div class="grid">
-  {#each matches as cat (cat.id)}<Card {cat} locale={data.locale} />{:else}<p>{t.empty}</p>{/each}
+  {#each matches as cat (cat.id)}<Card catalogue {cat} locale={data.locale} />{:else}<p>
+      {t.empty}
+    </p>{/each}
 </div>
 
 <style>

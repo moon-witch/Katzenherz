@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { page } from '$app/state'
+  import { journey } from './journey'
   import Stamp from './Stamp.svelte'
   import Favourite from './Favourite.svelte'
   import Icon from './Icon.svelte'
@@ -9,6 +11,7 @@
   let {
     cat,
     locale,
+    catalogue = false,
     detail = false,
     preview = false,
   }: {
@@ -28,8 +31,17 @@
     }
     preview?: boolean
     locale: Locale
+    catalogue?: boolean
     detail?: boolean
   } = $props()
+  let query = $derived.by(() => {
+    const q = new URLSearchParams()
+    for (const k of ['q', 'location', 'order', 'age', 'need', 'sex', 'catalogue', 'card']) {
+      const v = page.url.searchParams.get(k)
+      if (v && v.length < 160 && (k !== 'card' || v === cat.id)) q.set(k, v)
+    }
+    return q.size ? '?' + q : ''
+  })
   let t = $derived(messages[locale])
   let choice = $state('')
   let photos = $derived(
@@ -51,7 +63,13 @@
   )
 </script>
 
-{#if detail && !preview}<a class="back" href={'/' + locale + '/katzen'}
+{#if detail && !preview}<a
+    class="back"
+    href={'/' +
+      locale +
+      '/katzen' +
+      query +
+      (query.includes('card=') ? '#deck' : query ? '#cat-' + cat.id : '')}
     ><Icon name="left" />{t.cats}</a
   >{/if}
 <article class={{ detail }}>
@@ -95,7 +113,11 @@
         {#if cat.available && !preview}<a class="jump" href="#offer">{gallery[locale].monthly}</a
           >{/if}
       </div>{:else}<h2>
-        <a href={'/' + locale + '/katzen/' + cat.id}>{cat.name ?? t.colony}<Icon name="arrow" /></a>
+        <a
+          id={catalogue ? 'cat-' + cat.id : undefined}
+          href={'/' + locale + '/katzen/' + cat.id + (catalogue ? query : '')}
+          >{cat.name ?? t.colony}<Icon name="arrow" /></a
+        >
       </h2>{/if}
     {cat.location}
     {#if !cat.available}<p>{t.closed}</p>{/if}
@@ -110,7 +132,9 @@
             <a class="action" href={'/' + locale + '/patenschaft/' + cat.id}
               >{giving[locale].sponsor}</a
             >{/if}
-          <small>{discovery[locale].terms}</small>
+          <small>{discovery[locale].terms}</small>{#if !preview}<a
+              href={'/' + locale + '/schenken?cat=' + cat.id}>{journey[locale].gift} →</a
+            >{/if}
         </section>
       {/if}
     {/if}

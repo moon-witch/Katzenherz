@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { journey } from './journey'
   import Stamp from './Stamp.svelte'
   import Icon from './Icon.svelte'
   import Favourite from './Favourite.svelte'
@@ -9,11 +10,19 @@
   import { mediaURL } from './profile'
   import { tick } from 'svelte'
   let {
+    home = false,
     cats,
     active,
     locale,
     choose,
-  }: { cats: Cat[]; active: Cat; locale: Locale; choose: (id: string) => void } = $props()
+  }: {
+    home?: boolean
+    cats: Cat[]
+    active: Cat
+    locale: Locale
+    choose: (id: string) => void
+  } = $props()
+  let j = $derived(journey[locale])
   let t = $derived(messages[locale])
   let d = $derived(discovery[locale])
   let g = $derived(gallery[locale])
@@ -78,7 +87,7 @@
 </script>
 
 <svelte:window onkeydown={key} />
-<section bind:this={deck} aria-label={t.cats}>
+<section id="deck" tabindex="-1" class={{ home }} bind:this={deck} aria-label={t.cats}>
   <div class="stack">
     {#each cats as cat, i (cat.id)}
       <div
@@ -91,6 +100,7 @@
           <button
             type="button"
             class="paperTurn"
+            aria-hidden="true"
             tabindex="-1"
             aria-label={(cat.name || t.colony) + ' · ' + cat.location}
             onclick={() => choose(cat.id)}
@@ -98,7 +108,8 @@
         {/if}
         <a
           class="printLink"
-          href={'/' + locale + '/katzen/' + cat.id}
+          aria-hidden={i !== front}
+          href={'/' + locale + '/katzen/' + cat.id + (home ? '' : '?card=' + cat.id)}
           draggable="false"
           tabindex={i === front ? 0 : -1}
           onpointerdown={start}
@@ -125,17 +136,22 @@
           {#if i === front}<Stamp city={cat.location} />{/if}
         </a>
         <div class="copy" inert={i !== front}>
-          <h2>{d.moment} <em>{cat.name || t.colony}</em></h2>
+          {#snippet title()}<span lang={cat.language === 'de' && cat.headline ? 'de' : locale}
+              >{cat.language === 'de' && cat.headline ? cat.headline : cat.location + ' ·'}</span
+            > <em>{cat.name || t.colony}</em>{/snippet}
+          {#if home && i === front}<h1>{@render title()}</h1>{:else}<h2>{@render title()}</h2>{/if}
           {#if cat.language !== locale}<small>{t.fallback}</small>{/if}
           <p lang={cat.language}>{cat.personality || cat.story.split(/(?<=[.!?])\s/)[0]}</p>
-          <div class="sender">{d.sender} {cat.location}</div>
+          <div class="sender">{cat.caregiver ? cat.caregiver + ' ·' : d.sender} {cat.location}</div>
           <strong>{g.impact}</strong>
           <a class="action" href={'/' + locale + '/patenschaft/' + cat.id}
-            ><Icon name="heart" />{giving[locale].sponsor}</a
+            ><Icon name="heart" />{cat.name ? j.support(cat.name) : giving[locale].sponsor}</a
           >
-          <small>{g.monthly}</small>
+          <small>{g.monthly} · {j.updates}</small>
           <div class="read">
-            <a href={'/' + locale + '/katzen/' + cat.id}>{g.profile} <Icon name="arrow" /></a>
+            <a href={'/' + locale + '/katzen/' + cat.id + (home ? '' : '?card=' + cat.id)}
+              >{j.story} <Icon name="arrow" /></a
+            >
             <Favourite {cat} {locale} />
           </div>
         </div>
@@ -261,6 +277,7 @@
   .copy[inert] {
     visibility: hidden;
   }
+  h1,
   h2 {
     font-size: var(--kh-size-deck);
     line-height: 1.04;
@@ -375,6 +392,7 @@
     .stack {
       padding-inline: 6.5%;
     }
+    h1,
     h2 {
       font-size: 36px;
     }
@@ -388,6 +406,7 @@
       padding-block: 22px 12px;
       min-height: 440px;
     }
+    h1,
     h2 {
       font-size: clamp(36px, 3.6vw, 52px);
     }
@@ -450,6 +469,7 @@
       padding: 10px 0 18px;
       min-height: 0;
     }
+    h1,
     h2 {
       font-size: var(--kh-size-deck-phone);
       margin: 5px 0 10px;
@@ -497,6 +517,106 @@
     .picker span {
       max-width: 16vw;
       padding-right: 4px;
+    }
+  }
+
+  .home {
+    margin: -12px auto 20px;
+  }
+  h1,
+  h2 {
+    font-family: var(--kh-family-display);
+    color: inherit;
+  }
+  .printLink img {
+    object-fit: cover;
+  }
+  @media (min-width: 761px) {
+    .home .copy {
+      min-height: 498px;
+      padding-block: 20px 14px;
+    }
+    .home .stack {
+      padding-top: 32px;
+    }
+    .home .picker {
+      margin-top: 34px;
+    }
+    .home h1,
+    .home h2 {
+      margin-top: 4px;
+      font-size: clamp(35px, 4.14vw, 60px);
+    }
+    .home .read {
+      padding-top: 5px;
+    }
+    .home [role='status'] {
+      margin-top: 3px;
+    }
+  }
+  @media (min-width: 1151px) and (max-height: 820px) {
+    .home .copy {
+      min-height: 418px;
+      padding-block: 12px 8px;
+    }
+    .home .stack {
+      padding-top: 24px;
+    }
+    .home h1,
+    .home h2 {
+      margin: 4px 0;
+      font-size: 46px;
+    }
+    .home .picker {
+      margin-top: 27px;
+    }
+    .home {
+      margin-bottom: 12px;
+    }
+    .home .sender,
+    .home .action {
+      margin-block: 6px;
+    }
+  }
+  @media (max-width: 1150px) {
+    .home {
+      margin-top: 0;
+    }
+  }
+  @media (max-width: 760px) {
+    .home .copy {
+      padding: 6px 0 9px;
+    }
+    .home .stack:before {
+      aspect-ratio: 1.35;
+    }
+    .home .printLink {
+      width: 67%;
+      height: 77%;
+    }
+    .home .sender {
+      margin: 5px 0 0;
+    }
+    .home strong {
+      display: none;
+    }
+    .home .action {
+      min-height: 44px;
+      padding-block: 8px;
+      margin: 8px 0;
+    }
+    .home small {
+      margin: 0;
+      font-size: 13px;
+    }
+    .home .read {
+      padding-top: 3px;
+    }
+    .home p {
+      line-height: 1.4;
+    }
+    .home [role='status'] {
+      margin-top: 3px;
     }
   }
 </style>
