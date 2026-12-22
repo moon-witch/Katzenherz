@@ -1,0 +1,77 @@
+import { test, expect } from 'vitest'
+import { planTurn } from '../../src/lib/server/assistant'
+import { suggestion, turn } from '../../src/lib/dialog'
+const input = turn.parse({
+  instruction: 'Formuliere eine kurze Geschichte über Luna.',
+  scope: 'story',
+  consent: true,
+  language: 'de',
+})
+const reply = {
+  intent: 'story',
+  subject: 'Luna',
+  section: '',
+  edits: [{ field: 'title', value: 'Luna am Morgen' }],
+  question: 'Was hat Luna heute erlebt?',
+}
+test('the model can propose a public draft without any action or permission tool', async () => {
+  const result = await planTurn(
+    input,
+    'synthetic',
+    'test',
+    { input: null, output: null },
+    async (_, init) => {
+      const req = JSON.parse(String(init?.body))
+      expect(req.store).toBe(false)
+      expect(req.tools.map((v: { name: string }) => v.name)).toEqual(['plan_editorial_turn'])
+      expect(Object.keys(JSON.parse(req.input))).toEqual([
+        'scope',
+        'instruction',
+        'language',
+        'previous',
+      ])
+      return Response.json({
+        status: 'completed',
+        output: [
+          { type: 'function_call', name: 'plan_editorial_turn', arguments: JSON.stringify(reply) },
+        ],
+      })
+    },
+  )
+  expect(result).toEqual(reply)
+  for (const field of [
+    'rights',
+    'approval',
+    'confirm',
+    'recipient',
+    'available',
+    'locationId',
+    'publish',
+    'source',
+    'target',
+    'name',
+  ]) {
+    expect(suggestion.safeParse({ ...reply, edits: [{ field, value: 'yes' }] }).success).toBe(false)
+  }
+  expect(suggestion.safeParse({ ...reply, url: '/admin' }).success).toBe(false)
+})
+test('unapproved instructions, private context and secrets cannot enter the public model request', () => {
+  for (const instruction of [
+    'Zahlung prüfen',
+    'Privat antworten',
+    'foo@example.test',
+    'Ein Passkey',
+    'Peter IBAN CH123',
+    'Telefon 0123456789',
+    'Todesfall prüfen',
+  ])
+    expect(turn.safeParse({ ...input, instruction }).success).toBe(false)
+  for (const change of [
+    { consent: false },
+    { previous: 'foo@example.test' },
+    { scope: 'reply' },
+    { transcript: [] },
+    { recipient: 'x' },
+  ])
+    expect(turn.safeParse({ ...input, ...change }).success).toBe(false)
+})

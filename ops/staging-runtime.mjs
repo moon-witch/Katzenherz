@@ -1,7 +1,9 @@
 // Render a private Coolify service. Resolve secrets through Coolify at runtime.
-const [mode, image, network, option] = process.argv.slice(2)
-const loginRelay = option === '--login-relay'
-if (option && (!loginRelay || mode !== 'run')) throw Error('Invalid staging option')
+const [mode, image, network, ...options] = process.argv.slice(2)
+const loginRelay = options.includes('--login-relay')
+const assistant = options.includes('--assistant')
+if (options.some((option) => !['--assistant', '--login-relay'].includes(option) || mode !== 'run'))
+  throw Error('Invalid staging option')
 if (
   !['bootstrap', 'migrate', 'run'].includes(mode) ||
   ![image, network].every((s) => /^[a-z0-9]{24}$/.test(s))
@@ -45,7 +47,7 @@ ${common}
     expose: ['3000']
     environment:
 ${settings}
-      KH_STAGE_PASSWORD: \${KH_STAGE_PASSWORD}${
+      KH_STAGE_PASSWORD: \${KH_STAGE_PASSWORD}${assistant ? '\n      OPENAI_API_KEY: ${OPENAI_API_KEY}' : ''}${
         loginRelay
           ? ['SMTP_USER', 'SMTP_PASSWORD']
               .map((key) => '\n      KH_OTP_' + key + ': ${KH_OTP_' + key + '}')

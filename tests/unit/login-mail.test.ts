@@ -56,7 +56,10 @@ test('only the staging web container can opt into SMTP for codes', () => {
       { encoding: 'utf8' },
     )
   expect(compose()).not.toContain('KH_OTP_')
-  const [web, worker] = compose('--login-relay').split('  worker:')
+  expect(compose('--login-relay')).not.toContain('OPENAI_API_KEY')
+  const [web, worker] = compose('--login-relay', '--assistant').split('  worker:')
+  expect(web).toContain('OPENAI_API_KEY: ${OPENAI_API_KEY}')
+  expect(worker).not.toContain('OPENAI_API_KEY')
   for (const key of Object.keys(relay).filter((k) => k.startsWith('KH_OTP_')))
     expect(web).toContain(key + ': ${' + key + '}')
   expect(worker).not.toContain('KH_OTP_')

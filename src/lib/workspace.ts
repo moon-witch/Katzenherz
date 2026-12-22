@@ -187,7 +187,7 @@ export const tasks = {
 } as const satisfies Record<string, Task>
 export type Intent = keyof typeof tasks
 export const intents = Object.keys(tasks) as Intent[]
-// Commands never leave the browser. Writing assistance has its own explicit consent boundary.
+// Manual commands stay local. Only explicitly selected public writing requests use the model.
 export function classify(input: string): Intent | 'queue' | null {
   const text = input.trim().toLocaleLowerCase('de')
   const rules: [RegExp, Intent | 'queue'][] = [
@@ -198,11 +198,11 @@ export function classify(input: string): Intent | 'queue' | null {
     [/passkey|schlüssel|gerät/, 'device'],
     [/aufgaben|noch offen|zu tun/, 'queue'],
     [/instagram|import/, 'instagram'],
+    [/aktuelles|geschichte|artikel|blog/, 'story'],
     [/beitrag|beiträge/, 'payment'],
     [/ältere|wiederherstell|verlauf|version/, 'restore'],
     [/aktion|kampagne/, 'campaign'],
     [/über uns|webseite|seite|verein/, 'page'],
-    [/geschichte|aktuelles/, 'story'],
     [/neu.*(katze|kater)|(katze|kater).*anlegen/, 'newCat'],
     [/profil|sichtbarkeit/, 'profile'],
     [/entwürfe/, 'drafts'],
