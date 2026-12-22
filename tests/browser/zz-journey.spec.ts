@@ -51,6 +51,10 @@ test('Approved journey · source publication, stack, catalogue, login and benefi
     await page.goto('/de')
     await expect(page.locator('.rapid,.current,.post')).toHaveCount(0)
     await expect(page.locator('main h1')).toBeVisible()
+    await page.locator('header nav .give').click()
+    await expect(page).toHaveURL(/\/de\/spenden$/)
+    await expect(page.locator('#donation option')).toHaveCount(1)
+    await expect(page.locator('#donation form')).toHaveAttribute('action', '/de/spenden')
     await sql`update campaigns set open=true where slug='winter'`
     for (const [index, id] of ids.entries()) {
       await sql`update animals set listed=true where id=${id}`
@@ -91,6 +95,7 @@ test('Approved journey · source publication, stack, catalogue, login and benefi
     await page.locator('.front .printLink').focus()
     await page.keyboard.press('ArrowRight')
     await expect(page.locator('.front .action')).toContainText('Onkel')
+    await expect(page.locator('#menu a').nth(1)).toHaveAttribute('href', '/de/aktionen/winter')
     await page.locator('.rapid').click()
     await expect(page).toHaveURL(/aktionen\/winter$/)
     await capture('project')
@@ -154,6 +159,11 @@ test('Approved journey · source publication, stack, catalogue, login and benefi
     await expect(page.locator('.rapid')).toHaveAttribute('href', '/el/aktionen/' + example)
     await expect(page.locator('.rapid img')).toHaveCount(0)
     await expect(page.locator('#menu a').nth(1)).toHaveAttribute('href', '/el/aktionen')
+    await page.goto('/el/aktionen')
+    await expect(page.locator('.projects a.action')).toHaveCount(2)
+    await page.locator('.projects a.action[href$="' + example + '#donation"]').click()
+    await expect(page.locator('#donation [name=campaign]')).toHaveValue(example)
+    await expect(page.locator('main h1')).toHaveCount(1)
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390)
   } finally {
     await sql`update animals set listed=false where id in ${sql(ids)}`

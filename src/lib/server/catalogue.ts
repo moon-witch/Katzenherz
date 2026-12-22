@@ -18,6 +18,8 @@ type Query = {
   places?: string[]
   id?: string
   featured?: boolean
+  savedOnly?: boolean
+  availableOnly?: boolean
 }
 export function catalogue({ db, member, locale, fixtures }: App.Locals, options: Query = {}) {
   const v = options.filters ?? {}
@@ -41,9 +43,10 @@ export function catalogue({ db, member, locale, fixtures }: App.Locals, options:
       needs: a.needs,
       available: a.available,
       language: sql<Locale>`case when (${translation}) is null then 'de' else ${locale}::text end`,
-      story: options.filters
-        ? sql<string>`''`
-        : sql<string>`coalesce((${translation})->>'story',${p.story})`,
+      story:
+        options.filters || options.availableOnly || options.places
+          ? sql<string>`''`
+          : sql<string>`coalesce((${translation})->>'story',${p.story})`,
       photo: p.photo,
       alt: sql<string | null>`coalesce((${translation})->>'alt',${p.alt})`,
       caption: sql<string | null>`coalesce((${translation})->>'caption',${r.content}->>'caption')`,
@@ -62,6 +65,8 @@ export function catalogue({ db, member, locale, fixtures }: App.Locals, options:
     )
     .where(
       and(
+        options.savedOnly ? isNotNull(f.userId) : undefined,
+        options.availableOnly ? eq(a.available, true) : undefined,
         options.id ? eq(a.id, options.id) : undefined,
         options.featured ? sql`${rank}>0 and ${a.available} and ${p.photo} is not null` : undefined,
         options.places ? sql`${a.available} and ${l.name} in ${options.places}` : undefined,

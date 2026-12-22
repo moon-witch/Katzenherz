@@ -20,9 +20,9 @@ export const load: PageServerLoad = async ({ locals, url }) => {
   const [day] = await locals.db.$client<
     { today: string }[]
   >`select (now() at time zone 'Europe/Zurich')::date::text today`
-  const cats = (await catalogue(locals))
-    .filter((c) => c.available)
-    .map(({ id, name, photo, location }) => ({ id, name, photo, location }))
+  const cats = (await catalogue(locals, { availableOnly: true })).map(
+    ({ id, name, photo, location }) => ({ id, name, photo, location }),
+  )
   if (selected && !cats.some((c) => c.id === selected)) error(404)
   return { months: Number(months || 3), selected, today: day.today, cats, key: crypto.randomUUID() }
 }

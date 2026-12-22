@@ -500,6 +500,8 @@ test('S4 closed campaign remains readable without checkout', async ({ page }) =>
     await page.goto('/el/aktionen')
     await page.locator('a[href="/el/aktionen/' + slug + '"]').click()
     await expect(page.getByText('Έκλεισε', { exact: true })).toBeVisible()
+    await expect(page.locator('header nav .give')).toHaveAttribute('href', '#donation')
+    await expect(page.locator('#donation a[href="/el/spenden"]')).toBeVisible()
     await expect(page.locator('form')).toHaveCount(0)
     expect(
       (
