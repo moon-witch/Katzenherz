@@ -7,6 +7,7 @@
   import { afterNavigate, beforeNavigate } from '$app/navigation'
   import { page } from '$app/state'
   import { install } from '$lib/install'
+  import { scrollHeader } from '$lib/scrollHeader'
   import SiteFooter from '$lib/SiteFooter.svelte'
   import Icon from '$lib/Icon.svelte'
   import { journey } from '$lib/journey'
@@ -23,8 +24,26 @@
   function leaveEditor(event: MouseEvent) {
     if (data.editor && dirty && !confirm(t.discardForm)) event.preventDefault()
   }
-  let area = $derived(data.path.split('/')[1])
+  let area = $derived(data.path.split('/')[1] ?? '')
   let office = $derived(data.editor && area === 'admin')
+  let mast: HTMLElement
+  let resetHeader: (() => void) | undefined
+  let moving = $derived(
+    !office &&
+      area !== 'admin' &&
+      !data.path.startsWith('/mein-bereich/fragen/') &&
+      !data.path.startsWith('/mein-bereich/zahlungen/'),
+  )
+  $effect(() => {
+    if (moving) {
+      const header = scrollHeader(mast)
+      resetHeader = header.reset
+      return () => {
+        resetHeader = undefined
+        header.destroy()
+      }
+    }
+  })
   let saved = $derived(data.path === '/mein-bereich/favoriten')
   let offline = $state(typeof navigator !== 'undefined' && !navigator.onLine)
   let menu: HTMLElement
@@ -88,6 +107,7 @@
       location.reload()
       return
     }
+    resetHeader?.()
     edited = false
     picker?.hidePopover?.()
     dirty = false
@@ -154,7 +174,10 @@
     />{/each}
 </svelte:head>
 <a class="skip" href="#main">{t.skip}</a>
-<header class={{ office, capturing: ['/admin/offline', '/admin/instagram'].includes(data.path) }}>
+<header
+  bind:this={mast}
+  class={{ moving, office, capturing: ['/admin/offline', '/admin/instagram'].includes(data.path) }}
+>
   <a class="brand" aria-current={!primary ? 'page' : undefined} href={base}
     ><img width="185" src="/logo.png" alt="KatzenHerz" /></a
   >
@@ -256,14 +279,14 @@
         href={base + '/anmelden'}>{t.logout}</a
       >{/if}
   </div>
+  {#if data.stage && !office}<div class="trial">
+      {data.locale === 'en'
+        ? 'Preview · Test availability and payments'
+        : data.locale === 'el'
+          ? 'Προεπισκόπηση · Δοκιμαστική διαθεσιμότητα και πληρωμές'
+          : 'Vorschau · Verfügbarkeit und Zahlungen nur zum Test'}
+    </div>{/if}
 </header>
-{#if data.stage && !office}<div class="trial">
-    {data.locale === 'en'
-      ? 'Preview · Test availability and payments'
-      : data.locale === 'el'
-        ? 'Προεπισκόπηση · Δοκιμαστική διαθεσιμότητα και πληρωμές'
-        : 'Vorschau · Verfügbarkeit und Zahlungen nur zum Test'}
-  </div>{/if}
 <main id="main" class={{ opening: !area }}>{@render children()}</main>
 {#if !office}
   <SiteFooter locale={data.locale} donate={appealFooter ? donation : undefined}>
@@ -287,6 +310,28 @@
 {/if}
 
 <style>
+  header.moving {
+    position: sticky;
+    top: calc(var(--site-inset) - var(--header-height, 0px));
+    z-index: var(--kh-layer-dock);
+    background: var(--kh-palette-paper);
+    transition: top var(--bar-duration) ease-out;
+  }
+  header.moving::before {
+    content: '';
+    position: absolute;
+    inset: calc(-1 * env(safe-area-inset-top, 0px)) 0 0;
+    background: inherit;
+    box-shadow: 0 0 0 100vmax var(--kh-palette-paper);
+    clip-path: inset(0 -100vmax);
+    z-index: -1;
+  }
+  header.moving:has(.staff) {
+    flex-wrap: wrap;
+  }
+  header:has(.staff) .trial {
+    flex-basis: 100%;
+  }
   .trial {
     text-align: center;
     font-size: 12px;
@@ -370,6 +415,10 @@
     .compact,
     .cats :global(svg) {
       display: none;
+    }
+    header nav a {
+      min-width: 44px;
+      justify-content: center;
     }
     .saved {
       margin-left: auto;
@@ -539,18 +588,18 @@
     }
   }
   @media (min-width: 1151px) {
-    header:not(:has(.staff)) + .trial {
+    header:not(:has(.staff)) .trial {
       position: absolute;
-      inset: calc(68px + env(safe-area-inset-top)) 15% auto;
+      inset: 68px 15% auto;
       text-align: center;
       background: none;
       font-size: 11px;
     }
   }
   @media (max-width: 1150px) {
-    header:not(:has(.staff)) + .trial {
+    header:not(:has(.staff)) .trial {
       position: absolute;
-      inset: calc(4px + env(safe-area-inset-top)) max(18%, 64px) auto max(30%, 112px);
+      inset: 4px max(16%, 58px) auto max(28%, 100px);
       display: grid;
       place-items: center;
       min-height: 58px;

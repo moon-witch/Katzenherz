@@ -118,6 +118,8 @@
     max-width: 30ch;
   }
   .action {
+    width: auto;
+    flex: none;
     min-height: 48px;
     padding: 10px 24px;
     font-weight: 800;

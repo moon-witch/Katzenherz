@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { tick } from 'svelte'
   import Card from '$lib/Card.svelte'
   import { discovery } from '$lib/discovery'
   import { filters, messages } from '$lib/i18n'
@@ -45,15 +46,33 @@
         value: Object.hasOwn(c.items, v[c.name]) ? Reflect.get(c.items, v[c.name]) : v[c.name],
       })),
   )
+  let start = 0,
+    pinned = $state(false)
+  function track(edge: HTMLElement) {
+    const observer = new IntersectionObserver(([entry]) => {
+      pinned = entry.boundingClientRect.top < 0
+    })
+    observer.observe(edge)
+    return () => observer.disconnect()
+  }
+  function followPanel() {
+    if (open && matchMedia('(max-width:760px)').matches)
+      form.style.setProperty('--shift', Math.max(0, scrollY - start) + 'px')
+  }
   let open = $state(false),
     draft = $state<Record<string, string>>({})
   let trigger = $state<HTMLButtonElement>(null!),
     panel = $state<HTMLElement>(null!),
     form = $state<HTMLFormElement>(null!)
   function close(focus = false) {
+    if (open) form?.style.removeProperty('--shift')
     open = false
     draft = { sex: '', age: '', need: '', location: '', ...v }
-    if (focus) trigger.focus()
+    if (focus) {
+      trigger.focus({ preventScroll: true })
+      const position = start
+      void tick().then(() => window.scrollTo(0, position))
+    }
   }
   function outside(target: EventTarget | null) {
     if (open && target instanceof Node && !panel.contains(target) && !trigger.contains(target))
@@ -79,6 +98,7 @@
 
 <svelte:head><title>{t.cats} · KatzenHerz</title></svelte:head>
 <svelte:window
+  onscroll={followPanel}
   onpointerdown={(e) => outside(e.target)}
   onfocusin={(e) => outside(e.target)}
   onkeydown={(e) => {
@@ -90,11 +110,12 @@
 />
 <div class="tools">
   <h1 id="catalogue" tabindex="-1">{t.cats}</h1>
+  <div class="edge" {@attach track}></div>
   {#key JSON.stringify(v)}
     <form
       bind:this={form}
       method="get"
-      class="filters"
+      class={{ filters: true, pinned, open }}
       onsubmit={(e) => {
         e.preventDefault()
         submit()
@@ -117,6 +138,7 @@
           if (open) close()
           else {
             draft = { sex: '', age: '', need: '', location: '', ...v }
+            start = scrollY
             open = true
           }
         }}>{d.filter}{active.length ? ' (' + active.length + ')' : ''}</button
@@ -174,7 +196,6 @@
 {/if}
 
 <style>
-  .tools,
   .count,
   .chips {
     display: flex;
@@ -182,8 +203,29 @@
     gap: 12px;
     flex-wrap: wrap;
   }
+  :global(main:has(.filters)) {
+    overflow-anchor: none;
+  }
   .tools {
-    justify-content: space-between;
+    display: contents;
+  }
+  .edge {
+    height: 1px;
+    margin-bottom: -1px;
+  }
+  .count,
+  .chips {
+    clear: both;
+  }
+  @media (min-width: 981px) {
+    h1 {
+      float: left;
+      max-width: calc(100% - 575px);
+      padding-top: 8px;
+    }
+    .filters {
+      margin-left: auto;
+    }
   }
   h1 {
     font-size: var(--kh-size-section);
@@ -193,7 +235,47 @@
   .filters {
     grid-template-columns: minmax(0, 1.3fr) auto minmax(0, 1fr);
     width: min(100%, 560px);
-    position: relative;
+    position: sticky;
+    top: calc(var(--site-inset) - var(--shift, 0px));
+    z-index: var(--kh-layer-sticky);
+    padding-block: 8px;
+    transition: top var(--bar-duration) ease-out;
+  }
+  .filters.open {
+    transition: none;
+    overflow-anchor: none;
+  }
+  .filters::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: var(--kh-palette-paper);
+  }
+  .filters.pinned::before {
+    box-shadow: 0 0 0 100vmax var(--kh-palette-paper);
+    clip-path: inset(0 -100vmax);
+  }
+  .filters.pinned::after {
+    content: '';
+    position: absolute;
+    bottom: 0;
+    right: 0;
+    height: 1px;
+    width: min(90vw, 1250px);
+    background: var(--kh-border-divider);
+  }
+  .grid :global(:focus),
+  .grid :global(:target) {
+    scroll-margin-top: 88px;
+  }
+  @media (max-width: 980px) {
+    .filters {
+      width: 100%;
+    }
+    .filters.pinned::after {
+      width: 100%;
+    }
   }
   .filters > button,
   .filters > input,
@@ -225,7 +307,7 @@
     box-shadow: var(--kh-shadow-floating);
     padding: 20px;
     border-radius: 20px;
-    max-height: calc(100dvh - 180px);
+    max-height: max(120px, calc(100dvh - var(--site-inset) - 180px));
     overflow: auto;
   }
   #facets:not([hidden]) {
@@ -257,6 +339,10 @@
     .grid {
       grid-template-columns: repeat(2, minmax(0, 1fr));
       gap: 17px 12px;
+    }
+    .grid :global(:focus),
+    .grid :global(:target) {
+      scroll-margin-top: 140px;
     }
     .filters {
       grid-template-columns: auto minmax(0, 1fr);

@@ -17,6 +17,66 @@ test('Catalogue uses one stable result set for direct and legacy links, facets a
       await expect(page.locator('.post,.count a')).toHaveCount(0)
       await expect(page.locator('.grid article')).toHaveCount(24)
     }
+    for (const [width, height] of [
+      [390, 844],
+      [1440, 960],
+    ]) {
+      await page.setViewportSize({ width, height })
+      await page.goto('/de/katzen')
+      await page.waitForSelector('html[data-hydrated=true]')
+      await page.evaluate(() => document.fonts.ready.then(() => true))
+      const scroll = async (y: number) => page.evaluate((y) => scrollTo(0, y), y)
+      const aligned = (shown: boolean) =>
+        page.evaluate((shown) => {
+          const rect = (selector: string) =>
+            document.querySelector(selector)!.getBoundingClientRect()
+          const header = rect('header'),
+            bar = rect('.filters'),
+            search = rect('[name=q]')
+          return (
+            Math.abs(shown ? header.top : header.bottom) < 1 &&
+            Math.abs(header.bottom - bar.top) < 1 &&
+            search.top >= bar.top &&
+            search.bottom < innerHeight &&
+            (innerWidth > 1150 || rect('header nav').bottom === innerHeight)
+          )
+        }, shown)
+      await scroll(1350)
+      await expect.poll(() => aligned(false)).toBe(true)
+      await scroll(1346)
+      await page.waitForTimeout(220)
+      expect(await aligned(false)).toBe(true)
+      await scroll(935)
+      await expect.poll(() => aligned(true)).toBe(true)
+      // A locator click scrolls sticky elements into view before dispatching.
+      const trigger = await page.locator('[aria-controls=facets]').boundingBox()
+      if (!trigger) throw Error('Missing filter')
+      await page.mouse.click(trigger.x + trigger.width / 2, trigger.y + trigger.height / 2)
+      await page.selectOption('[name=age]', 'adult')
+      await page.locator('.cancel').click()
+      await expect(page.locator('[aria-controls=facets]')).toBeFocused()
+      await expect.poll(() => page.evaluate(() => scrollY)).toBe(935)
+      await page.evaluate(
+        () =>
+          new Promise<void>((resolve) =>
+            requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
+          ),
+      )
+      await scroll(1350)
+      await expect.poll(() => aligned(false)).toBe(true)
+      const control = page.locator(width === 390 ? 'header .toggle' : 'header .brand')
+      await control.evaluate((el) => (el as HTMLElement).focus({ preventScroll: true }))
+      await expect.poll(() => aligned(true)).toBe(true)
+      if (width === 390) {
+        await control.press('Enter')
+        await expect(page.locator('#menu')).toBeVisible()
+        await page.keyboard.press('Escape')
+        await expect(control).toBeFocused()
+      }
+      await scroll(100000)
+      await expect(page.locator('footer .toggle')).toBeInViewport()
+      await scroll(0)
+    }
     await page.goto('/de/aktuelles?page=999')
     await expect(page).toHaveURL(/\/de\/aktuelles$/)
     await page.goto('/de/katzen?order=old&page=999')

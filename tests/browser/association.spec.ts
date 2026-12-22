@@ -33,6 +33,7 @@ test('W1 mobile menu, desktop destinations and deep links in every locale', asyn
     await page.goto('/')
     await expect(page).toHaveURL('http://localhost:54173/' + next)
     await page.goto(base)
+    await expect(page.locator('footer .action')).toHaveAttribute('href', base + '/spenden')
     await page.goto(base + '/arbeit?ref=test')
     await expect(page).toHaveURL('http://localhost:54173' + base + '?ref=test#arbeit')
     await page.locator('main a[href="' + base + '/arbeit/chania"]').click()

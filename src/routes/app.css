@@ -14,7 +14,18 @@
   box-sizing: border-box;
 }
 html {
+  --bar-duration: 160ms;
+  --site-inset: calc(env(safe-area-inset-top, 0px) + var(--header-height, 0px));
+  scroll-padding-top: calc(var(--header-height, 0px) + env(safe-area-inset-top, 0px));
   scroll-padding-bottom: calc(120px + env(safe-area-inset-bottom));
+}
+html[data-header-hidden] {
+  --site-inset: env(safe-area-inset-top, 0px);
+}
+@media (prefers-reduced-motion: reduce) {
+  html {
+    --bar-duration: 0ms;
+  }
 }
 body {
   padding: env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left);
@@ -45,7 +56,7 @@ a:hover {
   position: absolute;
   top: -100px;
   background: white;
-  z-index: 5;
+  z-index: var(--kh-layer-toast);
 }
 .skip:focus {
   top: 0;

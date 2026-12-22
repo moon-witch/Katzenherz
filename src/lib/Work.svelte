@@ -101,6 +101,7 @@
   }
   .places p {
     max-width: 55ch;
+    font-weight: 400;
     font-size: 16px;
   }
   span {
