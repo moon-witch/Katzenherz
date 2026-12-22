@@ -11,7 +11,7 @@
 
 <Checkout bind:this={checkout} {data} invalid={form?.invalid} />
 
-<a class="gift" href={'/' + data.locale + '/schenken'}>{gifts[data.locale].give} →</a>
+<a class="gift" href={'/' + data.locale + '/schenken'}>{gifts[data.locale].give}</a>
 
 <style>
   .gift {

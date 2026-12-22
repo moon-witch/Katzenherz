@@ -47,7 +47,7 @@
       >
       {mission[l].intro}
     </p>
-    <a href={base + '/arbeit'}>{site.nav.arbeit} →</a>
+    <a href={base + '/arbeit'}>{site.nav.arbeit}</a>
   </section>{/if}
 {#if item}
   <article class="current">
@@ -67,18 +67,18 @@
         max={c.target}
         value={Math.max(0, Math.min(c.total, c.target))}
       ></progress>
-      <a class="action" href={item.href}>{j.open} →</a>
+      <a class="action" href={item.href}>{j.open}</a>
     </div>
   </article>
   {#if other.length}<div class="more">
       {#each other as a (a.href)}<a href={a.href}
           >{#if a.src}<img src={a.src} alt="" />{/if}<span lang={a.lang}>{a.title}</span>{a.demo
             ? ' · ' + j.demo
-            : ''}{a.lang !== l ? ' · ' + t.fallback : ''} →</a
-        >{/each}<a href={base + '/aktionen'}>{j.more} ({data.count}) →</a>
+            : ''}{a.lang !== l ? ' · ' + t.fallback : ''}</a
+        >{/each}<a href={base + '/aktionen'}>{j.more} ({data.count})</a>
     </div>{/if}
 {:else if data.unavailable}<p role="status">{j.failed}</p>{:else if data.results}<a
-    href={base + '/aktionen'}>{j.projects} · {impact[l].results} →</a
+    href={base + '/aktionen'}>{j.projects} · {impact[l].results}</a
   >{/if}
 <section class="mission">
   {#if active && data.pages.verein}<p>

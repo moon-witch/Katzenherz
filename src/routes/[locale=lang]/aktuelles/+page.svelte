@@ -53,7 +53,7 @@
     </a>
   {:else}<p>
       {giving[locale].empty}
-      <a href={'/' + locale + '/arbeit'}>{association[locale].nav.arbeit} →</a>
+      <a href={'/' + locale + '/arbeit'}>{association[locale].nav.arbeit}</a>
     </p>{/each}
 </div>
 

@@ -89,7 +89,7 @@
     {/if}
     {#if !cat}<p>
         <a href={base + '/aktionen'}
-          >{impact[data.locale].campaigns} &amp; {impact[data.locale].results} →</a
+          >{impact[data.locale].campaigns} &amp; {impact[data.locale].results}</a
         >
       </p>{/if}
   </section>
@@ -170,9 +170,9 @@
           >{/if}
       </form>{/if}
     {#if campaign}
-      <a href={base + '/spenden'}>{j.general} →</a>
+      <a href={base + '/spenden'}>{j.general}</a>
       {#if !campaign.open}{#each data.campaigns as c (c.id)}<p>
-            <a href={appeal(c, data.locale).href}>{appeal(c, data.locale).title} →</a>
+            <a href={appeal(c, data.locale).href}>{appeal(c, data.locale).title}</a>
           </p>{/each}{/if}
       {#each data.reports.slice(0) as item (item.entry)}<Story
           {item}

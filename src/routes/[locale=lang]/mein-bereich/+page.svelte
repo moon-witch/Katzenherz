@@ -59,7 +59,7 @@
 </div>
 {#if data.plans.some((p) => p.grace && !p.graceEnded && p.state === 'active')}<a
     class="action"
-    href={base + '/zahlungen'}>{t.billing} · {t.retry} →</a
+    href={base + '/zahlungen'}>{t.billing} · {t.retry}</a
   >{/if}
 <div class="columns">
   <section>
@@ -88,21 +88,21 @@
           ><span class="arrow">→</span>
         </button>
       {:else}
-        <a href={'/' + data.locale + '/katzen'}>{messages[data.locale].cats} →</a>
+        <a href={'/' + data.locale + '/katzen'}>{messages[data.locale].cats}</a>
       {/each}
     </form>
     <nav aria-label={journey[data.locale].manage}>
-      <a href={base + '/patenschaften'}>{t.plans} →</a>
-      <a href={base + '/fragen'}>{questions[data.locale].list} →</a>
-      <a href={base + '/geschenke'}>{gifts[data.locale].mine} →</a>
+      <a href={base + '/patenschaften'}>{t.plans}</a>
+      <a href={base + '/fragen'}>{questions[data.locale].list}</a>
+      <a href={base + '/geschenke'}>{gifts[data.locale].mine}</a>
       <a class="impact" href={base + '/wirkung'}
         ><span
           >{impact[data.locale].link}<small
             >{impact[data.locale].all} · {money(data.locale, data.total)}</small
           ></span
-        > →</a
+        ></a
       >
-      <a href={base + '/zahlungen'}>{t.billing} →</a>
+      <a href={base + '/zahlungen'}>{t.billing}</a>
     </nav>
   </section>
   <section>
@@ -119,7 +119,7 @@
         {#each data.posts as post, i (post.id)}
           <Update {post} locale={data.locale} />
           {#if i === 0 && data.selected}{@render links()}{/if}
-          <a href={base + '/nachrichten/' + post.id}>{post.name} · {t.updates} →</a>
+          <a href={base + '/nachrichten/' + post.id}>{post.name} · {t.updates}</a>
         {:else}<p>{t.empty}</p>{/each}
         {#if !data.posts.length && data.selected}{@render links()}{/if}
         <Pager
@@ -136,9 +136,9 @@
   {#if data.selected}
     <div class="links">
       {#if data.selected.ask}<a class="action" href={base + '/fragen/' + data.selected.id}
-          >{questions[data.locale].ask} →</a
+          >{questions[data.locale].ask}</a
         >{/if}
-      <a href={base + '/katzen/' + data.selected.id}>{labels[3]} →</a>
+      <a href={base + '/katzen/' + data.selected.id}>{labels[3]}</a>
     </div>
   {/if}
 {/snippet}

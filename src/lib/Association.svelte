@@ -1,7 +1,6 @@
 <script lang="ts">
   import { association } from './association'
   import { messages, type Locale } from './i18n'
-  import Icon from './Icon.svelte'
   import PageIntro from './PageIntro.svelte'
   import Postcard from './Postcard.svelte'
   let {
@@ -33,7 +32,7 @@
       <strong>{t.campaigns}</strong>
       {#each campaigns as item (item.slug)}
         <a href={base + '/aktionen/' + item.slug}
-          ><span lang={item.fallback ? 'de' : locale}>{item.title} →</span>{item.fallback
+          ><span lang={item.fallback ? 'de' : locale}>{item.title}</span>{item.fallback
             ? ' · ' + messages[locale].fallback
             : ''}</a
         >
@@ -45,7 +44,7 @@
       {#each areas as area (area)}
         <a href={base + '/arbeit/' + area}
           ><Postcard variant="tile" scene={area} />
-          <h2>{t[area][4]} <Icon name="arrow" /></h2>
+          <h2>{t[area][4]}</h2>
           {t[area][5]}</a
         >
       {/each}
@@ -53,7 +52,7 @@
       {#each ['katzen', 'schenken', 'spenden'] as path, i (path)}
         <a href={base + '/' + path}
           ><Postcard variant="tile" scene={i === 0 ? 'pirate' : i === 1 ? 'cali' : 'team'} />
-          <h2>{t.offers[2 * i]} <Icon name="arrow" /></h2>
+          <h2>{t.offers[2 * i]}</h2>
           {t.offers[2 * i + 1]}</a
         >
       {/each}
@@ -64,8 +63,8 @@
     <Postcard variant="poster" scene={section === 'verein' ? 'team' : section} />
     <div>
       <PageIntro fields={copy} {language} {locale} />
-      <a class="action" href={base + '/arbeit'}>{t.nav.arbeit} →</a>
-      {#if about}<a href={base + '/kontakt'}>{t.nav.kontakt} →</a>{/if}
+      <a class="action" href={base + '/arbeit'}>{t.nav.arbeit}</a>
+      {#if about}<a href={base + '/kontakt'}>{t.nav.kontakt}</a>{/if}
     </div>
   </div>
 {/if}
@@ -80,7 +79,7 @@
     <details>
       <summary>{t.faq[2]}</summary>
       <p>{t.faq[3]}</p>
-      <a href={base + '/kontakt'}>{t.nav.kontakt} →</a>
+      <a href={base + '/kontakt'}>{t.nav.kontakt}</a>
     </details>
   {:else}
     {#if cats.length}<h2>{t.cats}</h2>
@@ -92,7 +91,7 @@
         >{/if}{/if}
     {#if campaigns.length}<h2>{t.campaigns}</h2>
       {#each campaigns as item (item.slug)}<a href={base + '/aktionen/' + item.slug}>
-          <span lang={item.fallback ? 'de' : locale}>{item.title} →</span>{#if item.fallback}
+          <span lang={item.fallback ? 'de' : locale}>{item.title}</span>{#if item.fallback}
             · {messages[locale].fallback}{/if}</a
         >{/each}{/if}
     <a href={base + '/aktuelles'}>{t.nav.aktuelles}</a>

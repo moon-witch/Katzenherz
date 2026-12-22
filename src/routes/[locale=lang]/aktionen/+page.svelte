@@ -19,7 +19,7 @@
     </section>
   {:else}<p>{data.campaigns ? giving[data.locale].empty : journey[data.locale].failed}</p>{/each}
 </div>
-<a href={'/' + data.locale + '/spenden'}>{journey[data.locale].general} →</a>
+<a href={'/' + data.locale + '/spenden'}>{journey[data.locale].general}</a>
 
 {#if data.reports.length}
   <details class="archive">

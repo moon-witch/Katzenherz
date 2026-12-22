@@ -37,7 +37,7 @@
   <div>
     {#if copy.language !== locale}<small>{messages[locale].fallback}</small>{/if}
     {#if card}<h3 lang={copy.language}>{copy.title}</h3>
-      <a href={url + '/' + item.entry}>{impact[locale].read} →</a>
+      <a href={url + '/' + item.entry}>{impact[locale].read}</a>
     {:else}
       <h1 lang={copy.language}>{copy.title}</h1>
       <p>

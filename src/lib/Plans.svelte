@@ -32,7 +32,7 @@
             alt={cat.alt ?? ''}
             lang="de"
           />{/if}
-        <strong>{cat.name ?? messages[data.locale].colony} · {cat.location} →</strong>
+        <strong>{cat.name ?? messages[data.locale].colony} · {cat.location}</strong>
         <span>{cat.active ? t.active : coverage[data.locale].history}</span>
       </a>
     {/each}
@@ -48,7 +48,7 @@
             ? t.active
             : coverage[data.locale].upcoming}
       </p>
-      {#if gift.started}<a href={base + '/katzen/' + gift.animal}>{t.updates} →</a>{:else}<p>
+      {#if gift.started}<a href={base + '/katzen/' + gift.animal}>{t.updates}</a>{:else}<p>
           {gifts[data.locale].notice}
         </p>{/if}
     </section>
@@ -83,10 +83,10 @@
     </p>
     {#if plan.confirmed}<p>{c.confirmed} · {when(data.locale, plan.confirmed)}</p>{/if}
     <a href={'/' + data.locale + '/beitrag/' + plan.id}>{t.reference} · {plan.id.slice(-8)}</a>
-    <a href={base + '/katzen/' + plan.animal}>{t.updates} →</a>
+    <a href={base + '/katzen/' + plan.animal}>{t.updates}</a>
     {#if plan.grace && plan.state === 'active'}<a
         class="action"
-        href={base + '/zahlungen/' + plan.id}>{t.refresh} →</a
+        href={base + '/zahlungen/' + plan.id}>{t.refresh}</a
       >{/if}
     {#if billing && plan.state === 'active'}
       {#each ['cancel', 'revoke'] as action (action)}
@@ -104,9 +104,9 @@
       {/each}
     {/if}
   </section>
-{:else}<a href={'/' + data.locale + '/katzen'}>{messages[data.locale].cats} →</a>{/each}
+{:else}<a href={'/' + data.locale + '/katzen'}>{messages[data.locale].cats}</a>{/each}
 {#if billing}
-  <a href={base + '/wirkung'}>{impact[data.locale].link} →</a>
+  <a href={base + '/wirkung'}>{impact[data.locale].link}</a>
   <h2>{t.history}</h2>
   {#each data.payments as payment (payment)}<p>
       {payment.name ?? (payment.animal ? messages[data.locale].colony : t.association)} · {payment.method}
@@ -114,7 +114,7 @@
     </p>{/each}
   <p>{t.total} · {money(data.locale, data.total)}</p>
 {:else}
-  <a class="action" href={base + '/zahlungen'}>{t.billing} →</a>
+  <a class="action" href={base + '/zahlungen'}>{t.billing}</a>
 {/if}
 
 <style>

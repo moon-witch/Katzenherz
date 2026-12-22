@@ -105,6 +105,13 @@
 <svelte:window
   onoffline={() => (offline = true)}
   ononline={() => (offline = false)}
+  onkeydown={(e) => {
+    if (e.key === 'Escape' && picker?.matches(':popover-open')) {
+      e.preventDefault()
+      picker.hidePopover()
+      anchor.focus({ preventScroll: true })
+    }
+  }}
   onresize={position}
   onscroll={position}
   oninput={(e) => {

@@ -37,13 +37,13 @@
         <span>{money(locale, row.amount)}</span>
       </a>
     {:else}<p>{t.empty}</p>{/each}
-    <a href={base + '/mein-bereich/zahlungen'}>{g.billing} →</a>
+    <a href={base + '/mein-bereich/zahlungen'}>{g.billing}</a>
   </section>
   <aside>
     <h2>{t.help}</h2>
     <p>{t.together}</p>
     {#if data.story}<Story item={data.story} {locale} card />{/if}
-    <a href={base + '/aktuelles'}>{t.news} →</a>
+    <a href={base + '/aktuelles'}>{t.news}</a>
     {#if data.campaigns.length}
       <h3>{t.campaigns} &amp; {t.results}</h3>
       <p>
@@ -57,7 +57,7 @@
           {campaign}
           {locale}
         />{/each}
-      <a href={base + '/aktionen'}>{t.campaigns} →</a>
+      <a href={base + '/aktionen'}>{t.campaigns}</a>
     {/if}
   </aside>
 </div>

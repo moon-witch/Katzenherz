@@ -37,13 +37,13 @@
         {#if data.cat.ask}<a
             class="action"
             href={'/' + data.locale + '/mein-bereich/fragen/' + data.id}
-            >{questions[data.locale].ask} →</a
+            >{questions[data.locale].ask}</a
           >{/if}
-        {#if !data.cat.ask}<a href={base + '/fragen'}>{questions[data.locale].list} →</a>{/if}
+        {#if !data.cat.ask}<a href={base + '/fragen'}>{questions[data.locale].list}</a>{/if}
         {#if video}<a href={base + '/medien/' + video.id}
-            >{data.locale === 'el' ? 'Βίντεο' : 'Video'} →</a
+            >{data.locale === 'el' ? 'Βίντεο' : 'Video'}</a
           >{/if}
-        {#if note}<a href={base + '/nachrichten/' + note.id}>{labels[1]} →</a>{/if}
+        {#if note}<a href={base + '/nachrichten/' + note.id}>{labels[1]}</a>{/if}
       </section>
       {#if data.cats.length}
         <section class="paper">
@@ -54,7 +54,7 @@
               href={base + '/katzen/' + cat.id}
               >{cat.name ?? messages[data.locale].colony} · {cat.location} · {cat.active
                 ? t.active
-                : coverage[data.locale].history} →</a
+                : coverage[data.locale].history}</a
             >
           {/each}
         </section>

@@ -12,7 +12,7 @@
   <h1>
     {#if data.locale.startsWith('de')}Meine <em>Geschenke</em>{:else}{t.mine}{/if}
   </h1>
-  <a href={'/' + data.locale + '/schenken'}>{t.give} →</a>
+  <a href={'/' + data.locale + '/schenken'}>{t.give}</a>
   {#each data.items as item (item.id)}
     <section class="split">
       <div><GiftCard card={item} locale={data.locale} download /></div>

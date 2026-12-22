@@ -27,15 +27,15 @@
       </form>
     {/if}
     {#snippet aside()}
-      {#if data.cat.active}<a href={base + '/katzen/' + data.animal}>{t.back} →</a>{/if}
-      {#if data.thread && data.cat.eligible}<a href={path}>{t.new} →</a>{/if}
+      {#if data.cat.active}<a href={base + '/katzen/' + data.animal}>{t.back}</a>{/if}
+      {#if data.thread && data.cat.eligible}<a href={path}>{t.new}</a>{/if}
       {#each data.items as item (item.id)}
         {#if item.id !== data.thread}<a href={path + '/' + item.id}
             >{when(data.locale, item.updated)} · {item.closed
               ? t.closed
               : item.answered
                 ? t.answered
-                : t.open} →</a
+                : t.open}</a
           >{/if}
       {/each}
     {/snippet}

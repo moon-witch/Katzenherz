@@ -59,7 +59,7 @@
       <h1>{labels[0]} <em>{name ?? messages[locale].colony}</em></h1>
       {#if copy.language !== locale}<small>{messages[locale].fallback}</small>{/if}
       <p lang={copy.language}>{copy.story}</p>
-      {#if !preview}<a href={'/' + locale + '/aktuelles'}>{labels[4]} →</a>{/if}
+      {#if !preview}<a href={'/' + locale + '/aktuelles'}>{labels[4]}</a>{/if}
     </section>
   </div>
   <footer>

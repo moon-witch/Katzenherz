@@ -37,7 +37,14 @@
       items: Object.fromEntries(data.locations.map((x) => [x, x])),
     },
   ])
-  let active = $derived(choices.filter((c) => v[c.name]))
+  let active = $derived(
+    choices
+      .filter((c) => v[c.name])
+      .map((c) => ({
+        ...c,
+        value: Object.hasOwn(c.items, v[c.name]) ? Reflect.get(c.items, v[c.name]) : v[c.name],
+      })),
+  )
   let open = $state(false),
     draft = $state<Record<string, string>>({})
   let trigger = $state<HTMLButtonElement>(null!),
@@ -146,8 +153,7 @@
     {#each active as c (c.name)}
       <a
         href={base + searchSuffix({ ...v, [c.name]: '', page: '' })}
-        aria-label={t.remove + ' ' + c.label + ' ' + (Reflect.get(c.items, v[c.name]) ?? v[c.name])}
-        >{Reflect.get(c.items, v[c.name]) ?? v[c.name]} ×</a
+        aria-label={t.remove + ' ' + c.label + ' ' + c.value}>{c.value} ×</a
       >
     {/each}
   </div>{/if}

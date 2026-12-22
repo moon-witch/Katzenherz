@@ -74,7 +74,7 @@
   >
   {#if detail}
     {#if !preview}
-      {#if campaign.open}<a class="action" href="#donation">{j.give} →</a>{:else}<p>
+      {#if campaign.open}<a class="action" href="#donation">{j.give}</a>{:else}<p>
           {g.closed}
         </p>{/if}
     {/if}
@@ -95,7 +95,7 @@
             : 'Wir zählen bestätigte Spenden abzüglich Erstattungen. Nach Abschluss nehmen wir keine neuen Spenden für diese Aktion an. Ergebnisse und veröffentlichte Berichte bleiben hier verfügbar.'}
       </p>
     </details>
-  {:else if !meterOnly && campaign.open}<a class="action" href={href + '#donation'}>{j.give} →</a
+  {:else if !meterOnly && campaign.open}<a class="action" href={href + '#donation'}>{j.give}</a
     >{/if}
 </div>
 

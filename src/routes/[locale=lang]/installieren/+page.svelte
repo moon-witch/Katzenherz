@@ -37,7 +37,7 @@
       {/each}
     {/if}
     <p>{t.launch}</p>
-    <a class="action" href={'/' + data.locale}>{t.home} →</a>
+    <a class="action" href={'/' + data.locale}>{t.home}</a>
   </section>
 </div>
 

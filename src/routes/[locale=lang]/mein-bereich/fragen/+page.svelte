@@ -17,12 +17,12 @@
         ? t.closed
         : item.answered
           ? t.answered
-          : t.open} · {when(data.locale, item.updated)} →</a
+          : t.open} · {when(data.locale, item.updated)}</a
     >
   {:else}<p>{t.empty}</p>{/each}
   {#if data.cats.length}<h2>{t.new}</h2>
     {#each data.cats as cat (cat.id)}<a class="paper" href={base + '/fragen/' + cat.id}
-        >{cat.name ?? messages[data.locale].colony} · {cat.location} →</a
+        >{cat.name ?? messages[data.locale].colony} · {cat.location}</a
       >{/each}
   {/if}
 </div>

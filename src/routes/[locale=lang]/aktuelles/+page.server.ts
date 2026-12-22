@@ -1,3 +1,4 @@
+import { redirect } from '@sveltejs/kit'
 import { searchValues } from '$lib/browse'
 import type { PageServerLoad } from './$types'
 export const load: PageServerLoad = async ({ locals, url }) => {
@@ -22,6 +23,7 @@ select *,count(*) over()::int total from (select m.animal id,null::uuid image,a.
  union all select entry,case when image then version end,coalesce(content->'translations'->${locale}::text->>'title',content->>'title'),published,'aktuelles',${locale}::text<>'de' and not (content->'translations' ? ${locale}::text),content->>'source' like 'https://www.katzenherz.ch/kreta#%' or content->>'source' like 'https://www.katzenherz.ch/elefsiaathen#%',
  case when not image then left(coalesce(content->'translations'->${locale}::text->>'story',content->>'story'),241) end,
  content->>'location' from published_stories) items order by published desc,id,kind limit ${size} offset ${(page - 1) * size}`
+  if (page > 1 && !rows.length) redirect(307, url.pathname)
   return {
     size,
     page,

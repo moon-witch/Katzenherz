@@ -1537,7 +1537,7 @@ async function storyJourney(
   )
   await payer.goto('/de/mein-bereich/wirkung')
   await payer.locator('main a[href="/de/aktionen/winter"]').first().click()
-  await payer.getByText('Zum Bericht →').click()
+  await payer.getByText('Zum Bericht', { exact: true }).click()
   await editor.goto('/de/aktionen/winter')
   await capture('campaign')
   await expect(payer).toHaveURL(new RegExp(story + '$'))

@@ -473,7 +473,7 @@ async function mixed(
     await expect(page.locator('#updates article')).toHaveCount(2)
     for (const text of ['Im Geschenk', 'Im Monatsabo'])
       await expect(page.getByText(text)).toBeVisible()
-    await expect(page.getByText('Privat fragen →')).toHaveCount(0)
+    await expect(page.getByText('Privat fragen', { exact: true })).toHaveCount(0)
     for (const path of [direct, timeline + '?older=' + latest.id, base + '?older=' + latest.id])
       expect((await page.request.get(path)).status()).toBe(404)
     for (const path of [base, timeline])
@@ -485,7 +485,7 @@ async function mixed(
     await page.locator('a[href^="' + base + '/fragen/' + animal + '/"]').click()
     await expect(page.getByText('Wie geht es Luna?')).toBeVisible()
     await page.goto(base + '/katzen/' + cat)
-    await expect(page.getByText('Privat fragen →')).toBeVisible()
+    await expect(page.getByText('Privat fragen', { exact: true })).toBeVisible()
   } finally {
     await sql.end()
   }

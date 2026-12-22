@@ -126,7 +126,7 @@
               >{giving[locale].sponsor}</a
             >{/if}
           <small>{discovery[locale].terms}</small>{#if !preview}<a
-              href={'/' + locale + '/schenken?cat=' + cat.id}>{journey[locale].gift} →</a
+              href={'/' + locale + '/schenken?cat=' + cat.id}>{journey[locale].gift}</a
             >{/if}
         </section>
       {/if}
