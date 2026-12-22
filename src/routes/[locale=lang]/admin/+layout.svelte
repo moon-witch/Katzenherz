@@ -745,8 +745,7 @@
       <small>Öffentlicher Chat mit OpenAI · kostenpflichtig. Keine persönlichen Angaben.</small>
     {/if}
     <form class="ask" onsubmit={send}>
-      <button type="button" aria-label="Fotos und Videos" onclick={() => choose('update')}>+</button
-      ><textarea
+      <textarea
         rows="2"
         readonly={thinking}
         onkeydown={enter}
@@ -866,6 +865,8 @@
   }
   .prompt,
   .userline {
+    width: fit-content;
+    max-width: var(--message-width);
     background: white;
     border-radius: 18px 18px 18px 4px;
     line-height: 1.5;
@@ -877,7 +878,7 @@
   .userline {
     background: var(--kh-palette-mist);
     border-radius: 18px 18px 4px 18px;
-    margin-left: 12%;
+    margin-left: auto;
   }
   .prompt p {
     margin: 4px 0 0;
@@ -954,6 +955,7 @@
     border-radius: 20px;
   }
   dialog {
+    --message-width: 84%;
     position: fixed;
     inset: 0 0 auto auto;
     width: 440px;
@@ -1017,8 +1019,7 @@
   .cap button,
   .tabs button,
   .chip,
-  .line,
-  .ask button:first-child {
+  .line {
     color: inherit;
     background: transparent;
     min-height: 44px;

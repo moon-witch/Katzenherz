@@ -138,6 +138,34 @@ test('workspace', async ({ page, browserName }) => {
               .evaluate((n) => n.scrollHeight - n.clientHeight - n.scrollTop),
           )
           .toBeLessThan(2)
+      if (name === 'assistant') {
+        await expect(target.locator('#assistant .ask button')).toHaveCount(1)
+        await expect(target.locator('#assistant .ask button')).toHaveAccessibleName('Senden')
+      }
+      if (name === 'assistant' || name === 'proposal') {
+        const selectors = name === 'assistant' ? ['.prompt'] : ['.bubble', '.me']
+        for (const selector of selectors) {
+          const gaps = await target.locator('#assistant ' + selector).evaluateAll((nodes) =>
+            nodes.map((node) => {
+              const row = node.parentElement!
+              const style = getComputedStyle(row)
+              const left = row.getBoundingClientRect().left + parseFloat(style.paddingLeft)
+              const width =
+                row.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight)
+              const box = node.getBoundingClientRect()
+              return node.matches('.me')
+                ? (box.left - left) / width
+                : (left + width - box.right) / width
+            }),
+          )
+          expect(gaps.length).toBeGreaterThan(0)
+          expect(Math.min(...gaps)).toBeGreaterThan(0.15)
+        }
+        if (process.env.KH_BUBBLE_CAPTURE)
+          await target
+            .locator('#assistant')
+            .screenshot({ path: '.local/' + name + width + '.png', animations: 'disabled' })
+      }
       if (name === 'recent' && width === 390)
         await target
           .getByRole('heading', { name: 'Zuletzt passiert' })

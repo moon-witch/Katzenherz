@@ -568,7 +568,7 @@
   .bubble,
   .me {
     width: fit-content;
-    max-width: 95%;
+    max-width: var(--message-width, 84%);
     white-space: pre-wrap;
     overflow-wrap: anywhere;
     border-radius: 17px 17px 17px 4px;
