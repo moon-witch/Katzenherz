@@ -4,6 +4,10 @@
 
 Local development and isolated staging are active. Production remains out of scope. The first local demonstration starts with a supervised editor passkey and a manually entered profile. A supporter can filter the catalogue, choose a heart, sign in with a Mailpit code, see the favourite in another authenticated context and remove it. A different account sees its own records only.
 
+## Tab transitions · 23 December 2026
+
+Revision ed28bf2 adds shared selection and content motion to the site navigation, member and editor sections, history, assistant and preview changes. The incoming DOM animates without snapshots of previous private content. Rapid switches pick up the indicator at its current position. Reduced motion skips the movement. Local verification passed design validation, type checking, lint, build, 23 unit, 28 integration and 54 browser tests. The four focused browser checks passed again while recording the [desktop assistant](workspace-evidence/tabs-1440.webm) and [mobile member area](workspace-evidence/tabs-390.webm). Deployment is pending the service startup investigation below.
+
 ## Assistant context action · 23 December 2026
 
 [Build adc111f](https://github.com/moon-witch/Katzenherz/actions/runs/51191736415) puts Hier weiterarbeiten first in the assistant Start view with a prominent rose action, the current destination and, when available, the cat photo, name and location. The existing contextual URL and task-switch protections remain in place. Local [desktop](workspace-evidence/after-chromium-context-1440.png) and [mobile](workspace-evidence/after-chromium-context-390.png) captures use fixtures. Check, lint, build, 23 unit, 28 integration and 52 browser tests passed.
