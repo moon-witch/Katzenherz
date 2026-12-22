@@ -2,6 +2,7 @@
 import { mkdir } from 'node:fs/promises'
 import sharp from 'sharp'
 const sources = {
+  azhar: 'animals/azhar/c8e41572-1300-4949-b33c-fc62e90202c9.jpg',
   cali: 'animals/cali/41c1ce45-6e0e-48f5-862c-569142c74636.jpg',
   amber: 'animals/amber/20a4355d-f85c-4566-9cd4-995c1e322790.jpg',
   pirate: 'animals/pirate/64aaa4a8-dda6-4cdc-9b5e-34c5b60dfdb0.jpg',

@@ -20,6 +20,8 @@ export const revisionFields: Record<string, string> = {
   caption: 'Bildunterschrift',
   rights: 'Bildrechte',
   gallery: 'Weitere Fotos',
+  headline: 'Überschrift vor dem Namen',
+  caregiver: 'Betreuung',
   featured: 'Reihenfolge',
   available: 'Patenschaft',
   listed: 'Sichtbarkeit',

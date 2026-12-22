@@ -10,11 +10,13 @@ import {
 import { error, redirect } from '@sveltejs/kit'
 import type { RequestEvent } from '@sveltejs/kit'
 import { z } from 'zod'
-export function catalogue({ db, member, locale }: App.Locals) {
+export function catalogue({ db, member, locale, fixtures }: App.Locals) {
   const translation = sql`case when ${p.languages}->>${locale}::text='approved' then ${r.content}->'translations'->${locale}::text end`
   return db
     .select({
       id: a.id,
+      headline: sql<string | null>`${r.content}->>'headline'`,
+      caregiver: sql<string | null>`${r.content}->>'caregiver'`,
       featured: sql<number>`coalesce((${r.content}->>'featured')::int,0)`,
       name: a.name,
       location: l.name,
@@ -41,7 +43,15 @@ export function catalogue({ db, member, locale }: App.Locals) {
       and(eq(f.animalId, a.id), eq(f.userId, member ?? '00000000-0000-0000-0000-000000000000')),
     )
     .where(
-      and(eq(a.listed, true), eq(a.memorial, false), eq(p.current, true), isNotNull(p.publishedAt)),
+      and(
+        fixtures
+          ? undefined
+          : sql`not (${p.id} between '00000000-0000-4000-8000-000000000020' and '00000000-0000-4000-8000-000000000025')`,
+        eq(a.listed, true),
+        eq(a.memorial, false),
+        eq(p.current, true),
+        isNotNull(p.publishedAt),
+      ),
     )
     .orderBy(a.id)
 }

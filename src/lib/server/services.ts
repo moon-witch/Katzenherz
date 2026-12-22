@@ -43,5 +43,11 @@ export function services(env: NodeJS.ProcessEnv) {
       sveltekitCookies(getRequestEvent),
     ],
   })
-  return { auth, db, media: storage(config), origin: config.ORIGIN }
+  return {
+    fixtures: /\/kh_test_[a-f0-9]{32}$/.test(config.DATABASE_URL),
+    auth,
+    db,
+    media: storage(config),
+    origin: config.ORIGIN,
+  }
 }

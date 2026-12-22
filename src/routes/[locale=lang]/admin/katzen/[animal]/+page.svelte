@@ -70,6 +70,20 @@
         <label><input name="colony" type="checkbox" checked={p.colony} /> Mitfutter-Katze</label>
         <label><input name="care" type="checkbox" checked={p.care} /> Besondere Pflege</label>
         <label
+          >Überschrift vor dem Namen<input
+            name="headline"
+            maxlength="55"
+            value={p.headline ?? ''}
+          /></label
+        >
+        <label
+          >Betreuung vor Ort<input
+            name="caregiver"
+            maxlength="60"
+            value={p.caregiver ?? ''}
+          /></label
+        >
+        <label
           >Persönlichkeit<input name="personality" maxlength="200" value={p.personality} /></label
         >
         <label
@@ -233,7 +247,8 @@
         {p.colony ? ' · Mitfutter-Katze' : ''}
         {p.care ? ' · Besondere Pflege' : ''}
       </p>
-      <strong>{p.personality}</strong>
+      <strong>{p.headline ?? ''} {p.name} · {p.caregiver ?? ''}</strong>
+      <p>{p.personality}</p>
       <p class="story">{p.story}</p>
     {/if}
     <p>

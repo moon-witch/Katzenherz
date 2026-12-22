@@ -32,7 +32,7 @@ const de = {
   ],
   chania: [
     'Unterwegs mit Piroska',
-    'In Chania auf Kreta besucht Piroska regelmäßig ihre Kolonien. Am Futternapf merkt sie schnell, wenn jemand fehlt.',
+    'In Chania auf Kreta versorgt Piroska täglich rund 200 Katzen in ihren Kolonien. Am Futternapf merkt sie schnell, wenn jemand fehlt.',
     'Mehr als eine Mahlzeit',
     'An den Futterstellen baut Piroska Vertrauen auf. So kann sie verletzte Tiere versorgen lassen und Kastrationen organisieren.',
     'Chania auf Kreta',
@@ -42,7 +42,7 @@ const de = {
     'Ein Zuhause bei Dora',
     'In Peristeri bei Athen finden Katzen nach Operationen und mit chronischen Krankheiten einen geschützten Platz.',
     'Zeit zum Gesundwerden',
-    'Dora begleitet die Katzen zur Untersuchung, gibt Medikamente und beobachtet, wie sie sich erholen. Manche bleiben dauerhaft bei ihr.',
+    'Seit 2024 unterstützen wir Dora. Vor und nach der Arbeit versorgt sie ihre Schützlinge in einer eigens gemieteten Wohnung und gibt ihnen ihre Medikamente. Manche bleiben dauerhaft bei ihr.',
     'Peristeri bei Athen',
     'Dora öffnet ihre Tür für kranke Straßenkatzen.',
   ],

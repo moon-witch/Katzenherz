@@ -27,6 +27,8 @@ export const profile = z.object({
     .array(z.object({ asset: z.uuid(), alt: z.string().trim().min(1).max(300) }))
     .max(2)
     .optional(),
+  headline: z.string().trim().max(55).optional(),
+  caregiver: z.string().trim().max(60).optional(),
   featured: z.coerce.number().int().min(0).max(99).default(0),
   translations: z.partialRecord(z.enum(alternatives), translation).default({}),
   name: z.string().trim().max(80),
