@@ -27,7 +27,7 @@
   {#snippet projects()}
     <div id="aktionen">
       {#if open.length}
-        <h2>{association[data.locale].campaigns}</h2>
+        <h2 class="campaign-heading">{association[data.locale].campaigns}</h2>
         <div class="projects">
           {#each open as campaign (campaign.id)}
             <section class="paper"><Campaign {campaign} locale={data.locale} /></section>

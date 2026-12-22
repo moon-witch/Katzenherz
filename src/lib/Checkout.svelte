@@ -85,9 +85,10 @@
         {#if data.locale.startsWith('de')}Deine <em>Spende</em>{:else}{t.donation}{/if}
       </h1>
 
+      <p>{t.intro}</p>
       {#if data.unavailable}<p role="status">{j.failed}</p>{/if}
     {/if}
-    {#if !cat}<p>
+    {#if campaign}<p>
         <a href={base + '/helfen#aktionen'}
           >{impact[data.locale].campaigns} &amp; {impact[data.locale].results}</a
         >
@@ -229,19 +230,20 @@
     max-width: var(--kh-layout-checkout);
     margin: 0 auto 16px;
   }
-  .guest {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: var(--kh-layout-gap);
-    max-width: none;
+  .purchase.guest {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--kh-space-24);
+    max-width: 640px;
+    margin-inline: auto;
   }
   .guest section {
     background: none;
     text-align: left;
     padding: 0;
   }
-  .guest a {
-    display: flex;
-    color: var(--kh-text-accent);
+  .guest section p {
+    margin: 0;
+    max-width: 54ch;
   }
   .total {
     display: flex;

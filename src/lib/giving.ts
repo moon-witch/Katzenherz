@@ -4,6 +4,8 @@ const de = {
   title: 'Deine Patenschaft',
   donate: 'Spenden',
   donation: 'Einmalige Spende',
+  intro:
+    'Mit deiner einmaligen Spende hilfst du uns, Futter und Tierarztbesuche zu bezahlen. Du brauchst dafür kein Konto.',
   association: 'KatzenHerz · Verein',
   amount: 'Betrag in CHF',
   method: 'Wie möchtest du bezahlen?',
@@ -48,6 +50,8 @@ export const giving: Record<Locale, typeof de> = {
     title: 'Your sponsorship',
     donate: 'Donate',
     donation: 'One-time donation',
+    intro:
+      'Your one-time donation helps us pay for food and vet visits. You don’t need an account to donate.',
     association: 'KatzenHerz association',
     amount: 'Amount in CHF',
     method: 'How would you like to pay?',
@@ -89,6 +93,8 @@ export const giving: Record<Locale, typeof de> = {
     title: 'Η αναδοχή σου',
     donate: 'Δωρεά',
     donation: 'Εφάπαξ δωρεά',
+    intro:
+      'Με την εφάπαξ δωρεά σου μας βοηθάς να καλύψουμε τα έξοδα για τροφή και επισκέψεις στον κτηνίατρο. Δεν χρειάζεσαι λογαριασμό.',
     association: 'Σύλλογος KatzenHerz',
     amount: 'Ποσό σε CHF',
     method: 'Πώς θέλεις να πληρώσεις;',

@@ -82,7 +82,7 @@
             href={base + '/katzen?location=' + (section === 'chania' ? 'Chania' : 'Peristeri')}
             >{messages[locale].cats} · {t[section][4]}</a
           >{/if}{/if}
-      {#if campaigns.length}<h2>{t.campaigns}</h2>
+      {#if campaigns.length}<h2 class="campaign-heading">{t.campaigns}</h2>
         {#each campaigns as item (item.slug)}<a href={base + '/aktionen/' + item.slug}>
             <span lang={item.fallback ? 'de' : locale}>{item.title}</span>{#if item.fallback}
               · {messages[locale].fallback}{/if}</a
@@ -140,7 +140,7 @@
     white-space: pre-line;
     font-size: var(--kh-size-lead);
   }
-  section h2 {
+  section h2:not(.campaign-heading) {
     font:
       400 var(--kh-size-compact-section)/1.13 Georgia,
       serif;

@@ -18,6 +18,7 @@ test('W1 mobile menu, desktop destinations and deep links in every locale', asyn
     )
     await toggle.press('Enter')
     await expect(page.locator('#menu')).toBeVisible()
+    await expect(page.locator('#menu [hreflang][aria-current]')).toContainText('✓')
     await page.keyboard.press('Escape')
     await expect(page.locator('#menu')).toBeHidden()
     await toggle.click()
@@ -39,6 +40,9 @@ test('W1 mobile menu, desktop destinations and deep links in every locale', asyn
     await page.locator('main a[href="' + base + '/arbeit/chania"]').click()
     await expect(page.locator('h1')).toHaveText(association[lang].chania[0])
     await page.setViewportSize({ width: 1440, height: 960 })
+    await page.locator('footer .toggle').click()
+    await expect(page.locator('#languages [aria-current]')).toHaveCSS('box-shadow', 'none')
+    await page.keyboard.press('Escape')
     for (const key of ['aktuelles', 'helfen', 'verein', 'kontakt'] as const) {
       await page
         .locator(
@@ -58,6 +62,8 @@ test('W1 mobile menu, desktop destinations and deep links in every locale', asyn
           await page.locator('h1').innerText(),
         )
       } else await expect(page.locator('h1')).toHaveText(association[lang][key][0])
+      if (key !== 'kontakt')
+        await expect(page.locator('header nav [aria-current]')).toHaveCSS('box-shadow', /inset/)
       if (key !== 'kontakt')
         await expect(page.locator('header nav [aria-current]')).toHaveText(
           association[lang].nav[key],

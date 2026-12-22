@@ -157,7 +157,7 @@
           >
           {#if i === front}<Stamp city={cat.location} />{/if}
         </a>
-        <div class="copy" inert={i !== front}>
+        <div class={{ copy: true, translated: cat.language !== locale }} inert={i !== front}>
           {#snippet title()}<span lang={cat.language === 'de' && cat.headline ? 'de' : locale}
               >{cat.language === 'de' && cat.headline ? cat.headline : cat.location + ' ·'}</span
             > <em>{cat.name || t.colony}</em>{/snippet}
@@ -551,7 +551,7 @@
   }
 
   .home {
-    margin: -12px auto 20px;
+    margin: var(--kh-space-16) auto 20px;
   }
   h1,
   h2 {
@@ -584,24 +584,35 @@
       margin-top: 3px;
     }
   }
-  @media (min-width: 1151px) and (max-height: 820px) {
+  @media (min-width: 1151px) {
+    .home {
+      overflow: visible;
+    }
+  }
+  @media (min-width: 1151px) and (max-height: 940px) {
     .home .copy {
       min-height: 418px;
       padding-block: 12px 8px;
     }
     .home .stack {
-      padding-top: 24px;
+      padding-top: 28px;
     }
     .home h1,
     .home h2 {
       margin: 4px 0;
       font-size: 46px;
     }
+    .home .translated :is(h1, h2) {
+      font-size: 38px;
+    }
+    .home strong {
+      line-height: 1.28;
+    }
     .home .picker {
-      margin-top: 27px;
+      margin-top: var(--kh-space-24);
     }
     .home {
-      margin-bottom: 12px;
+      margin-bottom: var(--kh-space-8);
     }
     .home .sender,
     .home .action {

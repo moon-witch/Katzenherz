@@ -269,7 +269,8 @@
         hreflang={lang}
         aria-current={lang === data.locale ? 'true' : undefined}
         onclick={changeLanguage}
-        href={'/' + lang + data.path + suffix}>{languages[lang]}</a
+        href={'/' + lang + data.path + suffix}
+        >{languages[lang]}{#if lang === data.locale}<span aria-hidden="true"> ✓</span>{/if}</a
       >{/each}
     <a href={base + '/installieren'}>{install[data.locale].link}</a>
     {#if data.editor}<a data-sveltekit-reload href={base + '/admin'}>Redaktion</a>{/if}
@@ -482,7 +483,11 @@
   }
   [aria-current]:not(.give, .brand) {
     color: var(--kh-palette-rose);
-    box-shadow: inset 0 -2px;
+  }
+  @media (min-width: 1151px) {
+    nav [aria-current]:not(.give) {
+      box-shadow: inset 0 -2px;
+    }
   }
   .toggle {
     width: auto;

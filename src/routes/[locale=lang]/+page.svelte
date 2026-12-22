@@ -224,9 +224,12 @@
     border-radius: 50%;
     margin-right: 6px;
   }
-  @media (min-width: 1151px) and (max-height: 820px) {
+  @media (min-width: 1151px) and (max-height: 940px) {
     .current {
-      padding: 10px 3%;
+      padding: var(--kh-space-8) 3%;
+    }
+    .target {
+      align-self: start;
     }
   }
   @media (max-width: 1150px) {

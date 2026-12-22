@@ -97,13 +97,28 @@ test('Approved journey · source publication, stack, catalogue, login and benefi
       [768, 1024],
       [844, 390],
       [1024, 768],
+      [1150, 800],
+      [1151, 800],
       [1280, 800],
+      [1440, 820],
+      [1440, 821],
       [1440, 960],
       [390, 844],
     ]) {
       await page.setViewportSize({ width, height })
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width)
-      if (width >= 1280) await expect(page.locator('.current .action')).toBeInViewport({ ratio: 1 })
+      if (width >= 1151) {
+        await page.evaluate(() => document.fonts.ready.then(() => true))
+        const clearance = await page
+          .locator('.post')
+          .evaluateAll(
+            (cards) =>
+              Math.min(...cards.map((c) => c.getBoundingClientRect().top)) -
+              document.querySelector('header')!.getBoundingClientRect().bottom,
+          )
+        expect(clearance).toBeGreaterThanOrEqual(16)
+        await expect(page.locator('.current .action')).toBeInViewport({ ratio: 1 })
+      }
       if (width === 390) {
         const b = await page.locator('.front .copy small').last().boundingBox()
         expect(b!.y + b!.height).toBeLessThan((await page.locator('header nav').boundingBox())!.y)
@@ -123,6 +138,11 @@ test('Approved journey · source publication, stack, catalogue, login and benefi
     await page.goto('/de/aktionen')
     await expect(page).toHaveURL(/helfen#aktionen$/)
     await capture('listing')
+    await expect(page.locator('#aktionen h2.campaign-heading')).toHaveCSS('font-family', /Caveat/)
+    await expect(page.locator('#aktionen h2.campaign-heading')).toHaveCSS(
+      'color',
+      'rgb(163, 52, 76)',
+    )
     await page.locator('.projects .action').click()
     await expect(page).toHaveURL(/winter#donation$/)
     await expect(page.locator('#donation')).toBeVisible()
@@ -190,6 +210,7 @@ test('Approved journey · source publication, stack, catalogue, login and benefi
     await page.goto('/el/aktionen')
     await expect(page.locator('.projects a.action')).toHaveCount(2)
     await capture('help-multiple')
+    await expect(page.locator('#aktionen h2.campaign-heading')).toHaveCSS('font-family', /Georgia/)
     await page.locator('.projects a.action[href$="' + example + '#donation"]').click()
     await expect(page.locator('#donation [name=campaign]')).toHaveValue(example)
     await expect(page.locator('main h1')).toHaveCount(1)
@@ -212,6 +233,18 @@ test('Guest beneficiary changes invalidate review and bind simulated receipts', 
     await page.goto('/de/spenden')
     await page.locator('html[data-hydrated=true]').waitFor()
     const form = page.locator('#donation')
+    await expect(page.locator('main a[href*="/helfen"], main a[href*="/schenken"]')).toHaveCount(0)
+    await expect(page.locator('.guest section')).toContainText('kein Konto')
+    for (const [width, height] of [
+      [390, 844],
+      [1440, 960],
+    ]) {
+      await page.setViewportSize({ width, height })
+      const box = await form.locator('form').boundingBox()
+      expect(box!.width).toBeLessThanOrEqual(640)
+      expect(box!.x * 2 + box!.width).toBeCloseTo(width, 0)
+      expect((await page.locator('main h1').boundingBox())!.x).toBeCloseTo(box!.x, 0)
+    }
     await form.locator('select').selectOption(winter.id)
     await form.locator('[name=amount]').fill('30')
     await page.getByLabel('PayPal').check()
