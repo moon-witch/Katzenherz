@@ -124,6 +124,8 @@ async function pageJourney(page: Page, visitor: Page) {
   await expect(page.locator('.reply')).toContainText('Deutscher Entwurf')
   await expect(page.locator('[name=el]')).toHaveValue('fallback')
   const stale = await approve()
+  await expect(page.getByRole('link', { name: 'Vorschau der Seite öffnen ↗' })).toBeVisible()
+  await page.getByText('Zurück zum Gespräch').click()
   await propose('Zweiter Entwurf')
   expect(await send(about, 'publish', stale)).toBe(409)
   page.once('dialog', (d) => d.accept())
@@ -192,6 +194,7 @@ async function pageJourney(page: Page, visitor: Page) {
   await expect(visitor.locator('header nav')).toContainText('Οι γάτες μας')
   for (const lang of ['en', 'el', 'de-CH'] as const) {
     await openTask(page, about + '?lang=' + lang)
+    if (lang !== 'en') await page.getByText('Zurück zum Gespräch').click()
     for (const [i, value] of association[lang].verein.entries())
       await page.locator('[name=field' + i + ']').fill(value)
     await page.getByText('Als Entwurf senden').click()
