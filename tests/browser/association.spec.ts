@@ -258,3 +258,39 @@ test('Public fragments clear the returning header and short pages fill the viewp
     await expect(page.locator('#aktionen a.action[href$="/winter#donation"]')).toBeInViewport()
   }
 })
+
+test('A same-page results jump clears the header after the archive expands', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('/de/helfen#aktionen')
+  await page.waitForSelector('html[data-hydrated=true]')
+  // Reproduce the archive's extra height without publishing historic reports.
+  await page.evaluate(async () => {
+    await document.fonts.ready
+    const details = document.createElement('details')
+    details.innerHTML = '<summary>Test</summary><div style="height:1600px"></div>'
+    document.querySelector('#ergebnisse')!.append(details)
+    await new Promise<void>((resolve) =>
+      requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
+    )
+    window.addEventListener(
+      'popstate',
+      () => {
+        details.open = true
+      },
+      { once: true },
+    )
+    location.hash = 'ergebnisse'
+  })
+  await expect(page.locator('#ergebnisse details[open]')).toBeVisible()
+  await expect
+    .poll(() =>
+      page.evaluate(() =>
+        Math.round(
+          document.querySelector('#ergebnisse')!.getBoundingClientRect().top -
+            document.querySelector('header')!.getBoundingClientRect().bottom,
+        ),
+      ),
+    )
+    .toBe(16)
+})

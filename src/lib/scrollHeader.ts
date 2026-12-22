@@ -48,7 +48,7 @@ export function scrollHeader(node: HTMLElement) {
   // A fragment may have been positioned before the font or measured header
   // or archive disclosure was ready. Correct it once before user interaction.
   let pending: AbortController | undefined
-  function navigate(restore: boolean) {
+  function navigate(restore: boolean, clampedAt?: number) {
     pending?.abort()
     measure()
     reveal()
@@ -66,10 +66,14 @@ export function scrollHeader(node: HTMLElement) {
         if (stop.signal.aborted) return
         stop.abort()
         if (location.hash !== hash || !target.isConnected) return
+        if (clampedAt !== undefined && window.scrollY !== clampedAt) return
         const top = target.getBoundingClientRect().top
         const inset = parseFloat(getComputedStyle(root).scrollPaddingTop)
         const expanded = hash === '#ergebnisse' && target.querySelector('details[open]')
-        if (top < inset + 12 || (expanded && top > inset + 20 && y() < limit)) {
+        if (
+          top < inset + 12 ||
+          (expanded && top > inset + 20 && window.scrollY + innerHeight < root.scrollHeight)
+        ) {
           target.scrollIntoView({ block: 'start' })
           reveal()
         }
@@ -82,6 +86,16 @@ export function scrollHeader(node: HTMLElement) {
   measure()
   node.addEventListener('focusin', reveal, { signal })
   window.addEventListener('resize', measure, { signal })
+  window.addEventListener(
+    'popstate',
+    (event) => {
+      // A native fragment jump in WebKit can stop at the old page bottom.
+      // Capture it before the router expands the archive and the limit changes.
+      if (!event.state && location.hash === '#ergebnisse' && Math.abs(window.scrollY - limit) < 1)
+        navigate(false, window.scrollY)
+    },
+    { signal, capture: true },
+  )
   window.addEventListener('hashchange', reveal, { signal })
   window.addEventListener(
     'scroll',
