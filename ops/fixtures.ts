@@ -19,7 +19,7 @@ export async function fixtures(db: ReturnType<typeof drizzle>) {
         title: 'Warme Plätze für kalte Nächte',
         purpose: 'Testaktion für wetterfeste Schlafplätze in Griechenland.',
         target: 300000,
-        closes: new Date('2032-01-01T00:00:00Z'),
+        closes: new Date('2032-01-31T23:00:00Z'),
         open: true,
       })
       .onConflictDoNothing()

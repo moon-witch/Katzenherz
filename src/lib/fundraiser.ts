@@ -7,6 +7,7 @@ const copy = z.object({
   alt: z.string().trim().max(300),
 })
 export const campaignCopy = copy.extend({
+  featured: z.boolean().optional(),
   source: z.string().trim().min(1).max(200),
   translations: z.partialRecord(z.enum(alternatives), copy),
 })

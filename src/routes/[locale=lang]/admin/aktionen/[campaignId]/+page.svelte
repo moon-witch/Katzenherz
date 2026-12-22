@@ -71,7 +71,10 @@
     <input type="hidden" name="version" value={d?.version ?? ''} />
     <div class="split">
       <section class="paper">
-        <label
+        <label class="choice"
+          ><input name="featured" type="checkbox" checked={p?.featured} />Auf der Startseite
+          hervorheben</label
+        ><label
           >Titel oder Name<input
             name="title"
             maxlength="160"
@@ -173,7 +176,9 @@
   <div class={{ split: preview.image, paper: true }}>
     <Campaign campaign={preview} locale={data.lang} detail preview />
   </div>
-  <p>Alternativtext · {p.alt || 'Ohne Foto'} · Rechte bestätigt</p>
+  <p>
+    {p.featured ? 'Startseite · ' : ''}Alternativtext · {p.alt || 'Ohne Foto'} · Rechte bestätigt
+  </p>
   <a href={path}>Bearbeiten →</a>
   {#if data.step === 'review'}
     <form class="paper" method="POST" action="?/review">

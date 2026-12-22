@@ -45,7 +45,11 @@ function parse(fields: FormData, image: boolean) {
     )
     if (Object.values(copy).some(Boolean)) translations[lang] = copy
   }
-  const result = campaignCopy.safeParse({ ...Object.fromEntries(fields), translations })
+  const result = campaignCopy.safeParse({
+    ...Object.fromEntries(fields),
+    featured: fields.has('featured'),
+    translations,
+  })
   const target = donationAmount(String(fields.get('target')))
   const day = z.iso.date().safeParse(fields.get('day')).data
   if (

@@ -31,7 +31,10 @@
       >
       {#if item.fallback}<small>{messages[locale].fallback}</small>{/if}
     </a>
-  {:else}<p>{giving[locale].empty}</p>{/each}
+  {:else}<p>
+      {giving[locale].empty}
+      <a href={'/' + locale + '/arbeit'}>{association[locale].nav.arbeit} →</a>
+    </p>{/each}
 </div>
 
 <style>

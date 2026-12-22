@@ -21,13 +21,15 @@ export async function offers({ locals, params }: Pick<RequestEvent, 'locals' | '
     ? (await catalogue(locals)).find((c) => c.id === animalId && c.available)
     : null
   if (animalId && !cat) error(404)
-  const campaigns = animalId ? [] : await results(locals.db.$client, slug)
-  const campaign = campaigns.find((c) => c.slug === slug)
+  const campaigns = animalId ? [] : await results(locals.db.$client).catch(() => null)
+  if (slug && !campaigns) error(503)
+  const campaign = campaigns?.find((c) => c.slug === slug)
   if (slug && !campaign) error(404)
   return {
     cat: cat ?? null,
     campaign: campaign ?? null,
-    campaigns: campaigns.filter((c) => c.open),
+    unavailable: campaigns === null,
+    campaigns: (campaigns ?? []).filter((c) => c.open),
     reports: campaign
       ? Array.from(
           await locals.db.$client<
@@ -51,6 +53,11 @@ export async function pay(event: RequestEvent) {
     : []
   if (params.slug && !campaign) error(404)
   const key = String(data.get('key'))
+  if (
+    (data.get('campaign') || null) !== (campaign?.id ?? null) ||
+    (!campaign && data.has('revision'))
+  )
+    return fail(400, { invalid: true })
   let id: string
   try {
     id = await checkout(sql, locals.member, {

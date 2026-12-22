@@ -2,9 +2,14 @@
   import { gifts } from '$lib/gifts'
   import Checkout from '$lib/Checkout.svelte'
   let { data, form } = $props()
+  let checkout: Checkout
+  export const snapshot = {
+    capture: () => checkout.capture(),
+    restore: (v: ReturnType<Checkout['capture']>) => checkout.restore(v),
+  }
 </script>
 
-<Checkout {data} invalid={form?.invalid} />
+<Checkout bind:this={checkout} {data} invalid={form?.invalid} />
 
 <a class="gift" href={'/' + data.locale + '/schenken'}>{gifts[data.locale].give} →</a>
 

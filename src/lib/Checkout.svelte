@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { journey, appeal } from './journey'
   import Postcard from './Postcard.svelte'
   import Story from './Story.svelte'
   import Campaign from './Campaign.svelte'
@@ -11,14 +12,47 @@
     data,
     invalid,
   }: {
-    data: Awaited<ReturnType<typeof offers>> & { locale: Locale; member?: boolean }
+    data: Awaited<ReturnType<typeof offers>> & {
+      locale: Locale
+      member?: boolean
+      simulation: boolean
+    }
     invalid?: boolean
   } = $props()
   let t = $derived(giving[data.locale]),
     cat = $derived(data.cat),
     campaign = $derived(data.campaign)
   let base = $derived('/' + data.locale)
+  let j = $derived(journey[data.locale])
+  let choice = $state(''),
+    amount = $state(''),
+    method = $state('')
+  let target = $derived(campaign ?? data.campaigns.find((c) => c.id === choice))
+  let label = $derived(
+    target
+      ? appeal(target, data.locale).title
+      : cat
+        ? cat.name || messages[data.locale].colony
+        : t.association,
+  )
+  let reviewed = $state('')
+  let signature = $derived(JSON.stringify([data.key, target?.id, target?.revision, amount, method]))
+  export function capture() {
+    return { choice, amount, method }
+  }
+  export function restore(v: ReturnType<typeof capture>) {
+    choice = v.choice
+    amount = v.amount
+    method = v.method
+    reviewed = ''
+  }
 </script>
+
+<svelte:head
+  ><title
+    >{campaign ? appeal(campaign, data.locale).title : cat ? t.title : t.donation} · KatzenHerz</title
+  ></svelte:head
+>
 
 {#if cat}<a class="back" href={base + '/katzen/' + cat.id}
     >← {cat.name ?? messages[data.locale].colony}</a
@@ -43,15 +77,7 @@
         <p>{gallery[data.locale].impact}</p>
       </div>
     {:else if campaign}
-      <div class="split">
-        {#if !campaign.image && !data.reports[0]}<Postcard
-            variant="poster"
-            scene="team"
-          />{:else if !campaign.image && data.reports[0]}<Story
-            item={data.reports[0]}
-            locale={data.locale}
-            card
-          />{/if}
+      <div class={{ split: !!appeal(campaign, data.locale).src }}>
         <Campaign {campaign} locale={data.locale} detail />
       </div>
     {:else}
@@ -59,12 +85,7 @@
         {#if data.locale.startsWith('de')}Deine <em>Spende</em>{:else}{t.donation}{/if}
       </h1>
       <p>{t.association} · {t.donation}</p>
-      <Postcard scene="team" />
-      {#each data.campaigns as item (item.id)}<a href={base + '/aktionen/' + item.slug}
-          >{data.locale === 'de'
-            ? item.title
-            : (item.translations?.[data.locale]?.title ?? item.title)} →</a
-        >{/each}
+      {#if data.unavailable}<p role="status">{j.failed}</p>{/if}
     {/if}
     {#if !cat}<p>
         <a href={base + '/aktionen'}
@@ -72,33 +93,63 @@
         >
       </p>{/if}
   </section>
-  <div id="donation">
+  <div id="donation" role="region" tabindex="-1" aria-label={label}>
     {#if campaign}
-      {#if campaign.open}<h2>{t.donation}</h2>{/if}
+      {#if campaign.open}<p><strong>{label}</strong></p>{/if}
     {:else if cat}<h1>{t.title}</h1>{/if}
-    <p>{t.local}</p>
+
     {#if !campaign || campaign.open}
-      <form method="POST" class={{ paper: !cat }}>
-        {#if !cat && !campaign}<strong>{t.association}</strong>{/if}
+      <form
+        method="POST"
+        class={{ paper: !cat }}
+        action={cat || campaign
+          ? undefined
+          : target
+            ? appeal(target, data.locale).href
+            : base + '/spenden'}
+        onsubmit={(e) => {
+          if (!data.simulation || (!cat && reviewed !== signature)) {
+            e.preventDefault()
+            reviewed = signature
+          }
+        }}
+      >
+        {#if !cat && !campaign}<label
+            >{j.target}<select bind:value={choice}
+              ><option value="">{t.association}</option
+              >{#each data.campaigns.map( (c) => ({ ...appeal(c, data.locale), id: c.id }) ) as item (item.id)}<option
+                  value={item.id}
+                  lang={item.lang}
+                  >{item.demo ? j.demo + ' · ' : ''}{item.title}{item.lang !== data.locale
+                    ? ' · ' + messages[data.locale].fallback
+                    : ''}</option
+                >{/each}</select
+            ></label
+          >{/if}
+        {#if !cat}<strong>{label}</strong>{/if}
+        {#if target}<input type="hidden" name="campaign" value={target.id} />{/if}
         {#if !cat && data.member}<p>{impact[data.locale].saved}</p>{/if}
-        {#if campaign?.revision}<input
-            type="hidden"
-            name="revision"
-            value={campaign.revision}
-          />{/if}
+        {#if target?.revision}<input type="hidden" name="revision" value={target.revision} />{/if}
         <input type="hidden" name="key" value={data.key} />
         {#if cat}<input type="hidden" name="rappen" value="1500" />{:else}<label
             >{t.amount}<input
               required
               name="amount"
+              bind:value={amount}
               inputmode="decimal"
               placeholder="30.00"
             /></label
           >{/if}
         <fieldset>
           <legend>{t.method}</legend>
-          {#each ['PayPal', 'TWINT'] as method (method)}<label class="choice"
-              ><input required type="radio" name="method" value={method} />{method}</label
+          {#each ['PayPal', 'TWINT'] as provider (provider)}<label class="choice"
+              ><input
+                required
+                type="radio"
+                name="method"
+                bind:group={method}
+                value={provider}
+              />{provider}</label
             >{/each}
         </fieldset>
         {#if cat}<div class="total"><strong>{t.amount}</strong>CHF 15</div>
@@ -106,11 +157,22 @@
             ><input type="checkbox" required name="consent" value="yes" />{t.consent}</label
           >{/if}
         {#if invalid}<p role="alert">{t.invalid}</p>{/if}
-        <button>{t.submit} →</button>
+        <p>{data.simulation ? t.local : j.review}</p>
+        {#if !cat && method && amount}<p aria-live="polite">
+            <strong>{label}</strong> · CHF {amount} · {method}
+          </p>{/if}
+        {#if choice && !target}<p role="alert">{t.invalid}</p>{:else if data.simulation}<button
+            >{!cat && reviewed === signature
+              ? label + ' · CHF ' + amount + ' · ' + method
+              : t.submit} →</button
+          >{/if}
       </form>{/if}
     {#if campaign}
-      <a href={base + '/spenden'}>{t.association} →</a>
-      {#each data.reports.slice(campaign.image ? 0 : 1) as item (item.entry)}<Story
+      <a href={base + '/spenden'}>{j.general} →</a>
+      {#if !campaign.open}{#each data.campaigns as c (c.id)}<p>
+            <a href={appeal(c, data.locale).href}>{appeal(c, data.locale).title} →</a>
+          </p>{/each}{/if}
+      {#each data.reports.slice(0) as item (item.entry)}<Story
           {item}
           locale={data.locale}
           card
@@ -120,6 +182,13 @@
 </div>
 
 <style>
+  #donation {
+    scroll-margin: 20px;
+    min-width: 0;
+  }
+  select {
+    max-width: 100%;
+  }
   .purchase {
     display: grid;
     grid-template-columns: 42% minmax(0, 1fr);
@@ -210,6 +279,13 @@
     font-weight: 800;
   }
   @media (max-width: 760px) {
+    #donation {
+      scroll-margin: 20px;
+      min-width: 0;
+    }
+    select {
+      max-width: 100%;
+    }
     .purchase {
       display: block;
       margin: 0;

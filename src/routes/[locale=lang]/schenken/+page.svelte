@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { journey } from '$lib/journey'
   import { gifts } from '$lib/gifts'
   import GiftCard from '$lib/GiftCard.svelte'
   import { giving, money } from '$lib/giving'
@@ -20,7 +21,7 @@
 <h1>
   {#if data.locale.startsWith('de')}Ein Geschenk mit <em>Herz</em>{:else}{t.title}{/if}
 </h1>
-<p>{t.once} · {g.local}</p>
+<p>{t.once} · {data.simulation ? g.local : journey[data.locale].review}</p>
 {#if form?.invalid}<p role="alert">{g.invalid}</p>{/if}
 {#if cat}
   <div class="split">
@@ -77,7 +78,9 @@
           months * 1500,
         )}</label
       >
-      <button>{g.submit} →</button>
+      {#if data.simulation}<button>{g.submit} →</button>{:else}<strong
+          >{journey[data.locale].review}</strong
+        >{/if}
     </form>
   </div>
 {:else}<p>{g.closed}</p>{/if}

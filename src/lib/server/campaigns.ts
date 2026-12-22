@@ -32,7 +32,7 @@ export async function results(sql: Sql, slug?: string) {
  from campaigns c left join campaign_revisions r on r.version=c.revision left join payment_orders o on o.campaign=c.id
  left join ledger l on l.intent=o.id and l.accepted and l.currency='CHF'
  where c.released is not null ${slug ? sql`and c.slug=${slug}` : sql``}
- group by c.id,r.version order by open desc,c.closes desc,c.id`
+ group by c.id,r.version order by open desc,coalesce((r.content->>'featured')::boolean,false) desc,c.closes asc,c.id`
   return Array.from(rows, ({ net, gross, returned, ...item }) => ({
     ...item,
     total: Number(net),

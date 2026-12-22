@@ -1535,7 +1535,7 @@ async function storyJourney(
     404,
   )
   await payer.goto('/de/mein-bereich/wirkung')
-  await payer.locator('a[href="/de/aktionen/winter"]').click()
+  await payer.locator('main a[href="/de/aktionen/winter"]').first().click()
   await payer.getByText('Zum Bericht →').click()
   await editor.goto('/de/aktionen/winter')
   await capture('campaign')
@@ -1675,6 +1675,7 @@ async function campaignJourney(
     await guest.locator('[name=amount]').fill('12,50')
     await guest.getByLabel(method).check()
     await guest.getByText('Weiter →').click()
+    await guest.locator('#donation button').click()
     return guest.locator('code').innerText()
   }
   const previous = await donate('TWINT')

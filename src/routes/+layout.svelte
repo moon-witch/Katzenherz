@@ -7,6 +7,7 @@
   import { afterNavigate, beforeNavigate } from '$app/navigation'
   import { page } from '$app/state'
   import { install } from '$lib/install'
+  import { journey } from '$lib/journey'
   import { giving } from '$lib/giving'
   import { locales, messages } from '$lib/i18n'
   let { data, children } = $props()
@@ -40,6 +41,11 @@
     document.documentElement.lang = data.locale
     document.documentElement.dataset.hydrated = 'true'
   })
+  let j = $derived(journey[data.locale])
+  let project = $derived(area === 'aktionen' && page.data.campaign?.open)
+  let campaigns = $derived(
+    '/' + data.locale + '/aktionen' + (data.count === 1 ? '/' + data.appeals[0].slug : ''),
+  )
   let base = $derived('/' + data.locale)
 </script>
 
@@ -89,8 +95,11 @@
           ><path d="M4 13V4l5 4h6l5-4v9a8 7 0 0 1-16 0M9 13h.1M15 13h.1M11 16h2" /></svg
         >{t.cats}</a
       >
+      <a class="wide" aria-current={area === 'aktionen' ? 'page' : undefined} href={campaigns}
+        >{j.projects}</a
+      >
       <a class="wide" aria-current={area === 'helfen' ? 'page' : undefined} href={base + '/helfen'}
-        >{copy.offers[0]}</a
+        >{copy.nav.helfen}</a
       >
       <a class="wide" aria-current={area === 'verein' ? 'page' : undefined} href={base + '/verein'}
         >{copy.nav.verein}</a
@@ -104,14 +113,24 @@
         >{t.saved}</a
       >
       <a
+        class="wide"
+        aria-current={area === 'mein-bereich' && !saved ? 'page' : undefined}
+        href={base + (data.member ? '/mein-bereich' : '/anmelden')}
+        ><svg viewBox="0 0 24 24" aria-hidden="true"
+          ><circle cx="12" cy="7" r="4" /><path d="M4 21a8 8 0 0 1 16 0" /></svg
+        >{t.login}</a
+      >
+      <a
         class="give"
-        aria-current={area === 'spenden' ? 'page' : undefined}
-        href={base + '/spenden'}
+        aria-current={project || area === 'spenden' ? 'page' : undefined}
+        aria-label={project ? j.give : undefined}
+        href={project ? '#donation' : area === 'aktionen' ? campaigns : base + '/spenden'}
         ><svg viewBox="0 0 24 24" aria-hidden="true"
           ><path d="M3 8h18v5H3zM5 13v8h14v-8M12 21V8C1 8 7-3 12 8c5-11 11 0 0 0" /></svg
         >{giving[data.locale].donate}</a
       >
       <a
+        class="compact"
         aria-current={area === 'mein-bereich' && !saved ? 'page' : undefined}
         href={base + (data.member ? '/mein-bereich' : '/anmelden')}
         ><svg viewBox="0 0 24 24" aria-hidden="true"
@@ -124,14 +143,11 @@
   >
   <div id="menu" popover="auto" bind:this={menu}>
     <a href={base}>{copy.home}</a>
-    {#each sections as key (key)}<a href={base + '/' + key}>{copy.nav[key]}</a>{/each}
-    <a href={base + '/installieren'}>{install[data.locale].link}</a>
-    {#if data.editor}<a data-sveltekit-reload href={base + '/admin'}>Redaktion</a>{/if}
-    {#if data.stamp && data.path !== '/anmelden'}<a
-        onclick={leaveEditor}
-        data-sveltekit-reload
-        href={base + '/anmelden'}>{t.logout}</a
-      >{/if}
+    <a href={campaigns}>{j.projects}</a>
+    <a href={base + '/helfen'}>{copy.nav.helfen}</a><a href={base + '/schenken'}>{j.gift}</a>
+    {#each sections.filter((k) => k !== 'helfen') as key (key)}<a href={base + '/' + key}
+        >{copy.nav[key]}</a
+      >{/each}
     <strong>{copy.language}</strong>
     {#each locales as lang (lang)}<a
         {lang}
@@ -140,6 +156,13 @@
         aria-current={lang === data.locale ? 'true' : undefined}
         href={'/' + lang + data.path + data.search + page.url.hash}>{languages[lang]}</a
       >{/each}
+    <a href={base + '/installieren'}>{install[data.locale].link}</a>
+    {#if data.editor}<a data-sveltekit-reload href={base + '/admin'}>Redaktion</a>{/if}
+    {#if data.stamp && data.path !== '/anmelden'}<a
+        onclick={leaveEditor}
+        data-sveltekit-reload
+        href={base + '/anmelden'}>{t.logout}</a
+      >{/if}
   </div>
 </header>
 <main id="main" class={{ opening: !area }}>{@render children()}</main>
@@ -149,6 +172,7 @@
       >{copy.language} · {languages[data.locale]}</button
     >
     <nav aria-label={copy.menu}>
+      <a href={campaigns}>{j.projects}</a>
       {#each sections as key (key)}
         <a aria-current={area === key ? 'page' : undefined} href={base + '/' + key}
           >{copy.nav[key]}</a
@@ -159,7 +183,7 @@
 {/if}
 
 <style>
-  @media (max-width: 1020px) {
+  @media (max-width: 1150px) {
     header.capturing .toggle,
     header.capturing + main :global(.area .mobile) {
       display: none;
@@ -191,7 +215,7 @@
   .connection.offline:before {
     background: var(--kh-text-accent);
   }
-  @media (max-width: 1020px) {
+  @media (max-width: 1150px) {
     .choose {
       display: block;
     }
@@ -203,7 +227,7 @@
   }
 
   header {
-    gap: 6%;
+    gap: 3%;
   }
   header:has(.staff) {
     gap: 16px;
@@ -247,8 +271,9 @@
   main.opening {
     padding-top: 12px;
   }
-  @media (min-width: 1021px) {
+  @media (min-width: 1151px) {
     header:not(.office) .toggle,
+    .compact,
     .cats svg {
       display: none;
     }
@@ -262,7 +287,7 @@
       min-height: 50px;
     }
   }
-  @media (max-width: 1020px) {
+  @media (max-width: 1150px) {
     footer {
       margin-bottom: var(--kh-layout-dock-clear);
     }
@@ -313,7 +338,6 @@
     flex: none;
   }
   .give {
-    order: 1;
     background: var(--kh-palette-rose);
     color: white;
     padding: 10px 24px;
@@ -358,12 +382,12 @@
   .toggle:hover {
     background: var(--kh-palette-cream);
   }
-  @media (max-width: 1020px) {
+  @media (max-width: 1150px) {
     nav .wide {
       display: none;
     }
   }
-  @media (max-width: 1020px) {
+  @media (max-width: 1150px) {
     nav {
       gap: 4px;
     }
@@ -385,6 +409,23 @@
       padding: 0;
       background: transparent;
       color: inherit;
+    }
+  }
+  footer nav a {
+    flex: none;
+    white-space: nowrap;
+    min-height: 44px;
+  }
+  footer nav {
+    gap: 4px 16px;
+  }
+  @media (min-width: 1151px) {
+    header nav {
+      gap: clamp(10px, 1.6vw, 26px);
+    }
+    header:has(.staff) nav {
+      font-size: 14px;
+      gap: 10px;
     }
   }
 </style>

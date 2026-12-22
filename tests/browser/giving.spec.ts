@@ -191,6 +191,7 @@ test('D3 D4 checkout, owner-only pending return and independent cancellation', a
     await page.locator('[name=amount]').fill('8,25')
     await page.getByLabel(method).check()
     await page.getByText('Weiter →').click()
+    await page.locator('#donation button').click()
     const donation = await page.locator('code').innerText()
     await page.goto('/de/mein-bereich')
     await page
@@ -226,11 +227,12 @@ test('D3 D4 checkout, owner-only pending return and independent cancellation', a
 })
 test('D5 D6 guest campaign settlement and refund', async ({ page, browser }) => {
   await page.goto('/de/spenden')
-  await page.getByText(/Warme Plätze/).click()
+  await page.goto('/de/aktionen/winter')
   await expect(page).toHaveURL(/aktionen\/winter$/)
   await page.locator('[name=amount]').fill('8,25')
   await page.getByLabel('TWINT').check()
   await page.getByText('Weiter →').click()
+  await page.locator('#donation button').click()
   await expect(page.getByText('Bestätigung ausstehend')).toBeVisible()
   const id = await page.locator('code').innerText()
   const outsider = await browser.newPage()

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { appeal, journey, day } from './journey'
   import Postcard from './Postcard.svelte'
   import type { Campaign } from './server/campaigns'
   import { impact } from './impact'
@@ -21,6 +22,8 @@
   let t = $derived(impact[locale]),
     g = $derived(giving[locale]),
     href = $derived('/' + locale + '/aktionen/' + campaign.slug)
+  let j = $derived(journey[locale]),
+    item = $derived(appeal(campaign, locale))
   let translated = $derived(locale === 'de' ? null : campaign.translations?.[locale])
   let copy = $derived(translated || campaign)
   let language = $derived(translated ? locale : 'de')
@@ -31,58 +34,86 @@
   )
 </script>
 
-{#if detail && campaign.image}<Postcard
+{#if detail && item.src}<Postcard
     variant="poster"
     city=""
     caption={copy.title}
     {language}
     alt={copy.alt ?? ''}
-    src={'/api/campaigns/' + campaign.revision + (preview ? '?preview=1' : '')}
+    src={item.src + (preview ? '?preview=1' : '')}
   />{/if}
 <div class="meter">
+  {#if !detail && !meterOnly && item.src}<a {href}><img src={item.src} alt={copy.alt ?? ''} /></a
+    >{/if}
+  {#if item.demo}<small>{j.demo} · </small>{/if}
   {#if !meterOnly && locale !== 'de' && !translated}<small>{messages[locale].fallback}</small>{/if}
   {#if detail}
     <h1 lang={language}>{copy.title}</h1>
     <p lang={language}>{copy.purpose}</p>
   {:else if !meterOnly}
-    <a {href} lang={language}>{copy.title} →</a>
+    <h2><a {href} lang={language}>{copy.title} →</a></h2>
+    <p lang={language}>{copy.purpose}</p>
   {/if}
   <div class="numbers">
     <strong>{money(locale, campaign.total)}</strong><span
       >{g.goal} {money(locale, campaign.target)}</span
     >
   </div>
-  <progress aria-label={g.goal} max={campaign.target} value={campaign.total}></progress>
+  <progress
+    aria-label={g.goal}
+    max={campaign.target}
+    value={Math.max(0, Math.min(campaign.target, campaign.total))}
+  ></progress>
   <small
     >{percent} · {#if !campaign.open}{g.closed} ·
     {/if}{g.by}
-    {when(
-      locale,
-      campaign.closedAt ?? new Date(new Date(campaign.closes).getTime() - 1).toISOString(),
-    )}</small
+    {day(campaign, locale)}</small
   >
   {#if detail}
     {#if !preview}
-      {#if campaign.open}<a class="action" href="#donation">{g.donate} →</a>{:else}<p>
+      {#if campaign.open}<a class="action" href="#donation">{j.give} →</a>{:else}<p>
           {g.closed}
         </p>{/if}
     {/if}
-    <p>
-      {t.paid}
-      {money(locale, campaign.settled)} · {t.refunds}
-      {money(locale, campaign.refunds)}
-    </p>
-    <p>
-      {locale === 'en'
-        ? 'We count confirmed donations less refunds. When the campaign closes, new donations stop. Results and published reports stay here.'
-        : locale === 'el'
-          ? 'Μετράμε τις επιβεβαιωμένες δωρεές μείον τις επιστροφές. Μετά τη λήξη δεν δεχόμαστε νέες δωρεές για τη δράση. Τα αποτελέσματα και οι αναφορές παραμένουν εδώ.'
-          : 'Wir zählen bestätigte Spenden abzüglich Erstattungen. Nach Abschluss nehmen wir keine neuen Spenden für diese Aktion an. Ergebnisse und veröffentlichte Berichte bleiben hier verfügbar.'}
-    </p>
-  {/if}
+    <details>
+      <summary>{j.calc}</summary><time datetime={campaign.closedAt ?? campaign.closes}
+        >{when(locale, campaign.closedAt ?? campaign.closes)} · Europe/Zurich</time
+      >
+      <p>
+        {t.paid}
+        {money(locale, campaign.settled)} · {t.refunds}
+        {money(locale, campaign.refunds)}
+      </p>
+      <p>
+        {locale === 'en'
+          ? 'We count confirmed donations less refunds. When the campaign closes, new donations stop. Results and published reports stay here.'
+          : locale === 'el'
+            ? 'Μετράμε τις επιβεβαιωμένες δωρεές μείον τις επιστροφές. Μετά τη λήξη δεν δεχόμαστε νέες δωρεές για τη δράση. Τα αποτελέσματα και οι αναφορές παραμένουν εδώ.'
+            : 'Wir zählen bestätigte Spenden abzüglich Erstattungen. Nach Abschluss nehmen wir keine neuen Spenden für diese Aktion an. Ergebnisse und veröffentlichte Berichte bleiben hier verfügbar.'}
+      </p>
+    </details>
+  {:else if !meterOnly && campaign.open}<a class="action" href={href + '#donation'}>{j.give} →</a
+    >{/if}
 </div>
 
 <style>
+  img {
+    width: 100%;
+    height: 220px;
+    object-fit: cover;
+    border-radius: 12px;
+  }
+  summary {
+    padding: 14px 0;
+    cursor: pointer;
+  }
+  .numbers > * {
+    white-space: nowrap;
+  }
+  .meter .action {
+    display: flex;
+    width: fit-content;
+  }
   h1 {
     text-wrap: balance;
   }

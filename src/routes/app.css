@@ -165,7 +165,7 @@ button:hover,
   grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr));
   margin-top: 24px;
 }
-@media (max-width: 1020px) {
+@media (max-width: 1150px) {
   header {
     min-height: var(--kh-layout-header-tablet);
   }
@@ -257,7 +257,7 @@ button:disabled {
 .finance a:not(.action) {
   color: var(--kh-palette-rose);
 }
-@media (max-width: 1020px) {
+@media (max-width: 1150px) {
   header nav {
     gap: 4px;
   }
@@ -287,7 +287,7 @@ label :is(input:not([type='checkbox'], [type='radio']), select, textarea) {
 :lang(el) em {
   font-family: var(--kh-family-accent-el);
 }
-@media (max-width: 1020px) {
+@media (max-width: 1150px) {
   main {
     padding-top: 14px;
     padding-bottom: var(--kh-layout-dock-clear);
