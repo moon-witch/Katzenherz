@@ -1,5 +1,7 @@
 // Render a private Coolify service. Resolve secrets through Coolify at runtime.
-const [mode, image, network] = process.argv.slice(2)
+const [mode, image, network, option] = process.argv.slice(2)
+const loginRelay = option === '--login-relay'
+if (option && (!loginRelay || mode !== 'run')) throw Error('Invalid staging option')
 if (
   !['bootstrap', 'migrate', 'run'].includes(mode) ||
   ![image, network].every((s) => /^[a-z0-9]{24}$/.test(s))
@@ -43,7 +45,13 @@ ${common}
     expose: ['3000']
     environment:
 ${settings}
-      KH_STAGE_PASSWORD: \${KH_STAGE_PASSWORD}
+      KH_STAGE_PASSWORD: \${KH_STAGE_PASSWORD}${
+        loginRelay
+          ? ['SMTP_USER', 'SMTP_PASSWORD']
+              .map((key) => '\n      KH_OTP_' + key + ': ${KH_OTP_' + key + '}')
+              .join('')
+          : ''
+      }
     healthcheck:
       test: ['CMD', 'node', '-e', "fetch('http://127.0.0.1:3000/healthz').then(r=>process.exit(r.ok?0:1))"]
       interval: 15s

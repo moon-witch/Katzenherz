@@ -4,6 +4,10 @@
 
 Local development and isolated staging are active. Production remains out of scope. The first local demonstration starts with a supervised editor passkey and a manually entered profile. A supporter can filter the catalogue, choose a heart, sign in with a Mailpit code, see the favourite in another authenticated context and remove it. A different account sees its own records only.
 
+## Staging login email · 22 December
+
+The optional STRATO transport is implemented for signup and login. See [staging mail setup](../README.md#optional-staging-signup-and-login-mail). The web service needs a dedicated sending mailbox and its password before activation. Other email and synthetic test recipients remain on Mailpit. The local build, check, lint, 14 unit tests and 10 targeted Chromium and WebKit tests passed. External delivery has not been verified.
+
 ## Fourth staging review · 22 December
 
 Implemented in `24c8194` and `1c1424c`. [Staging verification and screenshots](polish-review/deployed/README.md) cover the deployed release and WebKit follow-up. [Before and after screenshots and measurements](polish-review/README.md) cover desktop postcard clearance, guest giving, short-page footer placement, fragment navigation, handwritten campaign headings and the locale indicator. Staging now runs `09311b1`. All baseline public destination sets and sampled editorial checksums matched. No shared records were edited.

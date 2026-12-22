@@ -1,4 +1,4 @@
-import { mailpit } from './mail'
+import { loginMail } from './login-mail'
 import { storage } from './storage'
 import { passkeyPlugin } from './passkeys'
 import { webConfig } from './config'
@@ -27,16 +27,18 @@ export function services(env: NodeJS.ProcessEnv) {
         async sendVerificationOTP({ email, otp }) {
           const locale = getRequestEvent().locals.locale
           const subject = messages[locale].code
-          await createTransport({
-            ...mailpit({ ...config, KH_STAGE: env.KH_STAGE }),
-            connectionTimeout: 3000,
-            socketTimeout: 5000,
-          }).sendMail({
-            from: 'KatzenHerz <login@example.test>',
-            to: email,
-            subject,
-            text: subject + ' ' + otp,
-          })
+          const { transport, from, to } = loginMail(env, email)
+          try {
+            await createTransport({
+              ...transport,
+              connectionTimeout: 5000,
+              greetingTimeout: 5000,
+              socketTimeout: 10000,
+            }).sendMail({ from, to, subject, text: subject + ' ' + otp })
+          } catch {
+            // Provider errors can contain private envelope and account details.
+            throw Error('Login email delivery failed')
+          }
         },
       }),
       passkeyPlugin(db.$client, config.ORIGIN),

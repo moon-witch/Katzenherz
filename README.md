@@ -240,7 +240,15 @@ The release image runs `node build/index.js` and `node build/worker.mjs` as sepa
 
 ### Updating the existing stage
 
-Open [staging](https://katzenherz-staging.moonwitch.art/de) with user `staging` and the value of `KH_STAGE_PASSWORD` in the Katzenherz staging environment's shared variables. This unlocks the site only. For application login use a synthetic address and retrieve its code inside the private Mailpit service. Keep the inbox private. Backup and restore verification was deferred by the operator. Keep the data disposable.
+Open [staging](https://katzenherz-staging.moonwitch.art/de) with user `staging` and the value of `KH_STAGE_PASSWORD` in the Katzenherz staging environment's shared variables. This unlocks the site only. For synthetic login tests use a `.test` address and retrieve its code inside the private Mailpit service. Keep the inbox private. Backup and restore verification was deferred by the operator. Keep the data disposable.
+
+### Optional staging signup and login mail
+
+Use a dedicated [STRATO mailbox](https://www.strato.de/faq/mail/externes-e-mail-programm-mit-strato-e-mail-adresse-nutzen/) with its own password. Store the full mailbox address as `KH_OTP_SMTP_USER` and the mailbox password as `KH_OTP_SMTP_PASSWORD` in Coolify staging. Bind only the web service to those two values. Append `--login-relay` to the staging runtime renderer in run mode for every deployment with real login mail. The default renderer omits both settings. No SMTP credential belongs in the image, repository, worker or browser.
+
+With those bindings, the web app at the exact gated staging origin sends the five-minute signup or login code over TLS to smtp.strato.de on port 465. The authenticated mailbox is the sender. The recipient is the single address submitted on the login form. Use only addresses you control. A failed external send never falls back to Mailpit. Synthetic addresses ending in `.test`, local tests, contact, gifts and notifications continue to use Mailpit. To disable external delivery restore the default runtime without the two bindings and restart. Keep the existing Mailpit settings in either mode.
+
+### Staging release
 
 1. Dispatch `gh workflow run staging-inputs.yml --ref main` from the private repository. Match the successful run, artifact name and SHA to the intended commit. From that checkout render `node ops/release-image.mjs <full-commit> <sha256:digest>` with the Actions artifact digest. Set this Dockerfile on the domainless kh-staging-image builder.
 2. Request the artifact ZIP from the authenticated GitHub Actions API without following the redirect. Base64 encode the temporary HTTPS Location in memory and immediately build with that literal value as build-only KH_BUNDLE_LINK. Never send GitHub credentials to Coolify or print the link. Verify the build succeeds and clear the variable including any preview copy. Get a fresh redirect for each build.
