@@ -166,6 +166,18 @@ test('workspace', async ({ page, browserName }) => {
     await expect(mobile.locator('#assistant')).toBeHidden()
     await mobile.locator('.launcher').click()
     await expect(mobile.locator('#assistant [name=name]')).toHaveValue('Testprofil')
+    await card.locator('[name=name]').fill('Luna')
+    await card.locator('[name=story]').fill('Luna spielt.')
+    await card.getByText('Zurück zum Gespräch').click()
+    await card.getByRole('button', { name: 'Als Entwurf sichern', exact: true }).click()
+    const previewLink = card.getByRole('link', { name: /Vorschau der Seite öffnen/ })
+    await expect(previewLink).toBeVisible()
+    const [catPreview] = await Promise.all([mobile.waitForEvent('popup'), previewLink.click()])
+    await expect(catPreview.locator('main')).toContainText('Luna spielt.')
+    await expect(catPreview.locator('main h1')).toHaveText('Luna')
+    await expect(catPreview.locator('form[action="?/publish"]')).toHaveCount(0)
+    await catPreview.close()
+    await expect(card.locator('form[action="?/publish"]')).toHaveCount(0)
   } finally {
     await safari.close()
   }

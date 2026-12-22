@@ -4,7 +4,19 @@
 
 Local development and isolated staging are active. Production remains out of scope. The first local demonstration starts with a supervised editor passkey and a manually entered profile. A supporter can filter the catalogue, choose a heart, sign in with a Mailpit code, see the favourite in another authenticated context and remove it. A different account sees its own records only.
 
-## Conversational editing · staging release
+## Single composer and task memory · 22 December 2026
+
+[Release inputs for d9b7239](https://github.com/moon-witch/Katzenherz/actions/runs/51179134611) include one send arrow for the command and task stages. Enter sends and Shift+Enter inserts a newline. Public writing requests automatically use OpenAI when configured. Suggested prompts start the same conversation. An animated reply indicator and automatic scrolling work with reduced motion and responsive resizing. [Desktop conversation](workspace-evidence/after-chromium-proposal-1440.png) · [Mobile conversation](workspace-evidence/after-chromium-proposal-390.png).
+
+The active task holds its transcript in browser memory. Each public writing request includes the applicable ordered history and pending field. Protected work, attachments and personal fields stay local. Existing wording requires selection. Minimising keeps the conversation. Changing tasks or reloading starts fresh. A saved draft persists independently. The server limits public history to 120 messages and 32,000 characters, with a visible limit error instead of silently truncating context. Provider usage and the existing per-editor rate limit still apply.
+
+The new-cat conversation records the requested name and location directly. Follow-up generation cannot change them. The mobile browser fixture checks the pending field, earlier questions, both answers and the previous proposal, then tries to rename Luna to Chania during the story edit. Tests also cover immediate message rendering, the loading indicator, minimising and reopening, scrolling, proposal revision, a private preview, denied access for a reader and separate approval.
+
+The staging release used the existing web and worker configuration. The HTTPS gate and redirect passed after the restart. The 143 cat links, 190 news links, 27 campaign links and sampled public text and image sources matched the baseline. Both desktop and mobile browsers received 403 for unsigned editor requests. No migration, shared editorial write or production action ran.
+
+On a separate instance of the same image on the staging server, Chromium and mobile WebKit completed the Luna and Chania steps. Desktop used real OpenAI twice in the conversation, first to write the story and then to shorten it without repeating the facts. Both facts appeared in the revised sentence. The test clicked through to the private preview, verified the draft text and absence of publication controls, signed out and revoked the synthetic key. Two earlier attempts reached the preview link but failed creating the test tab. Each disposable service and key was removed. Local checks passed for the build, lint, Svelte diagnostics, 19 unit, 28 integration and 52 browser tests. A further workspace run passed with a real preview popup check in mobile WebKit.
+
+## Earlier conversational editing release
 
 On 22 December 2026 staging moved to [bd6d77d](https://github.com/moon-witch/Katzenherz/actions/runs/51174477500). Keep both `--login-relay` and `--assistant` on future runtime renders. Only the web service receives the OpenAI binding. No migrations, reimport or publication ran on the shared site. The HTTPS gate returned 401, health returned 200 and both runtime processes became healthy after a brief proxy interruption. Chromium at 1440 and WebKit at 390 reported no horizontal overflow and refused unsigned dialog requests with 403. [Mobile menu on staging](workspace-evidence/staging/menu-390.png). Public link inventories (143 cats, 190 news links and 27 campaigns) and sampled page text and image sources matched before and after deployment. This comparison excludes private records.
 
