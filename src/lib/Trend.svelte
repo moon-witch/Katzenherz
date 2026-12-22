@@ -1,0 +1,235 @@
+<script lang="ts">
+  import { onMount } from 'svelte'
+  import { money } from './giving'
+  import type { Locale } from './i18n'
+  import type { plot } from './trend'
+  type Day = {
+    day: string
+    paid: number
+    refunded: number
+    count: number
+    paypal: number
+    twint: number
+  }
+  let { days, locale }: { days: Day[]; locale: Locale } = $props()
+  let range = $state(30),
+    node: HTMLDivElement,
+    chart = $state.raw<ReturnType<typeof plot>>()
+  let visible = $derived(days.slice(-range))
+  let index = $state(29)
+  let selected = $derived(visible[index])
+  let net = $derived(visible.map((d) => d.paid - d.refunded))
+  let failed = $state(false)
+  const date = (day: string) => day.slice(8) + '.' + day.slice(5, 7) + '.'
+  onMount(() => {
+    let gone = false
+    import('./trend')
+      .then(({ plot }) => {
+        if (!gone)
+          chart = plot(node, (i) => {
+            if (visible[i]) index = i
+          })
+      })
+      .catch(() => (failed = true))
+    return () => {
+      gone = true
+      chart?.dispose()
+    }
+  })
+  $effect(() =>
+    chart?.draw(
+      visible.map((d) => date(d.day)),
+      net.map((value) => value / 100),
+      index,
+    ),
+  )
+</script>
+
+<section class="paper trend" aria-label="Beitragsverlauf">
+  <header>
+    <div>
+      <h2>Gebuchte Beiträge</h2>
+      <strong
+        >{money(
+          locale,
+          net.reduce((a, b) => a + b, 0),
+        )}</strong
+      >
+    </div>
+    <div role="group" aria-label="Zeitraum">
+      {#each [7, 30, 90] as n (n)}<button
+          aria-pressed={range === n}
+          onclick={() => {
+            range = n
+            index = n - 1
+          }}>{n} Tage</button
+        >{/each}
+    </div>
+  </header>
+  <p>Netto pro Tag in CHF · Zürich · Heute vorläufig</p>
+  {#if failed}<p role="alert">Diagramm nicht verfügbar. Wähle unten einen Tag aus.</p>{/if}
+  <div class="plot" hidden={failed} bind:this={node} aria-hidden="true"></div>
+  <div class="detail">
+    <div class="dates">
+      <button aria-label="Vorheriger Tag" disabled={!index} onclick={() => index--}>‹</button>
+      <select aria-label="Tag auswählen" bind:value={index}
+        >{#each visible as d, i (d.day)}<option value={i}>{date(d.day)}{d.day.slice(0, 4)}</option
+          >{/each}</select
+      >
+      <button aria-label="Nächster Tag" disabled={index === range - 1} onclick={() => index++}
+        >›</button
+      >
+    </div>
+    <div aria-live="polite" aria-atomic="true">
+      {#key selected.day}
+        <div class="metrics">
+          <h3>
+            {money(locale, net[index])} · {selected.count}
+            {selected.count === 1 ? 'Buchung' : 'Buchungen'}
+          </h3>
+          <dl>
+            {#each [['Eingänge', selected.paid], ['Erstattungen', selected.refunded], ['PayPal netto', selected.paypal], ['TWINT netto', selected.twint]] as pair (pair[0])}<div
+              >
+                <dt>{pair[0]}</dt>
+                <dd>{money(locale, Number(pair[1]))}</dd>
+              </div>{/each}
+          </dl>
+        </div>{/key}
+    </div>
+  </div>
+</section>
+
+<style>
+  .trend {
+    margin: 1rem 0;
+    min-width: 0;
+  }
+  header,
+  div[role='group'],
+  .dates {
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+    flex-wrap: wrap;
+  }
+  header {
+    justify-content: space-between;
+  }
+  h2,
+  h3,
+  p,
+  dl,
+  dd {
+    margin: 0;
+  }
+  strong {
+    font-size: clamp(1.35rem, 3vw, 2rem);
+  }
+  .trend button {
+    width: auto;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    min-height: 44px;
+    min-width: 44px;
+    padding: 0.45rem 0.7rem;
+    border-radius: 2rem;
+    font-weight: 800;
+    cursor: pointer;
+    transition: background 0.22s;
+  }
+  button:hover {
+    background: #e2e8dd;
+  }
+  button[aria-pressed='true'] {
+    background: #263e34;
+    color: white;
+  }
+  button:disabled {
+    opacity: 0.45;
+  }
+  div[role='group'] {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    background: #faf4eb;
+    padding: 3px;
+    border-radius: 1.6rem;
+    gap: 0;
+  }
+  p,
+  dt {
+    font-size: 0.875rem;
+  }
+  p {
+    margin-top: 0.7rem;
+  }
+  .plot {
+    width: 100%;
+    height: 230px;
+    cursor: pointer;
+  }
+  .detail {
+    margin-top: 1rem;
+    background: #eef1e8;
+    border-radius: 18px;
+    padding: 1rem;
+  }
+  .dates {
+    display: grid;
+    grid-template-columns: 44px minmax(0, 145px) 44px;
+    justify-content: center;
+    gap: 0;
+  }
+  .dates button {
+    font-size: 1.4rem;
+  }
+  select {
+    width: auto;
+    min-width: 0;
+    max-width: 100%;
+    min-height: 44px;
+  }
+  .metrics {
+    text-align: center;
+  }
+  h3 {
+    margin: 0.75rem 0;
+  }
+  dl {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 125px), 1fr));
+    gap: 0.65rem;
+  }
+  dd {
+    font-weight: 800;
+    overflow-wrap: anywhere;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .metrics {
+      animation: appear 0.32s ease-out;
+    }
+    @keyframes appear {
+      from {
+        opacity: 0;
+        transform: translateY(6px);
+      }
+    }
+  }
+  @media (max-width: 480px) {
+    .detail {
+      padding: 0.65rem;
+    }
+    .trend {
+      padding: 0.85rem;
+    }
+    .trend button {
+      padding: 0.4rem 0.55rem;
+    }
+    .dates button {
+      padding: 0;
+    }
+    dl {
+      grid-template-columns: 1fr 1fr;
+    }
+  }
+</style>

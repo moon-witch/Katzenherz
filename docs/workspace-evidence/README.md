@@ -12,6 +12,7 @@ All captures use disposable local accounts. The images show application screens 
 | Selected animal | [Timeline](after-chromium-timeline-1440.png) | [Timeline](after-chromium-timeline-390.png) |
 | Editor before | [Editor](before-chromium-admin-1440.png) | [Editor](before-chromium-admin-390.png) |
 | Editor after | [Heute](after-chromium-admin-1440.png) | [Heute](after-chromium-admin-390.png) |
+| Contribution trend | [Desktop](after-chromium-trend-1440.png) | [Mobile](after-chromium-trend-390.png) |
 | Recent activity | [Desktop](after-chromium-recent-1440.png) | [Mobile](after-chromium-recent-390.png) |
 | My activities | [Desktop](after-chromium-activity-1440.png) | [Mobile](after-chromium-activity-390.png) |
 | Releases | [Desktop](after-chromium-releases-1440.png) | [Mobile](after-chromium-releases-390.png) |

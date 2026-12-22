@@ -409,6 +409,23 @@ test('workspace', async ({ page, browserName }) => {
   ]) {
     const res = await page.goto('/de/admin/' + path)
     expect(res?.status(), path).toBe(200)
+    if (path === 'beitraege') {
+      const chart = page.locator('.trend')
+      const day = chart.getByLabel('Tag auswählen')
+      for (const size of [90, 7, 30]) {
+        await chart.getByText(size + ' Tage', { exact: true }).click()
+        await expect(day.locator('option')).toHaveCount(size)
+        await expect(chart.locator('.plot svg')).toBeVisible()
+        const last = await day.inputValue()
+        await chart.locator('.plot svg').click()
+        await expect(day).not.toHaveValue(last)
+        await expect(chart.locator('.metrics')).toContainText('Erstattungen')
+        await chart.getByLabel('Vorheriger Tag').click()
+      }
+      await expect(chart.locator('.plot svg')).not.toContainText('1500')
+      await capture('trend')
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390)
+    }
     await expect(page.locator('.launcher')).toHaveCount(1)
     await expect(page.locator('main .surface form[method=post]')).toHaveCount(0)
   }

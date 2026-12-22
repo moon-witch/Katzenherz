@@ -4,6 +4,23 @@ import { requireEditor } from '$lib/server/editor'
 import type { Actions } from './$types'
 import type { PageServerLoad } from './$types'
 export const load: PageServerLoad = async ({ locals, url }) => {
+  // Match reconciliation's Zurich provider dates and accepted, signed ledger amounts.
+  const trend = await locals.db.$client<
+    { day: string; paid: number; refunded: number; count: number; paypal: number; twint: number }[]
+  >`
+    with dates as (select (now() at time zone 'Europe/Zurich')::date as today),
+    bookings as (
+      select (e.occurred at time zone 'Europe/Zurich')::date as day,l.amount,o.method
+      from ledger l join local_provider_events e on e.id=l.event
+      join payment_orders o on o.id=l.intent cross join dates
+      where l.accepted and l.currency='CHF' and e.occurred >= ((today-89)::timestamp at time zone 'Europe/Zurich')
+    )
+    select (today-i)::text as day,coalesce(sum(amount) filter(where amount>0),0)::float8 paid,
+      coalesce(-sum(amount) filter(where amount<0),0)::float8 refunded,
+      count(amount)::int count,coalesce(sum(amount) filter(where method='PayPal'),0)::float8 paypal,
+      coalesce(sum(amount) filter(where method='TWINT'),0)::float8 twint
+    from dates cross join generate_series(0,89) i left join bookings on day=today-i
+    group by today,i order by i desc`
   const stops = await locals.db.$client<
     { id: string; method: string; stopKind: string; attempts: number; failed: boolean }[]
   >`select m.contract id,o.method,m."stopKind",j.attempts,(j.failure is not null or j.attempts>=5) failed from mandates m join payment_orders o on o.id=m.contract join jobs j on j.operation='stop:'||m.contract where m.state='cancelling' order by j.due`
@@ -41,6 +58,7 @@ export const load: PageServerLoad = async ({ locals, url }) => {
     { last: string | null; next: string; failed: number }[]
   >`select max(done) as last,coalesce(min(due) filter(where done is null and attempts<5),to_timestamp((floor(extract(epoch from now())/300)+1)*300)) as next,count(*) filter(where attempts>=5 and done is null)::int as failed from jobs where kind in ('sync','settle')`
   return {
+    trend: Array.from(trend),
     stops: Array.from(stops),
     gifts: Array.from(gifts),
     reports: Array.from(reports),

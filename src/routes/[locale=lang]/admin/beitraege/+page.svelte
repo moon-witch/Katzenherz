@@ -1,11 +1,14 @@
 <script lang="ts">
   import { money, when } from '$lib/giving'
-  let { data, form } = $props()
+  import Trend from '$lib/Trend.svelte'
+  import type { PageProps } from './$types'
+  let { data, form }: PageProps = $props()
 </script>
 
 <div class="finance">
   <h1>Beiträge &amp; <em>Zahlungen</em></h1>
   <p>Lokale Simulation · Nur Redaktion</p>
+  {#if !data.assistant}<Trend days={data.trend} locale={data.locale} />{/if}
   {#if data.stops.length}<h2>Offene Bestätigungen</h2>
     {#each data.stops as stop (stop.id)}
       <p>
