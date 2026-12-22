@@ -6,7 +6,7 @@ Local development and isolated staging are active. Production remains out of sco
 
 ## Compact assistant · 23 December 2026
 
-The assistant opens with one greeting, the highest-priority task when available and contextual suggestions. Aufgaben retains the full queue. The misleading plus shortcut was removed and chat bubbles reserve space opposite the sender. Local [desktop](workspace-evidence/compact-assistant-1440.png) and [mobile](workspace-evidence/compact-assistant-390.png) panel captures use synthetic accounts. Build, type checks, lint and all four workspace browser tests passed. These changes have not been deployed to staging.
+The assistant opens with one greeting, the highest-priority task when available and contextual suggestions. Aufgaben retains the full queue. The question mark in the header opens the OpenAI cost and privacy notice on [desktop](workspace-evidence/assistant-help-1440.png) and [mobile](workspace-evidence/assistant-help-390.png). The misleading plus shortcut was removed and chat bubbles reserve space opposite the sender. Local [desktop](workspace-evidence/compact-assistant-1440.png) and [mobile](workspace-evidence/compact-assistant-390.png) panel captures use synthetic accounts. Build, type checks, lint and all four workspace browser tests passed. These changes have not been deployed to staging.
 
 ## Tab transitions · 23 December 2026
 

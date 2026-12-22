@@ -60,6 +60,7 @@
     if (shown && mode !== lastMode) {
       revealTab(panel.querySelector<HTMLElement>(':scope > .body, :scope > .work:not([hidden])'))
     }
+    if (!shown || mode !== lastMode || !showHelp) help = null
     lastMode = mode
   })
   let text = $state(''),
@@ -148,6 +149,16 @@
               : ['newCat', 'update', 'instagram', 'page'],
   )
   let activeCard = $state<TaskCard>()
+  let showHelp = $derived(
+    mode === 'work'
+      ? !protectedMode && activeCard?.usesAI()
+      : data.canSuggest && !['select', 'pages', 'history'].includes(mode),
+  )
+  let help = $state<'hover' | 'open' | null>(null)
+  let helpArea = $state<HTMLSpanElement>()
+  function dismissHelp(event: Event) {
+    if (help && helpArea && !event.composedPath().includes(helpArea)) help = null
+  }
   let writer: Recorder | undefined
   let starter: Recorder | undefined
   let restore = $state.raw<ChatRecord>()
@@ -503,6 +514,8 @@
 
 <svelte:window
   onpagehide={leaving}
+  onpointerdown={dismissHelp}
+  onfocusin={dismissHelp}
   onpopstate={back}
   ononline={() => {
     offline = false
@@ -517,7 +530,8 @@
       !panel.querySelector('dialog[open]')
     ) {
       e.preventDefault()
-      minimise()
+      if (help) help = null
+      else minimise()
     }
   }}
 />
@@ -575,6 +589,33 @@
               : heading}</small
       >
     </div>
+    {#if showHelp}
+      <span
+        class="help-area"
+        role="group"
+        bind:this={helpArea}
+        onpointerenter={(event) => {
+          if (event.pointerType === 'mouse' && !help) help = 'hover'
+        }}
+        onpointerleave={() => {
+          if (help === 'hover') help = null
+        }}
+      >
+        <button
+          class="help"
+          aria-label="Hinweise zu OpenAI"
+          aria-describedby="assistant-help"
+          aria-expanded={!!help}
+          aria-controls="assistant-help"
+          onclick={() => (help = help === 'open' ? null : 'open')}
+        >
+          <span aria-hidden="true">?</span></button
+        >
+        <span id="assistant-help" role="tooltip" hidden={!help}
+          >Öffentlicher Chat mit OpenAI · kostenpflichtig. Keine persönlichen Angaben.</span
+        >
+      </span>
+    {/if}
     {#if !narrow}<button aria-label="Breite ändern" onclick={() => (wide = !wide)}>↔</button>{/if}
     <button aria-label="Minimieren" onclick={minimise}>×</button>
   </div>
@@ -745,9 +786,6 @@
           >{/if}
       {/if}
     </div>
-    {#if data.canSuggest && mode !== 'select' && mode !== 'pages'}
-      <small>Öffentlicher Chat mit OpenAI · kostenpflichtig. Keine persönlichen Angaben.</small>
-    {/if}
     <form class="ask" onsubmit={send}>
       <textarea
         rows="2"
@@ -1055,9 +1093,43 @@
     gap: 8px;
   }
   .cap {
+    position: relative;
+    z-index: 3;
     background: var(--kh-palette-mist);
     padding: 8px 14px;
     font-weight: 900;
+  }
+  .help-area {
+    display: flex;
+  }
+  .help span:first-child {
+    display: inline-grid;
+    place-items: center;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    border: 2px solid currentColor;
+    font-size: 15px;
+    line-height: 1;
+  }
+  .help:hover span:first-child,
+  .help[aria-expanded='true'] span:first-child {
+    color: var(--kh-palette-berry);
+  }
+  #assistant-help {
+    position: absolute;
+    top: calc(100% - 9px);
+    right: 12px;
+    width: min(295px, 100% - 24px);
+    padding: 12px 16px;
+    border-radius: 14px;
+    background: var(--kh-palette-pine);
+    color: white;
+    font-size: 14px;
+    font-weight: 650;
+    line-height: 1.5;
+    text-align: left;
+    box-shadow: 0 5px 16px #16342524;
   }
   .cap div {
     min-width: 0;

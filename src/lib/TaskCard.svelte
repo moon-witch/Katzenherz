@@ -129,6 +129,9 @@
   function draftForm() {
     return region?.querySelector<HTMLFormElement>('form[action^="?/save"],form[action="?/propose"]')
   }
+  export function usesAI() {
+    return assistant?.usesAI() ?? false
+  }
   export function canSave() {
     return !!draftForm() && !busy
   }

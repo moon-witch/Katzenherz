@@ -75,6 +75,9 @@
     return steps(fields, kind, hasPhoto)
   })
   let aiHere = $derived(ai && kind !== 'clarify')
+  export function usesAI() {
+    return aiHere
+  }
   let previous = $state(false)
 
   let requestController: AbortController | undefined
@@ -489,11 +492,7 @@
         >
       </form>
     {/if}
-    <small
-      >{aiHere
-        ? 'Öffentlicher Gesprächsverlauf mit OpenAI · kostenpflichtig. Keine persönlichen Angaben.'
-        : 'Manuelle Eingabe · ohne KI'}</small
-    >
+    {#if !aiHere}<small>Manuelle Eingabe · ohne KI</small>{/if}
     <button class="plain" disabled={waiting} onclick={details}>Felder im Detail</button>
   </div>
 </div>
