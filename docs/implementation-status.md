@@ -6,9 +6,9 @@ Local development and isolated staging are active. Production remains out of sco
 
 ## Fourth staging review · 22 December
 
-Implemented locally in `24c8194` and `1c1424c`. [Before and after screenshots and measurements](polish-review/README.md) cover desktop postcard clearance, guest giving, short-page footer placement, fragment navigation, handwritten campaign headings and the locale indicator. The deployed staging revision remains `baba112`. No shared records were modified.
+Implemented in `24c8194` and `1c1424c`. [Staging verification and screenshots](polish-review/deployed/README.md) cover the deployed release and WebKit follow-up. [Before and after screenshots and measurements](polish-review/README.md) cover desktop postcard clearance, guest giving, short-page footer placement, fragment navigation, handwritten campaign headings and the locale indicator. Staging now runs `09311b1`. All baseline public destination sets and sampled editorial checksums matched. No shared records were edited.
 
-Local checks passed with zero Svelte diagnostics, lint, production build, 11 unit tests, 28 integration tests and 48 browser tests. Design validation confirmed 219 tokens, 41 contrast pairs, 51 components and 46 screens. Verify the staging preview warning and disabled checkout after the next authorised deployment. On WebKit a manual same-document change to the results hash can leave extra space above the visible heading. Cold loads, refresh and legacy redirects aligned the open results section.
+Local checks passed with zero Svelte diagnostics, lint, production build, 11 unit tests, 28 integration tests and 48 browser tests. Design validation confirmed 219 tokens, 41 contrast pairs, 51 components and 46 screens. The follow-up added a regression test for native fragment jumps when the archive opens. All 50 browser tests passed locally after the change. Desktop and mobile verification confirmed the preview warning, disabled checkout and consistent archive positioning.
 
 ## Third navigation review · 22 December
 
