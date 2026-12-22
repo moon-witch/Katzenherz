@@ -18,6 +18,7 @@ const build =
 // service selects the web, worker or migration command on this same image.
 process.stdout.write(
   build
+    .replace('RUN pnpm build &&', 'RUN pnpm build && node ops/pack-catalogue.mjs &&')
     .replace('COPY package.json ./', 'COPY --from=build /app/package.json ./')
     .replaceAll('COPY migrations/', 'COPY --from=build /app/migrations/')
     .replace(

@@ -271,39 +271,6 @@
     display: none;
   }
   @media (max-width: 760px) {
-    .strip {
-      display: flex;
-      justify-content: center;
-      gap: 12px;
-      margin: 32px 0 0;
-    }
-    .strip button {
-      display: block;
-      width: 17%;
-      min-width: 44px;
-      min-height: 44px;
-      aspect-ratio: 1;
-      border: 3px solid transparent;
-      padding: 2px;
-      background: none;
-      border-radius: 14px;
-    }
-    .strip button[aria-pressed='true'] {
-      border-color: var(--kh-text-accent);
-    }
-    article .strip img {
-      height: 100%;
-      border-radius: 9px;
-      aspect-ratio: 1;
-    }
-    @media (max-width: 760px) {
-      .strip {
-        margin-top: 18px;
-      }
-      .detail:has(.strip) .picture {
-        margin-bottom: 0;
-      }
-    }
     .back {
       margin: 0;
     }
