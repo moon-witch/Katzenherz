@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { page } from '$app/state'
+  import PreviewFrame from '$lib/PreviewFrame.svelte'
   import FinalReview from '$lib/FinalReview.svelte'
   import WritingHelp from '$lib/WritingHelp.svelte'
   import { fromAction } from 'svelte/attachments'
@@ -50,7 +52,16 @@
 </script>
 
 <svelte:window onoffline={() => (offline = true)} ononline={() => (offline = false)} />
-{#if !data.assistant}<h1>{p.name || 'Profil'} · {p.location}</h1>
+{#if !data.assistant && page.url.searchParams.has('vorschau')}<PreviewFrame version={data.version}
+    >{#if data.asset}<Card
+        detail
+        preview
+        locale={data.lang}
+        cat={{ ...localCopy(p, data.lang), id: data.id, photo: data.asset, saved: false }}
+      />{:else}<h1>{p.name}</h1>
+      <p>{p.story}</p>
+      <small>Foto fehlt</small>{/if}</PreviewFrame
+  >{:else if !data.assistant}<h1>{p.name || 'Profil'} · {p.location}</h1>
   <div class="record">
     {#if !data.version && livePhoto}<img src={mediaURL(livePhoto)} alt={p.alt} />
     {:else if data.asset}<img src={mediaURL(data.asset, true)} alt={p.alt} />{:else}<p>

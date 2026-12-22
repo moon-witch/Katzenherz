@@ -1,0 +1,527 @@
+<script lang="ts">
+  import { tick, onDestroy, untrack } from 'svelte'
+  import { askOpenAI, allowed, type Suggestion } from './dialog'
+  import { inputs, label, valueOf, question, assign, scopeFor, steps, type Entry } from './guide'
+  import type { Locale } from './i18n'
+  import Icon from './Icon.svelte'
+  let {
+    form,
+    path,
+    request,
+    proposal,
+    language,
+    ai,
+    hasPhoto,
+    title,
+    busy,
+    details,
+    dirty,
+    notice,
+    conversation,
+    duplicates,
+  }: {
+    form: HTMLFormElement
+    path: string
+    request: string
+    proposal?: Suggestion
+    language: Locale
+    ai: boolean
+    hasPhoto: boolean
+    title: string
+    busy: boolean
+    details: () => void
+    dirty: () => void
+    notice: string
+    conversation: string
+    duplicates: string[]
+  } = $props()
+  const kind = untrack(() => scopeFor(path))
+  const fields = untrack(() => inputs(form))
+  const field = (name: string) => fields.find((f) => f.name === name)
+  const initial = untrack(() => steps(fields, kind, hasPhoto))
+  const editing = untrack(
+    () =>
+      (!path.startsWith('/posteingang') &&
+        !!form.querySelector<HTMLInputElement>('[name=version]')?.value) ||
+      kind === 'page' ||
+      (kind === 'profile' && !!field('name')?.value),
+  )
+  let current = $state.raw<Entry | undefined>(editing ? undefined : initial[0])
+  let answer = $state(''),
+    problem = $state(''),
+    waiting = $state(false),
+    list = $state(editing),
+    advanced = $state(false)
+  let offer = $state<Suggestion | undefined>(
+    untrack(() => (proposal?.intent === kind && proposal.edits.length ? proposal : undefined)),
+  )
+  let turns = $state<{ ask: string; answer: string }[]>([])
+  let completed = $state<string[]>([])
+  let history: HTMLElement
+  let version = $state(0)
+  let choices = $derived.by(() => {
+    void version
+    return steps(fields, kind, hasPhoto)
+  })
+  let aiHere = $derived(ai && kind !== 'clarify')
+  let previous = $state(false)
+  let clarification = $state('')
+  let requestController: AbortController | undefined
+  let media = $state(''),
+    video = $state(false)
+  onDestroy(() => {
+    requestController?.abort()
+    if (media) URL.revokeObjectURL(media)
+  })
+  function scroll() {
+    void tick().then(() => {
+      if (history) history.scrollTop = history.scrollHeight
+    })
+  }
+  function select(next?: Entry) {
+    clarification = ''
+    current = next
+    answer = problem = ''
+    previous = false
+    list = false
+    advanced = false
+    scroll()
+  }
+  function advance() {
+    const next = choices.find(
+      (f) => !completed.includes(f.name) && (!editing || !f.checkValidity() || f.name === 'rights'),
+    )
+    select(next)
+  }
+  function record(f: Entry) {
+    completed.push(f.name)
+    turns.push({ ask: label(f), answer: valueOf(f) || 'Ohne Angabe' })
+    dirty()
+    version++
+    advance()
+  }
+  function set(f: Entry, value: string) {
+    const old = f.value
+    if (!(f instanceof HTMLSelectElement) && f.maxLength > 0 && value.length > f.maxLength) {
+      problem = 'Bitte kürzen. Maximal ' + f.maxLength + ' Zeichen.'
+      return
+    }
+    assign(f, value)
+    if (!f.checkValidity() || (value && !f.value && f.type !== 'checkbox')) {
+      problem = f.validationMessage || 'Bitte Eingabe prüfen.'
+      assign(f, old)
+      return
+    }
+    record(f)
+  }
+  function attach(input: HTMLInputElement) {
+    const f = field(input.name)
+    const file = input.files?.[0]
+    if (!file || !(f instanceof HTMLInputElement)) return
+    f.files = input.files
+    f.dispatchEvent(new Event('change', { bubbles: true }))
+    if (media) URL.revokeObjectURL(media)
+    media = URL.createObjectURL(file)
+    video = file.type.startsWith('video/')
+    if (f.name !== 'photo') completed.push('photo')
+    record(f)
+  }
+  function labelFor(key: string) {
+    const input = field(key)
+    return input ? label(input) : key
+  }
+  function accept() {
+    if (!offer) return
+    const edits = offer.edits.map((e) => ({ input: field(e.field), ...e }))
+    for (const { input, value } of edits) {
+      if (
+        !input ||
+        input instanceof HTMLSelectElement ||
+        !allowed[kind].includes(input.name) ||
+        (input.maxLength > 0 && input.maxLength < value.length)
+      ) {
+        problem = 'Der Vorschlag passt nicht in diese Felder. Bitte anpassen.'
+        return
+      }
+    }
+    for (const { input, value } of edits) {
+      if (!input) continue
+      assign(input, value)
+      completed.push(input.name)
+      turns.push({ ask: label(input), answer: value })
+    }
+    offer = undefined
+    version++
+    dirty()
+    advance()
+  }
+  async function generate() {
+    if (waiting || !aiHere || !answer.trim()) return
+    const instruction = answer.trim()
+    waiting = true
+    problem = ''
+    requestController = new AbortController()
+    try {
+      const source =
+        previous && current && allowed[kind].includes(current.name)
+          ? current.value
+          : (offer?.edits.map((e) => e.field + ' · ' + e.value).join('\n') ?? clarification)
+      const result = await askOpenAI(
+        { scope: kind, language, instruction, previous: source.slice(0, 2000), consent: true },
+        requestController.signal,
+      )
+      turns.push({ ask: 'Mit OpenAI', answer: instruction })
+      answer = ''
+      previous = false
+      if (result.edits.length) {
+        const unchanged =
+          offer?.edits.filter((old) => !result.edits.some((edit) => edit.field === old.field)) ?? []
+        offer = { ...result, edits: [...unchanged, ...result.edits] }
+        clarification = ''
+      } else {
+        clarification = [clarification, instruction].filter(Boolean).join('\n').slice(-2000)
+        problem = result.question || 'Welche öffentliche Angabe möchtest du ändern?'
+      }
+    } catch (e) {
+      problem = e instanceof Error && e.name !== 'AbortError' ? e.message : 'Anfrage abgebrochen.'
+    } finally {
+      waiting = false
+      scroll()
+    }
+  }
+  function save() {
+    if (waiting || busy || !navigator.onLine) {
+      problem = 'Zum Speichern brauchst du eine Verbindung.'
+      return
+    }
+    const missing = fields.find((f) => !f.checkValidity())
+    if (missing) {
+      select(missing)
+      problem = missing.validationMessage
+      return
+    }
+    form.requestSubmit()
+  }
+  function send(e: SubmitEvent) {
+    e.preventDefault()
+    if (!answer.trim() || waiting || busy) return
+    if (offer || !current) {
+      const key = fields.find((f) => label(f).toLowerCase() === answer.trim().toLowerCase())
+      if (key) select(key)
+      else if (aiHere)
+        problem =
+          'Für einen Textvorschlag wähle „Mit OpenAI“. Du kannst auch direkt eine Angabe auswählen.'
+      else {
+        list = true
+        problem = 'Bitte wähle aus, welche Angabe du ändern möchtest.'
+      }
+    } else set(current, answer.trim())
+  }
+</script>
+
+<div class="thread">
+  <div class="messages" bind:this={history}>
+    {#if request}<div class="me">{request}</div>{/if}
+    <div class="bubble">
+      <strong>{title}</strong>
+      <p>
+        {kind === 'page'
+          ? 'Wir ändern den Text in der gewählten Sprache. Änderungen am deutschen Original setzen Übersetzungen zurück.'
+          : path.startsWith('/posteingang')
+            ? 'Deine Antwort bleibt privat. Prüfe vor dem Senden den Empfänger.'
+            : kind === 'clarify'
+              ? 'Ich begleite dich Schritt für Schritt. Diese Aufgabe bleibt ohne KI.'
+              : 'Wir erstellen gemeinsam einen Entwurf. Du entscheidest nach der Vorschau, ob er veröffentlicht wird.'}
+      </p>
+    </div>
+    {#if conversation}<blockquote>{conversation}</blockquote>{/if}
+    {#each turns as turn, i (i)}
+      <small>{turn.ask}</small>
+      <div class="me">{turn.answer}</div>
+    {/each}
+    {#if media}{#if video}<video src={media} muted controls playsinline></video>{:else}<img
+          src={media}
+          alt="Ausgewähltes Foto"
+        />{/if}{/if}
+    {#if duplicates.length}<p role="status">
+        Bitte Identität prüfen. Gleicher Name im Bestand · {duplicates.join(', ')}
+      </p>{/if}
+    {#if notice}<p role="alert">{notice}</p>{/if}
+    {#if waiting}<p role="status">Ich bereite einen Vorschlag vor …</p>
+      <button class="pill" onclick={() => requestController?.abort()}>Abbrechen</button>
+    {:else if offer}
+      <div class="bubble">
+        <strong>Vorschlag · noch nicht übernommen</strong>
+        {#each offer.edits as edit (edit.field)}
+          <p><b>{labelFor(edit.field)}</b><br />{edit.value}</p>
+        {/each}
+        <p>{offer.question}</p>
+      </div>
+      <button onclick={accept}>Vorschlag übernehmen</button>
+      <button
+        class="pill"
+        onclick={() => {
+          offer = undefined
+          problem = ''
+          scroll()
+        }}>Verwerfen</button
+      >
+    {:else if current}
+      {#key current}
+        <div class="bubble" aria-live="polite">
+          <small>{label(current)}</small><b>{question(current)}</b>
+          {#if valueOf(current) && !['checkbox', 'file', 'select-one'].includes(current.type)}
+            <p>{valueOf(current)}</p>{/if}
+        </div>
+        {#if current instanceof HTMLSelectElement}
+          {#each [...current.options] as opt, i (i)}<button
+              class="pill"
+              disabled={opt.disabled}
+              onclick={() => current && set(current, opt.value)}>{opt.textContent}</button
+            >{/each}
+        {:else if current.type === 'checkbox'}
+          <button class="pill" onclick={() => current && set(current, 'yes')}>Ja</button>
+          {#if !current.required}<button class="pill" onclick={() => current && set(current, 'no')}
+              >Nein</button
+            >{/if}
+        {:else if current.type === 'file'}
+          {#each fields.filter((f) => f === current || (current?.name === 'photo' && ['camera', 'video'].includes(f.name))) as mediaInput (mediaInput.name)}
+            {#if mediaInput instanceof HTMLInputElement}
+              <label class="upload"
+                >{label(mediaInput)}<input
+                  aria-label={label(mediaInput)}
+                  type="file"
+                  name={mediaInput.name}
+                  accept={mediaInput.accept}
+                  capture={mediaInput.name === 'camera' ? 'environment' : undefined}
+                  onchange={(e) => attach(e.currentTarget)}
+                /></label
+              >
+            {/if}{/each}
+        {/if}
+        {#if !current.required || valueOf(current)}
+          {#if current.type !== 'checkbox'}<button
+              class="pill"
+              onclick={() => current && record(current)}
+              >{valueOf(current) ? 'So lassen' : 'Überspringen'}</button
+            >{/if}
+        {/if}
+      {/key}
+    {:else}
+      <div class="bubble">
+        {list
+          ? 'Was möchtest du ändern?'
+          : 'Schau dir deine Angaben an. Du kannst sie ändern oder zur Prüfung weitergehen.'}
+      </div>
+      {#if !list}
+        <details>
+          <summary>Alle Angaben ansehen</summary>
+          {#each choices as item (item.name)}
+            <p><strong>{label(item)}</strong> · {valueOf(item) || '–'}</p>
+          {/each}
+        </details>
+        <button disabled={busy} onclick={save}
+          >{path.startsWith('/posteingang')
+            ? 'Antwort prüfen'
+            : 'Entwurf speichern und prüfen'}</button
+        >{/if}
+    {/if}
+    {#if !waiting && !offer}
+      {#if list}
+        {#each advanced ? fields : choices as entry (entry.name)}
+          <button class="option" onclick={() => select(entry)}
+            ><strong>{label(entry)}</strong><span>{valueOf(entry) || 'Ergänzen'}</span></button
+          >
+        {/each}
+        {#if !advanced}<button class="pill" onclick={() => (advanced = true)}
+            >Weitere Angaben und Sprachen</button
+          >{/if}
+        <button class="pill" onclick={() => select()}>Zur Zusammenfassung</button>
+      {:else}
+        <button
+          class="pill"
+          onclick={() => {
+            list = true
+            current = undefined
+            answer = ''
+            problem = ''
+            scroll()
+          }}>Angabe ändern</button
+        >
+        {#if current && !path.startsWith('/posteingang')}<button class="pill" onclick={save}
+            >Als Entwurf sichern</button
+          >{/if}
+      {/if}
+    {/if}
+    {#if problem}<p role="alert">{problem}</p>{/if}
+  </div>
+  <div class="foot">
+    {#if aiHere && current && allowed[kind].includes(current.name) && current.value}<label
+        class="choice"
+        ><input type="checkbox" bind:checked={previous} />Aktuellen Wortlaut an OpenAI mitsenden</label
+      >{/if}
+    {#if offer || !current || !['file', 'checkbox', 'select-one'].includes(current.type)}
+      <form onsubmit={send}>
+        {#if current?.type === 'date'}<input type="date" aria-label="Datum" bind:value={answer} />
+        {:else}<textarea
+            aria-label="Deine Antwort im Chat"
+            placeholder={offer
+              ? 'Was soll ich anpassen?'
+              : current
+                ? 'Deine Antwort …'
+                : 'Welche Angabe möchtest du ändern?'}
+            rows="2"
+            bind:value={answer}
+            readonly={waiting}
+            oninput={dirty}
+          ></textarea>{/if}
+        {#if aiHere && (!current || allowed[kind].includes(current.name) || offer)}
+          <button
+            type="button"
+            class="ai"
+            disabled={!answer.trim() || waiting || busy}
+            onclick={generate}>Mit OpenAI</button
+          >
+        {/if}
+        {#if !offer}<button
+            aria-label="Antwort übernehmen"
+            disabled={!answer.trim() || waiting || busy}><Icon name="up" /></button
+          >{/if}
+      </form>
+    {/if}
+    <small
+      >{aiHere
+        ? clarification
+          ? 'Mit deiner vorherigen Anfrage. Kostenpflichtig.'
+          : 'OpenAI erhält nur deine ausgewählten öffentlichen Texte. Kostenpflichtig.'
+        : 'Manuelle Eingabe · ohne KI'}</small
+    >
+    <button class="plain" disabled={waiting} onclick={details}>Felder im Detail</button>
+  </div>
+</div>
+
+<style>
+  .thread {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    height: 100%;
+    font-size: 16px;
+  }
+  .messages {
+    flex: 1;
+    overflow: auto;
+    overscroll-behavior: contain;
+    padding: 8px 14px;
+    min-height: 0;
+  }
+  .bubble,
+  .me {
+    width: fit-content;
+    max-width: 95%;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    border-radius: 17px 17px 17px 4px;
+    background: white;
+    border: 1px solid var(--kh-border-divider);
+    padding: 12px 15px;
+    margin: 6px 0 14px;
+  }
+  .me {
+    margin-left: auto;
+    background: var(--kh-palette-mist);
+    border-radius: 17px 17px 4px 17px;
+  }
+  p {
+    margin: 0.5em 0;
+    white-space: pre-wrap;
+  }
+  small {
+    display: block;
+    font-size: 13px;
+    font-weight: 650;
+  }
+  button {
+    min-height: 44px;
+    font-size: 15px;
+    line-height: 1.3;
+  }
+  .pill,
+  .option,
+  .plain,
+  .ai {
+    background: white;
+    color: var(--kh-palette-pine);
+    border: 1px solid var(--kh-border-divider);
+    box-shadow: none;
+    padding: 9px 13px;
+    width: auto;
+    margin: 4px 2px;
+  }
+  .option {
+    display: grid;
+    width: 100%;
+    margin-inline: 0;
+    text-align: left;
+    border-radius: 14px;
+    justify-content: stretch;
+    overflow-wrap: anywhere;
+  }
+  .option span {
+    font-weight: 500;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .pill:hover,
+  .option:hover,
+  .ai {
+    background: var(--kh-palette-mist);
+  }
+  img,
+  video {
+    display: block;
+    width: 100%;
+    max-height: 200px;
+    object-fit: contain;
+  }
+  .foot {
+    padding: 8px 12px 0;
+    border-top: 1px solid var(--kh-border-divider);
+    max-height: 45%;
+    overflow: auto;
+  }
+  form {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    margin: 0 0 6px;
+  }
+  form button {
+    width: auto;
+    padding: 10px;
+    flex-shrink: 0;
+  }
+  textarea,
+  input[type='date'] {
+    flex: 1;
+    min-width: 0;
+    padding: 9px;
+    resize: vertical;
+    font: inherit;
+  }
+  .plain {
+    background: transparent;
+    color: var(--kh-palette-rose);
+    padding: 0;
+    border: 0;
+    margin: 0;
+  }
+  .upload {
+    display: block;
+    padding: 10px;
+    background: white;
+    margin: 6px 0;
+    border-radius: 12px;
+  }
+</style>

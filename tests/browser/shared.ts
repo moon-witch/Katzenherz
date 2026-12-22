@@ -39,6 +39,7 @@ export async function sharedPhone(page: Page, supporter: Page) {
     .finally(() => db.end())
   const tab = await page.context().newPage()
   await tab.goto(admin + '?assistant=1')
+  await tab.getByText('Felder im Detail').click()
   await tab.locator('[name=field1]').fill('Private second window')
   await page.goto(admin + '?assistant=1')
   const before = await page.context().cookies()

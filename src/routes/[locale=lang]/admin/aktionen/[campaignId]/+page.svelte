@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { page } from '$app/state'
+  import PreviewFrame from '$lib/PreviewFrame.svelte'
   import { journey, appeal } from '$lib/journey'
   import FinalReview from '$lib/FinalReview.svelte'
   import WritingHelp from '$lib/WritingHelp.svelte'
@@ -39,7 +41,15 @@
 </script>
 
 <svelte:window onoffline={() => (offline = true)} ononline={() => (offline = false)} />
-{#if !data.assistant}<h1>{p?.title ?? live?.title ?? 'Spendenaktion'}</h1>
+{#if !data.assistant && page.url.searchParams.has('vorschau')}<PreviewFrame
+    version={d?.published ? null : d?.version}
+    >{#if preview}<Campaign
+        campaign={preview}
+        locale={data.lang}
+        detail
+        preview
+      />{/if}</PreviewFrame
+  >{:else if !data.assistant}<h1>{p?.title ?? live?.title ?? 'Spendenaktion'}</h1>
   <p>{p?.purpose ?? live?.purpose}</p>
   {#if live}<p>
       {money(data.locale, live.total)} · {live.open ? 'Offen' : 'Abgeschlossen'}

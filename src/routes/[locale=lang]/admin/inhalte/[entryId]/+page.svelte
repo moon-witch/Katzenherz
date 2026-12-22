@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { page } from '$app/state'
+  import PreviewFrame from '$lib/PreviewFrame.svelte'
   import FinalReview from '$lib/FinalReview.svelte'
   import WritingHelp from '$lib/WritingHelp.svelte'
   import Story from '$lib/Story.svelte'
@@ -14,7 +16,10 @@
 </script>
 
 <svelte:window onoffline={() => (offline = true)} ononline={() => (offline = false)} />
-{#if !data.assistant}<h1>{p?.title ?? data.live?.content.title ?? 'Geschichte'}</h1>
+{#if !data.assistant && page.url.searchParams.has('vorschau')}<PreviewFrame
+    version={d?.published ? null : d?.version}
+    >{#if d}<Story item={d} locale={data.lang} preview />{/if}</PreviewFrame
+  >{:else if !data.assistant}<h1>{p?.title ?? data.live?.content.title ?? 'Geschichte'}</h1>
   <p>{data.live ? 'Veröffentlicht' : 'Entwurf'}</p>{:else}
   <a href={base}>← Geschichten</a>
   <h1>

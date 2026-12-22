@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { page } from '$app/state'
+  import PreviewFrame from '$lib/PreviewFrame.svelte'
   import { fromAction } from 'svelte/attachments'
   import { enhance } from '$app/forms'
   import MobileAttachments from '$lib/MobileAttachments.svelte'
@@ -17,7 +19,11 @@
 </script>
 
 <svelte:window onoffline={() => (offline = true)} ononline={() => (offline = false)} />
-{#if !data.assistant}<h1>Update · {data.cat.name} · {data.cat.location}</h1>
+{#if !data.assistant && page.url.searchParams.has('vorschau')}<PreviewFrame
+    version={d?.published ? null : d?.version}
+    >{#if d}<h1>{data.cat.name} · {data.cat.location}</h1>
+      <Update post={d} locale={data.lang} preview />{/if}</PreviewFrame
+  >{:else if !data.assistant}<h1>Update · {data.cat.name} · {data.cat.location}</h1>
   {#if d}<Update post={d} locale={data.lang} preview />{:else}<p>
       Neuer Entwurf · {data.sponsors.length} mögliche Empfänger
     </p>{/if}{:else}

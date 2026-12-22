@@ -41,6 +41,11 @@ async function device(page: Page) {
   })
   return async () => (await cdp.send('WebAuthn.getCredentials', { authenticatorId })).credentials[0]
 }
+// The long regression journey checks all individual fields and approval controls.
+async function preferDetailedFields(page: Page) {
+  const details = page.getByRole('button', { name: 'Felder im Detail', exact: true })
+  await page.addLocatorHandler(details, async () => details.click())
+}
 async function openTask(page: Page, path: string) {
   await page.goto(path + (path.includes('?') ? '&' : '?') + 'assistant=1')
   await expect(page.locator('.taskcard')).toHaveAttribute('data-path', /admin/)
@@ -75,6 +80,12 @@ async function pageJourney(page: Page, visitor: Page) {
   }
   await page.locator('.launcher').click()
   await page.getByText('Webseite ändern').click()
+  await page
+    .locator('#assistant .line')
+    .getByText('Über uns', { exact: true })
+    .or(page.locator('#assistant .line').filter({ hasText: 'Über uns' }))
+    .first()
+    .click()
   const about = base + 'verein'
   expect((await visitor.request.get(about)).status()).toBe(403)
   const endpoint = '/api/admin/suggestions'
@@ -201,6 +212,7 @@ test('F4 admin two supervised passkeys, rotation, replay, revocation and backup'
   page.setDefaultTimeout(7500)
   test.setTimeout(210000)
   await page.setViewportSize({ width: 390, height: 844 })
+  await preferDetailedFields(page)
   const firstKey = await device(page)
   const id = await begin(page)
   await page.getByText('Schlüssel registrieren').click()
@@ -218,6 +230,7 @@ test('F4 admin two supervised passkeys, rotation, replay, revocation and backup'
   expect((await stale.request.get('http://localhost:54173/de/admin')).status()).toBe(403)
   await stale.close()
   const second = await browser.newPage()
+  await preferDetailedFields(second)
   const backupKey = await device(second)
   const session = await begin(second)
   const replay = await second.request.post('/api/passkey', {
@@ -390,6 +403,7 @@ test('W1 D2 V4 D8 D3 D7 S1 S3 profile → favourite → sponsorship → private 
     }
   }
   await page.setViewportSize({ width: 390, height: 844 })
+  await preferDetailedFields(page)
   const signingKey = await device(page)
   const id = await begin(page)
   operator('enrol', id)
@@ -472,6 +486,7 @@ test('W1 D2 V4 D8 D3 D7 S1 S3 profile → favourite → sponsorship → private 
   await expect(page.locator('article')).toContainText('Στα γερμανικά')
   await capture('preview')
   const stale = await page.context().newPage()
+  await preferDetailedFields(stale)
   await openTask(stale, edit)
   await stale.locator('[name=story]').fill('Elio spielt am Fenster.')
   await stale.getByText('Fassung en', { exact: true }).click()

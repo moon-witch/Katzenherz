@@ -1,4 +1,7 @@
 <script lang="ts">
+  import ChatGuide from './ChatGuide.svelte'
+  import type { Suggestion } from './dialog'
+  import type { Locale } from './i18n'
   import { preloadData, invalidateAll } from '$app/navigation'
   import { deserialize } from '$app/forms'
   import { setContext, tick, type Component, onMount } from 'svelte'
@@ -6,6 +9,8 @@
     base,
     stamp,
     path,
+    request,
+    proposal,
     changed,
     visited,
     close,
@@ -13,6 +18,8 @@
     base: string
     stamp: string
     path: string
+    request: string
+    proposal?: Suggestion
     changed: (v: boolean, b: boolean) => void
     visited: (path: string, subject: string) => void
     close: () => void
@@ -20,6 +27,24 @@
   // Use the same typed route components, loaders and protected POST actions as direct requests.
   const modules = import.meta.glob<{ default: Component }>('/src/routes/*/admin/**/+page.svelte')
   let card = $state.raw<{ View: Component; data: Record<string, unknown>; url: URL }>()
+  let guide = $state.raw<HTMLFormElement>()
+  let detail = $state(false)
+  let reviewingPage = $state(false)
+  let started = $state(false)
+  let linkToPreview = $state('')
+  let label = $state('')
+  let language = $state<Locale>('de')
+  let image = $state(false)
+  let alternatives = $state<string[]>([])
+  let conversation = $state('')
+  let notice = $state('')
+  let first = $state(true)
+  function showFields() {
+    detail = true
+    void tick().then(() => {
+      region.scrollTop = 0
+    })
+  }
   let outcome = $state('')
   let result = $state.raw<unknown>(null),
     busy = $state(false),
@@ -77,6 +102,11 @@
       response.data.stamp !== stamp
     )
       throw Error()
+    first = !started
+    started = true
+    guide = undefined
+    reviewingPage = false
+    linkToPreview = notice = ''
     result = form
     card = { View: component.default, url, data: { ...response.data, assistant: true } }
     const record = response.data.cat ?? response.data.drafts?.[0] ?? response.data.content
@@ -84,6 +114,30 @@
     visited(url.pathname.slice(base.length) + url.search, subject)
     dirty = false
     await tick()
+    const info = response.data
+    const version = info.version ?? info.draft?.version
+    const section = url.pathname.slice(base.length)
+    const pageDraft = section.startsWith('/seiten/') && !!info.draft
+    if (version && (pageDraft || info.step === 'preview' || info.step === 'review')) {
+      const preview = new URL(url)
+      preview.searchParams.delete('assistant')
+      preview.searchParams.delete('step')
+      preview.searchParams.set('vorschau', version)
+      linkToPreview = preview.pathname + preview.search
+    }
+    const input =
+      draftForm() ??
+      region.querySelector<HTMLFormElement>('form[action="?/review"]:has([name=message])')
+    if (input) {
+      language = info.lang ?? 'de'
+      image = !!(info.asset || info.draft?.photo || info.draft?.image || info.draft?.video)
+      label = subject || region.querySelector('.original h1')?.textContent?.trim() || 'Entwurf'
+      if (info.section) label = info.section + ' · ' + language
+      conversation = info.row ? (info.entries?.at(-1)?.body ?? '') : ''
+      if (info.row) label = 'Privat · ' + info.row.name + ' · ' + info.row.location
+      guide = input
+      if (pageDraft && !detail && (!first || !proposal)) reviewingPage = true
+    }
     region.scrollTop = 0
   }
   async function follow(url: URL) {
@@ -117,7 +171,7 @@
     )
       return
     const url = new URL(a.getAttribute('href')!, card.url)
-    if (!local(url)) return
+    if (!local(url) || a.target === '_blank') return
     event.preventDefault()
     void follow(url)
   }
@@ -125,6 +179,7 @@
     const form = event.target
     if (
       !(form instanceof HTMLFormElement) ||
+      !form.closest('.original') ||
       !card ||
       card.url.pathname.endsWith('/offline') ||
       ['note', 'revise'].includes(form.name)
@@ -160,6 +215,8 @@
       const next = deserialize(await response.text())
       if (next.type === 'failure') {
         result = next.data
+        const failure = next.data as { message?: string; problem?: string } | undefined
+        notice = failure?.message ?? failure?.problem ?? 'Bitte Eingaben und Stand prüfen.'
         if (!next.data) problem = 'Bitte Eingaben und Stand prüfen.'
         await tick()
         region.querySelector('[role=alert]')?.scrollIntoView({ block: 'nearest' })
@@ -206,11 +263,20 @@
 
 <!-- svelte-ignore a11y_no_static_element_interactions (native links and forms retain keyboard controls) -->
 <div
-  class="taskcard"
+  class={['taskcard', { guided: guide && !detail && !reviewingPage }]}
   data-path={(card?.url.pathname ?? '') + (card?.url.search ?? '')}
   bind:this={region}
   aria-busy={busy}
   oninput={(e) => {
+    if (e.target instanceof HTMLInputElement && e.target.name === 'name') {
+      const name = e.target.value.trim().toLowerCase()
+      const roster = card?.data.roster as
+        { name: string; id: string; location: string }[] | undefined
+      alternatives =
+        roster
+          ?.filter((c) => c.id !== card?.data.id && c.name.toLowerCase() === name)
+          .map((c) => c.location + ' · ' + c.id.slice(-8)) ?? []
+    }
     if (e.target instanceof Element && e.target.closest('form[method=post]:not([name=note])'))
       dirty = true
   }}
@@ -225,12 +291,75 @@
     {#if outcome}<a class="action" href={outcome}>Ergebnis ansehen</a>{/if}{/if}
   {#if card}
     {#key card}
-      <card.View data={card.data} form={result} />
+      {#if linkToPreview && (!guide || detail || reviewingPage)}
+        <section class="next">
+          <strong>Entwurf · nur für die Redaktion</strong>
+          <a href={linkToPreview} target="_blank" rel="noopener">Vorschau der Seite öffnen ↗</a>
+          <small>Prüfe die Darstellung und kehre für die Freigabe hierher zurück.</small>
+        </section>
+      {/if}
+      {#if guide && (detail || reviewingPage)}<button
+          class="backchat"
+          onclick={() => {
+            detail = false
+            reviewingPage = false
+          }}>Zurück zum Gespräch</button
+        >{/if}
+      <div class={['original', { reviewingPage }]} hidden={!!guide && !detail && !reviewingPage}>
+        <card.View data={card.data} form={result} />
+      </div>
+      {#if guide && !detail && !reviewingPage}
+        <ChatGuide
+          form={guide}
+          {conversation}
+          path={card.url.pathname.slice(base.length)}
+          title={label}
+          {language}
+          ai={!!card.data.canSuggest}
+          request={first ? request : ''}
+          proposal={first ? proposal : undefined}
+          hasPhoto={image}
+          {busy}
+          {notice}
+          duplicates={alternatives}
+          dirty={() => (dirty = true)}
+          details={showFields}
+        />
+      {/if}
     {/key}
   {/if}
 </div>
 
 <style>
+  .original[hidden] {
+    display: none;
+  }
+  .reviewingPage :global(.finance > :is(.switch, a, h1, nav, details, form[action='?/propose'])) {
+    display: none;
+  }
+  .taskcard.guided {
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .next {
+    display: grid;
+    gap: 8px;
+    background: var(--kh-palette-mist);
+    border-radius: 16px;
+    padding: 14px;
+    margin-bottom: 12px;
+  }
+  .next a,
+  .backchat {
+    color: var(--kh-palette-rose);
+    padding: 10px 0;
+    text-decoration: underline;
+    min-height: 44px;
+    background: transparent;
+    box-shadow: none;
+  }
   .taskcard {
     overflow: auto;
     overscroll-behavior: contain;

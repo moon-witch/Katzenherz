@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { page } from '$app/state'
+  import PreviewFrame from '$lib/PreviewFrame.svelte'
   import FinalReview from '$lib/FinalReview.svelte'
   import { copyFor } from '$lib/updates'
   import { locales } from '$lib/i18n'
@@ -13,7 +15,16 @@
 </script>
 
 <svelte:window onoffline={() => (offline = true)} ononline={() => (offline = false)} />
-{#if !data.assistant}<h1>Gedenkseite · {data.cat.name} · {data.cat.location}</h1>
+{#if !data.assistant && page.url.searchParams.has('vorschau')}<PreviewFrame version={d?.version}
+    >{#if d && p}<Memorial
+        id={data.id}
+        name={data.cat.name}
+        locale={data.lang}
+        copy={copyFor(p, data.lang)}
+        image={!!d.photo}
+        preview
+      />{/if}</PreviewFrame
+  >{:else if !data.assistant}<h1>Gedenkseite · {data.cat.name} · {data.cat.location}</h1>
   <p>{p?.story ?? 'Noch kein Entwurf'}</p>{:else}
   <a href={path}>← Privater Fall</a>
   <h1>

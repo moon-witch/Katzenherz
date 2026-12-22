@@ -12,6 +12,8 @@ All captures use disposable local accounts. The images show application screens 
 | Selected animal | [Timeline](after-chromium-timeline-1440.png) | [Timeline](after-chromium-timeline-390.png) |
 | Editor before | [Editor](before-chromium-admin-1440.png) | [Editor](before-chromium-admin-390.png) |
 | Editor after | [Heute](after-chromium-admin-1440.png) | [Heute](after-chromium-admin-390.png) |
+| Public proposal | [Desktop](after-chromium-proposal-1440.png) | [Mobile](after-chromium-proposal-390.png) |
+| Private draft preview link | [Desktop](after-chromium-draft-1440.png) | [Mobile](after-chromium-draft-390.png) |
 | Task selection | [Panel](after-chromium-assistant-1440.png) | [Overlay](after-chromium-assistant-390.png) |
 | Review | [Preview](after-chromium-preview-1440.png) | [Preview](after-chromium-preview-390.png) |
 | Decision | [Audience](after-chromium-confirm-1440.png) | [Audience](after-chromium-confirm-390.png) |
@@ -46,11 +48,11 @@ An editor needs a verified passkey session on every request. The list below maps
 
 ## Interaction and privacy
 
-The command field uses the local German intent registry in `src/lib/workspace.ts`. Unknown requests lead to the chooser. Named cats are resolved against authorised records. Private conversation, financial, device and memorial commands open human-operated forms. No free-form assistant command is sent to OpenAI. AI assistance is opt-in within eligible writing tasks. Server-saved drafts and scoped offline captures survive reload. A selected unsaved form survives minimising and browsing, and switching away from an edited form requires confirmation. Unsaved note text is retained by task in memory only. Browser tests use a synthetic model transport, local media storage, simulated providers and Mailpit.
+The send arrow uses the local German intent registry in `src/lib/workspace.ts`. Unknown requests lead to the chooser. Named cats are resolved against authorised records. Private conversation, financial, device and memorial commands open human-operated forms. Mit OpenAI explicitly submits a public instruction for classification or revision. The model cannot access records, save changes or approve publication. Guided inputs use existing server actions. The preview link requires editor access and checks the requested version. Server-saved drafts and scoped offline captures survive reload. A selected unsaved form survives minimising and browsing, and switching away from an edited form requires confirmation. Unsaved note text is retained by task in memory only. Browser tests use a synthetic model transport, local media storage, simulated providers and Mailpit.
 
 
 ## Limits of this verification
 
 The prototypes illustrate recognisable animal photos and a populated work queue. The seeded profiles have no approved image, so photo slots are omitted until the fixture supplies one. A submitted update has a real uploaded image. The queue is a snapshot of authorised server records, refreshed on actions or reconnect. Enrolled local uploads keep a separate device queue. There is no live push stream or new-message jump control. Task notes belong to saved updates. Other workflows resume from their own domain drafts and version history. Arbitrary unsaved form text cannot be recovered after closing the tab.
 
-Intent matching is deterministic German routing with a structured fallback. OpenAI receives only opted-in editorial proposal inputs. The test transport verifies the request and response schema without a paid generation. There is no general model access to editorial records or autonomous multi-step execution. Real installation, camera and keyboard hardware, screen readers and complete zoom and contrast coverage require further verification.
+The local German router also works without an API key. OpenAI receives only opted-in editorial proposal inputs. The test transport verifies the request and response schema without a paid generation. There is no general model access to editorial records or autonomous multi-step execution. Real installation, camera and keyboard hardware, screen readers and complete zoom and contrast coverage require further verification.

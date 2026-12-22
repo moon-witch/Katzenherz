@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { page } from '$app/state'
+  import PreviewFrame from '$lib/PreviewFrame.svelte'
   import FinalReview from '$lib/FinalReview.svelte'
   import WritingHelp from '$lib/WritingHelp.svelte'
   import { fromAction } from 'svelte/attachments'
@@ -20,7 +22,17 @@
   let language = $derived(copy[lang] ? lang : 'de')
 </script>
 
-{#if !data.assistant}<h1>Texte der <em>Webseiten</em></h1>
+{#if !data.assistant && page.url.searchParams.has('vorschau')}<PreviewFrame version={draft?.version}
+    >{#if data.section === 'kontakt' || data.section === 'aktuelles'}<PageIntro
+        {fields}
+        {language}
+        locale={lang}
+      />{:else}<Association
+        section={data.section}
+        locale={lang}
+        revision={{ fields, language }}
+      />{/if}</PreviewFrame
+  >{:else if !data.assistant}<h1>Texte der <em>Webseiten</em></h1>
   <p>
     Hier findest du die festen Texte des Vereins und ihre Übersetzungen. Einzelne Beiträge unter
     „Aktuelles“ bearbeitest du unter „Geschichten“.

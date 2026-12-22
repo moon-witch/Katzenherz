@@ -3,6 +3,9 @@
   import { pushState, afterNavigate, invalidate } from '$app/navigation'
   import { tick, onMount, setContext } from 'svelte'
   import { classify, identify, tasks, intents, views, type Intent } from '$lib/workspace'
+  import { askOpenAI, sensitive, type Suggestion } from '$lib/dialog'
+  import { sections, association } from '$lib/association'
+  import { onDestroy } from 'svelte'
   import Icon from '$lib/Icon.svelte'
   import TaskCard from '$lib/TaskCard.svelte'
   import { when } from '$lib/giving'
@@ -26,7 +29,7 @@
     offline = $state(false),
     wide = $state(false)
   let panel: HTMLDialogElement, button: HTMLButtonElement
-  let mode = $state<'start' | 'queue' | 'all' | 'work' | 'select'>('start')
+  let mode = $state<'start' | 'queue' | 'all' | 'work' | 'select' | 'pages' | 'clarify'>('start')
   let text = $state(''),
     query = $state(''),
     intent = $state<Intent>('update')
@@ -38,6 +41,55 @@
     pendingPath = $state(''),
     generation = $state(0),
     message = $state('')
+  let proposal = $state<Suggestion>(),
+    pinnedProposal = $state<Suggestion>(),
+    request = $state(''),
+    pinnedRequest = $state(''),
+    thinking = $state(false)
+  let controller: AbortController | undefined
+  onDestroy(() => controller?.abort())
+  function cancel() {
+    controller?.abort()
+    controller = undefined
+    thinking = false
+  }
+  async function generate() {
+    if (!text.trim() || thinking || offline) return
+    const input = text.trim()
+    const id = classify(input)
+    if (
+      sensitive(input) ||
+      (id && (id === 'queue' || tasks[id].model === 'none' || id === 'update'))
+    ) {
+      message = 'Geschützte Angaben bleiben hier. Verwende den Pfeil für eine lokale Aufgabe.'
+      return
+    }
+    const job = (controller = new AbortController())
+    message = ''
+    thinking = true
+    try {
+      const prior = mode === 'clarify' ? request.slice(-1100) : ''
+      const answer = await askOpenAI(
+        { scope: 'clarify', instruction: input, consent: true, language: 'de', previous: prior },
+        job.signal,
+      )
+      if (job.signal.aborted) return
+      request = [prior, input].filter(Boolean).join('\n')
+      text = ''
+      proposal = answer
+      if (answer.intent === 'clarify') {
+        proposal = undefined
+        mode = 'clarify'
+        message = answer.question || 'Um welche öffentliche Seite geht es?'
+        return
+      }
+      choose(answer.intent, answer.subject || input, answer)
+    } catch (e) {
+      if (!job.signal.aborted) message = e instanceof Error ? e.message : 'Bitte erneut versuchen.'
+    } finally {
+      if (controller === job) cancel()
+    }
+  }
   let selected = $state<string[]>([])
   let matches = $derived(
     data.roster.filter(
@@ -65,6 +117,10 @@
   let activeCard = $state<TaskCard>()
   function switchTask(path: string) {
     generation++
+    pinnedProposal = proposal
+    pinnedRequest = request
+    proposal = undefined
+    request = ''
     subject = ''
     pendingPath = ''
     locked = false
@@ -88,12 +144,25 @@
     }
     switchTask(path)
   }
-  function choose(id: Intent, input = '') {
+  function choose(id: Intent, input = '', answer?: Suggestion) {
+    cancel()
+    proposal = answer
+    if (!answer) request = input || tasks[id].label
+    if (id === 'page') {
+      message = 'Welche Webseite möchtest du bearbeiten?'
+      mode = 'pages'
+      return
+    }
     message = ''
     intent = id
     if (tasks[id].context === 'animal') {
       const named = input ? identify(data.roster, input) : cat ? [cat] : []
       selected = named.map((c) => c.id)
+      if (!named.length && answer?.subject) {
+        proposal = undefined
+        message =
+          'Bitte prüfe den Namen. Wähle die Katze und beschreibe die Änderung direkt im Chat.'
+      }
       query = ''
       mode = 'select'
       return
@@ -109,7 +178,14 @@
     const id = classify(input)
     if (id === 'queue') mode = 'queue'
     else if (id) choose(id, input)
-    else {
+    else if (mode === 'select' && input) {
+      proposal = undefined
+      const named = identify(data.roster, input)
+      selected = named.map((c) => c.id)
+      query = named.length ? '' : input
+    } else {
+      request = input
+      if (data.canSuggest && !sensitive(input)) text = input
       mode = 'all'
       message = 'Welche Aufgabe meinst du? Bitte wähle einen Bereich.'
     }
@@ -261,6 +337,9 @@
     <button
       aria-pressed={mode === 'start'}
       onclick={() => {
+        cancel()
+        proposal = undefined
+        request = ''
         mode = 'start'
         message = ''
       }}>Start</button
@@ -276,15 +355,19 @@
   {#if offline}<small>Offline · Stand möglicherweise veraltet</small>{/if}
   {#if mode !== 'work'}
     <div class="body">
+      {#if request && mode !== 'start' && mode !== 'queue'}<p class="userline">{request}</p>{/if}
+      {#if message}<p class="prompt" role="status">{message}</p>{/if}
       {#if mode === 'start' || mode === 'queue'}
         {#if mode === 'start' && segment}<button class="context" onclick={() => start(context)}
             >Hier weiterarbeiten · {cat?.name ?? heading}</button
           >{/if}
-        <h2>
-          {mode === 'start' ? 'Was steht ' : 'Alle '}<em
-            >{mode === 'start' ? 'heute an?' : 'Aufgaben'}</em
-          >
-        </h2>
+        {#if mode === 'start'}<div class="prompt">
+            <strong>Wie kann ich dir helfen?</strong>
+            <p>
+              Beschreibe dein Vorhaben oder wähle einen Vorschlag. Ich frage nach, was noch fehlt.
+            </p>
+          </div>
+        {:else}<h2>Offene <em>Aufgaben</em></h2>{/if}
         {#each data.queue.slice(0, mode === 'start' ? 3 : undefined) as item (item.path)}
           <button class="line" onclick={() => start(item.path)}
             ><Icon name="chat" /><span>{item.title}<small>{when(data.locale, item.at)}</small></span
@@ -292,11 +375,29 @@
           >
         {:else}{#if !offline}<p>Keine offenen Aufgaben</p>{/if}{/each}
       {/if}
-      {#if mode === 'select'}
+      {#if mode === 'pages'}
+        {#each sections as section (section)}
+          <button
+            class="line"
+            onclick={() => {
+              if (proposal?.section && proposal.section !== section) proposal = undefined
+              start('/seiten/' + section + '?lang=de')
+            }}
+            >{association.de.nav[section]}{proposal?.section === section
+              ? ' · Vorschlag'
+              : ''}</button
+          >
+        {/each}
+      {:else if mode === 'select'}
         <h2>{tasks[intent].label}</h2>
         <p>Für welche Katze?</p>
-        {#if selected.length}<button class="chip" onclick={() => (selected = [])}
-            >Alle Katzen</button
+        {#if selected.length}<button
+            class="chip"
+            onclick={() => {
+              selected = []
+              proposal = undefined
+              query = ''
+            }}>Alle Katzen</button
           >{/if}
         <label>Katze oder Standort<input type="search" bind:value={query} /></label>
         {#each matches as c (c.id)}
@@ -321,7 +422,7 @@
         {:else}<p>Keine passende Katze.</p>{/each}
       {:else if mode !== 'queue'}
         <h3>{mode === 'all' ? 'Alle Aufgabenbereiche' : 'Schnell starten'}</h3>
-        {#if message}<p role="status">{message}</p>{/if}
+
         {#each mode === 'all' ? intents : starters as id (id)}<button
             class="chip"
             onclick={() => choose(id)}>{tasks[id].label}</button
@@ -331,15 +432,31 @@
           >{/if}
       {/if}
     </div>
+    {#if thinking}<button class="chip" onclick={cancel}>Vorschlag wird erstellt · Abbrechen</button
+      >{/if}
+    {#if data.canSuggest && mode !== 'select' && mode !== 'pages'}
+      <div class="airow">
+        <small
+          >{mode === 'clarify' ? 'Mit deiner vorherigen Anfrage. ' : ''}Nur öffentliche Texte an
+          OpenAI senden. Kostenpflichtig.</small
+        >
+        <button
+          class="chip"
+          disabled={thinking || offline || text.trim().length < 3}
+          onclick={generate}>Mit OpenAI</button
+        >
+      </div>
+    {/if}
     <form class="ask" onsubmit={send}>
       <button type="button" aria-label="Fotos und Videos" onclick={() => choose('update')}>+</button
       ><textarea
         rows="2"
-        placeholder="Zum Beispiel: Was ist noch offen?"
+        readonly={thinking}
+        placeholder="Was möchtest du tun?"
         aria-label="Aufgabe"
         maxlength="800"
         bind:value={text}
-      ></textarea><button aria-label="Senden"><Icon name="up" /></button>
+      ></textarea><button aria-label="Senden" disabled={thinking}><Icon name="up" /></button>
     </form>
   {:else if protectedMode}<small>Geschützte Aufgabe · keine Weitergabe an KI</small>{/if}
   {#if pendingPath && mode === 'work'}
@@ -369,6 +486,8 @@
           {base}
           stamp={data.stamp}
           path={pinned}
+          request={pinnedRequest}
+          proposal={pinnedProposal}
           changed={(v, b) => {
             locked = v
             sending = b
@@ -384,6 +503,36 @@
 </dialog>
 
 <style>
+  .prompt,
+  .userline {
+    background: white;
+    border-radius: 18px 18px 18px 4px;
+    line-height: 1.5;
+    padding: 14px 16px;
+    overflow-wrap: anywhere;
+    border: 1px solid var(--kh-border-divider);
+    margin: 8px 0;
+  }
+  .userline {
+    background: var(--kh-palette-mist);
+    border-radius: 18px 18px 4px 18px;
+    margin-left: 12%;
+  }
+  .prompt p {
+    margin: 4px 0 0;
+  }
+  .airow {
+    display: flex;
+    gap: 8px;
+    padding: 4px 14px;
+    align-items: center;
+  }
+  .airow small {
+    font-size: 13px;
+  }
+  .airow button {
+    flex: none;
+  }
   .switching {
     padding: 14px;
     background: var(--kh-palette-postcard);
