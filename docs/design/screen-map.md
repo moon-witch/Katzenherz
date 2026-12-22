@@ -10,8 +10,8 @@ Access terms describe server decisions. Public allows approved content only. Mem
 
 | ID | Route | Access | Composition | Required data and release check |
 |---|---|---|---|---|
-| home | / | Public | PublicShell, StoryHero, PhotoPrint, StoryTiles, Heading | Two approved photos, mission, featured cats and team. Primary link goes to gallery. One-time giving stays available. |
-| stack | /katzen | Public | PostcardDeck, GalleryTools, AnimalCard, Favourite, Dock | Handpicked eligible heroes and full paginated catalogue. Combine filters, save, open profile and restore query, order and scroll. Test 0, 1, 2 and 3 features. |
+| home | / | Public | PublicShell, PostcardDeck, PhotoPrint, StoryTiles, Heading | Campaign teaser above the deck on phones and feature below on desktop. Close with the mission, one published story and a catalogue action. |
+| stack | /katzen | Public | GalleryTools, AnimalCard, Favourite, Dock | Discovery only. Include every eligible cat exactly once across stable pages of 24. Preserve filter query, order, page, scroll and focus on return. |
 | profile | /katzen/[slug] | Public | PhotoRail, Favourite, Offer, Article | Facts, needs, story, public news and availability by ID. Closed, withdrawn and deceased records cannot enter payment. |
 | checkout | /patenschaft/[animalId] | Member | SignIn, PaymentMethod, PaymentSummary, PaymentState, Choice, Sheet | Resolve intended cat after login. Validate availability and consent for exactly CHF 15 monthly. Refresh during pending and confirm only once. |
 | about | /verein | Public | StoryHero, Article | Team roles and locations. Preserve the contact route when pictures are unavailable. |
@@ -19,7 +19,7 @@ Access terms describe server decisions. Public allows approved content only. Mem
 | crete | /arbeit/chania | Public | StoryHero, Article | Chania, Piroska, colonies and feeding. Only link eligible local cats and current campaigns. |
 | athens | /arbeit/peristeri | Public | StoryHero, Article | Peristeri, Dora and care. Keep stable location distinct from legacy URL spelling. |
 | help | /helfen | Public | StoryTiles, Offer, Disclosure | Distinguish recurring, gift and guest routes. Existing contributors reach contact before a second agreement. |
-| news | /aktuelles | Public | StoryTiles, Feedback | Published dated stories and memorials. Never include a restricted preview. Provide an empty archive state. |
+| news | /aktuelles | Public | StoryTiles, Feedback | Page dated stories and memorials in groups of 12. Show the total. Keep historic appeals in archive context and restricted previews private. |
 | story | /aktuelles/[slug] | Public | StoryHero, Article, MediaViewer | Approved revision, byline, date and source. Display labelled German fallback for missing translation. |
 | memorial | /erinnerung/[slug] | Public | StoryHero, Article | Only after release. Preserve private history, omit animal sponsorship actions and avoid automatic suggestions. |
 | contact | /kontakt | Public | Field, Choice, Dialog, Feedback | Topic, email and message. Validate, preview and confirm submission. Do not collect payment credentials. Retain safe input on error. |

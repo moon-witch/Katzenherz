@@ -4,6 +4,15 @@
 
 Local development and isolated staging are active. Production remains out of scope. The first local demonstration starts with a supervised editor passkey and a manually entered profile. A supporter can filter the catalogue, choose a heart, sign in with a Mailpit code, see the favourite in another authenticated context and remove it. A different account sees its own records only.
 
+## Second staging review · 22 December
+
+The follow-up is implemented locally. [Review the comparison gallery](staging-followup/index.html) and [acceptance notes](staging-followup/README.md). Staging supplied the baseline only. No deployment, publication, real payment or external message was requested for this pass. Keep the existing approval workflow.
+
+- The home deck and the locale-aware catalogue are independent. Discovery uses GET facets, search and stable server pages of 24. Returning to a profile result restores its query and focus. In both local browser engines the full archive yielded 143 distinct cats and 189 distinct stories, with 15 cats matching Peristeri.
+- Public navigation includes a footer-only locale popover. The shared shell owns the footer gap and dock clearance. Regional lists stop at six, news pages at twelve. The archive keeps expired appeals separate from giving. Named donation actions go straight to the matching form.
+- Account entry offers free creation and login before asking for email. It retains a validated heart, saved list, sponsorship, gift, private reply or invitation context. The same verified identity and staff passkey checks apply.
+- Local verification at `880c70e` passed with no diagnostics, 11 unit tests, 28 integration tests and 42 browser tests. Reproduce with `pnpm check`, `pnpm lint`, `pnpm test`, `pnpm build`, `pnpm integration` and `pnpm e2e`. The design validator still covers 219 tokens, 41 contrast pairs, 51 components and 46 screens. Physical device and assistive technology review remain open. No change was made to production or the pending backup work.
+
 ## Regional stories and association pages · 22 December
 
 The live [homepage](https://www.katzenherz.ch/), [Crete](https://www.katzenherz.ch/kreta), [Athens](https://www.katzenherz.ch/elefsiaathen), [donations](https://www.katzenherz.ch/spenden) and [blog](https://www.katzenherz.ch/blog) returned 200 on retry. Visible text matched the 20 December archive and both regional image lists matched. The individual Pirate article also responded. [Regional manifest](../ops/regional.json) keys identify source widgets, not event dates. Grouped updates stay together. The social prompt and two duplicate tellings of Pirate's published history were excluded. Copy was adapted for privacy, legacy appeals and incomplete captions. Only selected photographs and illustrations accompany the reports.

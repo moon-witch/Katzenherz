@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>KatzenHerz · Staging follow-up</title>
+<style>
+body{background:#fffcf6;color:#19352b;font:1rem/1.5 system-ui;max-width:1450px;margin:auto;padding:2vw}
+h1,h2{font-family:Georgia,serif;font-weight:400}h1{font-size:clamp(2rem,4vw,3rem)}h2{margin-bottom:0}
+form{display:flex;flex-wrap:wrap;gap:12px;position:sticky;top:0;background:#fffcf6;border-bottom:1px solid #d5ccc3;padding:.6rem 0}
+select{font:inherit;min-height:44px;background:white;border-radius:12px;padding:0 12px;color:inherit}
+article{display:flex;align-items:flex-start;gap:2%;flex-wrap:wrap}figure{margin:0;width:49%;max-width:var(--width)}figcaption{padding:10px 0}img{width:100%;height:auto;border-radius:8px;box-shadow:0 3px 14px #3920191c}a{color:#972944}section{scroll-margin:90px}
+@media(max-width:680px){figure{width:100%}}
+</style>
+<h1>KatzenHerz · Second staging review</h1>
+<p>Compare the gated December build with isolated local fixtures. Open any image at its original size. The preview notice, test ledger and available stories can differ. The three extra phone examples from the audit use different cats or terms.</p>
+<form><select aria-label="Viewport" id="width"><option value="390">390 × 844</option><option value="1440">1440 × 960</option></select>
+<select aria-label="Local browser" id="engine"><option value="chromium">Chromium</option><option value="webkit">WebKit</option></select>
+<select aria-label="Go to comparison" id="jump"></select></form>
+<main></main>
+<script>
+const entries = {
+home:'Homepage opening',footer:'Mission and footer',cats:'Catalogue',filters:'Filter disclosure',applied:'Peristeri',language:'Footer language control',
+account:'Account choice',email:'Email step',favorites:'Favourites',save:'Save a cat',sponsor:'Sponsorship',gift:'Six-month gift',profile:'Profile',
+campaign:'Project donation anchor',give:'General giving',region:'Chania ending',news:'News ending',article:'Article ending',
+'applied-en':'Peristeri in English','applied-el':'Peristeri in Greek',keyboard:'Short viewport · 390 × 460'}
+const viewport=document.querySelector('#width'), browser=document.querySelector('#engine'), jump=document.querySelector('#jump')
+function image(file,caption){
+ return '<figure><figcaption>'+caption+'</figcaption><a href="'+file+'"><img loading="lazy" src="'+file+'" alt="'+caption+'"></a></figure>'
+}
+function show(){
+ const w=viewport.value
+ const keys=Object.keys(entries).filter(k=>k!=='keyboard'||w==='390')
+ document.body.style.setProperty('--width',w+'px')
+ jump.replaceChildren(...keys.map(k=>new Option(entries[k],k)))
+ document.querySelector('main').innerHTML=keys.map((k,i)=>{
+ const prior = i<8||['profile','campaign','give','region','news'].includes(k)?(k==='email'?'account':k):
+ w==='390'&&['favorites','gift','sponsor'].includes(k)?(k==='favorites'?'favourites':k):null
+ return '<section id="'+k+'"><h2>'+entries[k]+'</h2><article>'+
+ (prior?image('before/'+prior+'-'+w+'.png','Staging · '+entries[k]):'')+
+ image('after/'+k+'-'+browser.value+'-'+w+'.png','Local · '+entries[k])+'</article></section>'
+ }).join('')
+}
+viewport.onchange=browser.onchange=show
+jump.onchange=()=>document.getElementById(jump.value).scrollIntoView()
+show()
+</script></html>

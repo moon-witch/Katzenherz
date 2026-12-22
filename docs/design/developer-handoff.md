@@ -2,6 +2,10 @@
 
 Implement the [46 approved screens](screens/review.html) as responsive SvelteKit routes and shared TypeScript components. All files here are design references. No application, migration, authentication, payment or deployment work is included.
 
+## December staging follow-up
+
+Use the [implementation comparisons](../staging-followup/index.html) and updated route contracts for discovery, language selection, account entry and page endings. The journey homepage owns the postcard deck. The historical stack screen ID now maps to a searchable catalogue without a deck. Keep the original prototype files as visual references for unchanged components.
+
 ## Start here
 
 1. Open [library.html](library.html) locally with adjacent files intact. Inspect a component, follow it to a screen, then open its prototype and both captures. Use the [screen map](screen-map.md) for all proposed paths, access boundaries, composition and release checks. Screen IDs remain stable even if the development team changes paths.

@@ -482,7 +482,7 @@ window.katzenherzDesign = {
       "Foundations and navigation",
       "PublicShell",
       "locale, current, account, editorVerified, main",
-      "Full untouched logo links home. Desktop shows Unsere Katzen, Patenschaft, Über uns, Favoriten, Mein Bereich and Spenden. Include association links, language choice and staff return in secondary navigation. Mobile uses menu plus Dock."
+      "Full logo links home. Desktop exposes cats, projects, help, association, favourites, account and giving. Keep the four-item Dock on phones. Footer language choices open above their own button. Keep a separate group in the mobile menu."
     ],
     [
       "Foundations and navigation",
@@ -578,13 +578,13 @@ window.katzenherzDesign = {
       "Storytelling and discovery",
       "PostcardDeck",
       "featured, activeId, onSelect, onOpen, onSave",
-      "Explicitly ordered, eligible entries only. Desktop moves the whole hero, phone moves prints and replaces stationary copy. Support buttons, picker, arrows and horizontal drag. No autoplay. One card hides navigation, zero starts at catalogue. See responsive spec for gestures."
+      "Home only. Explicitly ordered, eligible entries only. Desktop moves the whole hero, phone moves prints and replaces stationary copy. Support buttons, picker, arrows and horizontal drag. No autoplay. One card hides navigation, zero offers a catalogue link. See responsive spec for gestures."
     ],
     [
       "Storytelling and discovery",
       "GalleryTools",
       "query, location, sex, age, need, sort, onApply, onClear",
-      "URL-backed search and sort. Dialog edits a temporary filter set, shows result count and applies as a group. Cancel restores existing filters. Include Mitfutter-Katzen. No mood filters. Stable sort by name or age both ways, unknown age last. Default list excludes only the active front card. Search, filters or explicit sort include all matching cats and count only the list. Hide the deck in favourites."
+      "Shareable GET search and sort. Show 24 matching cats per page and count all matches including featured cats. The filter disclosure edits sex, age, need and location together. Cancel, outside dismissal and Escape discard changes. Removable chips retain search and sort. Global reset clears all."
     ],
     [
       "Storytelling and discovery",
@@ -620,7 +620,7 @@ window.katzenherzDesign = {
       "Identity and giving",
       "SignIn",
       "purpose, returnIntent, email, challenge, resendAt",
-      "Email then one pasteable code field. Show expiry, server resend delay and change-address option. First use explains account creation. Editor must complete passkey verification, with second registered device recovery. Preserve only validated return intents."
+      "Explain the intended action and offer free registration or sign-in. Lead with sign-in for the account area. Both paths use one email identity and a pasteable code. Show expiry, server resend delay and change-address option. First use explains account creation. Editor must complete passkey verification, with second registered device recovery. Preserve only validated return intents."
     ],
     [
       "Identity and giving",
@@ -791,8 +791,8 @@ window.katzenherzDesign = {
       "home",
       "/",
       "Public",
-      "PublicShell, StoryHero, PhotoPrint, StoryTiles, Heading",
-      "Two approved photos, mission, featured cats and team. Primary link goes to gallery. One-time giving stays available.",
+      "PublicShell, PostcardDeck, PhotoPrint, StoryTiles, Heading",
+      "Campaign teaser above the deck on phones and feature below on desktop. Close with the mission, one published story and a catalogue action.",
       "home.html"
     ],
     [
@@ -800,8 +800,8 @@ window.katzenherzDesign = {
       "stack",
       "/katzen",
       "Public",
-      "PostcardDeck, GalleryTools, AnimalCard, Favourite, Dock",
-      "Handpicked eligible heroes and full paginated catalogue. Combine filters, save, open profile and restore query, order and scroll. Test 0, 1, 2 and 3 features.",
+      "GalleryTools, AnimalCard, Favourite, Dock",
+      "Discovery only. Include every eligible cat exactly once across stable pages of 24. Preserve filter query, order, page, scroll and focus on return.",
       "stack.html"
     ],
     [
@@ -873,7 +873,7 @@ window.katzenherzDesign = {
       "/aktuelles",
       "Public",
       "StoryTiles, Feedback",
-      "Published dated stories and memorials. Never include a restricted preview. Provide an empty archive state.",
+      "Page dated stories and memorials in groups of 12. Show the total. Keep historic appeals in archive context and restricted previews private.",
       "site.html?view=news"
     ],
     [

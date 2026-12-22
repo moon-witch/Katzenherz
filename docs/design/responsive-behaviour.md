@@ -34,7 +34,7 @@ Use min(90%, 1250px) for the centred page. At 390px this gives 351px, at 1440px 
 
 ## Stacked postcards
 
-The [approved stack](screens/stack.html) owns the full desktop hero. Every front card contains one photo, story, sender, impact, price, save, sponsorship and detail actions. The catalogue beneath remains independent.
+The homepage alone owns the interactive storytelling deck. The catalogue opens with its heading, search, filters, sort, active chips, count and grid. The non-modal filter panel sits beneath its trigger on desktop and expands in flow above results on phones. Keep two photo columns at 390px. The public shell owns a single 40px mobile or 56px desktop gap before the footer. Reserve dock clearance once after the footer.
 
 - Desktop uses one shared grid cell sized for the tallest available story. Inset the deck 7% each side. Front card is level with 46% image and 54% text, rear cards offset ±5% and rotated ±4°. Rotate only the print −2.5°. Pointer arrows sit outside the card at either edge. Picker below mirrors the selected ID. At 761–980 use 43% and 57%, 6.5% inset and 36px heading. On screens at most 820px tall with desktop deck, reduce vertical padding, use an 80px header and 48px primary action. Never crop text to fit the fold.
 - Phone uses a maximum 480px album with 1.48 width-to-height ratio. Prints occupy 62% × 78% of deck, centred. Rear prints offset ±25%, rotated ±12° and scaled .92. The text below stays level. Use a single live copy of the active story. A 44px previous and next pair and named picker remain outside the artwork.
