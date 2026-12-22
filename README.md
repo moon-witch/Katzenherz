@@ -261,6 +261,12 @@ With those bindings, the web app at the exact gated staging origin sends the fiv
 5. Apply mode `run` to kh-staging-runtime. Preserve `--login-relay` for staging login codes and add `--assistant` for the web-only `OPENAI_API_KEY` reference. Reference each variable from staging using `{{environment.KEY}}` with the matching key. Keep shared server networking off. Route only web port 3000 through the HTTPS proxy. Recreate both processes from the new local image. Stop the idle builder after web and worker report healthy.
 6. Verify HTTP redirection, trusted HTTPS, /healthz returning 200 and /de returning 401 without the gate password. Check the worker heartbeat and completed jobs. Sign in, save and reload a favourite, check editor denial, sign out and confirm a protected route redirects to login.
 
+### Temporary staging services
+
+Record the service UUID for each disposable verification run. In the cleanup step, confirm the UUID and project match the service created by this run. For an isolated test stack with its own network, use Coolify `manage_service` with `action: delete`, `delete_connected_networks: true`, `delete_configurations: true`, `delete_volumes: false` and `docker_cleanup: false`. Never apply this to the shared runtime or dependencies. The proxy can keep an orphaned bridge attached after the service record disappears.
+
+If a fresh service reports `no_container`, check the startup log before investigating application code. On the host, `docker network inspect -f '{{.Name}} {{range .Containers}}{{.Name}} {{end}}' SERVICE_UUID` shows attached containers. Only retire a network when its UUID matches a known deleted test service and no workloads remain. Avoid global pruning. See [Docker address pools](https://docs.docker.com/engine/network/#subnet-allocation) and [Coolify service network cleanup](https://github.com/coollabsio/coolify/blob/main/app/Models/Service.php).
+
 ### Provisioning an empty environment
 
 1. For the first resource, open Katzenherz → staging → New Resource → Docker Compose Empty in the Coolify dashboard. Select the intended server, paste the staging Compose file and save without starting it. Name the service kh-staging-dependencies. This lets a project-scoped operator continue without team-wide write access. Review the resolved service in Coolify before starting it. Confirm the Garage configuration mount, dedicated volumes, private network, stable secrets, disabled external network connection and absence of public domains or ports. Do not copy the repository .env file.
