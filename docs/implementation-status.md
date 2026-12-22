@@ -4,6 +4,12 @@
 
 Local development and isolated staging are active. Production remains out of scope. The first local demonstration starts with a supervised editor passkey and a manually entered profile. A supporter can filter the catalogue, choose a heart, sign in with a Mailpit code, see the favourite in another authenticated context and remove it. A different account sees its own records only.
 
+## Fourth staging review · 22 December
+
+Implemented locally in `24c8194` and `1c1424c`. [Before and after screenshots and measurements](polish-review/README.md) cover desktop postcard clearance, guest giving, short-page footer placement, fragment navigation, handwritten campaign headings and the locale indicator. The deployed staging revision remains `baba112`. No shared records were modified.
+
+Local checks passed with zero Svelte diagnostics, lint, production build, 11 unit tests, 28 integration tests and 48 browser tests. Design validation confirmed 219 tokens, 41 contrast pairs, 51 components and 46 screens. Verify the staging preview warning and disabled checkout after the next authorised deployment. On WebKit a manual same-document change to the results hash can leave extra space above the visible heading. Cold loads, refresh and legacy redirects aligned the open results section.
+
 ## Third navigation review · 22 December
 
 Deployed `baba112` to [gated staging](https://katzenherz-staging.moonwitch.art/de). [Deployed checks and screenshots](navigation-review/deployed/README.md) confirm healthy web and worker containers, preserved public destinations and the revised desktop and phone layouts. [Screenshot index and acceptance notes](navigation-review/README.md) cover the public shell, the consolidated home and help pages, the archive, installation and the catalogue toolbar. The release reused the existing runtime configuration without migration, import or publication.
