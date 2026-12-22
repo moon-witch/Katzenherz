@@ -71,7 +71,19 @@ export function planTranslation(path: string, body: FormData, initial: FormData)
       for (const [field, keys] of changes)
         for (const l of alternatives) {
           const key = l + '-' + field
-          if (keys.includes(key)) body.set(key, copies?.[l][field] ?? '')
+          if (!keys.includes(key)) continue
+          if (copies) body.set(key, copies[l][field])
+          else if (
+            body.get(key) &&
+            !names.some((name) => {
+              const target = l + '-' + name
+              return body.has(target) && body.get(target) !== initial.get(target)
+            })
+          ) {
+            // A stale mandatory field would leave an invalid partial language.
+            // Keep the original in the previous revision, pending fresh review.
+            for (const name of names) body.set(l + '-' + name, '')
+          }
         }
       if (page && copies) body.set('translated', 'yes')
     },

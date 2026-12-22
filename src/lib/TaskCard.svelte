@@ -333,10 +333,10 @@
     busy = true
     problem = done = ''
     try {
-      if (form === draftForm() && initial && card.data.canSuggest) {
+      if (form === draftForm() && initial && card.data.canSuggest && automatic) {
         const plan = planTranslation(card.url.pathname.slice(base.length), body, initial)
         translationProblem = ''
-        if (plan && (manual || !automatic)) plan.apply()
+        if (plan && manual) plan.apply()
         else if (plan) {
           translating = true
           const current = card

@@ -53,11 +53,25 @@ test('An edit regenerates changed fields and preserves manual work and unrelated
   expect(planTranslation('/inhalte/1', data, data)).toBeUndefined()
 })
 test('Manual fallback removes stale translations. Private updates cannot be switched into automatic translation.', () => {
-  const original = draft({ story: 'A', 'en-story': 'Old', recipient: 'private' })
-  const body = draft({ story: 'B', 'en-story': 'Old', recipient: 'shared' })
+  const original = draft({
+    story: 'A',
+    'en-story': 'Old',
+    'en-alt': 'Old caption',
+    recipient: 'private',
+  })
+  const body = draft({
+    story: 'B',
+    'en-story': 'Old',
+    'en-alt': 'Old caption',
+    recipient: 'shared',
+  })
   expect(planTranslation('/entwuerfe/1', body, original)).toBeUndefined()
   planTranslation('/katzen/1', body, original)!.apply()
   expect(body.get('en-story')).toBe('')
+  expect(body.get('en-alt')).toBe('')
+  const manual = draft({ story: 'B', 'en-story': 'Old', 'en-alt': 'Edited by hand' })
+  planTranslation('/katzen/1', manual, original)!.apply()
+  expect(manual.get('en-alt')).toBe('Edited by hand')
 })
 test('All localised versions are required, validated and metered together', async () => {
   const usage = { input: null, output: null }
