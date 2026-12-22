@@ -311,6 +311,15 @@ test('workspace', async ({ page, browserName }) => {
     await mobile.goBack()
     await expect(mobile.locator('#assistant')).toBeHidden()
     await mobile.locator('.launcher').click()
+    const mobilePanel = mobile.locator('#assistant')
+    const request = mobilePanel.getByLabel('Aufgabe', { exact: true })
+    await request.fill('ich möchte die katze nino updaten')
+    await request.press('Enter')
+    await expect(mobilePanel.getByRole('heading', { name: 'Profil bearbeiten' })).toBeVisible()
+    await mobilePanel.getByRole('button', { name: /Nino · Patras/ }).tap()
+    await expect(mobilePanel.locator('[name=name]')).toHaveValue('Nino')
+    await expect(mobilePanel.getByText('Was möchtest du ändern?')).toBeVisible()
+    await mobilePanel.getByRole('button', { name: 'Start', exact: true }).click()
     await mobile.getByText('Katze anlegen').click()
     await expect(mobile.getByText('Wie heisst die Katze?')).toBeVisible()
     await mobile.getByLabel('Deine Antwort im Chat').fill('Luna')
@@ -479,6 +488,9 @@ test('workspace', async ({ page, browserName }) => {
   await panel.getByRole('button', { name: 'Start', exact: true }).click()
   await panel.getByLabel('Aufgabe', { exact: true }).fill('Update für Luna')
   await panel.getByLabel('Senden').click()
+  await expect(panel.getByRole('button', { name: /Luna · Athen/ })).toContainText(
+    'Profil bearbeiten',
+  )
   await panel.getByRole('button', { name: /Luna · Patras/ }).click()
   const story = 'Luna geniesst heute die Sonne auf der Terrasse.'
   await panel.getByRole('button', { name: 'Gemeinsame Neuigkeit für Paten' }).click()
@@ -660,5 +672,17 @@ test('workspace', async ({ page, browserName }) => {
   )
   await page.goto('/launch')
   await expect(panel).toBeVisible()
+  await page.setViewportSize({ width: 1440, height: 960 })
+  await panel.getByRole('button', { name: 'Start', exact: true }).click()
+  await ask.fill('Update für Nino')
+  await ask.press('Enter')
+  const fallback = panel.getByRole('button', {
+    name: /Nino · Patras.*Keine aktiven Paten.*Profil bearbeiten/,
+  })
+  await expect(fallback).toBeEnabled()
+  await fallback.click()
+  await expect(panel.locator('[name=name]')).toHaveValue('Nino')
+  await expect(panel.getByText('Was möchtest du ändern?')).toBeVisible()
+  await expect(panel.locator('[name=recipient]')).toHaveCount(0)
   operator('revoke', Buffer.from((await credential()).credentialId, 'base64').toString('base64url'))
 })

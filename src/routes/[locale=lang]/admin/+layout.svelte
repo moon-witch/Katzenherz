@@ -3,7 +3,7 @@
   import { page } from '$app/state'
   import { pushState, afterNavigate, invalidate } from '$app/navigation'
   import { tick, onMount, setContext, untrack } from 'svelte'
-  import { classify, identify, tasks, intents, views, type Intent } from '$lib/workspace'
+  import { classify, editsCat, identify, tasks, intents, views, type Intent } from '$lib/workspace'
   import { askOpenAI, sensitive, type Suggestion } from '$lib/dialog'
   import { sections, association } from '$lib/association'
   import { onDestroy } from 'svelte'
@@ -361,6 +361,18 @@
     const next = id === 'reply' ? data.queue.find((q) => q.path.startsWith('/posteingang/')) : null
     start(next?.path ?? tasks[id].path)
   }
+  function selectCat(c: (typeof data.roster)[number]) {
+    if (intent === 'update') {
+      if (c.active) return start('/entwuerfe/neu?animal=' + c.id)
+      // A supporter request must never become input to a public draft.
+      proposal = undefined
+      lines = [
+        ...lines.map((line) => ({ ...line, local: true })),
+        { role: 'user', text: 'Profil bearbeiten · ' + c.name + ' · ' + c.location, local: true },
+      ]
+    }
+    start((intent === 'memorial' ? '/gedenken/' : '/katzen/') + c.id)
+  }
   function send(e: SubmitEvent) {
     e.preventDefault()
     const input = text.trim()
@@ -373,6 +385,7 @@
         (id === 'queue' ||
           tasks[id].model === 'none' ||
           id === 'update' ||
+          (id === 'profile' && editsCat(input)) ||
           input.toLowerCase() === tasks[id].label.toLowerCase())) ||
       /^profil (von|für) [^ ]+$/i.test(input)
     if (data.canSuggest && !offline && !local && mode !== 'select' && mode !== 'pages') {
@@ -755,23 +768,17 @@
           >{/if}
         <label>Katze oder Standort<input type="search" bind:value={query} /></label>
         {#each matches as c (c.id)}
-          <button
-            class="line"
-            disabled={intent === 'update' && !c.active}
-            onclick={() =>
-              start(
-                intent === 'update'
-                  ? '/entwuerfe/neu?animal=' + c.id
-                  : (intent === 'memorial' ? '/gedenken/' : '/katzen/') + c.id,
-              )}
-          >
+          <button class="line" onclick={() => selectCat(c)}>
             {#if c.photo}<img src={mediaURL(c.photo, false, 480)} alt="" />{/if}
-            <span
-              >{c.name} · {c.location}<small
-                >{c.id.slice(-8)}
-                {intent === 'update' && !c.active ? '· Keine aktiven Paten' : ''}</small
-              ></span
-            ></button
+            <span>
+              {c.name} · {c.location}
+              {#if intent === 'update' && !c.active}
+                <small>{c.id.slice(-8)} · Keine aktiven Paten</small>
+                <strong class="edit-profile">Profil bearbeiten</strong>
+              {:else}
+                <small>{c.id.slice(-8)}</small>
+              {/if}
+            </span></button
           >
         {:else}<p>Keine passende Katze.</p>{/each}
       {:else if mode !== 'queue' && mode !== 'clarify'}
@@ -1260,6 +1267,10 @@
     .context strong {
       font-size: 1rem;
     }
+  }
+  .edit-profile {
+    color: var(--kh-palette-berry);
+    font-size: 14px;
   }
   .line img {
     width: 46px;

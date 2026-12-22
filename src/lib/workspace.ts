@@ -42,7 +42,7 @@ export const tasks = {
     outcome: 'profile',
   },
   update: {
-    label: 'Update schreiben',
+    label: 'Update für Paten',
     path: '/entwuerfe',
     requires: 'Katze und Empfänger',
     gate: 'review',
@@ -187,6 +187,15 @@ export const tasks = {
 } as const satisfies Record<string, Task>
 export type Intent = keyof typeof tasks
 export const intents = Object.keys(tasks) as Intent[]
+// Editing a cat and writing to its sponsors have separate audiences.
+export function editsCat(input: string) {
+  return (
+    !/\b(?:paten|patinnen|patin|pate|nachricht|neuigkeit)\b/i.test(input) &&
+    (/\bupdaten\b/i.test(input) ||
+      (/\b(?:katze|kater)\b/i.test(input) && /\b(?:bearbeiten|aktualisieren)\b/i.test(input)))
+  )
+}
+
 // Manual commands stay local. Only explicitly selected public writing requests use the model.
 export function classify(input: string): Intent | 'queue' | null {
   const text = input.trim().toLocaleLowerCase('de')
@@ -208,7 +217,8 @@ export function classify(input: string): Intent | 'queue' | null {
     [/entwürfe/, 'drafts'],
     [/update|neuigkeit|nachricht/, 'update'],
   ]
-  return rules.find(([pattern]) => pattern.test(text))?.[1] ?? null
+  const intent = rules.find(([pattern]) => pattern.test(text))?.[1] ?? null
+  return (!intent || intent === 'update') && editsCat(text) ? 'profile' : intent
 }
 export function identify<T extends { name: string; location: string }>(cats: T[], input: string) {
   const words = input.toLowerCase().split(/[^\p{L}\p{N}-]+/u)
