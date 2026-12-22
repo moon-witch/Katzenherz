@@ -8,6 +8,8 @@ Local development and isolated staging are active. Production remains out of sco
 
 The member layout now covers the overview and nested routes with four destinations. Account fields are under `konto?profile=1`. The overview selects a single authorised update with a stable tie break. Earlier and later posts remain in the animal timeline. Private notes and threads share Fragen. Synthetic before and after captures are in `docs/workspace-evidence`. The isolated Chromium and WebKit giving, supporter and workspace run passed 16 tests, followed by another two workspace checks covering member widths and locales. No staging changes.
 
+The authenticated editor layout now hosts one assistant and six read-only views. The selected task uses its route loader and existing protected action. Only the chosen task mounts. A test account in the isolated browser suite saved an update with media across a view switch, checked the preview, approved it, verified member visibility and answered a private question without requesting AI. The editor passkey and offline recovery case also passed. Broad workflow migration and regression checks are still in progress.
+
 ## Staging login email · 22 December
 
 Staging runs `50cec2c` with STRATO enabled for signup and login. Keep `--login-relay` on subsequent staging runtime renders as described in [staging mail setup](../README.md#optional-staging-signup-and-login-mail). Only the web service receives the mailbox credentials. Other email and `.test` recipients remain on Mailpit. The local build, check, lint, 14 unit tests and 10 targeted Chromium and WebKit tests passed.

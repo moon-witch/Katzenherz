@@ -31,301 +31,317 @@
 </script>
 
 <svelte:window onoffline={() => (offline = true)} ononline={() => (offline = false)} />
-<a href={base}>← Unsere Katzen</a>
-{#if form?.message}<p role="alert">
-    {form.message} <a href={path} data-sveltekit-reload>Neu laden</a>
-  </p>{/if}
-{#if offline}<p role="status">Offline · Verbindung erforderlich</p>{/if}
-{#if data.restoredFrom}<p role="status">
-    Entwurf aus Version {data.restoredFrom.slice(-8)} · Rechte und Sprachen erneut prüfen. Die bisherige
-    Veröffentlichung bleibt bis zur Freigabe bestehen.
-  </p>{/if}
-{#if data.step === 'edit'}
-  <h1>Profil von <em>{p.name || 'neuer Katze'}</em></h1>
-  <p>Öffentliche Profilseite · Manuelle Eingabe</p>
-  {#if data.base}<a href={'/' + data.locale + '/admin/verlauf?entity=' + data.id}
-      >Versionsverlauf →</a
-    >{/if}
-  <form
-    action="?/save"
-    method="POST"
-    enctype="multipart/form-data"
-    {@attach fromAction(enhance, () => submit)}
-  >
-    <input type="hidden" name="id" value={data.id} />
-    <input type="hidden" name="version" value={data.version ?? ''} />
-    <input type="hidden" name="base" value={data.base ?? ''} />
-    <div class="columns">
-      <section class="paper">
-        <label>Name<input name="name" maxlength="80" value={p.name} /></label>
-        <label>Standort<input name="location" required maxlength="100" value={p.location} /></label>
-        <label
-          >Geschlecht<select name="sex" value={p.sex}
-            ><option value="unknown">Unbekannt</option><option value="w">Katze</option><option
-              value="m">Kater</option
-            ></select
-          ></label
-        >
-        <label>Geburtstag, falls bekannt<input name="birth" type="date" value={p.birth} /></label>
-        <label><input name="colony" type="checkbox" checked={p.colony} /> Mitfutter-Katze</label>
-        <label><input name="care" type="checkbox" checked={p.care} /> Besondere Pflege</label>
-        <label
-          >Überschrift vor dem Namen<input
-            name="headline"
-            maxlength="55"
-            value={p.headline ?? ''}
-          /></label
-        >
-        <label
-          >Betreuung vor Ort<input
-            name="caregiver"
-            maxlength="60"
-            value={p.caregiver ?? ''}
-          /></label
-        >
-        <label
-          >Persönlichkeit<input name="personality" maxlength="200" value={p.personality} /></label
-        >
-        <label
-          >Geschichte auf Deutsch<textarea rows="6" name="story" maxlength="8000" value={p.story}
-          ></textarea></label
-        >
+{#if !data.assistant}<h1>{p.name || 'Profil'} · {p.location}</h1>
+  <div class="record">
+    {#if data.asset}<img src={mediaURL(data.asset, true)} alt={p.alt} />{/if}
+    <div>
+      <b>{data.version ? 'Entwurf' : p.listed ? 'Öffentlich' : 'Ausgeblendet'}</b>
+      <p>{p.available ? 'Patenschaft möglich' : 'Keine neue Patenschaft'}</p>
+      <p>{p.story}</p>
+      <a href={'/' + data.locale + '/admin/verlauf?entity=' + data.id}>Versionsverlauf</a>
+    </div>
+  </div>{:else}
+  <a href={base}>← Unsere Katzen</a>
+  {#if form?.message}<p role="alert">
+      {form.message} <a href={path} data-sveltekit-reload>Neu laden</a>
+    </p>{/if}
+  {#if offline}<p role="status">Offline · Verbindung erforderlich</p>{/if}
+  {#if data.restoredFrom}<p role="status">
+      Entwurf aus Version {data.restoredFrom.slice(-8)} · Rechte und Sprachen erneut prüfen. Die bisherige
+      Veröffentlichung bleibt bis zur Freigabe bestehen.
+    </p>{/if}
+  {#if data.step === 'edit'}
+    <h1>Profil von <em>{p.name || 'neuer Katze'}</em></h1>
+    <p>Öffentliche Profilseite · Manuelle Eingabe</p>
+    {#if data.base}<a href={'/' + data.locale + '/admin/verlauf?entity=' + data.id}
+        >Versionsverlauf →</a
+      >{/if}
+    <form
+      action="?/save"
+      method="POST"
+      enctype="multipart/form-data"
+      {@attach fromAction(enhance, () => submit)}
+    >
+      <input type="hidden" name="id" value={data.id} />
+      <input type="hidden" name="version" value={data.version ?? ''} />
+      <input type="hidden" name="base" value={data.base ?? ''} />
+      <div class="columns">
+        <section class="paper">
+          <label>Name<input name="name" maxlength="80" value={p.name} /></label>
+          <label
+            >Standort<input name="location" required maxlength="100" value={p.location} /></label
+          >
+          <label
+            >Geschlecht<select name="sex" value={p.sex}
+              ><option value="unknown">Unbekannt</option><option value="w">Katze</option><option
+                value="m">Kater</option
+              ></select
+            ></label
+          >
+          <label>Geburtstag, falls bekannt<input name="birth" type="date" value={p.birth} /></label>
+          <label><input name="colony" type="checkbox" checked={p.colony} /> Mitfutter-Katze</label>
+          <label><input name="care" type="checkbox" checked={p.care} /> Besondere Pflege</label>
+          <label
+            >Überschrift vor dem Namen<input
+              name="headline"
+              maxlength="55"
+              value={p.headline ?? ''}
+            /></label
+          >
+          <label
+            >Betreuung vor Ort<input
+              name="caregiver"
+              maxlength="60"
+              value={p.caregiver ?? ''}
+            /></label
+          >
+          <label
+            >Persönlichkeit<input name="personality" maxlength="200" value={p.personality} /></label
+          >
+          <label
+            >Geschichte auf Deutsch<textarea rows="6" name="story" maxlength="8000" value={p.story}
+            ></textarea></label
+          >
 
-        <strong>Übersetzungen</strong>
-        <small
-          >Für die deutsche Fassung mit Hinweis alle Felder der jeweiligen Sprache leer lassen.
-          Eigene Fassungen benötigen Geschichte und Alternativtext.</small
-        >
-        {#each alternatives as lang (lang)}
-          <details class="translation">
-            <summary>Fassung {lang}</summary>
-            <label
-              >Geschichte<textarea
-                {lang}
-                rows="4"
-                name={lang + '-story'}
-                maxlength="8000"
-                value={p.translations?.[lang]?.story ?? ''}
-              ></textarea></label
-            >
-            <label
-              >Alternativtext<input
-                {lang}
-                name={lang + '-alt'}
-                maxlength="300"
-                value={p.translations?.[lang]?.alt ?? ''}
-              /></label
-            >
-            <label
-              >Persönlichkeit<input
-                {lang}
-                name={lang + '-personality'}
-                maxlength="200"
-                value={p.translations?.[lang]?.personality ?? ''}
-              /></label
-            >
-            <label
-              >Bildunterschrift<input
-                {lang}
-                name={lang + '-caption'}
-                maxlength="180"
-                value={p.translations?.[lang]?.caption ?? ''}
-              /></label
-            >
+          <strong>Übersetzungen</strong>
+          <small
+            >Für die deutsche Fassung mit Hinweis alle Felder der jeweiligen Sprache leer lassen.
+            Eigene Fassungen benötigen Geschichte und Alternativtext.</small
+          >
+          {#each alternatives as lang (lang)}
+            <details class="translation">
+              <summary>Fassung {lang}</summary>
+              <label
+                >Geschichte<textarea
+                  {lang}
+                  rows="4"
+                  name={lang + '-story'}
+                  maxlength="8000"
+                  value={p.translations?.[lang]?.story ?? ''}
+                ></textarea></label
+              >
+              <label
+                >Alternativtext<input
+                  {lang}
+                  name={lang + '-alt'}
+                  maxlength="300"
+                  value={p.translations?.[lang]?.alt ?? ''}
+                /></label
+              >
+              <label
+                >Persönlichkeit<input
+                  {lang}
+                  name={lang + '-personality'}
+                  maxlength="200"
+                  value={p.translations?.[lang]?.personality ?? ''}
+                /></label
+              >
+              <label
+                >Bildunterschrift<input
+                  {lang}
+                  name={lang + '-caption'}
+                  maxlength="180"
+                  value={p.translations?.[lang]?.caption ?? ''}
+                /></label
+              >
+            </details>
+          {/each}
+        </section>
+        <section class="paper">
+          {#if data.asset}<img src={mediaURL(data.asset, true)} alt={p.alt} />{/if}
+          <label
+            >Foto · JPEG, PNG oder WebP bis 8 MiB<input
+              name="photo"
+              type="file"
+              accept="image/jpeg,image/png,image/webp"
+            /></label
+          >
+          <label>Alternativtext<input name="alt" value={p.alt} maxlength="300" /></label>
+          <details>
+            <summary>Weitere Fotos · optional</summary>
+            <p>
+              Bis zu {1 + extraPhotos.length} Fotos insgesamt. Bei grossen Bildern einzeln speichern.
+              Rechte für alle Fotos bestätigen.
+            </p>
+            {#each extraPhotos.map((index) => p.gallery?.[index]) as shot, i (i)}
+              {#if shot}<img src={mediaURL(shot.asset, true, 480)} alt={shot.alt} /><label
+                  ><input type="checkbox" name={'remove' + i} /> Foto {i + 2} entfernen</label
+                >{/if}
+              <label
+                >Foto {i + 2}<input
+                  type="file"
+                  name={'extra' + i}
+                  accept="image/jpeg,image/png,image/webp"
+                /></label
+              >
+              <label
+                >Alternativtext · Foto {i + 2}<input
+                  maxlength="300"
+                  name={'description' + i}
+                  value={shot?.alt ?? ''}
+                /></label
+              >
+            {/each}
           </details>
-        {/each}
-      </section>
-      <section class="paper">
-        {#if data.asset}<img src={mediaURL(data.asset, true)} alt={p.alt} />{/if}
-        <label
-          >Foto · JPEG, PNG oder WebP bis 8 MiB<input
-            name="photo"
-            type="file"
-            accept="image/jpeg,image/png,image/webp"
-          /></label
-        >
-        <label>Alternativtext<input name="alt" value={p.alt} maxlength="300" /></label>
-        <details>
-          <summary>Weitere Fotos · optional</summary>
-          <p>
-            Bis zu {1 + extraPhotos.length} Fotos insgesamt. Bei grossen Bildern einzeln speichern. Rechte
-            für alle Fotos bestätigen.
-          </p>
-          {#each extraPhotos.map((index) => p.gallery?.[index]) as shot, i (i)}
-            {#if shot}<img src={mediaURL(shot.asset, true, 480)} alt={shot.alt} /><label
-                ><input type="checkbox" name={'remove' + i} /> Foto {i + 2} entfernen</label
-              >{/if}
-            <label
-              >Foto {i + 2}<input
-                type="file"
-                name={'extra' + i}
-                accept="image/jpeg,image/png,image/webp"
-              /></label
-            >
-            <label
-              >Alternativtext · Foto {i + 2}<input
-                maxlength="300"
-                name={'description' + i}
-                value={shot?.alt ?? ''}
-              /></label
-            >
-          {/each}
-        </details>
-        <label
-          >Bildunterschrift (optional)<input
-            name="caption"
-            value={p.caption}
-            maxlength="180"
-          /></label
-        >
-        <label
-          >Startseite und Galerie · Reihenfolge<input
-            type="number"
-            min="0"
-            max="99"
-            name="featured"
-            value={p.featured ?? 0}
-          /></label
-        >
-        <small
-          >0 für keine Auswahl. Die ersten drei offenen Profile erscheinen nach aufsteigender
-          Nummer.</small
-        >
-        <label><input type="checkbox" name="rights" /> Ich darf dieses Foto veröffentlichen.</label>
-        <label><input type="checkbox" name="listed" checked={p.listed} /> Öffentlich sichtbar</label
-        >
-        <label
-          ><input type="checkbox" name="available" checked={p.available} /> Patenschaft möglich</label
-        >
-        <button disabled={busy || offline}
-          >{busy ? 'Wird gespeichert …' : 'Entwurf speichern und prüfen'}</button
-        >
-      </section>
-    </div>
-  </form>
-{:else}
-  <h1>{data.step === 'review' ? 'Prüfung' : 'Vorschau & Zusammenfassung'}</h1>
-  {#if data.step === 'preview' && data.asset}
-    <div class="languages">
-      {#each locales as lang (lang)}<a
-          aria-current={lang === data.lang ? 'page' : undefined}
-          href={path + '?step=preview&lang=' + lang}>{lang}</a
-        >{/each}
-    </div>
-    <Card
-      detail
-      preview
-      locale={data.lang}
-      cat={{ ...localCopy(p, data.lang), id: data.id, photo: data.asset, saved: false }}
-    />
-  {/if}
-  <section class="paper">
-    <h2>{p.name || 'Mitfutter-Katze'} · {p.location}</h2>
-    <small>Profil {data.id} · Manuelle Eingabe · {data.base ? 'Änderung' : 'Neues Profil'}</small>
-    <p>
-      {p.listed ? 'Öffentlich sichtbar' : 'Profil ausblenden'} · Keine Benachrichtigungen (0 E-Mails)
-    </p>
-    <p>
-      {p.available ? 'Patenschaft möglich' : 'Patenschaft geschlossen'} · {p.available &&
-      p.listed &&
-      p.featured
-        ? 'Startseite und Galerie, Rang ' + p.featured
-        : 'Keine Hervorhebung'}
-    </p>
-    {#if data.prior}<p>
-        Änderungen · {changed.map((k) => fieldNames[k]).join(', ') || 'Text unverändert'}
-      </p>{/if}
-    {#if data.step === 'review'}
-      {#if data.asset}<img src={mediaURL(data.asset, true)} alt={p.alt} />{/if}
-      {#each p.gallery ?? [] as shot (shot.asset)}<figure>
-          <img src={mediaURL(shot.asset, true, 480)} alt={shot.alt} />
-          <figcaption>{shot.alt}</figcaption>
-        </figure>{/each}
-      <p>
-        {p.sex === 'w' ? 'Katze' : p.sex === 'm' ? 'Kater' : 'Geschlecht unbekannt'} · {p.birth ||
-          'Alter unbekannt'}
-        {p.colony ? ' · Mitfutter-Katze' : ''}
-        {p.care ? ' · Besondere Pflege' : ''}
-      </p>
-      <strong>{p.headline ?? ''} {p.name} · {p.caregiver ?? ''}</strong>
-      <p>{p.personality}</p>
-      <p class="story">{p.story}</p>
+          <label
+            >Bildunterschrift (optional)<input
+              name="caption"
+              value={p.caption}
+              maxlength="180"
+            /></label
+          >
+          <label
+            >Startseite und Galerie · Reihenfolge<input
+              type="number"
+              min="0"
+              max="99"
+              name="featured"
+              value={p.featured ?? 0}
+            /></label
+          >
+          <small
+            >0 für keine Auswahl. Die ersten drei offenen Profile erscheinen nach aufsteigender
+            Nummer.</small
+          >
+          <label
+            ><input type="checkbox" name="rights" /> Ich darf dieses Foto veröffentlichen.</label
+          >
+          <label
+            ><input type="checkbox" name="listed" checked={p.listed} /> Öffentlich sichtbar</label
+          >
+          <label
+            ><input type="checkbox" name="available" checked={p.available} /> Patenschaft möglich</label
+          >
+          <button disabled={busy || offline}
+            >{busy ? 'Wird gespeichert …' : 'Entwurf speichern und prüfen'}</button
+          >
+        </section>
+      </div>
+    </form>
+  {:else}
+    <h1>{data.step === 'review' ? 'Prüfung' : 'Vorschau & Zusammenfassung'}</h1>
+    {#if data.step === 'preview' && data.asset}
+      <div class="languages">
+        {#each locales as lang (lang)}<a
+            aria-current={lang === data.lang ? 'page' : undefined}
+            href={path + '?step=preview&lang=' + lang}>{lang}</a
+          >{/each}
+      </div>
+      <Card
+        detail
+        preview
+        locale={data.lang}
+        cat={{ ...localCopy(p, data.lang), id: data.id, photo: data.asset, saved: false }}
+      />
     {/if}
-    <p>
-      Foto {data.priorAsset !== data.asset ? 'neu' : 'beibehalten'} · {p.rights
-        ? 'Rechte bestätigt'
-        : 'Rechte offen'}<br />Alternativtext · {p.alt || 'Fehlt'}<br />Bildunterschrift · {p.caption ||
-        'Keine'}
-    </p>
-    {#if data.step === 'review'}
-      <a href={path}>Profil bearbeiten</a>
-      {#if data.asset && ready(p)}
-        <form method="POST" action="?/review" {@attach fromAction(enhance, () => submit)}>
-          <input type="hidden" name="version" value={data.version} />
-          <label
-            ><input type="checkbox" required name="target" value="confirmed" /> Tier und Standort geprüft</label
-          >
-          <label
-            ><input type="checkbox" required name="source" value="manual" /> Manuelle Quelle geprüft</label
-          >
-          <label
-            ><input type="checkbox" required name="changes" value="checked" /> Änderungen geprüft</label
-          >
-          <label
-            ><input type="checkbox" required name="media" value="checked" /> Foto, Rechte und Bildtexte
-            geprüft</label
-          >
-          <label
-            ><input
-              type="checkbox"
-              required
-              name="audience"
-              value={p.listed ? 'public' : 'withdrawn'}
-            />
-            {p.listed ? 'Öffentliche Sichtbarkeit' : 'Rückzug'} bestätigt</label
-          >
-          <strong>Sprachfassungen</strong>
-          {#each locales as lang (lang)}
-            {#if lang !== 'de' && p.translations?.[lang]}
-              <div {lang} class="story">
-                <strong>{lang} · {p.translations[lang]?.personality}</strong>
-                <p>{p.translations[lang]?.story}</p>
-                <p>{p.translations[lang]?.alt}</p>
-                <p>{p.translations[lang]?.caption}</p>
-              </div>
-            {/if}
-            <label
-              ><input required name={lang} type="checkbox" value={decision(p, lang)} />
-              {lang} · {lang === 'de'
-                ? 'Deutschen Text freigeben'
-                : decision(p, lang) === 'approved'
-                  ? 'Übersetzung und Bildtexte freigeben'
-                  : 'Deutsche Fassung mit Hinweis verwenden'}</label
-            >
-          {/each}
-          <button disabled={busy || offline}>Zur Vorschau</button>
-        </form>
-      {:else}<p role="alert">
-          Bitte Name oder Mitfutter-Katze, Geschichte, Foto, Rechte und Alternativtext ergänzen.
-          Jede Übersetzung benötigt Geschichte und Alternativtext. Ausgeblendete Profile können
-          keine Patenschaften anbieten.
+    <section class="paper">
+      <h2>{p.name || 'Mitfutter-Katze'} · {p.location}</h2>
+      <small>Profil {data.id} · Manuelle Eingabe · {data.base ? 'Änderung' : 'Neues Profil'}</small>
+      <p>
+        {p.listed ? 'Öffentlich sichtbar' : 'Profil ausblenden'} · Keine Benachrichtigungen (0 E-Mails)
+      </p>
+      <p>
+        {p.available ? 'Patenschaft möglich' : 'Patenschaft geschlossen'} · {p.available &&
+        p.listed &&
+        p.featured
+          ? 'Startseite und Galerie, Rang ' + p.featured
+          : 'Keine Hervorhebung'}
+      </p>
+      {#if data.prior}<p>
+          Änderungen · {changed.map((k) => fieldNames[k]).join(', ') || 'Text unverändert'}
         </p>{/if}
-    {:else}
+      {#if data.step === 'review'}
+        {#if data.asset}<img src={mediaURL(data.asset, true)} alt={p.alt} />{/if}
+        {#each p.gallery ?? [] as shot (shot.asset)}<figure>
+            <img src={mediaURL(shot.asset, true, 480)} alt={shot.alt} />
+            <figcaption>{shot.alt}</figcaption>
+          </figure>{/each}
+        <p>
+          {p.sex === 'w' ? 'Katze' : p.sex === 'm' ? 'Kater' : 'Geschlecht unbekannt'} · {p.birth ||
+            'Alter unbekannt'}
+          {p.colony ? ' · Mitfutter-Katze' : ''}
+          {p.care ? ' · Besondere Pflege' : ''}
+        </p>
+        <strong>{p.headline ?? ''} {p.name} · {p.caregiver ?? ''}</strong>
+        <p>{p.personality}</p>
+        <p class="story">{p.story}</p>
+      {/if}
       <p>
-        {#each locales as lang (lang)}{lang} · {decision(p, lang) === 'approved'
-            ? 'Geprüft'
-            : 'Deutsch mit Hinweis'}<br />{/each}
+        Foto {data.priorAsset !== data.asset ? 'neu' : 'beibehalten'} · {p.rights
+          ? 'Rechte bestätigt'
+          : 'Rechte offen'}<br />Alternativtext · {p.alt || 'Fehlt'}<br />Bildunterschrift · {p.caption ||
+          'Keine'}
       </p>
-      <a href={path + '?step=review'}>Zurück zur Prüfung</a>
-      <form method="POST" action="?/publish" {@attach fromAction(enhance, () => submit)}>
-        <input type="hidden" name="version" value={data.version} />
-        <input type="hidden" name="approval" value={data.approval} />
-        <button name="confirm" value="publish" disabled={busy || offline}
-          >{busy ? 'Wird veröffentlicht …' : 'Jetzt veröffentlichen'}</button
-        >
-      </form>
-    {/if}
-  </section>
+      {#if data.step === 'review'}
+        <a href={path}>Profil bearbeiten</a>
+        {#if data.asset && ready(p)}
+          <form method="POST" action="?/review" {@attach fromAction(enhance, () => submit)}>
+            <input type="hidden" name="version" value={data.version} />
+            <label
+              ><input type="checkbox" required name="target" value="confirmed" /> Tier und Standort geprüft</label
+            >
+            <label
+              ><input type="checkbox" required name="source" value="manual" /> Manuelle Quelle geprüft</label
+            >
+            <label
+              ><input type="checkbox" required name="changes" value="checked" /> Änderungen geprüft</label
+            >
+            <label
+              ><input type="checkbox" required name="media" value="checked" /> Foto, Rechte und Bildtexte
+              geprüft</label
+            >
+            <label
+              ><input
+                type="checkbox"
+                required
+                name="audience"
+                value={p.listed ? 'public' : 'withdrawn'}
+              />
+              {p.listed ? 'Öffentliche Sichtbarkeit' : 'Rückzug'} bestätigt</label
+            >
+            <strong>Sprachfassungen</strong>
+            {#each locales as lang (lang)}
+              {#if lang !== 'de' && p.translations?.[lang]}
+                <div {lang} class="story">
+                  <strong>{lang} · {p.translations[lang]?.personality}</strong>
+                  <p>{p.translations[lang]?.story}</p>
+                  <p>{p.translations[lang]?.alt}</p>
+                  <p>{p.translations[lang]?.caption}</p>
+                </div>
+              {/if}
+              <label
+                ><input required name={lang} type="checkbox" value={decision(p, lang)} />
+                {lang} · {lang === 'de'
+                  ? 'Deutschen Text freigeben'
+                  : decision(p, lang) === 'approved'
+                    ? 'Übersetzung und Bildtexte freigeben'
+                    : 'Deutsche Fassung mit Hinweis verwenden'}</label
+              >
+            {/each}
+            <button disabled={busy || offline}>Zur Vorschau</button>
+          </form>
+        {:else}<p role="alert">
+            Bitte Name oder Mitfutter-Katze, Geschichte, Foto, Rechte und Alternativtext ergänzen.
+            Jede Übersetzung benötigt Geschichte und Alternativtext. Ausgeblendete Profile können
+            keine Patenschaften anbieten.
+          </p>{/if}
+      {:else}
+        <p>
+          {#each locales as lang (lang)}{lang} · {decision(p, lang) === 'approved'
+              ? 'Geprüft'
+              : 'Deutsch mit Hinweis'}<br />{/each}
+        </p>
+        <a href={path + '?step=review'}>Zurück zur Prüfung</a>
+        <form method="POST" action="?/publish" {@attach fromAction(enhance, () => submit)}>
+          <input type="hidden" name="version" value={data.version} />
+          <input type="hidden" name="approval" value={data.approval} />
+          <button name="confirm" value="publish" disabled={busy || offline}
+            >{busy ? 'Wird veröffentlicht …' : 'Jetzt veröffentlichen'}</button
+          >
+        </form>
+      {/if}
+    </section>
+  {/if}
 {/if}
 
 <style>

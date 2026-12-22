@@ -24,7 +24,7 @@
       />Nächste Prüfung · {when(data.locale, data.sync.next)} (Worker)
     </p>
     {#if data.sync.failed}<p role="alert">{data.sync.failed} Prüfungen fehlgeschlagen</p>{/if}
-    <form method="POST"><button>Jetzt abgleichen</button></form>
+    {#if data.assistant}<form method="POST"><button>Jetzt abgleichen</button></form>{/if}
     {#if form?.checked}<p role="status">Abgleich abgeschlossen</p>{/if}
     {#each data.reports as day (day.day)}
       <h3>{day.day} {day.open ? '· Vorläufig' : ''}</h3>

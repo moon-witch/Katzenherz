@@ -21,140 +21,162 @@
   }
 </script>
 
-<h1>Von <em>Instagram</em></h1>
-{#if data.account}
-  <p class="intro">
-    @{data.handle} · {data.account.synced
-      ? 'Zuletzt synchronisiert um ' + date(data.account.synced, true)
-      : 'Noch nicht synchronisiert'} · {data.queue.length} offen
+{#if !data.assistant}<h1>Instagram</h1>
+  <p>
+    {data.queue.length} offen · {data.account?.denied
+      ? 'Zugriff verweigert'
+      : data.account?.synced
+        ? 'Synchronisiert'
+        : 'Noch nicht verbunden'}
   </p>
-  {#if data.account.denied}<p role="alert">
-      Zugriff verweigert. Lokale Testverbindung erneut herstellen.
+  {#each data.queue as q (q)}<a
+      class="paper"
+      href={base + '/instagram?post=' + encodeURIComponent(q)}>{q}</a
+    >{/each}{#if post}<p>{post.caption}</p>{/if}{:else}
+  <h1>Von <em>Instagram</em></h1>
+  {#if data.account}
+    <p class="intro">
+      @{data.handle} · {data.account.synced
+        ? 'Zuletzt synchronisiert um ' + date(data.account.synced, true)
+        : 'Noch nicht synchronisiert'} · {data.queue.length} offen
     </p>
-    <form method="POST" action="?/sync">
-      <button name="reconnect">Erneut verbinden</button>
-    </form>{/if}
-{:else}<p>Kein Instagram-Zugang eingerichtet. Bitte lade Medien manuell hoch.</p>{/if}
-{#if page.url.searchParams.has('ignored')}<p role="status">
-    Vorschlag verworfen. Kein Versand.
-  </p>{/if}
-{#if post}
-  <AreaSplit>
-    <section>
-      {#if post.kind === 'reel'}
-        <video
-          controls
-          muted
-          playsinline
-          aria-label="Stummes Beispielvideo"
-          src="/photos/sample-reel.mp4"
-        ></video>
-      {:else}
-        <Postcard
-          variant="poster"
-          src={'/photos/' + post.media[index] + '.webp'}
-          alt={'Instagram · ' + post.source + ' · Bild ' + (index + 1)}
-          city={data.evidence.places[0] ?? ''}
-          caption={[...data.evidence.places, date(post.posted)].join(' · ')}
-        />
-      {/if}
-      <h2>Originalbeitrag</h2>
-      <p>„{post.caption}“</p>
-      <small>Beispiel {post.source} · Auf Instagram öffentlich</small>
-    </section>
-    <div>
-      <form class="paper" method="POST" action={'?/review&post=' + encodeURIComponent(post.source)}>
-        <input type="hidden" name="source" value={post.source} />
-        <h2>Zuordnung prüfen</h2>
-        <p>
-          {data.evidence.choice
-            ? (data.evidence.places.length ? 'Name und Ortsangabe passen zu ' : 'Name passt zu ') +
-              data.evidence.choice.name +
-              '.'
-            : data.evidence.named.length
-              ? 'Zuordnung offen · ' +
-                data.evidence.named.map((c) => c.name + ' (' + c.location + ')').join(', ') +
+    {#if data.account.denied}<p role="alert">
+        Zugriff verweigert. Lokale Testverbindung erneut herstellen.
+      </p>
+      <form method="POST" action="?/sync">
+        <button name="reconnect">Erneut verbinden</button>
+      </form>{/if}
+  {:else}<p>Kein Instagram-Zugang eingerichtet. Bitte lade Medien manuell hoch.</p>{/if}
+  {#if page.url.searchParams.has('ignored')}<p role="status">
+      Vorschlag verworfen. Kein Versand.
+    </p>{/if}
+  {#if post}
+    <AreaSplit>
+      <section>
+        {#if post.kind === 'reel'}
+          <video
+            controls
+            muted
+            playsinline
+            aria-label="Stummes Beispielvideo"
+            src="/photos/sample-reel.mp4"
+          ></video>
+        {:else}
+          <Postcard
+            variant="poster"
+            src={'/photos/' + post.media[index] + '.webp'}
+            alt={'Instagram · ' + post.source + ' · Bild ' + (index + 1)}
+            city={data.evidence.places[0] ?? ''}
+            caption={[...data.evidence.places, date(post.posted)].join(' · ')}
+          />
+        {/if}
+        <h2>Originalbeitrag</h2>
+        <p>„{post.caption}“</p>
+        <small>Beispiel {post.source} · Auf Instagram öffentlich</small>
+      </section>
+      <div>
+        <form
+          class="paper"
+          method="POST"
+          action={'?/review&post=' + encodeURIComponent(post.source)}
+        >
+          <input type="hidden" name="source" value={post.source} />
+          <h2>Zuordnung prüfen</h2>
+          <p>
+            {data.evidence.choice
+              ? (data.evidence.places.length
+                  ? 'Name und Ortsangabe passen zu '
+                  : 'Name passt zu ') +
+                data.evidence.choice.name +
                 '.'
-              : 'Kein eindeutiger Name.'} Bitte vergleiche das Foto mit dem Profil.
-        </p>
-        {#if cat}<div class="candidate">
-            {#if cat.photo}<img
-                src={mediaURL(cat.photo, false, 480)}
-                alt={'Profil ' + cat.name}
-              />{:else}<Icon name="paw" />{/if}
-            <div>
-              <strong>{cat.name} · Nr. {cat.id.slice(-8)}</strong><small>{cat.location}</small>
-            </div>
-          </div>{/if}
-        {#if post.media.length > 1}<label
-            >Bild auswählen<select
-              name="position"
-              value={index}
-              onchange={(e) => (position = Number(e.currentTarget.value))}
-              >{#each post.media as item, i (item + i)}<option value={i}
-                  >Bild {i + 1} von {post.media.length}</option
-                >{/each}</select
+              : data.evidence.named.length
+                ? 'Zuordnung offen · ' +
+                  data.evidence.named.map((c) => c.name + ' (' + c.location + ')').join(', ') +
+                  '.'
+                : 'Kein eindeutiger Name.'} Bitte vergleiche das Foto mit dem Profil.
+          </p>
+          {#if cat}<div class="candidate">
+              {#if cat.photo}<img
+                  src={mediaURL(cat.photo, false, 480)}
+                  alt={'Profil ' + cat.name}
+                />{:else}<Icon name="paw" />{/if}
+              <div>
+                <strong>{cat.name} · Nr. {cat.id.slice(-8)}</strong><small>{cat.location}</small>
+              </div>
+            </div>{/if}
+          {#if post.media.length > 1}<label
+              >Bild auswählen<select
+                name="position"
+                value={index}
+                onchange={(e) => (position = Number(e.currentTarget.value))}
+                >{#each post.media as item, i (item + i)}<option value={i}
+                    >Bild {i + 1} von {post.media.length}</option
+                  >{/each}</select
+              ></label
+            >{/if}
+          <label
+            >Katze<select
+              name="match"
+              value={chosen}
+              onchange={(e) => (selected = e.currentTarget.value)}
+            >
+              <option value="">Keine Zuordnung</option>
+              {#each data.cats as c (c.id)}<option value={c.id}
+                  >{c.name} · {c.location} · {c.id.slice(-8)}</option
+                >{/each}
+            </select></label
+          >
+          <label
+            >Ort<select
+              name="region"
+              value={form?.region ??
+                data.evidence.places[0] ??
+                data.evidence.choice?.location ??
+                ''}
+            >
+              <option value="">Unbekannt</option>
+              {#each locations as loc (loc)}<option>{loc}</option>{/each}
+            </select></label
+          >
+          <label
+            >Ziel<select name="target" value={form?.target ?? 'private'}
+              ><option value="private">Privates Update für Paten</option><option
+                value="public"
+                disabled={post.kind === 'reel'}>Öffentliche Geschichte</option
+              ></select
             ></label
-          >{/if}
-        <label
-          >Katze<select
-            name="match"
-            value={chosen}
-            onchange={(e) => (selected = e.currentTarget.value)}
           >
-            <option value="">Keine Zuordnung</option>
-            {#each data.cats as c (c.id)}<option value={c.id}
-                >{c.name} · {c.location} · {c.id.slice(-8)}</option
-              >{/each}
-          </select></label
-        >
-        <label
-          >Ort<select
-            name="region"
-            value={form?.region ?? data.evidence.places[0] ?? data.evidence.choice?.location ?? ''}
+          <small>Der Import versendet keine Nachrichten.</small>
+          {#if form?.problem}<p role="alert">{form.problem}</p>{/if}
+          <button>Entwurf öffnen <Icon name="arrow" /></button>
+          <label class="multiple"
+            ><input type="checkbox" name="split" checked={form?.split} />Für weitere Katzen offen
+            lassen</label
           >
-            <option value="">Unbekannt</option>
-            {#each locations as loc (loc)}<option>{loc}</option>{/each}
-          </select></label
-        >
-        <label
-          >Ziel<select name="target" value={form?.target ?? 'private'}
-            ><option value="private">Privates Update für Paten</option><option
-              value="public"
-              disabled={post.kind === 'reel'}>Öffentliche Geschichte</option
-            ></select
-          ></label
-        >
-        <small>Der Import versendet keine Nachrichten.</small>
-        {#if form?.problem}<p role="alert">{form.problem}</p>{/if}
-        <button>Entwurf öffnen <Icon name="arrow" /></button>
-        <label class="multiple"
-          ><input type="checkbox" name="split" checked={form?.split} />Für weitere Katzen offen
-          lassen</label
-        >
-      </form>
-      <form method="POST" action={'?/review&post=' + encodeURIComponent(post.source)}>
-        <input name="source" type="hidden" value={post.source} />
-        <button class="more" name="ignore">Vorschlag verwerfen</button>
-      </form>
-      {#each data.drafts as d (d.draft)}<a
-          href={base + (d.destination === 'private' ? '?task=' : '/inhalte/') + d.draft}
-          >Entwurf {d.draft.slice(-8)} →</a
-        >{/each}
-    </div>
-  </AreaSplit>
-{:else if data.account}<p>Keine offenen Beiträge.</p>{/if}
-<nav aria-label="Importe">
-  {#each data.queue as key (key)}<a
-      data-sveltekit-reload
-      href={base + '/instagram?post=' + encodeURIComponent(key)}
-      aria-current={key === data.post?.source ? 'page' : undefined}>{key}</a
-    >{/each}
-  {#if data.account && !data.account.denied}<form method="POST" action="?/sync">
-      <button class="more">Testdaten synchronisieren</button>
-    </form>{/if}
-  <a href={base + '/entwuerfe'}>Manuell hochladen →</a>
-</nav>
+        </form>
+        <form method="POST" action={'?/review&post=' + encodeURIComponent(post.source)}>
+          <input name="source" type="hidden" value={post.source} />
+          <button class="more" name="ignore">Vorschlag verwerfen</button>
+        </form>
+        {#each data.drafts as d (d.draft)}<a
+            href={base + (d.destination === 'private' ? '?task=' : '/inhalte/') + d.draft}
+            >Entwurf {d.draft.slice(-8)} →</a
+          >{/each}
+      </div>
+    </AreaSplit>
+  {:else if data.account}<p>Keine offenen Beiträge.</p>{/if}
+  <nav aria-label="Importe">
+    {#each data.queue as key (key)}<a
+        data-sveltekit-reload
+        href={base + '/instagram?post=' + encodeURIComponent(key)}
+        aria-current={key === data.post?.source ? 'page' : undefined}>{key}</a
+      >{/each}
+    {#if data.account && !data.account.denied}<form method="POST" action="?/sync">
+        <button class="more">Testdaten synchronisieren</button>
+      </form>{/if}
+    <a href={base + '/entwuerfe'}>Manuell hochladen →</a>
+  </nav>
+{/if}
 
 <style>
   .intro {

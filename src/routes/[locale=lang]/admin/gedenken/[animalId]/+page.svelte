@@ -30,11 +30,11 @@
       <p>
         Niemand erhält automatisch eine Todesnachricht. Die Gedenkseite wird separat freigegeben.
       </p>
-      {#if !data.confirm && !form?.problem}<a class="action" href={path + '?step=confirm'}
-          >Todesfall prüfen</a
+      {#if data.assistant && !data.confirm && !form?.problem}<a
+          class="action"
+          href={path + '?step=confirm'}>Todesfall prüfen</a
         >
-      {:else}
-        <form method="POST" action="?/record">
+      {:else if data.assistant}<form method="POST" action="?/record">
           <label>Todestag<input type="date" name="died" max={cat.today} required /></label>
           <label
             >Kennung {data.animal.slice(-8)} eingeben<input
@@ -49,8 +49,7 @@
           >
           <button>Todesfall verbindlich erfassen</button>
           <a href={path}>Abbrechen</a>
-        </form>
-      {/if}
+        </form>{/if}
     </section>
     {#if cat.photo && cat.listed}<Postcard
         src={mediaURL(cat.photo)}
@@ -79,11 +78,11 @@
               ? 'Automatische Versuche beendet'
               : 'Nächste Prüfung ' + when(data.locale, plan.due)}
           </p>
-          <form method="POST" action="?/retry">
-            <input type="hidden" name="contract" value={plan.contract} /><button
-              >Erneut anfordern</button
-            >
-          </form>
+          {#if data.assistant}<form method="POST" action="?/retry">
+              <input type="hidden" name="contract" value={plan.contract} /><button
+                >Erneut anfordern</button
+              >
+            </form>{/if}
         {/if}
       </div>
     {:else}<p>Keine Verträge.</p>{/each}
@@ -111,8 +110,7 @@
         {#if task.completed}
           <p>{task.resolution}</p>
           <small>{task.editor} · {when(data.locale, task.completed)}</small>
-        {:else}
-          <form method="POST" action="?/complete">
+        {:else if data.assistant}<form method="POST" action="?/complete">
             <input type="hidden" name="task" value={task.id} />
             <label
               >Ergebnis dokumentieren<input
@@ -131,8 +129,7 @@
                   : 'Persönlich erreicht'}</label
             >
             <button>Abschluss speichern</button>
-          </form>
-        {/if}
+          </form>{/if}
       </section>
     {:else}<p>Keine Aufgaben.</p>{/each}
   </div>

@@ -89,13 +89,13 @@
           </p>{/if}
       {/if}
       {#if !item.blocked && !item.busy && item.revision !== item.base}
-        <form method="POST" action="?/restore">
-          <input type="hidden" name="kind" value={item.kind} />
-          <input type="hidden" name="entity" value={item.entity} />
-          <input type="hidden" name="base" value={item.base} />
-          <input type="hidden" name="revision" value={item.revision} />
-          <button disabled={offline}>Als Entwurf öffnen →</button>
-        </form>
+        {#if data.assistant}<form method="POST" action="?/restore">
+            <input type="hidden" name="kind" value={item.kind} />
+            <input type="hidden" name="entity" value={item.entity} />
+            <input type="hidden" name="base" value={item.base} />
+            <input type="hidden" name="revision" value={item.revision} />
+            <button disabled={offline}>Als Entwurf öffnen →</button>
+          </form>{/if}
       {/if}
     </div>
   {:else}<p>Noch keine Freigaben vorhanden.</p>{/each}

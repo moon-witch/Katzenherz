@@ -128,6 +128,7 @@
       throw Error('Zugang erneut prüfen.')
   }
   onMount(() => {
+    if (!data.assistant) return
     void start()
     return pause
   })
@@ -209,112 +210,116 @@
   }}
 />
 <svelte:head><title>Offline · KatzenHerz</title></svelte:head>
-<div class="offline">
-  <h1>Arbeiten ohne <em>Verbindung</em></h1>
-  <p>
-    {#if selected}{ids.length} ausstehend · Originale bis zur Bestätigung behalten. Browserdaten können
-      gelöscht werden.
-    {:else}Offline über das App-Symbol öffnen. Browserdaten können gelöscht werden. Originale bis
-      zur Bestätigung behalten.{/if}
-  </p>
-  <section class="paper">
-    {#if ids.length}
-      <div class="queue">
-        <strong
-          >{target
-            ? (target.name ?? 'Mitfutter-Katze') + ' · ' + target.location
-            : 'Nur auf diesem Gerät'} · {selected?.id.slice(-8)}</strong
-        >
-        {#if ids.length > 1}<select
-            disabled={busy}
-            aria-label="Lokaler Entwurf"
-            value={selected?.id ?? ''}
-            onchange={(event) => choose(event.currentTarget.value)}
-            ><option value="">Neue Notiz</option>
-            {#each ids as id (id)}<option value={id}>Entwurf · {id.slice(-8)}</option
-              >{/each}</select
-          >{/if}
-        {#if selected}
-          <small>
-            {#each selected.media as m, i (m.file.type)}
-              <span
-                >{m.file.type.startsWith('image/') ? 'Foto' : 'Video'} · {(m.file.size / 1048576)
-                  .toFixed(1)
-                  .replace('.', ',')} MiB
-                {#if selected.transfer}
-                  · {selected.transfer.parts[i].length}/{Math.ceil(m.file.size / partSize)}{/if}
-              </span>
-            {/each}
-          </small>
-        {/if}
-      </div>
-    {/if}
-    {#if selected}
-      <progress aria-label="Upload" max="100" value={percent}></progress>
-    {/if}
-    <p role="status">{message}{selected?.transfer ? ' · ' + percent + ' %' : ''}</p>
-    {#if receipt}<a href={'/' + data.locale + '/admin/entwuerfe/' + receipt}>Entwurf öffnen →</a
-      >{/if}
-    {#key selected?.id}<form onsubmit={save} autocomplete="off" method="POST">
-        <label
-          >Notiz<textarea
-            rows="3"
-            name="note"
-            disabled={busy}
-            bind:value={text}
-            required
-            maxlength="8000"
-          ></textarea></label
-        >
-        <label
-          >Foto oder Video hinzufügen<input
-            name="media"
-            disabled={busy}
-            onchange={(event) => (replacement = !!event.currentTarget.files?.length)}
-            type="file"
-            multiple
-            accept="image/jpeg,image/png,image/webp,video/mp4,video/webm,video/quicktime"
-          /></label
-        >
-        {#if !selected || replacement || text !== selected.text}
-          <small
-            >Je ein Foto und Video bis 8 MiB. Eine neue Datei ersetzt die bisherige desselben Typs.</small
+{#if !data.assistant}<h1>Offline erfassen</h1>
+  <p>Gerät und Warteschlange im geschützten Chat öffnen.</p>{:else}
+  <div class="offline">
+    <h1>Arbeiten ohne <em>Verbindung</em></h1>
+    <p>
+      {#if selected}{ids.length} ausstehend · Originale bis zur Bestätigung behalten. Browserdaten können
+        gelöscht werden.
+      {:else}Offline über das App-Symbol öffnen. Browserdaten können gelöscht werden. Originale bis
+        zur Bestätigung behalten.{/if}
+    </p>
+    <section class="paper">
+      {#if ids.length}
+        <div class="queue">
+          <strong
+            >{target
+              ? (target.name ?? 'Mitfutter-Katze') + ' · ' + target.location
+              : 'Nur auf diesem Gerät'} · {selected?.id.slice(-8)}</strong
           >
-          <button disabled={busy || !scope}>Auf diesem Gerät speichern</button>
-        {/if}
-      </form>{/key}
-    {#if selected}
-      {#if !replacement && text === selected.text}
-        {#if !selected.transfer}<label
-            >Ziel für den privaten Entwurf
-            <select bind:value={animal} disabled={busy || !!selected.transfer}>
-              <option value="">Katze auswählen</option>
-              {#each data.animals as cat (cat.id)}
-                <option value={cat.id}
-                  >{cat.name ?? 'Mitfutter-Katze'} · {cat.location} · {cat.id.slice(-8)}</option
-                >
+          {#if ids.length > 1}<select
+              disabled={busy}
+              aria-label="Lokaler Entwurf"
+              value={selected?.id ?? ''}
+              onchange={(event) => choose(event.currentTarget.value)}
+              ><option value="">Neue Notiz</option>
+              {#each ids as id (id)}<option value={id}>Entwurf · {id.slice(-8)}</option
+                >{/each}</select
+            >{/if}
+          {#if selected}
+            <small>
+              {#each selected.media as m, i (m.file.type)}
+                <span
+                  >{m.file.type.startsWith('image/') ? 'Foto' : 'Video'} · {(m.file.size / 1048576)
+                    .toFixed(1)
+                    .replace('.', ',')} MiB
+                  {#if selected.transfer}
+                    · {selected.transfer.parts[i].length}/{Math.ceil(m.file.size / partSize)}{/if}
+                </span>
               {/each}
-            </select></label
-          >
-        {/if}
-        {#if controller}<button class="send" onclick={pause}>Pausieren</button>
-        {:else}<button class="send" disabled={busy || !animal} onclick={sync}
-            >{receipt
-              ? 'Status prüfen'
-              : selected.transfer
-                ? 'Fortsetzen'
-                : 'Verbindung wiederherstellen'}</button
-          >{/if}
+            </small>
+          {/if}
+        </div>
       {/if}
-      <button class="link" disabled={busy} onclick={() => choose('')}>Neue Notiz</button>
-      <button class="link" disabled={busy} onclick={remove}>Lokal verwerfen</button>
-    {:else if ids.length}
-      <button class="link" onclick={() => choose(ids[0])}>Entwurf öffnen</button>
-    {/if}
-    <button class="link" onclick={checkSpace}>Speicher prüfen</button>
-    <a href={'/' + data.locale + '/anmelden'}>Abmelden</a>
-  </section>
-</div>
+      {#if selected}
+        <progress aria-label="Upload" max="100" value={percent}></progress>
+      {/if}
+      <p role="status">{message}{selected?.transfer ? ' · ' + percent + ' %' : ''}</p>
+      {#if receipt}<a href={'/' + data.locale + '/admin/entwuerfe/' + receipt}>Entwurf öffnen →</a
+        >{/if}
+      {#key selected?.id}<form onsubmit={save} autocomplete="off" method="POST">
+          <label
+            >Notiz<textarea
+              rows="3"
+              name="note"
+              disabled={busy}
+              bind:value={text}
+              required
+              maxlength="8000"
+            ></textarea></label
+          >
+          <label
+            >Foto oder Video hinzufügen<input
+              name="media"
+              disabled={busy}
+              onchange={(event) => (replacement = !!event.currentTarget.files?.length)}
+              type="file"
+              multiple
+              accept="image/jpeg,image/png,image/webp,video/mp4,video/webm,video/quicktime"
+            /></label
+          >
+          {#if !selected || replacement || text !== selected.text}
+            <small
+              >Je ein Foto und Video bis 8 MiB. Eine neue Datei ersetzt die bisherige desselben
+              Typs.</small
+            >
+            <button disabled={busy || !scope}>Auf diesem Gerät speichern</button>
+          {/if}
+        </form>{/key}
+      {#if selected}
+        {#if !replacement && text === selected.text}
+          {#if !selected.transfer}<label
+              >Ziel für den privaten Entwurf
+              <select bind:value={animal} disabled={busy || !!selected.transfer}>
+                <option value="">Katze auswählen</option>
+                {#each data.animals as cat (cat.id)}
+                  <option value={cat.id}
+                    >{cat.name ?? 'Mitfutter-Katze'} · {cat.location} · {cat.id.slice(-8)}</option
+                  >
+                {/each}
+              </select></label
+            >
+          {/if}
+          {#if controller}<button class="send" onclick={pause}>Pausieren</button>
+          {:else}<button class="send" disabled={busy || !animal} onclick={sync}
+              >{receipt
+                ? 'Status prüfen'
+                : selected.transfer
+                  ? 'Fortsetzen'
+                  : 'Verbindung wiederherstellen'}</button
+            >{/if}
+        {/if}
+        <button class="link" disabled={busy} onclick={() => choose('')}>Neue Notiz</button>
+        <button class="link" disabled={busy} onclick={remove}>Lokal verwerfen</button>
+      {:else if ids.length}
+        <button class="link" onclick={() => choose(ids[0])}>Entwurf öffnen</button>
+      {/if}
+      <button class="link" onclick={checkSpace}>Speicher prüfen</button>
+      <a href={'/' + data.locale + '/anmelden'}>Abmelden</a>
+    </section>
+  </div>
+{/if}
 
 <style>
   progress {

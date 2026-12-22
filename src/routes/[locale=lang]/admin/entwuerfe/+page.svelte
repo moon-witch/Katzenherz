@@ -21,7 +21,9 @@
       {#each data.drafts as item (item.id)}
         <a
           class="paper"
-          href={item.published ? base + item.id : '/' + data.locale + '/admin?task=' + item.id}
+          href={!data.assistant || item.published
+            ? base + item.id
+            : '/' + data.locale + '/admin?task=' + item.id}
         >
           {#if item.image}<img
               src={'/api/updates/' + item.id + '?preview=1'}
@@ -41,25 +43,26 @@
               )} · {item.media} Medien · {item.id.slice(-8)}</small
             >
           </div>
-          <span>{item.published ? 'Ansehen' : 'Fortsetzen'} →</span></a
+          <span>{!data.assistant || item.published ? 'Ansehen' : 'Fortsetzen'} →</span></a
         >
       {/each}
     </section>{/if}
-  <h2>Neue Nachricht</h2>
-  <p>Welche Katze meinst du? Prüfe den Ort und die Kennung vor dem Schreiben.</p>
-  <label>Katze, Ort oder Kennung<input type="search" bind:value={query} /></label>
-  <p role="status">{matches.length} Treffer</p>
-  {#each matches as cat (cat.id)}
-    {#if cat.active}
-      <a class="paper" href={base + 'neu?animal=' + cat.id}
-        >{cat.name ?? 'Mitfutter-Katze'} · {cat.location} · {cat.id.slice(-8)} →</a
-      >
-    {:else}
-      <p>
-        {cat.name ?? 'Mitfutter-Katze'} · {cat.location} · {cat.id.slice(-8)} · Keine aktiven Paten
-      </p>
-    {/if}
-  {/each}
+  {#if data.assistant}<h2>Neue Nachricht</h2>
+    <p>Welche Katze meinst du? Prüfe den Ort und die Kennung vor dem Schreiben.</p>
+    <label>Katze, Ort oder Kennung<input type="search" bind:value={query} /></label>
+    <p role="status">{matches.length} Treffer</p>
+    {#each matches as cat (cat.id)}
+      {#if cat.active}
+        <a class="paper" href={base + 'neu?animal=' + cat.id}
+          >{cat.name ?? 'Mitfutter-Katze'} · {cat.location} · {cat.id.slice(-8)} →</a
+        >
+      {:else}
+        <p>
+          {cat.name ?? 'Mitfutter-Katze'} · {cat.location} · {cat.id.slice(-8)} · Keine aktiven Paten
+        </p>
+      {/if}
+    {/each}
+  {/if}
 </div>
 
 <style>

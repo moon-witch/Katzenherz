@@ -4,7 +4,7 @@
 </script>
 
 <h1>Spendenaktionen</h1>
-<a class="action" href={base + 'neu'}>Neue Aktion →</a>
+{#if data.assistant}<a class="action" href={base + 'neu'}>Neue Aktion →</a>{/if}
 {#each data.items as item (item.id)}
   <p class="paper">
     <a href={base + item.id}>{item.title} →</a><br />

@@ -1,28 +1,597 @@
 <script lang="ts">
-  import AreaShell from '$lib/AreaShell.svelte'
+  import { page } from '$app/state'
+  import { pushState, afterNavigate, invalidate } from '$app/navigation'
+  import { tick, onMount } from 'svelte'
+  import { classify, identify, tasks, intents, views, type Intent } from '$lib/workspace'
+  import Icon from '$lib/Icon.svelte'
+  import TaskCard from '$lib/TaskCard.svelte'
+  import { when } from '$lib/giving'
+  import { mediaURL } from '$lib/profile'
   let { data, children } = $props()
   let base = $derived('/' + data.locale + '/admin')
-  const destinations = [
-    ['', 'Redaktion'],
-    ['entwuerfe', 'Entwürfe & Uploads'],
-    ['instagram', 'Instagram'],
-    ['offline', 'Ohne Verbindung'],
-    ['katzen', 'Katzen verwalten'],
-    ['inhalte', 'Website & Sprachen'],
-    ['posteingang', 'Posteingang'],
-    ['beitraege', 'Beiträge & Zahlungen'],
-    ['aktionen', 'Spendenaktionen'],
-    ['verlauf', 'Verlauf'],
-  ]
-  let section = $derived(data.path.split('/')[2])
+  let segment = $derived(data.path.split('/')[2] ?? '')
+  let context = $derived(data.path.slice(6) + data.search)
+  let category = $derived(
+    ['gedenken'].includes(segment)
+      ? 'katzen'
+      : ['seiten', 'entwuerfe', 'aktionen', 'instagram', 'offline'].includes(segment)
+        ? 'inhalte'
+        : segment,
+  )
+  let heading = $derived(views.find((v) => v[0] === category)?.[1] ?? 'Heute')
+  let cat = $derived(data.roster.find((c) => data.path === '/admin/katzen/' + c.id))
+  let narrow = $state(false),
+    shown = $state(false),
+    offline = $state(false),
+    wide = $state(false)
+  let panel: HTMLDialogElement, button: HTMLButtonElement
+  let mode = $state<'start' | 'queue' | 'all' | 'work' | 'select'>('start')
+  let text = $state(''),
+    query = $state(''),
+    intent = $state<Intent>('update')
+  let pinned = $state(''),
+    actual = $state(''),
+    locked = $state(false),
+    message = $state('')
+  let selected = $state<string[]>([])
+  let matches = $derived(
+    data.roster.filter(
+      (c) =>
+        (!selected.length || selected.includes(c.id)) &&
+        (c.name + ' ' + c.location + ' ' + c.id.slice(-8))
+          .toLowerCase()
+          .includes(query.trim().toLowerCase()),
+    ),
+  )
+  let protectedMode = $derived(/^\/(posteingang|beitraege|gedenken|offline)|^\?device/.test(actual))
+  let starters = $derived<Intent[]>(
+    cat
+      ? ['update', 'profile', 'capture']
+      : category === 'posteingang'
+        ? ['reply']
+        : category === 'beitraege'
+          ? ['payment']
+          : category === 'inhalte'
+            ? ['story', 'campaign', 'page', 'instagram']
+            : category === 'verlauf'
+              ? ['restore']
+              : ['newCat', 'update', 'instagram', 'page'],
+  )
+  function start(path: string) {
+    if (path === actual && pinned) {
+      mode = 'work'
+      return
+    }
+    if (locked && !confirm('Ungespeicherte Eingaben verwerfen und Aufgabe wechseln?')) {
+      mode = 'work'
+      return
+    }
+    locked = false
+    pinned = actual = path
+    mode = 'work'
+    message = ''
+  }
+  function choose(id: Intent, input = '') {
+    message = ''
+    intent = id
+    if (['update', 'profile', 'memorial'].includes(id)) {
+      const named = input ? identify(data.roster, input) : cat ? [cat] : []
+      selected = named.map((c) => c.id)
+      query = ''
+      mode = 'select'
+      return
+    }
+    const next = id === 'reply' ? data.queue.find((q) => q.path.startsWith('/posteingang/')) : null
+    start(next?.path ?? tasks[id][1])
+  }
+  function send(e: SubmitEvent) {
+    e.preventDefault()
+    const input = text.trim()
+    if (!input) return
+    text = ''
+    const id = classify(input)
+    if (id === 'queue') mode = 'queue'
+    else if (id) choose(id, input)
+    else {
+      mode = 'all'
+      message = 'Welche Aufgabe meinst du? Bitte wähle einen Bereich.'
+    }
+  }
+  function open() {
+    if (shown) return
+    shown = true
+    if (narrow && !page.state.assistant) pushState('', { ...page.state, assistant: true })
+  }
+  function minimise() {
+    if (page.state.assistant) history.back()
+    else {
+      shown = false
+      void tick().then(() => button?.focus({ preventScroll: true }))
+    }
+  }
+  onMount(() => {
+    const mq = matchMedia('(max-width:999px)')
+    const resize = () => {
+      narrow = mq.matches
+      panel.style.setProperty('--visible', (visualViewport?.height ?? innerHeight) + 'px')
+      panel.style.setProperty('--top', (visualViewport?.offsetTop ?? 0) + 'px')
+    }
+    resize()
+    offline = !navigator.onLine
+    mq.addEventListener('change', resize)
+    visualViewport?.addEventListener('resize', resize)
+    visualViewport?.addEventListener('scroll', resize)
+    return () => {
+      mq.removeEventListener('change', resize)
+      visualViewport?.removeEventListener('resize', resize)
+      visualViewport?.removeEventListener('scroll', resize)
+    }
+  })
+  afterNavigate(async () => {
+    await tick()
+    const params = page.url.searchParams
+    if (
+      params.has('assistant') ||
+      params.has('task') ||
+      params.has('step') ||
+      data.path.endsWith('/neu')
+    ) {
+      open()
+      if (!pinned && (segment || params.has('task'))) start(context)
+    }
+  })
+  $effect(() => {
+    const modal = narrow
+    if (!panel) return
+    if (panel.open) panel.close()
+    if (shown) {
+      if (modal) panel.showModal()
+      else panel.show()
+    }
+  })
+  function back() {
+    if (shown) {
+      shown = false
+      void tick().then(() => button?.focus({ preventScroll: true }))
+    }
+  }
 </script>
 
-{#if !data.editor || !section || section === 'seiten'}{@render children()}
-{:else}
-  <AreaShell
-    editor
-    title="Redaktion"
-    links={destinations.map(([path, label]) => [base + (path ? '/' + path : ''), label])}
-    current={base + '/' + section}>{@render children()}</AreaShell
-  >
-{/if}
+<svelte:window
+  onpopstate={back}
+  ononline={() => {
+    offline = false
+    void invalidate('workspace:queue')
+  }}
+  onoffline={() => (offline = true)}
+  onkeydown={(e) => {
+    if (
+      e.key === 'Escape' &&
+      shown &&
+      !e.defaultPrevented &&
+      !panel.querySelector('dialog[open]')
+    ) {
+      e.preventDefault()
+      minimise()
+    }
+  }}
+/>
+<div class={['workspace', { 'workspace-open': shown, wide: wide && shown }]}>
+  <nav aria-label="Redaktion">
+    {#each views as [path, label, icon] (path)}<a
+        href={base + (path ? '/' + path : '')}
+        aria-current={category === path ? 'page' : undefined}><Icon name={icon} />{label}</a
+      >{/each}
+  </nav>
+  <div class="surface">
+    {#if category === 'inhalte'}
+      <div class="sub">
+        {#each [['inhalte', 'Geschichten'], ['seiten/verein', 'Webseiten'], ['entwuerfe', 'Entwürfe'], ['instagram', 'Instagram'], ['aktionen', 'Aktionen'], ['offline', 'Uploads']] as [path, label] (path)}
+          <a
+            href={base + '/' + path}
+            aria-current={path.split('/')[0] === segment ? 'page' : undefined}>{label}</a
+          >
+        {/each}
+      </div>
+    {/if}
+    {#if offline}<p role="status">Offline · Aufgabenstand möglicherweise veraltet</p>{/if}
+    {@render children()}
+  </div>
+</div>
+<button
+  bind:this={button}
+  class="launcher"
+  hidden={shown}
+  aria-expanded={shown}
+  aria-controls="assistant"
+  onclick={open}
+  ><Icon name="chat" />Chat{#if data.queue.length}<b>{data.queue.length}</b>{/if}</button
+>
+<dialog
+  id="assistant"
+  class={{ wide }}
+  bind:this={panel}
+  aria-label="Assistenz"
+  oncancel={(e) => {
+    e.preventDefault()
+    minimise()
+  }}
+>
+  <div class="cap">
+    <Icon name="chat" />
+    <div>
+      Assistenz<small
+        >{protectedMode && mode === 'work'
+          ? 'Geschützt · ohne KI'
+          : cat
+            ? cat.name + ' · ' + cat.location
+            : heading}</small
+      >
+    </div>
+    {#if !narrow}<button aria-label="Breite ändern" onclick={() => (wide = !wide)}>↔</button>{/if}
+    <button aria-label="Minimieren" onclick={minimise}>×</button>
+  </div>
+  <div class="tabs">
+    <button
+      aria-pressed={mode === 'start'}
+      onclick={() => {
+        mode = 'start'
+        message = ''
+      }}>Start</button
+    >
+    <button aria-pressed={mode === 'queue'} onclick={() => (mode = 'queue')}
+      >Aufgaben ({data.queue.length})</button
+    >
+    <button
+      aria-pressed={mode === 'work'}
+      onclick={() => (pinned ? (mode = 'work') : choose('drafts'))}>Entwurf</button
+    >
+  </div>
+  {#if offline}<small>Offline · Stand möglicherweise veraltet</small>{/if}
+  {#if mode !== 'work'}
+    <div class="body">
+      {#if mode === 'start' || mode === 'queue'}
+        {#if mode === 'start' && segment}<button class="context" onclick={() => start(context)}
+            >Hier weiterarbeiten · {cat?.name ?? heading}</button
+          >{/if}
+        <h2>
+          {mode === 'start' ? 'Was steht ' : 'Alle '}<em
+            >{mode === 'start' ? 'heute an?' : 'Aufgaben'}</em
+          >
+        </h2>
+        {#each data.queue.slice(0, mode === 'start' ? 3 : undefined) as item (item.path)}
+          <button class="line" onclick={() => start(item.path)}
+            ><Icon name="chat" /><span>{item.title}<small>{when(data.locale, item.at)}</small></span
+            ></button
+          >
+        {:else}{#if !offline}<p>Keine offenen Aufgaben</p>{/if}{/each}
+      {/if}
+      {#if mode === 'select'}
+        <h2>{tasks[intent][0]}</h2>
+        <p>Für welche Katze?</p>
+        {#if selected.length}<button class="chip" onclick={() => (selected = [])}
+            >Alle Katzen</button
+          >{/if}
+        <label>Katze oder Standort<input type="search" bind:value={query} /></label>
+        {#each matches as c (c.id)}
+          <button
+            class="line"
+            disabled={intent === 'update' && !c.active}
+            onclick={() =>
+              start(
+                intent === 'update'
+                  ? '/entwuerfe/neu?animal=' + c.id
+                  : (intent === 'memorial' ? '/gedenken/' : '/katzen/') + c.id,
+              )}
+          >
+            {#if c.photo}<img src={mediaURL(c.photo, false, 480)} alt="" />{/if}
+            <span
+              >{c.name} · {c.location}<small
+                >{c.id.slice(-8)}
+                {intent === 'update' && !c.active ? '· Keine aktiven Paten' : ''}</small
+              ></span
+            ></button
+          >
+        {:else}<p>Keine passende Katze.</p>{/each}
+      {:else if mode !== 'queue'}
+        <h3>{mode === 'all' ? 'Alle Aufgabenbereiche' : 'Schnell starten'}</h3>
+        {#if message}<p role="status">{message}</p>{/if}
+        {#each mode === 'all' ? intents : starters as id (id)}<button
+            class="chip"
+            onclick={() => choose(id)}>{tasks[id][0]}</button
+          >{/each}
+        {#if mode !== 'all'}<button class="line" onclick={() => (mode = 'all')}
+            >Alle Aufgabenbereiche</button
+          >{/if}
+      {/if}
+    </div>
+    <form class="ask" onsubmit={send}>
+      <button type="button" aria-label="Fotos und Videos" onclick={() => choose('update')}>+</button
+      ><textarea
+        rows="2"
+        placeholder="Was möchtest du tun?"
+        aria-label="Aufgabe"
+        maxlength="800"
+        bind:value={text}
+      ></textarea><button aria-label="Senden"><Icon name="up" /></button>
+    </form>
+  {:else if protectedMode}<small>Geschützte Aufgabe · keine Weitergabe an KI</small>{/if}
+  {#if pinned}
+    <div class="work" hidden={mode !== 'work'}>
+      {#key pinned}<TaskCard
+          {base}
+          stamp={data.stamp}
+          path={pinned}
+          changed={(v) => (locked = v)}
+          visited={(v) => (actual = v)}
+          close={() => (mode = 'start')}
+        />{/key}
+    </div>
+  {/if}
+</dialog>
+
+<style>
+  .workspace {
+    display: grid;
+    grid-template-columns: 190px minmax(0, 1fr);
+    gap: 30px;
+    padding-bottom: calc(90px + env(safe-area-inset-bottom));
+  }
+  nav {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    border-right: 1px solid var(--kh-border-divider);
+    padding-right: 16px;
+  }
+  nav a,
+  .sub a {
+    font-weight: 800;
+    gap: 10px;
+    padding: 10px;
+    border-radius: 12px;
+  }
+  .sub {
+    display: flex;
+    flex-wrap: wrap;
+    margin-bottom: 16px;
+  }
+  a[aria-current],
+  .context,
+  .tabs [aria-pressed='true'] {
+    background: var(--kh-palette-mist);
+  }
+  .surface :global(h1),
+  .surface :global(h1 em) {
+    font-size: clamp(34px, 4vw, 48px);
+  }
+  .surface :global(.record) {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr));
+    background: var(--kh-palette-postcard);
+    align-items: center;
+    border-radius: 20px;
+    overflow: hidden;
+  }
+  .surface :global(.record div) {
+    padding: 20px;
+  }
+  .surface :global(img) {
+    max-width: 100%;
+  }
+  .launcher {
+    position: fixed;
+    right: calc(24px + env(safe-area-inset-right));
+    bottom: calc(24px + env(safe-area-inset-bottom));
+    display: flex;
+    align-items: center;
+    width: auto;
+    gap: 9px;
+    min-height: 56px;
+    box-shadow: 0 6px 24px #54212c30;
+    z-index: 20;
+  }
+  .launcher b {
+    background: white;
+    color: var(--kh-palette-rose);
+    padding: 2px 8px;
+    border-radius: 20px;
+  }
+  dialog {
+    position: fixed;
+    inset: 0 0 auto auto;
+    width: 440px;
+    height: 100dvh;
+    max-height: none;
+    max-width: 100%;
+    margin: 0;
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom)
+      env(safe-area-inset-left);
+    background: var(--kh-palette-paper);
+    color: inherit;
+    border: 0;
+    border-left: 1px solid var(--kh-border-divider);
+    box-shadow: -6px 0 24px #293f3414;
+    z-index: 80;
+    overflow: hidden;
+  }
+  dialog[open],
+  .work {
+    display: flex;
+    flex-direction: column;
+  }
+  [hidden] {
+    display: none !important;
+  }
+  .work,
+  .body {
+    flex: 1;
+    min-height: 0;
+  }
+  .cap,
+  .tabs,
+  .ask,
+  .line {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .cap {
+    background: var(--kh-palette-mist);
+    padding: 8px 14px;
+    font-weight: 900;
+  }
+  .cap div {
+    flex: 1;
+  }
+  small {
+    display: block;
+    font-weight: 600;
+    font-size: 14px;
+  }
+  dialog > small {
+    padding: 4px 16px;
+  }
+  .tabs {
+    padding: 8px 14px;
+  }
+  .cap button,
+  .tabs button,
+  .chip,
+  .line,
+  .context,
+  .ask button:first-child {
+    color: inherit;
+    background: transparent;
+    min-height: 44px;
+    font-size: 14px;
+    border: 0;
+    box-shadow: none;
+    padding: 6px 10px;
+    border-radius: 12px;
+  }
+  .cap button,
+  .ask button {
+    width: 44px;
+    height: 44px;
+    padding: 6px;
+    font-size: 24px;
+  }
+  .tabs button {
+    flex: 1;
+    padding: 4px;
+  }
+  .body {
+    padding: 8px 18px;
+    overflow: auto;
+    overscroll-behavior: contain;
+  }
+  .line,
+  .context {
+    width: 100%;
+    font-size: 16px;
+    text-align: left;
+    justify-content: flex-start;
+    padding: 12px 4px;
+    border-radius: 0;
+    border-bottom: 1px solid var(--kh-border-divider);
+  }
+  .context {
+    color: var(--kh-palette-rose);
+    background: var(--kh-palette-mist);
+    padding: 16px;
+    border-radius: 14px;
+  }
+  .line img {
+    width: 46px;
+    height: 46px;
+    object-fit: cover;
+    border-radius: 10px;
+  }
+  .line:hover,
+  .chip:hover {
+    background: var(--kh-palette-mist);
+  }
+  .chip {
+    background: white;
+    border: 1px solid var(--kh-border-divider);
+    margin: 4px 3px;
+    width: auto;
+    border-radius: 24px;
+  }
+  h2,
+  h2 em {
+    font-size: 28px;
+  }
+  .ask {
+    margin: 12px;
+    background: white;
+    border-radius: 26px;
+    padding: 6px;
+    border: 1px solid var(--kh-palette-fern);
+  }
+  .ask textarea {
+    padding: 6px;
+    background: white;
+    border: none;
+    resize: none;
+    flex: 1;
+    min-width: 0;
+    min-height: 44px;
+  }
+  @media (min-width: 1000px) {
+    .workspace-open {
+      margin-right: 440px;
+    }
+    .workspace-open.wide {
+      margin-right: 60vw;
+    }
+    dialog.wide {
+      width: 60vw;
+    }
+  }
+  @media (max-width: 1350px) {
+    .workspace-open {
+      display: block;
+    }
+    .workspace-open nav {
+      flex-direction: row;
+      flex-wrap: wrap;
+      border: none;
+      margin-bottom: 16px;
+    }
+  }
+  @media (max-width: 999px) {
+    .workspace {
+      display: block;
+    }
+    nav {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      border: 0;
+      gap: 2px;
+      padding: 0;
+      margin-bottom: 18px;
+    }
+    nav a {
+      font-size: 14px;
+      justify-content: center;
+      padding: 4px;
+    }
+    nav a :global(svg) {
+      display: none;
+    }
+    dialog {
+      width: 100%;
+      height: var(--visible, 100dvh);
+      top: var(--top, 0px);
+    }
+    .launcher {
+      right: 16px;
+      bottom: calc(16px + env(safe-area-inset-bottom));
+    }
+    :global(html:has(#assistant:modal)) {
+      overflow: hidden;
+    }
+  }
+</style>

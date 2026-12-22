@@ -1,14 +1,25 @@
 <script lang="ts">
+  import { mediaURL } from '$lib/profile'
   let { data } = $props()
+  let query = $state('')
   let root = $derived('/' + data.locale + '/admin/katzen/')
 </script>
 
 <h1>Unsere <em>Katzen</em></h1>
 <p>Profile, Sichtbarkeit und Patenschaften</p>
-<a class="action" href={root + 'neu'}>Neue Katze anlegen →</a>
+{#if data.assistant}<a class="action" href={root + 'neu'}>Neue Katze anlegen →</a>{/if}
+<label>Katze oder Standort<input type="search" bind:value={query} /></label>
 <div class="paper">
-  {#each data.records as item (item.id)}
+  {#each data.records.filter((c) => (c.name + ' ' + c.location)
+      .toLowerCase()
+      .includes(query.trim().toLowerCase())) as item (item.id)}
     <div class="row">
+      {#each data.roster.filter((c) => c.id === item.id && c.photo) as cat (cat.id)}{#if cat.photo}<img
+            width="52"
+            height="52"
+            src={mediaURL(cat.photo, false, 480)}
+            alt=""
+          />{/if}{/each}
       <a class="animal" href={root + item.id}
         ><span
           >{item.name || 'Mitfutter-Katze'} · {item.location}<br /><small
@@ -18,16 +29,19 @@
                 ? 'Öffentlich'
                 : 'Ausgeblendet'}</small
           ></span
-        > Bearbeiten</a
+        > Details</a
       >
-      {#if item.live}<a href={'/' + data.locale + '/admin/gedenken/' + item.id}
-          >Lebensstatus prüfen →</a
+      {#if item.live}<a href={'/' + data.locale + '/admin/gedenken/' + item.id}>Lebensstatus →</a
         >{/if}
     </div>
   {/each}
 </div>
 
 <style>
+  img {
+    object-fit: cover;
+    border-radius: 12px;
+  }
   .action {
     width: auto;
     padding-inline: 24px;

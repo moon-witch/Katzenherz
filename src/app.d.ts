@@ -2,6 +2,9 @@ import type { services } from './lib/server/services'
 import type { Locale } from './lib/i18n'
 declare global {
   namespace App {
+    interface PageState {
+      assistant?: boolean
+    }
     interface Locals extends ReturnType<typeof services> {
       locale: Locale
       destination?: string

@@ -12,6 +12,7 @@
     writing,
     offline,
     edit,
+    refresh,
   }: {
     task: {
       id: string
@@ -27,6 +28,7 @@
     writing: boolean
     offline: boolean
     edit: string
+    refresh?: () => Promise<void>
   } = $props()
   let dialog: HTMLDialogElement
   let body = $state(''),
@@ -56,7 +58,7 @@
             : 'Bitte Anmeldung und Entwurf prüfen.'
         return
       }
-      await invalidateAll()
+      await (refresh ? refresh() : invalidateAll())
       if (note) body = ''
       else dialog.close()
       status = note ? 'Als private Notiz gespeichert.' : 'Entwurf gespeichert. Bitte erneut prüfen.'
@@ -86,7 +88,7 @@
     class="composer"
     name="note"
     method="POST"
-    action="?/note"
+    action={edit.split('/entwuerfe/')[0] + '?/note'}
     onsubmit={send}
     {@attach fromAction(keyboard)}
   >
@@ -124,7 +126,8 @@
   {#key task.version}
     <form
       method="POST"
-      action="?/revise"
+      name="revise"
+      action={edit.split('/entwuerfe/')[0] + '?/revise'}
       enctype="multipart/form-data"
       onsubmit={send}
       {@attach fromAction(keyboard)}

@@ -10,9 +10,9 @@
   <div class="paper">
     {#if data.item.state === 'cancelling'}
       <p>{data.item.stopKind === 'revoke' ? 'Widerruf' : 'Kündigung'} · Bestätigung ausstehend</p>
-      {#if data.item.retryable}<form method="POST">
-          <button name="retry" value="stop">Erneut anfordern</button>
-        </form>{/if}
+      {#if data.item.retryable}{#if data.assistant}<form method="POST">
+            <button name="retry" value="stop">Erneut anfordern</button>
+          </form>{/if}{/if}
     {/if}
     {#if data.reminders.length}
       <section>
@@ -37,7 +37,7 @@
         {#if event.checked}<p>Zuletzt geprüft · {when(data.locale, event.checked)}</p>{/if}
       </section>{/each}
     <p>Lokaler Abgleich ohne neue Abbuchung. Abweichungen bleiben zur Klärung offen.</p>
-    <form method="POST"><button>Status erneut abgleichen</button></form>
+    {#if data.assistant}<form method="POST"><button>Status erneut abgleichen</button></form>{/if}
     {#if form?.retry}<p role="status">Erneut eingeplant</p>{:else if form}<p role="status">
         {form.count} neue Ereignisse verarbeitet
       </p>{/if}

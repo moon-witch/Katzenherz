@@ -179,33 +179,22 @@
     />{/each}
 </svelte:head>
 <a class="skip" href="#main">{t.skip}</a>
-<header
-  bind:this={mast}
-  class={{ moving, office, capturing: ['/admin/offline', '/admin/instagram'].includes(data.path) }}
->
+<header bind:this={mast} class={{ moving, office }}>
   <a class="brand" aria-current={!primary ? 'page' : undefined} href={base}
     ><img width="185" src="/logo.png" alt="KatzenHerz" /></a
   >
   {#if office}
-    {#if data.path === '/admin'}
-      <button class="choose" popovertarget="task-list">Aufgaben</button>
-      <span class={['connection', { offline }]}>{offline ? 'Offline' : 'Online'}</span>
-    {:else}<a href={data.chat ?? base + '/admin'}>Zum Chat</a>{/if}
-    {#if ['/admin/offline', '/admin/instagram'].includes(data.path)}<button
-        class="choose"
-        onclick={(event) => {
-          event.currentTarget.focus()
-          document.querySelector<HTMLDialogElement>('main .area dialog')?.showModal()
-        }}>☰ Redaktion</button
-      >{/if}
+    <strong>Redaktion</strong><span class={['connection', { offline }]}
+      >{offline ? 'Offline' : 'Online'}</span
+    >
     <a href={base}>Zur Website</a>
   {:else}
-    {#if data.chat && !data.path.startsWith('/admin')}<a
+    {#if data.editor}<a
         class="staff"
         data-sveltekit-reload
-        href={data.chat}>{install[data.locale].chat}</a
-      >
-    {:else if data.editor}<a class="staff" href={base + '/admin'}>Redaktion</a>{/if}
+        href={data.chat?.includes('/seiten/') ? data.chat + '&assistant=1' : base + '/admin'}
+        >Redaktion</a
+      >{/if}
     <nav aria-label="KatzenHerz">
       <a class="cats" aria-current={area === 'katzen' ? 'page' : undefined} href={base + '/katzen'}
         ><Icon name="paw" />{t.cats}</a
@@ -349,23 +338,6 @@
     background: var(--kh-palette-cream);
     padding: 2px;
   }
-  @media (max-width: 1150px) {
-    header.capturing .toggle,
-    header.capturing + main :global(.area .mobile) {
-      display: none;
-    }
-    header.capturing + main {
-      padding-top: 16px;
-    }
-  }
-
-  .choose {
-    display: none;
-    background: none;
-    width: auto;
-    color: inherit;
-    padding: 0;
-  }
   .connection {
     font-size: 14px;
   }
@@ -381,17 +353,23 @@
   .connection.offline:before {
     background: var(--kh-text-accent);
   }
-  @media (max-width: 1150px) {
-    .choose {
-      display: block;
+  @media (max-width: 600px) {
+    header.office {
+      gap: 10px;
+      font-size: 14px;
+    }
+    .connection {
+      display: none;
     }
   }
-  @media (max-width: 760px) {
-    header:has(.choose) + main {
-      padding-top: 22px;
+  :global(body:has(.workspace-open)) .office {
+    padding-right: 440px;
+  }
+  @media (max-width: 999px) {
+    :global(body:has(.workspace-open)) .office {
+      padding-right: 0;
     }
   }
-
   header {
     gap: 3%;
   }

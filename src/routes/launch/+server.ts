@@ -1,8 +1,13 @@
 import { chatTarget } from '$lib/server/launch'
 import type { RequestHandler } from './$types'
 export const GET: RequestHandler = ({ locals, cookies }) => {
+  const target = chatTarget(locals, cookies)
   return new Response(null, {
     status: 307,
-    headers: { location: chatTarget(locals, cookies) ?? '/' + locals.locale },
+    headers: {
+      location: target
+        ? target + (target.includes('?') ? '&' : '?') + 'assistant=1'
+        : '/' + locals.locale,
+    },
   })
 }
