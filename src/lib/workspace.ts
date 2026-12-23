@@ -1,4 +1,6 @@
-export const assistantName = 'Pascali'
+// Kai combines KatzenHerz and AI. The name uses 介 to evoke help, support and mediation.
+export const assistantName = 'Kai'
+export const assistantLabel = assistantName + ' (介)'
 
 export const views = [
   ['', 'Heute', 'home'],

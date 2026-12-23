@@ -6,6 +6,7 @@
   import { tick, onMount, setContext, untrack } from 'svelte'
   import {
     assistantName,
+    assistantLabel,
     classify,
     editsCat,
     identify,
@@ -628,11 +629,11 @@
   aria-expanded={shown}
   aria-controls="assistant"
   onclick={open}
-  aria-label={assistantName +
+  aria-label={assistantLabel +
     (data.queue.length
       ? ` öffnen · ${data.queue.length} ${data.queue.length === 1 ? 'offene Aufgabe' : 'offene Aufgaben'}`
       : ' öffnen')}
-  ><Icon name="catChat" size={24} /><span>{assistantName}</span>{#if data.queue.length}<b
+  ><Icon name="catChat" size={24} /><span>{assistantLabel}</span>{#if data.queue.length}<b
       >{data.queue.length}</b
     >{/if}</button
 >
@@ -640,7 +641,7 @@
   id="assistant"
   class={{ wide }}
   bind:this={panel}
-  aria-label={assistantName}
+  aria-label={assistantLabel}
   oncancel={(e) => {
     e.preventDefault()
     minimise()
@@ -649,7 +650,7 @@
   <div class="cap">
     <Icon name="catChat" size={24} />
     <div>
-      {assistantName}<small
+      {assistantLabel}<small
         >{protectedMode && mode === 'work'
           ? 'Geschützt · ohne KI'
           : mode === 'work' && subject
