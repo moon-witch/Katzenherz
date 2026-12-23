@@ -5,6 +5,7 @@ const actions: Record<string, string> = {
   'key-revoked': 'Schlüssel gesperrt',
   'revoke-sessions': 'Sitzungen beendet',
   suspend: 'Redaktionszugang gesperrt',
+  'profile-deleted': 'Profil endgültig gelöscht',
   'profile-published': 'Profil veröffentlicht',
   'profile-withdrawn': 'Profil zurückgezogen',
   'profile-restored': 'Profil als Entwurf wiederhergestellt',

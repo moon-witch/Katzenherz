@@ -60,6 +60,17 @@ export const tasks = {
   translationQueue: tool('sprachen', 'Übersetzungen prüfen', 'filter'),
   planner: tool('wochenplan', 'Wochenplan für Paten', 'filter'),
   exceptions: tool('zahlungen', 'Zahlungsfälle klären', 'handoff', 'settle'),
+  eraseProfile: {
+    label: 'Profil endgültig löschen',
+    path: '/katzen',
+    requires: 'Katze ohne Zahlungsverlauf',
+    gate: 'protected',
+    context: 'animal',
+    model: 'none',
+    commands: ['erase'],
+    resume: 'record',
+    outcome: 'erased',
+  },
   newCat: {
     label: 'Katze anlegen',
     path: '/katzen/neu',
@@ -229,7 +240,11 @@ export const tasks = {
 export type Intent = keyof typeof tasks
 export const intents = Object.keys(tasks) as Intent[]
 export const taskTopics = [
-  { title: 'Katzen & Profile', icon: 'paw', items: ['newCat', 'profile', 'options', 'memorial'] },
+  {
+    title: 'Katzen & Profile',
+    icon: 'paw',
+    items: ['newCat', 'profile', 'options', 'memorial', 'eraseProfile'],
+  },
   {
     title: 'Patenschaften & Nachrichten',
     icon: 'chat',

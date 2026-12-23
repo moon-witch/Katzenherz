@@ -1,4 +1,9 @@
-import { S3Client, GetObjectCommand, PutObjectCommand } from '@aws-sdk/client-s3'
+import {
+  S3Client,
+  DeleteObjectCommand,
+  GetObjectCommand,
+  PutObjectCommand,
+} from '@aws-sdk/client-s3'
 import { multipart } from './multipart'
 import { createHash } from 'node:crypto'
 import sharp from 'sharp'
@@ -19,6 +24,11 @@ export function storage(config: z.infer<typeof webConfig>) {
     })
     const Bucket = 'kh-' + scope.toLowerCase()
     return {
+      async erase(Key: string) {
+        await client.send(new DeleteObjectCommand({ Bucket, Key }), {
+          abortSignal: AbortSignal.timeout(10000),
+        })
+      },
       async write(Key: string, Body: Uint8Array) {
         await client.send(
           new PutObjectCommand({
@@ -77,6 +87,14 @@ export function storage(config: z.infer<typeof webConfig>) {
       for (const width of widths)
         await stage.write(id + '/' + width, await published.read(revision + '/' + width))
       return id
+    },
+    async erasePhoto(operation: string) {
+      const match = /^(asset|public):([a-f0-9-]{36})(\/[1-4])?$/.exec(operation)
+      if (!match || (match[1] === 'asset' && match[3])) throw Error('Invalid photo removal')
+      const key = match[2] + (match[3] ?? '')
+      const source = match[1] === 'asset' ? stage : published
+      if (source === stage) await originals.erase(key)
+      for (const width of widths) await source.erase(key + '/' + width)
     },
     async release(id: string, revision: string) {
       for (const width of widths)

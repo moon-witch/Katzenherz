@@ -253,6 +253,13 @@
       "when": 1798020772810,
       "tag": "0035_routine",
       "breakpoints": true
+    },
+    {
+      "idx": 36,
+      "version": "7",
+      "when": 1798020772811,
+      "tag": "0036_profile_erasure",
+      "breakpoints": true
     }
   ]
 }

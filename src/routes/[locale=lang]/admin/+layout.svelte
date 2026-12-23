@@ -429,13 +429,16 @@
       proposal = undefined
       lines = lines.map((line) => ({ ...line, local: true }))
     }
-    const task = shared
-      ? 'eine Nachricht an Paten'
-      : intent === 'memorial'
-        ? 'die Gedenkseite'
-        : addingPhoto
-          ? 'die Fotogalerie'
-          : 'die Profilbearbeitung'
+    const task =
+      intent === 'eraseProfile'
+        ? 'die Löschprüfung'
+        : shared
+          ? 'eine Nachricht an Paten'
+          : intent === 'memorial'
+            ? 'die Gedenkseite'
+            : addingPhoto
+              ? 'die Fotogalerie'
+              : 'die Profilbearbeitung'
     lines.push({
       role: 'assistant',
       step: 'Katze ausgewählt',
@@ -449,10 +452,11 @@
         ' ausgewählt.',
       local: true,
     })
+    if (intent === 'eraseProfile') return start('/katzen/' + c.id + '?step=delete')
     if (shared) return start('/entwuerfe/neu?animal=' + c.id)
     start((intent === 'memorial' ? '/gedenken/' : '/katzen/') + c.id)
   }
-  function chooseProfile() {
+  function chooseProfile(erase = false) {
     // A resumed clarification can name the cat several messages before the upload request.
     const named = lines
       .filter((line) => line.role === 'user')
@@ -460,13 +464,13 @@
       .map((line) => identify(data.roster, line.text))
       .find((found) => found.length)
     selected = named?.map((c) => c.id) ?? (mode === 'select' ? selected : [])
-    intent = 'profile'
+    intent = erase ? 'eraseProfile' : 'profile'
     proposal = undefined
     query = message = ''
     mode = 'select'
   }
   const deletionReply =
-    'Das dauerhafte Löschen eines Profils ist leider noch nicht verfügbar. Bitte frag Joshua, ob er diese Funktion ergänzen kann. Ich kann das Profil stattdessen auf der Website ausblenden. Bestehende Patenschaften bleiben erhalten.'
+    'Ich prüfe zuerst, ob es Patenschaften oder Zahlungen gibt. Nur ohne solche Einträge kannst du das Profil endgültig löschen. Du kannst es auch nur ausblenden.'
   const lastRequest = $derived(lines.findLast((line) => line.role === 'user')?.text ?? '')
   function openRemoval(kind: 'campaigns' | 'withdrawal') {
     cancel()
@@ -958,6 +962,7 @@
             </p>{/each}
           {#if thinking}<Thinking /><button class="chip" onclick={cancel}>Abbrechen</button>
           {:else if lines.at(-1)?.text === deletionReply || profileRemoval(lastRequest) === 'delete'}
+            <button class="chip" onclick={() => chooseProfile(true)}>Löschung prüfen</button>
             <button
               class="chip"
               onclick={() => {
@@ -974,7 +979,7 @@
               >
             </div>
           {:else if galleryRequest(lastRequest)}
-            <button class="chip" onclick={chooseProfile}>Galeriefoto hinzufügen</button>
+            <button class="chip" onclick={() => chooseProfile()}>Galeriefoto hinzufügen</button>
           {/if}
         </div>
       {:else if mode !== 'queue'}{#each lines as line, i (i)}<p

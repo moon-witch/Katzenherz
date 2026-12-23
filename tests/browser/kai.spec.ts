@@ -443,7 +443,7 @@ test('Kai release widgets and protected transitions', async ({ page, browserName
       panel.getByText(/Diese Funktion ist leider noch nicht verfügbar.*Joshua/),
     ).toBeVisible()
     await askKai('ich möchte das profil von eros löschen')
-    await expect(panel.getByText(/dauerhafte Löschen.*Joshua/)).toBeVisible()
+    await expect(panel.getByText(/Ich prüfe zuerst/)).toBeVisible()
     await askKai('komplett löschen')
     await askKai('das gesamte profil löschen')
     await panel.getByRole('button', { name: 'Profil ausblenden', exact: true }).click()
@@ -459,6 +459,78 @@ test('Kai release widgets and protected transitions', async ({ page, browserName
         await sql`select a.listed,d.content->>'listed' visibility,d.content->>'available' sponsorship from animals a join profile_drafts d on d.animal=a.id where a.name='Eros'`
       )[0],
     ).toMatchObject({ listed: true, visibility: 'false', sponsorship: 'false' })
+    await page.goto('/de/admin?assistant=1')
+    const erase = panel.getByRole('button', { name: 'Profil endgültig löschen', exact: true })
+    const reviewDeletion = async (name: string) => {
+      await askKai('Ich möchte das Profil von ' + name + ' löschen')
+      await panel.getByText('Löschung prüfen', { exact: true }).click()
+      await panel.getByRole('button', { name: new RegExp(name + ' ·') }).click()
+      await expect(panel.getByRole('region', { name: 'Löschprüfung' })).toBeVisible()
+    }
+    await reviewDeletion('Lumi')
+    const [lumi] = await sql`select id from animals where name='Lumi'`
+    await sql`insert into payment_orders(request,payer,animal,method,rappen,locale) values(gen_random_uuid(),${person},${lumi.id},'TWINT',4500,'de')`
+    await erase.click()
+    await page.locator('dialog.decision button').last().click()
+    await expect(panel.getByRole('alert').first()).toContainText('Zahlungsvorgang')
+    await page.reload()
+    await expect(panel.getByText('Löschung gesperrt')).toBeVisible()
+    await expect(erase).toHaveCount(0)
+    await page.goto('/de/admin/katzen/' + animal + '?step=delete&assistant=1')
+    await expect(panel.getByText('Löschung gesperrt')).toBeVisible()
+    await page.goto('/de/admin?assistant=1')
+    await reviewDeletion('Eros')
+    const [eros] =
+      await sql`select a.id,p.id revision,d.version from animals a join profiles p on p."animalId"=a.id and p.current join profile_drafts d on d.animal=a.id where a.name='Eros'`
+    const action = '/de/admin/katzen/' + eros.id + '?/erase'
+    const payload = { animal: eros.id, draft: eros.version, revision: eros.revision }
+    expect(
+      (
+        await page.request.post(action, {
+          headers: { Origin: new URL(page.url()).origin, Accept: 'text/html' },
+          form: payload,
+        })
+      ).status(),
+    ).toBe(400)
+    expect(
+      (
+        await page.request.post(action, {
+          headers: { Origin: new URL(page.url()).origin, Accept: 'text/html' },
+          form: { ...payload, revision: crypto.randomUUID(), confirm: 'erase' },
+        })
+      ).status(),
+    ).toBe(409)
+    await expect(
+      sql`delete from profile_publications where revision=${eros.revision}`,
+    ).rejects.toThrow('Immutable')
+    for (const width of [390, 768, 1440]) {
+      await page.setViewportSize({ width, height: width === 390 ? 844 : 960 })
+      await erase.click()
+      const decision = page.locator('dialog.decision')
+      await expect(decision).toContainText('Eros · Chania')
+      await expect(decision).toBeInViewport()
+      await page.screenshot({
+        path: info.outputPath('erase' + width + '.png'),
+        animations: 'disabled',
+      })
+      await decision.getByText('Abbrechen').click()
+    }
+    expect(await sql`select from animals where id=${eros.id}`).toHaveLength(1)
+    await erase.click()
+    await page.locator('dialog.decision button').last().click()
+    await expect(panel.getByText('Das Profil wurde endgültig gelöscht.')).toBeVisible()
+    expect(
+      await sql`select from animals where id=${eros.id} union all select from profiles where "animalId"=${eros.id} union all select from profile_assets where animal=${eros.id} union all select from profile_drafts where animal=${eros.id}`,
+    ).toHaveLength(0)
+    expect(
+      await sql`select from audit where action='profile-deleted' and target=${eros.id}`,
+    ).toHaveLength(1)
+    expect((await page.request.get('/api/media/' + eros.revision)).status()).toBe(404)
+    const cleanup = await sql`select operation from jobs where kind='erase-photo'`
+    expect(cleanup.length).toBeGreaterThanOrEqual(5)
+    for (const job of cleanup) await media.erasePhoto(job.operation)
+    await expect(media.read(eros.revision + '/1', 480, false)).rejects.toThrow()
+    await page.setViewportSize(original)
     await page.goto('/de/admin?assistant=1')
     const first = 'Ich möchte die Aktion Winter nicht mehr auf der Website'
     const question = 'Meinst du die komplette Aktion?'

@@ -1,5 +1,6 @@
 import { error, fail, redirect, isHttpError } from '@sveltejs/kit'
 import { z } from 'zod'
+import { deletionBlock, eraseProfile } from '$lib/server/profileDeletion'
 import { profileOptions } from '$lib/server/profileOptions'
 import { blank, profile, translationsFrom } from '$lib/profile'
 import {
@@ -62,6 +63,10 @@ export const load: PageServerLoad = async ({ locals, params, url }) => {
     (now() at time zone 'Europe/Zurich')::date::text today`
   return {
     ...model,
+    deletion:
+      next === 'delete' && model.prior
+        ? { reason: await deletionBlock(locals.db.$client, model.id, locals.editor!) }
+        : null,
     detail: detail ?? null,
     reviewed: !!model.approval,
     options: step === 'edit' ? await profileOptions(locals.db.$client) : null,
@@ -84,6 +89,19 @@ function failure(e: unknown) {
   return fail(503, { message: 'Speichern fehlgeschlagen. Bitte erneut versuchen.' })
 }
 export const actions = {
+  erase: async ({ locals, params, request }) => {
+    const f = await request.formData()
+    if (f.get('confirm') !== 'erase' || f.get('animal') !== params.animal || !f.has('draft'))
+      return fail(400, { message: 'Bitte bestätige die endgültige Löschung.' })
+    const reason = await eraseProfile(
+      locals,
+      uuid(params.animal),
+      uuid(f.get('revision')),
+      f.get('draft') ? uuid(f.get('draft')) : null,
+    )
+    if (reason) return fail(409, { message: reason })
+    return { erased: true }
+  },
   save: async ({ locals, request, params }) => {
     const data = await request.formData()
     const id = uuid(params.animal === 'neu' ? data.get('id') : params.animal)

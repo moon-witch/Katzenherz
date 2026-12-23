@@ -1,4 +1,5 @@
 <script lang="ts">
+  import ConfirmButton from '$lib/ConfirmButton.svelte'
   import MediaRights from '$lib/MediaRights.svelte'
   import FieldTranslations from '$lib/FieldTranslations.svelte'
   import CatDetails from './CatDetails.svelte'
@@ -17,6 +18,7 @@
   import Card from '$lib/Card.svelte'
   let { data, form } = $props()
   let p = $derived(data.content)
+  const subject = $derived((data.prior?.name || 'Mitfutter-Katze') + ' · ' + data.prior?.location)
   let base = $derived('/' + data.locale + '/admin/katzen')
   let path = $derived(base + '/' + data.id)
   let name = $state('')
@@ -51,6 +53,40 @@
       <small>Foto fehlt</small>{/if}</PreviewFrame
   >{:else if !data.assistant}
   {#key data.id}<CatDetails {data} />{/key}
+{:else if data.deletion && data.prior}
+  <section class="erasure" aria-label="Löschprüfung">
+    <h2>{subject}</h2>
+    {#if data.priorAsset}<img
+        width="112"
+        height="112"
+        src={mediaURL(data.priorAsset, true, 480)}
+        alt={data.prior.alt}
+      />{/if}
+    {#if data.deletion.reason}
+      <strong>Löschung gesperrt</strong>
+      <p>{data.deletion.reason}</p>
+    {:else}
+      <strong>Keine Patenschaften oder Zahlungsvorgänge vorhanden.</strong>
+      <p>
+        Alle Profilversionen, Übersetzungen, Profilfotos und Favoriten werden dauerhaft entfernt.
+        Das lässt sich nicht rückgängig machen.
+      </p>
+      {#if data.version}<p>Auch dein gespeicherter Profilentwurf wird gelöscht.</p>{/if}
+      <form method="POST" action="?/erase">
+        <input type="hidden" name="animal" value={data.id} />
+        <input type="hidden" name="revision" value={data.base} />
+        <input type="hidden" name="draft" value={data.version ?? ''} />
+        <ConfirmButton
+          label="Profil endgültig löschen"
+          question={subject + ' mit allen Versionen und Fotos unwiderruflich löschen?'}
+          action="Ja, endgültig löschen"
+          value="erase"
+        />
+      </form>
+    {/if}
+    {#if form && 'message' in form}<p role="alert">{form.message}</p>{/if}
+    <a href={path}>Zurück zum Profil</a>
+  </section>
 {:else}
   {#if data.step !== 'edit'}<a href={base}>← Unsere Katzen</a>{/if}
   {#if form?.message}<p role="alert">
@@ -372,6 +408,21 @@
 {/if}
 
 <style>
+  .erasure {
+    display: grid;
+    gap: 14px;
+    overflow-wrap: anywhere;
+  }
+  .erasure :is(h2, p) {
+    margin: 0;
+  }
+  .erasure img {
+    max-width: 144px;
+    height: 112px;
+    object-fit: cover;
+    border-radius: 16px;
+  }
+
   label[hidden],
   input[hidden] {
     display: none;

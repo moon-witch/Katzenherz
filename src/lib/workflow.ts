@@ -51,6 +51,8 @@ export function selection(path: string) {
 
 export function confirmed(area: string, action: string, data: FormData): Message | undefined {
   switch (action) {
+    case 'erase':
+      return receipt('Löschung bestätigt', 'Das Profil ist nicht mehr verfügbar.')
     case 'compose':
       return receipt('Vorschau vorbereitet', 'Prüfe die Zusammenstellung vor der Freigabe.')
     case 'releaseHome':

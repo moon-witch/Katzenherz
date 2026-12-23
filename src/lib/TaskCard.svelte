@@ -547,10 +547,16 @@
         if (step) lines.push(step)
       }
       dirty = false
-      const terminal = ['publish', 'send', 'discard', 'close', 'approve'].includes(command)
+      const terminal = ['erase', 'publish', 'send', 'discard', 'close', 'approve'].includes(command)
       if (terminal) {
         ready = false
         await finishChat(command === 'discard', JSON.parse(JSON.stringify(lines)))
+      }
+      if (command === 'erase') {
+        card = undefined
+        done = 'Das Profil wurde endgültig gelöscht.'
+        await invalidateAll()
+        return
       }
       await invalidateAll()
       if (finish) {

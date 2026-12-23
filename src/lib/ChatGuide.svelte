@@ -529,8 +529,7 @@
       if (removal === 'delete')
         lines.push({
           role: 'assistant',
-          text:
-            'Dauerhaft löschen? ' + unavailable + ' Du kannst das Profil stattdessen ausblenden.',
+          text: 'Eine endgültige Löschung ist nur ohne Patenschaften und Zahlungsvorgänge möglich.',
           local: true,
         })
       hiding = true
@@ -632,6 +631,9 @@
       <button class="pill" onclick={() => requestController?.abort()}>Abbrechen</button>
     {:else if hiding}
       <section class="summary kaiWidget" aria-label="Profil ausblenden">
+        {#if profileRemoval(lines.findLast((l) => l.role === 'user')?.text ?? '') === 'delete'}
+          <a class="pill" href="?step=delete">Löschung prüfen</a>
+        {/if}
         <h3>{hideProfile}</h3>
         <p>
           Nach deiner Freigabe ist das Profil nicht mehr öffentlich sichtbar. Neue Patenschaften
