@@ -6,6 +6,7 @@
   import LanguagePicker from './LanguagePicker.svelte'
   import type { Locale } from './i18n'
   let {
+    addPhoto,
     fields,
     targeted,
     original,
@@ -14,6 +15,7 @@
     submit,
     busy,
   }: {
+    addPhoto?: () => void
     fields: Entry[]
     targeted: string[]
     original: string[]
@@ -60,6 +62,9 @@
 
 <section class="inlineEditor kaiWidget" aria-label="Angaben bearbeiten" {@attach revealTab}>
   <strong>Was möchtest du ändern?</strong>
+  {#if addPhoto}<button class="pill" type="button" disabled={busy} onclick={addPhoto}
+      >Galeriefoto hinzufügen</button
+    >{/if}
   {#if targeted.length}<small
       >Nur offene Texte · {language} · Alle anderen Fassungen bleiben erhalten.</small
     >{:else if translated}<LanguagePicker bind:value={language} />{/if}

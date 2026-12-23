@@ -11,6 +11,7 @@
     classify,
     lookupTitle,
     editsCat,
+    galleryRequest,
     identify,
     tasks,
     intents,
@@ -407,6 +408,10 @@
     const next = id === 'reply' ? data.queue.find((q) => q.path.startsWith('/posteingang/')) : null
     start(next?.path ?? tasks[id].path)
   }
+  const addingPhoto = $derived(
+    intent === 'profile' &&
+      galleryRequest(lines.findLast((line) => line.role === 'user')?.text ?? ''),
+  )
   function selectCat(c: (typeof data.roster)[number]) {
     const shared = intent === 'update' && c.active
     if (intent === 'update' && !shared) {
@@ -417,7 +422,9 @@
       ? 'eine Nachricht an Paten'
       : intent === 'memorial'
         ? 'die Gedenkseite'
-        : 'die Profilbearbeitung'
+        : addingPhoto
+          ? 'die Fotogalerie'
+          : 'die Profilbearbeitung'
     lines.push({
       role: 'assistant',
       step: 'Katze ausgewählt',
@@ -434,11 +441,30 @@
     if (shared) return start('/entwuerfe/neu?animal=' + c.id)
     start((intent === 'memorial' ? '/gedenken/' : '/katzen/') + c.id)
   }
+  function chooseGallery() {
+    // A resumed clarification can name the cat several messages before the upload request.
+    const named = lines
+      .filter((line) => line.role === 'user')
+      .reverse()
+      .map((line) => identify(data.roster, line.text))
+      .find((found) => found.length)
+    selected = named?.map((c) => c.id) ?? (mode === 'select' ? selected : [])
+    intent = 'profile'
+    proposal = undefined
+    query = message = ''
+    mode = 'select'
+  }
   function send(e: SubmitEvent) {
     e.preventDefault()
     const input = text.trim()
     if (!input || thinking) return
     text = ''
+    if (galleryRequest(input)) {
+      const line: Message = { role: 'user', text: input, local: true }
+      if (mode === 'clarify') lines.push(line)
+      else lines = [line]
+      return chooseGallery()
+    }
     const id = classify(input)
     const local =
       sensitive(input) ||
@@ -846,7 +872,10 @@
           {#each lines as line, i (i)}<p class={line.role === 'user' ? 'userline' : 'prompt'}>
               {line.text}
             </p>{/each}
-          {#if thinking}<Thinking /><button class="chip" onclick={cancel}>Abbrechen</button>{/if}
+          {#if thinking}<Thinking /><button class="chip" onclick={cancel}>Abbrechen</button>
+          {:else if galleryRequest(lines.findLast((line) => line.role === 'user')?.text ?? '')}
+            <button class="chip" onclick={chooseGallery}>Galeriefoto hinzufügen</button>
+          {/if}
         </div>
       {:else if mode !== 'queue'}{#each lines as line, i (i)}<p
             class={line.role === 'user' ? 'userline' : 'prompt'}
@@ -900,7 +929,7 @@
         </section>
       {:else if mode === 'select'}
         <section class="choiceWidget kaiWidget" aria-label="Katze auswählen">
-          <h2>{tasks[intent].label}</h2>
+          <h2>{addingPhoto ? 'Galeriefoto hinzufügen' : tasks[intent].label}</h2>
           <p>Für welche Katze?</p>
           {#if selected.length}<button
               class="chip"

@@ -262,8 +262,23 @@ export function editsCat(input: string) {
 }
 
 // Manual commands stay local. Only explicitly selected public writing requests use the model.
+export function galleryRequest(input: string) {
+  const text = input.toLowerCase()
+  if (
+    /paten|patin|neuigkeit|zahlung|rechnung|kampagne|spende|private|posteingang|nachricht|privat|update\b|geschichte|artikel|aktion|instagram|mediathek|startseite|gedenk|video|antwort|profilbild|titelbild|hauptfoto|ersetzen|löschen|entfernen/.test(
+      text,
+    )
+  )
+    return false
+  return (
+    (/(?:foto|bild)(?:galerie|er|s)?\b/.test(text) &&
+      /weiter|zusätzlich|mehr|hochlad|lade.*hoch|hinzu|ergänz|anhäng|galerie|upload/.test(text)) ||
+    (/\bgalerie\b/.test(text) && /hochlad|hinzu|foto|bild|seine|ihre|katze|kater/.test(text))
+  )
+}
 export function classify(input: string): Intent | 'queue' | null {
   const text = input.trim().toLocaleLowerCase('de')
+  if (galleryRequest(text)) return 'profile'
   const rules: [RegExp, Intent | 'queue'][] = [
     [/rückerstatt|erstattung|zahlungsf[aä]ll|anbieterfall|rückzahlung/, 'exceptions'],
     [

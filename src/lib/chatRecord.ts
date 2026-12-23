@@ -6,6 +6,7 @@ export const progress = z.strictObject({
   current: name.optional(),
   answer: str,
   list: z.boolean(),
+  gallery: z.boolean().optional(),
   advanced: z.boolean(),
   language: z.enum(['de', 'de-CH', 'en', 'el']).optional(),
   completed: z.array(name),

@@ -1,5 +1,6 @@
 import { test, expect, type Page } from '@playwright/test'
 import { execFileSync } from 'node:child_process'
+import { blank } from '../../src/lib/profile'
 import { login } from './login'
 function operator(...args: string[]) {
   if (!process.env.DATABASE_URL?.match(/\/kh_test_[a-f0-9]{32}$/)) throw Error('Use pnpm e2e')
@@ -304,7 +305,7 @@ test('Kai release widgets and protected transitions', async ({ page, browserName
       await sql`insert into animals(id,name,sex,"locationId",listed) select ${cat},${name},'w',id,true from locations where name=${place}`
       await sql`insert into profiles(id,"animalId",author,story,"publishedAt",current,rights,photo,alt) values(${rev},${cat},${id},'Test',now(),true,true,${rev},'Testbild')`
       await sql`insert into profile_assets(id,author,animal,checksum)values(${asset.id},${id},${cat},${asset.checksum})`
-      await sql`insert into profile_publications(operation,revision,asset,content,review,request)values(gen_random_uuid(),${rev},${asset.id},'{}','{}',gen_random_uuid())`
+      await sql`insert into profile_publications(operation,revision,asset,content,review,request)values(gen_random_uuid(),${rev},${asset.id},${sql.json({ ...blank, name, location: place, story: 'Test', alt: 'Testbild', rights: true, sex: 'w' })},'{}',gen_random_uuid())`
       await media.release(asset.id, rev)
     }
     await open('startseite')
@@ -357,6 +358,54 @@ test('Kai release widgets and protected transitions', async ({ page, browserName
         animations: 'disabled',
       })
     }
+    await page.setViewportSize(original)
+    const profilePath = await highlights.locator('.cat').first().getAttribute('href')
+    await page.goto('/de/admin?assistant=1')
+    const request = panel.getByLabel('Aufgabe', { exact: true })
+    await request.fill('ich möchte ein weiteres foto für eros hinzufügen')
+    await request.press('Enter')
+    await panel.getByRole('button', { name: /Eros · Chania/ }).click()
+    const gallery = panel.getByRole('region', { name: 'Fotogalerie' })
+    const gallerySave = gallery.getByText('Entwurf speichern und prüfen')
+    await gallery.locator('input[type=file]').setInputFiles('static/photos/cali.webp')
+    await expect(gallerySave).toBeDisabled()
+    await gallery.getByLabel('Alternativtext').fill('Eros im Garten')
+    await gallery.getByRole('checkbox').check()
+    await expect(panel.locator('.sync')).toHaveText('Gespeichert')
+    await page.reload()
+    await expect(gallery.getByLabel('Alternativtext')).toHaveValue('Eros im Garten')
+    await expect(gallerySave).toBeEnabled()
+    for (const width of [390, 768, 1440]) {
+      await page.setViewportSize({ width, height: width === 390 ? 844 : 960 })
+      await expect(gallery.locator('img')).toHaveCount(2)
+      await gallery.evaluate(async (n) =>
+        Promise.all([...n.querySelectorAll('img')].map((img) => img.decode())),
+      )
+      expect(await gallery.evaluate((n) => n.scrollWidth - n.clientWidth)).toBeLessThan(2)
+      await gallery.screenshot({
+        path: info.outputPath('gallery' + width + '.png'),
+        animations: 'disabled',
+      })
+    }
+    await gallerySave.click()
+    await expect(panel.locator('.taskcard')).toHaveAttribute('data-path', /step=review/)
+    const reader = await page.context().newPage()
+    await reader.goto(profilePath!)
+    await expect(reader.locator('.strip button')).toHaveCount(0)
+    await panel.locator('form[action="?/review"] input[type=checkbox]').check()
+    await panel.getByText('Zur Vorschau', { exact: true }).click()
+    await expect(panel.locator('.strip button')).toHaveCount(2)
+    await panel.getByText('Profil freigeben', { exact: true }).click()
+    await expect
+      .poll(async () => {
+        await reader.reload()
+        return reader.locator('.strip button').count()
+      })
+      .toBe(2)
+    await reader.locator('.strip button').last().click()
+    await expect(reader.locator('article .picture img')).toHaveAttribute('alt', 'Eros im Garten')
+    await reader.locator('article .picture img').evaluate((img: HTMLImageElement) => img.decode())
+    await reader.close()
     await page.setViewportSize(original)
     await open('auswahl')
     await work.getByText('Persönlichkeit', { exact: true }).click()

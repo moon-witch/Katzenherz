@@ -159,6 +159,7 @@
           <label
             >Foto · JPEG, PNG oder WebP bis 8 MiB<input
               name="photo"
+              data-src={data.asset ? mediaURL(data.asset, true, 480) : undefined}
               type="file"
               accept="image/jpeg,image/png,image/webp"
             /></label
@@ -178,6 +179,7 @@
                 >Foto {i + 2}<input
                   type="file"
                   name={'extra' + i}
+                  data-src={shot ? mediaURL(shot.asset, true, 480) : undefined}
                   accept="image/jpeg,image/png,image/webp"
                 /></label
               >

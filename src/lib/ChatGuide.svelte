@@ -6,6 +6,8 @@
   import SearchPreview from './SearchPreview.svelte'
   import { leadInput, leadResult, splitLead } from './searchCopy'
   import { messages } from './i18n'
+  import GalleryUpload from './GalleryUpload.svelte'
+  import { galleryRequest } from './workspace'
   import InlineFields from './InlineFields.svelte'
   import { receipt } from './workflow'
   import ChatLine from './ChatLine.svelte'
@@ -69,6 +71,15 @@
   const kind = untrack(() => scopeFor(path))
   const fields = untrack(() => inputs(form))
   const field = (name: string) => fields.find((f) => f.name === name)
+  const supportsGallery = untrack(() => kind === 'profile' && !targeted.length && !!field('extra0'))
+  let gallery = $state(
+    untrack(
+      () =>
+        supportsGallery &&
+        (resume?.gallery ??
+          galleryRequest(lines.findLast((line) => line.role === 'user')?.text ?? '')),
+    ),
+  )
   const initial = untrack(() => steps(fields, kind, hasPhoto))
   const editing = untrack(
     () =>
@@ -301,6 +312,7 @@
       answer: waiting && last?.role === 'user' ? last.text : answer,
       completed: [...completed],
       list,
+      gallery,
       advanced,
       language: editLanguage,
       offer,
@@ -481,6 +493,18 @@
   function submitAnswer(retry = false) {
     if (!answer.trim() || waiting || busy) return
     const input = answer.trim()
+    if (supportsGallery && !offer && galleryRequest(input)) {
+      lines.push({ role: 'user', text: input, local: true })
+      answer = problem = followup = ''
+      gallery = true
+      dirty()
+      return
+    }
+    if (gallery) {
+      gallery = false
+      current = undefined
+      list = true
+    }
     if (canEditStory && !offer && requestsAddition(input)) {
       current = story
       list = false
@@ -553,10 +577,8 @@
     {#each lines as line, i (i)}
       <ChatLine {line} />
     {/each}
-    {#if media}{#if video}<video src={media} muted controls playsinline></video>{:else}<img
-          src={media}
-          alt="Ausgewähltes Foto"
-        />{/if}{/if}
+    {#if media && !gallery}{#if video}<video src={media} muted controls playsinline
+        ></video>{:else}<img src={media} alt="Ausgewähltes Foto" />{/if}{/if}
     {#if duplicates.length}<p role="status">
         Bitte Identität prüfen. Gleicher Name im Bestand · {duplicates.join(', ')}
       </p>{/if}
@@ -647,8 +669,26 @@
           {/if}
         </section>
       {/key}
+    {:else if gallery}
+      <GalleryUpload
+        {form}
+        {busy}
+        submit={save}
+        back={() => {
+          gallery = false
+          list = true
+          current = undefined
+          dirty()
+        }}
+      />
     {:else if list}
       <InlineFields
+        addPhoto={supportsGallery
+          ? () => {
+              gallery = true
+              dirty()
+            }
+          : undefined}
         {preview}
         {fields}
         {targeted}
