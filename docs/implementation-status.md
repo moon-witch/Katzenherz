@@ -4,6 +4,12 @@
 
 Local development and isolated staging are active. Production remains out of scope. The first local demonstration starts with a supervised editor passkey and a manually entered profile. A supporter can filter the catalogue, choose a heart, sign in with a Mailpit code, see the favourite in another authenticated context and remove it. A different account sees its own records only.
 
+## Profile editing with current wording · 23 December 2026
+
+[Release a1b7505](https://github.com/moon-witch/Katzenherz/actions/runs/51209676240) supersedes the paragraph addition workflow below. Profile editing requests now include the current name, location, sex, headline, personality, story and caption, including unsaved edits. A strict schema excludes unlisted fields and checks for sensitive content. The assistant proposes the full edited story, with the original available for comparison. An old pending addition must be integrated before acceptance. Draft review and publication still require separate decisions.
+
+Local build, type checks, lint, 24 unit and six workspace tests passed. A live test using an invented profile initially introduced a feeding detail. The revised instructions and constrained tool produced an integrated story without that claim on retest. Check facts before approval. Isolated Chromium and WebKit tests used a simulated response to verify automatic profile context, no checkbox, comparison and acceptance. The disposable editor key was revoked. Shared staging health, public navigation and sampled public content comparisons passed. No editorial records were changed on shared staging.
+
 ## Adding to profile stories · 23 December 2026
 
 [Release ba7f2cc](https://github.com/moon-witch/Katzenherz/actions/runs/51207100178) is on staging. For a profile story addition the assistant proposes a new paragraph. Acceptance appends it locally to the existing story. Sharing the current wording with the model remains optional. A saved follow-up with a previous addition request offers Ergänzung vorschlagen. Draft preview, translation review and publication remain separate.
