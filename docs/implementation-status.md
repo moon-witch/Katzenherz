@@ -4,6 +4,18 @@
 
 Local development and isolated staging are active. Production remains out of scope. The first local demonstration starts with a supervised editor passkey and a manually entered profile. A supporter can filter the catalogue, choose a heart, sign in with a Mailpit code, see the favourite in another authenticated context and remove it. A different account sees its own records only.
 
+## Kai and responsive review · 23 December 2026
+
+[Release 9dffaf3](https://github.com/moon-witch/Katzenherz/actions/runs/51339379361) is on staging. Kai (介) greets the editor with “Meow! Ich bin Kai, dein KatzenHerz-Assistent. Was machen wir heute?” Hover, focus or tap the name for its meaning. Escape and outside interaction dismiss the tooltip.
+
+The home postcard and story sit side by side on landscape phones. The shorter dock leaves more room for content. The catalogue fits three columns and a single row of controls from 600 px. News uses two columns on tablets. Member account links fill their rows, payment views align with the tabs and message spacing leaves room for the seal. Admin navigation, cat actions and chat save status adapt to narrow screens.
+
+For the local review, run `KH_RESPONSIVE=1 KH_VISUAL=1 KH_KAI_CAPTURE=1 pnpm e2e` after building. The unfiltered run uses a separate temporary database for workspace tests so previous sponsorships and writing limits cannot affect the editor scenarios. The layout probe covers 59 screen states at 320×640, 390×844, 667×375, 768×1024, 1024×768, 1151×780 and 1440×960. Chromium captures are in `.local/responsive/` at 390, 768 and 1440 px. The local review gallery at `.local/responsive/index.html` includes shared staging comparisons and synthetic signed-in examples. Keep captures local.
+
+Shared staging passed desktop and mobile navigation, profile Back focus and signed-out admin checks. Six public views were checked at six sizes, plus 13 additional views at phone, tablet and desktop widths. The link inventories for cats (144), news (191) and help (27) and sampled public text and images matched before and after. Web and worker were healthy. The isolated staging service passed member, editor, Kai and review checks with test identities. The temporary passkey was revoked and the service removed. No real account inspection, live payments or physical-device checks.
+
+Build, check, lint, design validation, 28 unit tests, 28 integration tests and 56 browser tests passed. The responsive run logged no layout warnings. Browser coverage includes Chromium and WebKit. The full passkey editor flow uses Chromium.
+
 ## Compact assistant chat history · 23 December 2026
 
 [Release 8016f97](https://github.com/moon-witch/Katzenherz/actions/runs/51331740919) separates Fortsetzen and Abgeschlossen with counts and newest-first ordering. Completed chats open read-only transcripts. Short rows take about 51 px with independent 44 px delete targets. The existing completion flag and stored records are unchanged.
