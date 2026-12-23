@@ -83,7 +83,15 @@ export const actions = {
   review: async ({ locals, params, request, url }) => {
     const data = await request.formData()
     const fields = Object.fromEntries(data)
-    const decision = reviewSchema.safeParse({ ...fields, languages: fields })
+    if (fields.confirm !== 'correct') return fail(400, { message: 'Bitte die Prüfung bestätigen.' })
+    const decision = reviewSchema.safeParse({
+      target: 'confirmed',
+      source: 'manual',
+      changes: 'checked',
+      media: 'checked',
+      audience: fields.audience,
+      languages: fields,
+    })
     if (!decision.success) return fail(400, { message: 'Bitte alle Punkte und Sprachen prüfen.' })
     try {
       await reviewDraft(locals, uuid(params.animal), uuid(fields.version), decision.data)

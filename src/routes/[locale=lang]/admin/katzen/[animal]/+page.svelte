@@ -1,4 +1,5 @@
 <script lang="ts">
+  import StoryChanges from '$lib/StoryChanges.svelte'
   import { page } from '$app/state'
   import PreviewFrame from '$lib/PreviewFrame.svelte'
   import FinalReview from '$lib/FinalReview.svelte'
@@ -341,7 +342,11 @@
         </p>
         <strong>{p.headline ?? ''} {p.name} · {p.caregiver ?? ''}</strong>
         <p>{p.personality}</p>
-        <p class="story">{p.story}</p>
+        {#if data.prior?.story && data.prior.story !== p.story}
+          <StoryChanges before={data.prior.story} after={p.story} />
+        {:else}
+          <p class="story">{p.story}</p>
+        {/if}
       {/if}
       <p>
         Foto {data.priorAsset !== data.asset ? 'neu' : 'beibehalten'} · {p.rights
@@ -354,28 +359,7 @@
         {#if data.asset && ready(p)}
           <form method="POST" action="?/review" {@attach fromAction(enhance, () => submit)}>
             <input type="hidden" name="version" value={data.version} />
-            <label
-              ><input type="checkbox" required name="target" value="confirmed" /> Tier und Standort geprüft</label
-            >
-            <label
-              ><input type="checkbox" required name="source" value="manual" /> Manuelle Quelle geprüft</label
-            >
-            <label
-              ><input type="checkbox" required name="changes" value="checked" /> Änderungen geprüft</label
-            >
-            <label
-              ><input type="checkbox" required name="media" value="checked" /> Foto, Rechte und Bildtexte
-              geprüft</label
-            >
-            <label
-              ><input
-                type="checkbox"
-                required
-                name="audience"
-                value={p.listed ? 'public' : 'withdrawn'}
-              />
-              {p.listed ? 'Öffentliche Sichtbarkeit' : 'Rückzug'} bestätigt</label
-            >
+            <input type="hidden" name="audience" value={p.listed ? 'public' : 'withdrawn'} />
             <strong>Sprachfassungen</strong>
             {#each locales as lang (lang)}
               {#if lang !== 'de' && p.translations?.[lang]}
@@ -390,15 +374,24 @@
                   <p>{p.translations[lang]?.caption}</p>
                 </div>
               {/if}
-              <label
-                ><input required name={lang} type="checkbox" value={decision(p, lang)} />
+              <input type="hidden" name={lang} value={decision(p, lang)} />
+              <p>
                 {lang} · {lang === 'de'
-                  ? 'Deutschen Text freigeben'
+                  ? 'Deutscher Originaltext'
                   : decision(p, lang) === 'approved'
-                    ? 'Übersetzung und Bildtexte freigeben'
-                    : 'Deutsche Fassung mit Hinweis verwenden'}</label
-              >
+                    ? 'Übersetzung und Bildtexte'
+                    : 'Deutsche Fassung mit Hinweis'}
+              </p>
             {/each}
+            <label>
+              <input type="checkbox" required name="confirm" value="correct" checked={false} />
+              <span
+                ><strong>Alles ist korrekt.</strong> Ich habe Tier und Standort, manuelle Quelle,
+                Änderungen, Fotos, Rechte, Bildtexte, alle Sprachfassungen und {p.listed
+                  ? 'die öffentliche Sichtbarkeit'
+                  : 'den Rückzug des Profils'} geprüft.</span
+              >
+            </label>
             <button disabled={busy || offline}>Zur Vorschau</button>
           </form>
         {:else}<p role="alert">

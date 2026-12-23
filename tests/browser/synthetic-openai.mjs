@@ -45,7 +45,7 @@ globalThis.fetch = async (input, init) => {
       const detail =
         instruction === 'Kürzer bitte' ? 'Nino liebt Fisch.' : 'Nino isst besonders gerne Fisch.'
       const value = profile.story.includes('Am Abend')
-        ? profile.story.replace('Am Abend', detail + ' Am Abend')
+        ? profile.story.replace('Am Abend', detail + ' Am Abend').replace('schläft', 'ruht')
         : profile.story + ' · ' + detail
       return Response.json({
         status: 'completed',

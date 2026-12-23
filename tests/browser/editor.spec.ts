@@ -378,7 +378,13 @@ test('F4 admin two supervised passkeys, rotation, replay, revocation and backup'
 async function review(page: Page) {
   await expect(page.getByRole('heading', { name: 'Prüfung', exact: true })).toBeVisible()
   const checks = page.locator('form input[type=checkbox]')
-  await expect(checks).toHaveCount(9)
+  const profile = (await current(page)).includes('/katzen/')
+  await expect(checks).toHaveCount(profile ? 1 : 9)
+  if (profile) {
+    await expect(checks).not.toBeChecked()
+    await expect(checks).toHaveAccessibleName(/Alles ist korrekt/)
+    await expect(checks).toHaveAttribute('required', '')
+  }
   for (const box of await checks.all()) await box.check()
   await page.getByText('Zur Vorschau', { exact: true }).click()
   await expect(page.locator('.taskcard')).toHaveAttribute('data-path', /step=preview/)
@@ -488,6 +494,20 @@ test('W1 D2 V4 D8 D3 D7 S1 S3 profile → favourite → sponsorship → private 
     (await visitor.request.post(edit + '?/publish', { form: { confirm: 'publish' } })).status(),
   ).toBe(403)
   expect((await visitor.request.get('/de/katzen?q=Elio')).status()).toBe(200)
+  const unconfirmed = await page
+    .locator('form[action="?/review"]')
+    .evaluate(
+      (form) => Object.fromEntries(new FormData(form as HTMLFormElement)) as Record<string, string>,
+    )
+  expect(
+    (
+      await page.request.post(edit + '?/review', {
+        form: unconfirmed,
+        headers: { Origin: new URL(page.url()).origin, Accept: 'text/html' },
+        maxRedirects: 0,
+      })
+    ).status(),
+  ).toBe(400)
   await capture('review')
   await review(page)
   await page.locator('.languages').getByText('el', { exact: true }).click()

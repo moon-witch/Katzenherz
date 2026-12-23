@@ -1,4 +1,5 @@
 <script lang="ts">
+  import StoryChanges from '$lib/StoryChanges.svelte'
   import { onDestroy, onMount, untrack } from 'svelte'
   import type { Progress } from './chatRecord'
   import Thinking from './Thinking.svelte'
@@ -432,13 +433,11 @@
       <div class="bubble">
         <strong>Vorschlag · noch nicht übernommen</strong>
         {#each offer.edits as edit (edit.field)}
-          {#if kind === 'profile' && edit.field === 'story' && story?.value}
-            <details>
-              <summary>Bisherige Geschichte anzeigen</summary>
-              <p>{story.value}</p>
-            </details>
+          {#if edit.field === 'story' && story?.value}
+            <StoryChanges before={story.value} after={edit.value} />
+          {:else}
+            <p><b>{labelFor(edit.field)}</b><br />{edit.value}</p>
           {/if}
-          <p><b>{labelFor(edit.field)}</b><br />{edit.value}</p>
         {/each}
         <p>Übernehmen oder im Chat weiter verfeinern?</p>
       </div>
@@ -662,12 +661,6 @@
     min-height: 0;
     height: 100%;
     font-size: 16px;
-  }
-  summary {
-    cursor: pointer;
-    color: var(--kh-palette-berry);
-    font-weight: 750;
-    padding-block: 10px;
   }
   .messages {
     flex: 1;
