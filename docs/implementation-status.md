@@ -4,6 +4,10 @@
 
 Local development and isolated staging are active. Production remains out of scope. The first local demonstration starts with a supervised editor passkey and a manually entered profile. A supporter can filter the catalogue, choose a heart, sign in with a Mailpit code, see the favourite in another authenticated context and remove it. A different account sees its own records only.
 
+## Cat selection · 23 December 2026
+
+[Release 70040c5](https://github.com/moon-witch/Katzenherz/actions/runs/51202981991) is live on staging. “Katze Miau updaten” opens profile selection. Update für Paten keeps the audience restriction and offers Profil bearbeiten for cats without eligible sponsors. Earlier sponsor instructions stay out of public AI context. The build, type checks, lint, 23 unit tests and six workspace checks passed locally. Isolated Chromium and WebKit checks on the release image exercised both paths with a synthetic Miau. Shared staging web and worker health, desktop and mobile public browsing and the public content comparison passed. No editorial change or notification was made.
+
 ## Page transitions · 23 December 2026
 
 Public pages, member pages and admin views now share a 300 ms fade and subtle rise. The catalogue, history restoration and anchored destinations fade in place. Same-page filters and fragment jumps skip page motion. Full document loads use a short CSS fade. Navigation never waits for an animation or snapshots the old page, and the session guard still takes precedence on private history traversal. Reduced motion skips these effects. Local build, type checks, lint, 23 unit tests and eight focused Chromium and WebKit checks passed. See the [desktop](workspace-evidence/tabs-1440.webm) and [mobile](workspace-evidence/tabs-390.webm) recordings with synthetic accounts. [Release f69827a](https://github.com/moon-witch/Katzenherz/actions/runs/51200621035) is deployed to staging, including the compact assistant and help tooltip. Separate synthetic editor and member accounts passed isolated checks on the release image at 1440 px in Chromium and 390 px in WebKit. The test passkey was revoked and the temporary services removed.
