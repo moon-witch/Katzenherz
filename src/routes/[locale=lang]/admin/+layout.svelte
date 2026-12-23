@@ -274,7 +274,7 @@
     if (
       !(await confirmAction(
         anchor,
-        'Chatverlauf löschen? Gespeicherte Entwürfe bleiben erhalten.',
+        'Chat „' + chat.title + '“ löschen? Gespeicherte Entwürfe bleiben erhalten.',
         'Löschen',
       ))
     )
@@ -715,6 +715,7 @@
               >
             </button><button
               class="chip"
+              aria-haspopup="dialog"
               aria-label={'Chat löschen · ' + chat.title}
               onclick={(e) => removeChat(chat, e.currentTarget)}>×</button
             >

@@ -374,6 +374,35 @@ test('workspace', async ({ page, browserName }) => {
     await mobile.getByRole('button', { name: 'Chats', exact: true }).click()
     await expect(mobile.locator('.journal')).toContainText('Milo')
     await capture('chats', mobile)
+    const remove = mobile.getByRole('button', { name: /Chat löschen · .*Milo/ })
+    const decision = mobile.locator('dialog.decision')
+    const nativeDialogs: string[] = []
+    mobile.on('dialog', async (dialog) => {
+      nativeDialogs.push(dialog.type())
+      await dialog.dismiss()
+    })
+    for (const width of [1440, 390]) {
+      await mobile.setViewportSize({ width, height: width === 390 ? 844 : 960 })
+      await remove.click()
+      await expect(decision).toContainText('Milo')
+      await expect(decision.getByText('Abbrechen')).toBeFocused()
+      const anchor = (await remove.boundingBox())!
+      const box = (await decision.boundingBox())!
+      expect(
+        Math.min(
+          Math.abs(box.y - anchor.y - anchor.height),
+          Math.abs(anchor.y - box.y - box.height),
+        ),
+      ).toBeLessThan(10)
+      if (process.env.KH_DETAIL_CAPTURE)
+        await mobile.screenshot({ path: '.local/delete-chat' + width + '.png' })
+      await decision.getByText('Abbrechen').click()
+      await expect(remove).toBeFocused()
+    }
+    await remove.click()
+    await decision.getByText('Löschen', { exact: true }).click()
+    await expect(remove).toHaveCount(0)
+    expect(nativeDialogs).toEqual([])
     await mobile.setViewportSize({ width: 390, height: 844 })
     await mobile.locator('.journal .line').filter({ hasText: 'Luna · Chania' }).click()
     await expect(mobile.getByText('Möchtest du ein Foto hinzufügen?')).toBeVisible()
