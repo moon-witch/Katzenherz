@@ -10,7 +10,23 @@ export const load: PageServerLoad = async ({ locals, params, url }) => {
   const live = draft ? await published(locals.db.$client, entry) : null
   const lang = url.searchParams.get('lang') ?? 'de',
     step = url.searchParams.get('step')
+  const editions = draft
+    ? await locals.db.$client<
+        {
+          version: string
+          saved: string
+          campaignTitle: string | null
+          restored: boolean
+          archive: boolean | null
+          appeal: boolean | null
+        }[]
+      >`select r.version,r.created as saved,c.title as "campaignTitle",r."restoredFrom" is not null as restored,
+  r.review->>'archive'='regional' as archive,r.review->>'appeal'='true' as appeal
+  from story_revisions r left join campaigns c on c.id=r.campaign
+  where r.entry=${entry} and r.version in (${draft.version},${live?.version ?? draft.version})`
+    : []
   return {
+    editions: Array.from(editions),
     campaigns: Array.from(
       await locals.db.$client<
         { id: string; title: string }[]

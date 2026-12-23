@@ -1,4 +1,5 @@
 <script lang="ts">
+  import StoryDetails from './StoryDetails.svelte'
   import EditorialReview from '$lib/EditorialReview.svelte'
   import { page } from '$app/state'
   import PreviewFrame from '$lib/PreviewFrame.svelte'
@@ -20,8 +21,10 @@
 {#if !data.assistant && page.url.searchParams.has('vorschau')}<PreviewFrame
     version={d?.published ? null : d?.version}
     >{#if d}<Story item={d} locale={data.lang} preview />{/if}</PreviewFrame
-  >{:else if !data.assistant}<h1>{p?.title ?? data.live?.content.title ?? 'Geschichte'}</h1>
-  <p>{data.live ? 'Veröffentlicht' : 'Entwurf'}</p>{:else}
+  >{:else if !data.assistant}{#key data.entry}{#if d}<StoryDetails {data} draft={d} />{:else}<h1>
+        Neue Geschichte
+      </h1>
+      <p>Beginne eine Geschichte in der Assistenz.</p>{/if}{/key}{:else}
   <a href={base}>← Geschichten</a>
   <h1>
     {data.step === 'edit'

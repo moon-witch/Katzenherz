@@ -1675,6 +1675,44 @@ async function storyJourney(
   await editor.locator('[name=rights]').check()
   await editor.getByText('Entwurf speichern und prüfen').click()
   await expect(editor.getByRole('heading', { name: 'Prüfung', exact: true })).toBeVisible()
+  const reader = await editor.context().newPage()
+  await reader.goto('/de/admin/inhalte')
+  const row = reader.locator('.story-row').filter({ hasText: title })
+  await expect(row).toContainText('Unveröffentlichte Änderung')
+  await expect(row).toContainText('Team Chania')
+  await row.click()
+  const view = reader.locator('.reader')
+  await expect(view.locator('.text')).toHaveText('Unveröffentlichte Änderung')
+  await expect(view.locator('img')).toHaveAttribute('src', /preview=1/)
+  await expect(view.locator('form')).toHaveCount(0)
+  await view.getByRole('button', { name: 'Veröffentlicht' }).click()
+  await expect(view.locator('.text')).toHaveText('Unser Team besucht die Kolonie.')
+  await expect(view).toContainText('Feldbericht')
+  await expect(view).toContainText('Warme Plätze für kalte Nächte')
+  await expect(view.locator('figcaption')).toHaveText('In Chania')
+  await expect
+    .poll(() => view.locator('img').evaluate((i) => (i as HTMLImageElement).naturalWidth))
+    .toBeGreaterThan(0)
+  for (const width of [1440, 390, 320]) {
+    await reader.setViewportSize({ width, height: width === 1440 ? 960 : 844 })
+    await expect
+      .poll(() => reader.evaluate(() => document.documentElement.scrollWidth))
+      .toBeLessThanOrEqual(width)
+    if (process.env.KH_CAT_CAPTURE)
+      await reader.screenshot({
+        path: '.local/story' + width + '.png',
+        fullPage: true,
+        animations: 'disabled',
+      })
+  }
+  await view.locator('select').selectOption('en')
+  await expect(view.locator('.text')).toHaveText('Our team visits the colony.')
+  await expect(view.locator('img')).toHaveAttribute('alt', 'Shelters in the yard')
+  await view.locator('select').selectOption('el')
+  await expect(view.getByRole('status')).toContainText('deutschen Text')
+  await view.getByRole('button', { name: 'Mein Entwurf' }).click()
+  await expect(view.locator('.text')).toHaveText('Unveröffentlichte Änderung')
+  await reader.close()
   await visitor.goto(story)
   await expect(visitor.getByText('Unser Team besucht die Kolonie.')).toBeVisible()
   expect(await visitor.content()).not.toContain('Unveröffentlichte Änderung')
