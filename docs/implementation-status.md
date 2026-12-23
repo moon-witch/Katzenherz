@@ -4,6 +4,12 @@
 
 Local development and isolated staging are active. Production remains out of scope. The first local demonstration starts with a supervised editor passkey and a manually entered profile. A supporter can filter the catalogue, choose a heart, sign in with a Mailpit code, see the favourite in another authenticated context and remove it. A different account sees its own records only.
 
+## Assistant editing and workflow inventory · 23 December 2026
+
+[Release 3ff02e5](https://github.com/moon-witch/Katzenherz/actions/runs/51327402073) includes af47742 for a shared left edge in admin and 09de42e for anchored discard decisions. Felder im Detail groups related fields, adds section navigation to longer forms and folds optional translations by language. The [assistant workflow inventory](assistant-workflows.md) covers the 15 registered entries, CMS comparison, launch recommendations and provider limits.
+
+Build, type checks, lint, 28 unit tests, six workspace browser checks and both editor journeys passed. Run the workspace and editor suites with KH_DETAIL_CAPTURE=1 to regenerate .local/fields{width}.png at 320, 390 and 1440 px and .local/confirm.png. Isolated staging verified desktop Chromium and mobile WebKit, including editing a site page, cancelling a proposed discard with Escape without losing text and reviewing a profile revision. Temporary passkeys were revoked and test services removed. Shared staging web and worker health, access checks, navigation and profile Back focus passed. All twelve sampled public pages were unchanged. No shared editorial writes or live payments.
+
 ## Offline uploads guide · 23 December 2026
 
 [Release 1470bcb](https://github.com/moon-witch/Katzenherz/actions/runs/51318675507) renames Uploads to Offline-Uploads. The three-step guide opens protected capture and explains device preparation, saving a note with optional media and transferring it to a private sponsor update draft. The offline shell links to recovery. Publication still needs separate review and approval.
