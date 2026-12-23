@@ -1,4 +1,5 @@
 <script lang="ts">
+  import SearchHead from '$lib/SearchHead.svelte'
   import { archiveText } from '$lib/story'
   import { journey } from '$lib/journey'
   import { impact } from '$lib/impact'
@@ -21,7 +22,16 @@
       void goto(url, { replaceState: true })
     }
   })
+  let metaFields = $derived(data.pages.helfen?.fields ?? association[data.locale].helfen)
 </script>
+
+<SearchHead
+  heading={metaFields[0]}
+  body={metaFields[1]}
+  language={data.pages.helfen?.language}
+  type="CollectionPage"
+  questions={association[data.locale].faq}
+/>
 
 <Association section="helfen" locale={data.locale} revision={data.pages.helfen}>
   {#snippet projects()}

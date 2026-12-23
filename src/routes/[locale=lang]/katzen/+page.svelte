@@ -1,4 +1,6 @@
 <script lang="ts">
+  import SearchHead from '$lib/SearchHead.svelte'
+  import { labels as searchLabels } from '$lib/search'
   import { tick } from 'svelte'
   import Card from '$lib/Card.svelte'
   import { discovery } from '$lib/discovery'
@@ -96,7 +98,13 @@
   })
 </script>
 
-<svelte:head><title>{t.cats} · KatzenHerz</title></svelte:head>
+<SearchHead
+  heading={t.cats}
+  body={searchLabels(l).cats}
+  type="CollectionPage"
+  items={data.cats.map((c) => '/katzen/' + c.id)}
+/>
+
 <svelte:window
   onscroll={followPanel}
   onpointerdown={(e) => outside(e.target)}

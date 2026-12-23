@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { indexPolicy, publicPath } from '$lib/search'
   import { confirmAction } from '$lib/confirmAction'
   import '../../docs/design/design-tokens.css'
   import './app.css'
@@ -185,13 +186,12 @@
   }}
 />
 <svelte:head>
-  <title>KatzenHerz</title>
-  <link rel="canonical" href={data.origin + base + data.path} />
-  {#each locales as lang (lang)}<link
-      rel="alternate"
-      hreflang={lang}
-      href={data.origin + '/' + lang + data.path}
-    />{/each}
+  {#if !publicPath(data.path) && data.path !== '/anmelden' && page.status === 200}<title
+      >KatzenHerz</title
+    >{/if}
+  {#if data.stage || !indexPolicy(data.path, page.url.searchParams).index || page.status !== 200 || page.data.failed || (page.data.campaign?.slug === 'winter' && !page.data.campaign?.revision)}
+    <meta name="robots" content="noindex,nofollow" />
+  {:else}<meta name="robots" content="max-image-preview:large" />{/if}
 </svelte:head>
 <a class="skip" href="#main">{t.skip}</a>
 <header bind:this={mast} class={{ moving, office }}>

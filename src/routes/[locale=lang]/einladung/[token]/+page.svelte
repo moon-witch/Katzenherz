@@ -15,12 +15,7 @@
   })
 </script>
 
-<svelte:head
-  ><meta name="robots" content="noindex,nofollow" /><meta
-    name="referrer"
-    content="same-origin"
-  /></svelte:head
->
+<svelte:head><meta name="referrer" content="same-origin" /></svelte:head>
 <form bind:this={opener} method="POST" action="?/open" style="display:none">
   <input name="code" type="hidden" />
 </form>

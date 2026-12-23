@@ -1,4 +1,6 @@
 <script lang="ts">
+  import SearchHead from './SearchHead.svelte'
+  import { labels } from './search'
   import { journey, appeal } from './journey'
   import Postcard from './Postcard.svelte'
   import Story from './Story.svelte'
@@ -48,11 +50,17 @@
   }
 </script>
 
-<svelte:head
-  ><title
-    >{campaign ? appeal(campaign, data.locale).title : cat ? t.title : t.donation} · KatzenHerz</title
-  ></svelte:head
->
+{#if campaign}
+  <SearchHead
+    heading={(campaign.open ? '' : t.closed + ' · ') + appeal(campaign, data.locale).title}
+    body={appeal(campaign, data.locale).purpose}
+    language={appeal(campaign, data.locale).lang}
+    photo={appeal(campaign, data.locale).src}
+    alt={appeal(campaign, data.locale).alt}
+  />
+{:else if !cat}
+  <SearchHead heading={t.donation} body={labels(data.locale).giving} />
+{/if}
 
 {#if cat}<a class="back" href={base + '/katzen/' + cat.id}
     >← {cat.name ?? messages[data.locale].colony}</a

@@ -1,4 +1,7 @@
 <script lang="ts">
+  import SearchHead from '$lib/SearchHead.svelte'
+  import { labels } from '$lib/search'
+  import { mediaURL } from '$lib/profile'
   import HomeSelection from '$lib/HomeSelection.svelte'
   import Work from '$lib/Work.svelte'
   import Deck from '$lib/Deck.svelte'
@@ -29,6 +32,13 @@
   const icons = ['bowl', 'care', 'mail'] as const
   let all = $derived(base + '/katzen')
 </script>
+
+<SearchHead
+  heading={labels(l).home}
+  body={mission[l].intro}
+  photo={data.deck[0]?.photo ? mediaURL(data.deck[0].photo) : ''}
+  alt={data.deck[0]?.alt}
+/>
 
 {#if item}<a class="rapid" href={item.href}
     >{#if item.src}<img src={item.src} alt="" />{/if}<strong

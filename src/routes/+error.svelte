@@ -24,9 +24,7 @@
   )
 </script>
 
-<svelte:head
-  ><title>{page.status} · KatzenHerz</title><meta name="robots" content="noindex" /></svelte:head
->
+<svelte:head><title>{page.status} · KatzenHerz</title></svelte:head>
 {#if page.status === 404}
   <section class="split">
     <Postcard scene="cali" variant="poster" />

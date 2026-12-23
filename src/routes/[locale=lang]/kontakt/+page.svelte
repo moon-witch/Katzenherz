@@ -1,4 +1,5 @@
 <script lang="ts">
+  import SearchHead from '$lib/SearchHead.svelte'
   import { association } from '$lib/association'
   import PageIntro from '$lib/PageIntro.svelte'
   import Postcard from '$lib/Postcard.svelte'
@@ -6,9 +7,18 @@
   let t = $derived(association[data.locale])
   let labels = $derived(t.form)
   let values = $derived(form?.values)
+  let metaFields = $derived(data.pages.kontakt?.fields ?? association[data.locale].kontakt)
 </script>
 
-<svelte:head><title>{t.nav.kontakt} · KatzenHerz</title></svelte:head>
+<SearchHead
+  heading={metaFields[0]}
+  body={metaFields[1]}
+  language={data.pages.kontakt?.language}
+  type="ContactPage"
+  photo="/photos/onkel.webp"
+  alt="Onkel auf Kreta"
+/>
+
 <div class="split">
   <div>
     <PageIntro

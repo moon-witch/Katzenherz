@@ -1,4 +1,6 @@
 <script lang="ts">
+  import SearchHead from '$lib/SearchHead.svelte'
+
   import ListPages from '$lib/ListPages.svelte'
   import { archiveText } from '$lib/story'
   import { messages } from '$lib/i18n'
@@ -20,7 +22,14 @@
   let fields = $derived(data.pages.aktuelles?.fields ?? association[locale].aktuelles)
 </script>
 
-<svelte:head><title>{title} · KatzenHerz</title></svelte:head>
+<SearchHead
+  heading={data.archiveOnly ? title : fields[0]}
+  body={fields[1]}
+  language={data.pages.aktuelles?.language}
+  type="CollectionPage"
+  items={data.stories.map((s) => '/' + s.kind + '/' + s.id)}
+/>
+
 <PageIntro
   {locale}
   {fields}

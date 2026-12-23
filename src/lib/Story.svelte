@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { archive } from './search'
   import { page } from '$app/state'
   import { searchValues } from './browse'
   import Postcard from './Postcard.svelte'
@@ -13,10 +14,7 @@
     card = false,
   }: { item: Story; locale: Locale; preview?: boolean; card?: boolean } = $props()
   let copy = $derived(localStory(item, locale))
-  let archived = $derived(
-    item.content.source === 'https://www.katzenherz.ch/blog/pirate' ||
-      /^https:\/\/www\.katzenherz\.ch\/(kreta|elefsiaathen)#/.test(item.content.source),
-  )
+  let archived = $derived(archive(item.content.source))
   let url = $derived('/' + locale + '/aktuelles')
 </script>
 

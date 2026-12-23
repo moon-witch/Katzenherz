@@ -1,3 +1,4 @@
+import { indexPolicy } from '$lib/search'
 import { timingSafeEqual } from 'node:crypto'
 import { verified } from '$lib/server/editor'
 import type { Handle } from '@sveltejs/kit'
@@ -21,6 +22,7 @@ export const handle: Handle = async ({ event, resolve }) => {
         return new Response('KatzenHerz staging', {
           status: 401,
           headers: {
+            'x-robots-tag': 'noindex, nofollow',
             'www-authenticate': 'Basic realm="KatzenHerz staging"',
             'cache-control': 'private, no-store',
           },
@@ -32,6 +34,12 @@ export const handle: Handle = async ({ event, resolve }) => {
     event.url.pathname === '/launch'
       ? (event.cookies.get('kh-locale') ?? 'de')
       : event.url.pathname.split('/')[1]
+  if (
+    env.KH_STAGE !== 'staging' &&
+    isLocale(locale) &&
+    !indexPolicy(event.url.pathname.slice(locale.length + 1), event.url.searchParams).index
+  )
+    event.setHeaders({ 'x-robots-tag': 'noindex, nofollow' })
   const locals = event.locals
   Object.assign(locals, (instance ??= services(env)))
   locals.locale = isLocale(locale) ? locale : 'de'

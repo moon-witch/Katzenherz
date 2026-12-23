@@ -1,4 +1,6 @@
 <script lang="ts">
+  import SearchHead from '$lib/SearchHead.svelte'
+
   import { onMount } from 'svelte'
   import { install } from '$lib/install'
   import Postcard from '$lib/Postcard.svelte'
@@ -16,7 +18,8 @@
   })
 </script>
 
-<svelte:head><title>{t.link} · KatzenHerz</title></svelte:head>
+<SearchHead heading={t.link} body={t.intro} />
+
 <div class="split">
   <div>
     <h1>KatzenHerz <em>{t.title}</em></h1>

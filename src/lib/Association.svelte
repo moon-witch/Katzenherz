@@ -30,7 +30,6 @@
   let about = $derived(section === 'verein')
 </script>
 
-<svelte:head><title>{copy[0]} · KatzenHerz</title></svelte:head>
 {#if section === 'arbeit'}<Work {locale} {revision} preview />
 {:else if section === 'helfen'}
   <PageIntro fields={copy} {language} {locale} />
