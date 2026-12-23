@@ -7,7 +7,7 @@
   import MobileAttachments from '$lib/MobileAttachments.svelte'
   import { keyboard } from '$lib/keyboard'
   import { locales } from '$lib/i18n'
-  import { alternatives } from '$lib/profile'
+  import FieldTranslations from '$lib/FieldTranslations.svelte'
   import Update from '$lib/Update.svelte'
   let { data, form } = $props()
   let final = $state(false)
@@ -71,6 +71,7 @@
         <input type="hidden" name="animal" value={data.animal} />
         <input type="hidden" name="id" value={d?.id ?? data.newId} />
         <input type="hidden" name="version" value={d?.version ?? ''} />
+        <h2>Nachricht und Empfänger</h2>
         <label
           >Empfänger<select name="recipient" value={d?.recipient ?? 'shared'}>
             <option value="shared">Gemeinsame Neuigkeit für Paten</option>
@@ -89,6 +90,7 @@
           ></textarea></label
         >
         <MobileAttachments draft={d} />
+        <h2>Bildtexte und Untertitel</h2>
         <label
           >Videobeschreibung bei zusätzlichem Foto<input
             name="de-videoAlt"
@@ -111,9 +113,8 @@
         <label class="choice"
           ><input name="rights" type="checkbox" />Nutzungsrechte für das Medium bestätigt</label
         >
-        {#each alternatives as lang (lang)}
-          <details>
-            <summary>Fassung {lang}</summary>
+        <FieldTranslations
+          >{#snippet fields(lang)}
             <label
               >Untertitel mit Zeitmarken<textarea
                 {lang}
@@ -148,8 +149,8 @@
                 value={p?.translations[lang]?.caption ?? ''}
               /></label
             >
-          </details>
-        {/each}
+          {/snippet}</FieldTranslations
+        >
         <button disabled={offline || busy}>Entwurf speichern und prüfen</button>
         {#if busy || offline}<p role="status">
             {offline

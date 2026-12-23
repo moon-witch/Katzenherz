@@ -66,16 +66,17 @@
   </p>{:else}
   <div class="finance">
     <a href={'/' + data.locale} data-sveltekit-reload>{install[data.locale].site} →</a>
-    <a class="action" href={'/' + data.locale + '/admin/entwuerfe'}>Foto oder Video für Paten →</a>
-    <h1>Vereinsseiten im <em>Chat</em></h1>
-    <nav aria-label="Vereinsseiten">
-      {#each sections as key (key)}
-        <a href={base + key} aria-current={key === data.section ? 'page' : undefined}
-          >{association.de.nav[key]}</a
-        >
-      {/each}
-    </nav>
-    <h2>{association.de.nav[data.section]} · Öffentlich</h2>
+    <h1>{association.de.nav[data.section]} bearbeiten</h1>
+    <details>
+      <summary>Andere Webseite wählen</summary>
+      <nav aria-label="Vereinsseiten">
+        {#each sections as key (key)}
+          <a href={base + key} aria-current={key === data.section ? 'page' : undefined}
+            >{association.de.nav[key]}</a
+          >
+        {/each}
+      </nav>
+    </details>
     <p>
       Quelle · <a href={'/' + lang + (data.section === 'arbeit' ? '#arbeit' : '/' + data.section)}
         >/{lang}{data.section === 'arbeit' ? '#arbeit' : '/' + data.section}</a
@@ -117,7 +118,7 @@
     {/if}
     {#key data.head + lang + data.section}
       <form method="POST" {@attach fromAction(keyboard)} action="?/propose" class="paper">
-        <strong>Welchen Wortlaut soll ich für {languages[lang]} übernehmen?</strong>
+        <strong>Seitentext · {languages[lang]}</strong>
         <small
           >Ich übernehme deine Eingaben direkt. Änderungen am deutschen Original setzen die
           Übersetzungen zurück.</small

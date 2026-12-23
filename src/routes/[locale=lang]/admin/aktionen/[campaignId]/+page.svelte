@@ -7,7 +7,7 @@
   import FinalReview from '$lib/FinalReview.svelte'
   import WritingHelp from '$lib/WritingHelp.svelte'
   import Campaign from '$lib/Campaign.svelte'
-  import { alternatives } from '$lib/profile'
+  import FieldTranslations from '$lib/FieldTranslations.svelte'
   import { locales } from '$lib/i18n'
   import { money, when } from '$lib/giving'
   let { data, form } = $props()
@@ -89,6 +89,7 @@
       <input type="hidden" name="version" value={d?.version ?? ''} />
       <div class="split">
         <section class="paper">
+          <h2>Ziel und Laufzeit</h2>
           <label class="choice"
             ><input name="featured" type="checkbox" checked={p?.featured} />Auf der Startseite
             hervorheben</label
@@ -118,8 +119,9 @@
             /></label
           >
           <p>Status · {live ? 'Offen' : 'Entwurf'} · Erst nach Freigabe öffentlich</p>
+          <h2>Spendenzweck</h2>
           <label
-            >Deutscher Ausgangstext · Zweck<textarea
+            >Beschreibung auf Deutsch<textarea
               name="purpose"
               rows="6"
               required
@@ -143,6 +145,7 @@
           >
         </section>
         <section>
+          <h2>Foto und Bildrechte</h2>
           {#if d?.photo}<img
               src={'/api/campaigns/' + d.version + '?preview=1'}
               alt={p?.alt ?? ''}
@@ -159,9 +162,8 @@
             ><input name="rights" required type="checkbox" value="yes" />Quelle und Bildrechte
             bestätigt</label
           >
-          {#each alternatives as lang (lang)}
-            <details>
-              <summary>Fassung {lang}</summary>
+          <FieldTranslations
+            >{#snippet fields(lang)}
               <label
                 >Titel<input
                   name={lang + '-title'}
@@ -181,8 +183,8 @@
                   value={p?.translations[lang]?.alt ?? ''}
                 /></label
               >
-            </details>
-          {/each}
+            {/snippet}</FieldTranslations
+          >
           <button disabled={offline}>Entwurf speichern und prüfen</button>
         </section>
       </div>

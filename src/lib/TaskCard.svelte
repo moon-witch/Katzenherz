@@ -9,6 +9,7 @@
   import { inputs, assign, label as fieldLabel, valueOf } from './guide'
   import type { ChatRecord, Progress } from './chatRecord'
   import { recover } from './chatStorage'
+  import DetailNav from './DetailNav.svelte'
   import ChatGuide from './ChatGuide.svelte'
   import type { Suggestion } from './dialog'
   import { languages } from './association'
@@ -70,6 +71,9 @@
     detail = true
     void tick().then(() => {
       region.scrollTop = 0
+      const panel = region.querySelector<HTMLElement>('.manual')
+      revealTab(panel)
+      panel?.querySelector<HTMLElement>('.backchat')?.focus({ preventScroll: true })
     })
   }
   let outcome = $state('')
@@ -575,10 +579,18 @@
     {#each lines as line, i (i)}<p>{line.text}</p>{/each}
   {:else if card}
     {#key card}
-      {#if !guide || reviewingPage || detail}
+      {#if !guide || reviewingPage}
         {#each lines as line, i (i)}<ChatLine {line} />{/each}
       {/if}
-      <div class={['activeStep', { embedded: guide && !detail && !reviewingPage }]}>
+      <div
+        class={[
+          'activeStep',
+          {
+            embedded: guide && !detail && !reviewingPage,
+            manual: guide && detail && !reviewingPage,
+          },
+        ]}
+      >
         {#if linkToPreview && (!guide || detail || reviewingPage)}
           <section class="next">
             <strong>Entwurf · nur für die Redaktion</strong>
@@ -593,12 +605,20 @@
               reviewingPage = false
             }}>Zurück zum Gespräch</button
           >{/if}
-        {#if guide && detail && language === 'de' && card.data.canSuggest && !card.url.pathname.includes('/posteingang')}
-          <label class="choice"
-            ><input type="checkbox" bind:checked={automatic} disabled={busy} /> Automatisch
-            übersetzen
-            <small>OpenAI · Nur öffentliche Texte und gemeinsame Neuigkeiten</small></label
-          >
+        {#if guide && detail && !reviewingPage}
+          <div class="tools">
+            <DetailNav form={guide} />
+            {#if language === 'de' && card.data.canSuggest && !card.url.pathname.includes('/posteingang')}
+              <label class="auto">
+                <input type="checkbox" bind:checked={automatic} disabled={busy} />
+                <span
+                  >Automatisch übersetzen<small
+                    >OpenAI · Nur öffentliche Texte und gemeinsame Paten-Updates</small
+                  ></span
+                >
+              </label>
+            {/if}
+          </div>
         {/if}
         <div
           class={['original', { reviewingPage }]}
@@ -721,5 +741,196 @@
   .taskcard :global(.composer) {
     max-width: 100%;
     position: static;
+  }
+  .activeStep.manual {
+    border: 0;
+    padding: 0;
+    background: transparent;
+  }
+  .manual .backchat {
+    width: auto;
+    padding: 4px 0;
+    text-align: left;
+    margin-bottom: 6px;
+  }
+  .manual .backchat:focus:not(:focus-visible) {
+    outline: none;
+  }
+  .tools {
+    display: grid;
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+  .auto {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    border-radius: 14px;
+    background: var(--kh-palette-mist);
+    padding: 12px;
+    cursor: pointer;
+    line-height: 1.35;
+    font-weight: 800;
+    font-size: 16px;
+  }
+  .auto input,
+  .manual .original :global(input[type='checkbox']) {
+    flex: 0 0 22px;
+    width: 22px;
+    height: 22px;
+    margin: 0;
+    padding: 0;
+    accent-color: var(--kh-palette-berry);
+  }
+  .auto small {
+    display: block;
+    font-size: 14px;
+    font-weight: 500;
+    margin-top: 3px;
+  }
+  .manual .original {
+    line-height: 1.5;
+    font-size: 16px;
+  }
+  .manual .original :global(h1),
+  .manual .original :global(h1 em) {
+    font-size: 26px;
+    margin: 8px 0 12px;
+  }
+  .manual .original :global(form:is([action^='?/save'], [action='?/propose'])),
+  .manual .original :global(form :is(.columns, .split, section)) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+    width: 100%;
+    margin: 0;
+    min-width: 0;
+  }
+  .manual .original :global(form .paper),
+  .manual .original :global(form.paper:not([action='?/review'])) {
+    background: transparent;
+    padding: 0;
+    border: 0;
+    box-shadow: none;
+  }
+  .manual .original :global(form h2),
+  .manual .original :global(form legend) {
+    font: 850 18px/1.35 var(--kh-family-body, sans-serif);
+    letter-spacing: normal;
+    margin: 6px 0 0;
+    padding-top: 16px;
+    border-top: 1px solid var(--kh-border-divider);
+    scroll-margin-top: 12px;
+  }
+  .manual .original :global(form label:not([hidden], .pickers label)) {
+    display: grid;
+    gap: 6px;
+    grid-template-columns: minmax(0, 1fr);
+    font-weight: 750;
+    min-width: 0;
+    line-height: 1.4;
+    margin: 0;
+  }
+  .manual .original :global(form label:has(input[type='checkbox'])) {
+    display: flex;
+    align-items: center;
+    padding: 10px;
+    background: white;
+    border: 1px solid var(--kh-border-divider);
+    border-radius: 12px;
+    gap: 10px;
+    min-height: 46px;
+    cursor: pointer;
+  }
+  .manual
+    .original
+    :global(form :is(input:not([type='checkbox'], [type='hidden']), textarea, select)) {
+    margin: 0;
+    font: inherit;
+    font-weight: 500;
+    font-size: 16px;
+    color: inherit;
+    width: 100%;
+    min-height: 46px;
+    padding: 10px 12px;
+    border-radius: 12px;
+    background-color: white;
+  }
+  .manual .original :global(form select) {
+    padding-right: 40px;
+  }
+  .manual .original :global(textarea) {
+    line-height: 1.55;
+    resize: vertical;
+    max-height: 42dvh;
+  }
+  .manual .original :global(input[type='file']::file-selector-button) {
+    color: var(--kh-palette-berry);
+    background: var(--kh-palette-cream);
+    font: inherit;
+    font-weight: 750;
+    border: none;
+    padding: 7px;
+    border-radius: 8px;
+  }
+  .manual .original :global(details:not([hidden])) {
+    position: static;
+    border: 1px solid var(--kh-border-divider);
+    border-radius: 14px;
+    box-shadow: none;
+    padding: 0 12px;
+    background: white;
+  }
+  .manual .original :global(details summary) {
+    display: list-item;
+    font-size: 16px;
+    font-weight: 800;
+    cursor: pointer;
+    padding-block: 12px;
+    min-height: 46px;
+    color: var(--kh-palette-berry);
+  }
+  .manual .original :global(details[open] > label) {
+    margin: 12px 0;
+  }
+  .manual .original :global(form img) {
+    width: 100%;
+    height: auto;
+    max-height: 210px;
+    object-fit: contain;
+    transform: none;
+    border: 0;
+    border-radius: 12px;
+    margin: 0;
+  }
+  .manual .original :global(form small) {
+    color: #496054;
+    font-size: 14px;
+    line-height: 1.5;
+  }
+  .manual .original :global(form button:not([type='button'])) {
+    margin-block: 6px;
+  }
+  .manual .original :global(.finance nav) {
+    position: static;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    padding: 0;
+    margin: 10px 0;
+  }
+  .manual .original :global(.finance nav a) {
+    font-size: 15px;
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 6px 10px;
+    border-radius: 12px;
+    background: white;
+  }
+  .manual .original :global(.finance nav a[aria-current]) {
+    background: var(--kh-palette-mist);
+    color: inherit;
+    text-decoration: none;
   }
 </style>

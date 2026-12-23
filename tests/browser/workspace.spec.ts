@@ -380,6 +380,19 @@ test('workspace', async ({ page, browserName }) => {
     await expect(mobile.locator('#assistant [name=story]')).toHaveValue('Luna spielt.')
     await mobile.getByText('Felder im Detail').click()
     await expect(mobile.getByText('Bitte Identität prüfen.', { exact: false })).toBeVisible()
+    const detailForm = mobile.locator('.manual')
+    await expect(detailForm.getByRole('heading', { name: 'Steckbrief' })).toBeVisible()
+    for (const width of [1440, 390, 320]) {
+      await mobile.setViewportSize({ width, height: width === 1440 ? 960 : 844 })
+      await expect
+        .poll(() => mobile.locator('.taskcard').evaluate((n) => n.scrollWidth - n.clientWidth))
+        .toBeLessThanOrEqual(1)
+      if (process.env.KH_DETAIL_CAPTURE)
+        await mobile.screenshot({ path: '.local/fields' + width + '.png', animations: 'disabled' })
+    }
+    await mobile.setViewportSize({ width: 390, height: 844 })
+    await detailForm.getByLabel('Zum Abschnitt').selectOption({ label: 'Profiltext' })
+    await expect(detailForm.getByRole('heading', { name: 'Profiltext' })).toBeFocused()
     await mobile.locator('#assistant [name=name]').fill('Testprofil')
     const card = mobile.locator('#assistant')
     await card.getByText('KI-Hilfe für Titel und Text', { exact: false }).click()

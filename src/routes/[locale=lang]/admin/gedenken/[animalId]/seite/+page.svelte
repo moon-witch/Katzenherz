@@ -5,7 +5,7 @@
   import FinalReview from '$lib/FinalReview.svelte'
   import { copyFor } from '$lib/updates'
   import { locales } from '$lib/i18n'
-  import { alternatives } from '$lib/profile'
+  import FieldTranslations from '$lib/FieldTranslations.svelte'
   import Memorial from '$lib/Memorial.svelte'
   let { data, form } = $props()
   let path = $derived('/' + data.locale + '/admin/gedenken/' + data.id),
@@ -71,25 +71,27 @@
           ><input name="rights" type="checkbox" />Nutzungsrechte für die Gedenkseite geprüft</label
         >
       {/if}
-      {#each alternatives as lang (lang)}
-        <label
-          >Übersetzung · {lang}<textarea
-            {lang}
-            name={lang + '-story'}
-            rows="3"
-            maxlength="8000"
-            value={p?.translations[lang]?.story ?? ''}
-          ></textarea></label
-        >
-        {#if data.cat.asset}<label
-            >Alternativtext · {lang}<input
+      <FieldTranslations
+        >{#snippet fields(lang)}
+          <label
+            >Gedenktext<textarea
               {lang}
-              name={lang + '-alt'}
-              maxlength="300"
-              value={p?.translations[lang]?.alt ?? ''}
-            /></label
-          >{/if}
-      {/each}
+              name={lang + '-story'}
+              rows="3"
+              maxlength="8000"
+              value={p?.translations[lang]?.story ?? ''}
+            ></textarea></label
+          >
+          {#if data.cat.asset}<label
+              >Alternativtext<input
+                {lang}
+                name={lang + '-alt'}
+                maxlength="300"
+                value={p?.translations[lang]?.alt ?? ''}
+              /></label
+            >{/if}
+        {/snippet}</FieldTranslations
+      >
       <button disabled={offline}>Entwurf speichern und prüfen</button>
     </form>
   {:else if d && p && data.step === 'review'}

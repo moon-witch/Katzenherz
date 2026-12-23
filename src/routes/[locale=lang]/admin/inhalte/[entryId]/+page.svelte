@@ -6,7 +6,7 @@
   import FinalReview from '$lib/FinalReview.svelte'
   import WritingHelp from '$lib/WritingHelp.svelte'
   import Story from '$lib/Story.svelte'
-  import { alternatives } from '$lib/profile'
+  import FieldTranslations from '$lib/FieldTranslations.svelte'
   import { locales } from '$lib/i18n'
   let { data, form } = $props()
   let d = $derived(data.draft),
@@ -28,7 +28,7 @@
   <a href={base}>← Geschichten</a>
   <h1>
     {data.step === 'edit'
-      ? 'Website & Sprachen'
+      ? 'Geschichte bearbeiten'
       : data.step === 'review'
         ? 'Prüfung'
         : 'Vorschau & Zusammenfassung'}
@@ -46,7 +46,7 @@
       <input name="version" type="hidden" value={d?.version ?? ''} />
       <div class="split">
         <section class="paper">
-          <h2>Eine Geschichte</h2>
+          <h2>Beitrag</h2>
           <label
             >Aktionsbericht<select name="campaign" value={d?.campaign ?? ''}
               ><option value="">Ohne Aktion</option>
@@ -71,6 +71,7 @@
             version={d?.version ?? ''}
             enabled={data.canSuggest}
           />
+          <h2>Herkunft</h2>
           <label>Ort<input name="location" required value={p?.location ?? ''} /></label>
           <label
             >Öffentlicher Autorenname<input name="byline" required value={p?.byline ?? ''} /></label
@@ -78,6 +79,7 @@
           <label>Öffentliche Quelle<input name="source" required value={p?.source ?? ''} /></label>
         </section>
         <section class="paper">
+          <h2>Foto und Bildrechte</h2>
           {#if d?.image}<img
               src={'/api/stories/' + d.version + '?preview=1'}
               alt={p?.alt ?? ''}
@@ -95,9 +97,8 @@
             ><input name="rights" required type="checkbox" value="yes" />Bildrechte und Quelle
             bestätigt</label
           >
-          {#each alternatives as lang (lang)}
-            <details>
-              <summary>Fassung {lang}</summary>
+          <FieldTranslations
+            >{#snippet fields(lang)}
               <label
                 >Titel<input
                   name={lang + '-title'}
@@ -123,8 +124,8 @@
                   value={p?.translations[lang]?.caption ?? ''}
                 /></label
               >
-            </details>
-          {/each}
+            {/snippet}</FieldTranslations
+          >
           <button disabled={offline}>Entwurf speichern und prüfen</button>
         </section>
       </div>

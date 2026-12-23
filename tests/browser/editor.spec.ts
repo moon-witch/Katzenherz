@@ -137,6 +137,16 @@ async function pageJourney(page: Page, visitor: Page) {
   await discard.click()
   const decision = page.locator('dialog.decision')
   await expect(decision.getByText('Abbrechen')).toBeFocused()
+  if (process.env.KH_DETAIL_CAPTURE)
+    await page.screenshot({ path: '.local/confirm.png', animations: 'disabled' })
+  const anchor = (await discard.boundingBox())!
+  const overlay = (await decision.boundingBox())!
+  expect(
+    Math.min(
+      Math.abs(overlay.y + overlay.height - anchor.y),
+      Math.abs(anchor.y + anchor.height - overlay.y),
+    ),
+  ).toBeLessThan(12)
   await page.keyboard.press('Escape')
   await expect(discard).toBeFocused()
   await expect(page.locator('.reply')).toHaveCount(1)
@@ -525,7 +535,7 @@ test('W1 D2 V4 D8 D3 D7 S1 S3 profile → favourite → sponsorship → private 
   await preferDetailedFields(stale)
   await openTask(stale, edit)
   await stale.locator('[name=story]').fill('Elio spielt am Fenster.')
-  await stale.getByText('Fassung en', { exact: true }).click()
+  await stale.locator('.taskcard .versions summary').filter({ hasText: 'English' }).click()
   await stale.locator('[name=en-story]').fill('Elio plays by the window.')
   await stale.locator('[name=en-alt]').fill('Synthetic colour sample')
   await stale.locator('[name=rights]').check()
@@ -1235,6 +1245,7 @@ async function farewell(
     .fill('Sein Lieblingsplatz am Fenster bleibt uns in Erinnerung.')
   await editor.locator('[name=photo]').check()
   await editor.locator('[name=rights]').check()
+  await editor.locator('.taskcard .versions summary').filter({ hasText: 'English' }).click()
   await editor.locator('[name=en-story]').fill('We remember his sunny window seat.')
   await editor.locator('[name=en-alt]').fill('Elio by the window')
   await editor.getByText('Entwurf speichern und prüfen').click()
@@ -1436,11 +1447,11 @@ async function videoJourney(
       await camera.setInputFiles({ name: 'camera.jpg', mimeType: 'image/jpeg', buffer: photo })
       await expect(editor.locator('fieldset img')).toBeVisible()
       await editor.locator('[name=de-videoAlt]').fill('Farbmuster im Video')
-      await editor.getByText('Fassung en', { exact: true }).click()
+      await editor.locator('.taskcard .versions summary').filter({ hasText: 'English' }).click()
       await editor.locator('[name=en-story]').fill('Shared video')
       await editor.locator('[name=en-alt]').fill('Test photo')
       await editor.locator('[name=en-videoAlt]').fill('Moving colours')
-      await editor.getByText('Fassung en', { exact: true }).click()
+      await editor.locator('.taskcard .versions summary').filter({ hasText: 'English' }).click()
     }
     if (personal)
       await editor.locator('[name=recipient]').selectOption({ label: 'Nur für ' + email })
@@ -1624,7 +1635,7 @@ async function storyJourney(
   await editor
     .locator('[name=photo]')
     .setInputFiles({ name: 'story.jpg', mimeType: 'image/jpeg', buffer: photo })
-  await editor.getByText('Fassung en', { exact: true }).click()
+  await editor.locator('.taskcard .versions summary').filter({ hasText: 'English' }).click()
   await editor.locator('[name=en-title]').fill('Winter in Chania')
   await editor.locator('[name=en-story]').fill('Our team visits the colony.')
   await editor.locator('[name=en-alt]').fill('Shelters in the yard')
@@ -1798,7 +1809,7 @@ async function campaignJourney(
   await editor
     .locator('[name=photo]')
     .setInputFiles({ name: 'test.jpg', mimeType: 'image/jpeg', buffer: photo })
-  await editor.getByText('Fassung en', { exact: true }).click()
+  await editor.locator('.taskcard .versions summary').filter({ hasText: 'English' }).click()
   for (const [name, value] of Object.entries({
     title: 'Shelter for Chania',
     purpose: 'Shelters for cats',

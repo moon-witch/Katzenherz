@@ -1,4 +1,5 @@
 <script lang="ts">
+  import FieldTranslations from '$lib/FieldTranslations.svelte'
   import CatDetails from './CatDetails.svelte'
   import ProfilePicker from '$lib/ProfilePicker.svelte'
   let place = $state<HTMLInputElement>(),
@@ -11,7 +12,7 @@
   import { fromAction } from 'svelte/attachments'
   import { enhance } from '$app/forms'
   import { locales } from '$lib/i18n'
-  import { mediaURL, extraPhotos, ready, alternatives, decision, localCopy } from '$lib/profile'
+  import { mediaURL, extraPhotos, ready, decision, localCopy } from '$lib/profile'
   import Card from '$lib/Card.svelte'
   let { data, form } = $props()
   let p = $derived(data.content)
@@ -50,7 +51,7 @@
   >{:else if !data.assistant}
   {#key data.id}<CatDetails {data} />{/key}
 {:else}
-  <a href={base}>← Unsere Katzen</a>
+  {#if data.step !== 'edit'}<a href={base}>← Unsere Katzen</a>{/if}
   {#if form?.message}<p role="alert">
       {form.message} <a href={path} data-sveltekit-reload>Neu laden</a>
     </p>{/if}
@@ -60,11 +61,9 @@
       Veröffentlichung bleibt bis zur Freigabe bestehen.
     </p>{/if}
   {#if data.step === 'edit'}
-    <h1>Profil von <em>{p.name || 'neuer Katze'}</em></h1>
-    <p>Öffentliche Profilseite · Manuelle Eingabe</p>
-    {#if data.base}<a href={'/' + data.locale + '/admin/verlauf?entity=' + data.id}
-        >Versionsverlauf →</a
-      >{/if}
+    <h1>
+      {#if name || p.name}Profil von <em>{name || p.name}</em>{:else}Neue Katze{/if}
+    </h1>
     <form
       action="?/save"
       method="POST"
@@ -76,6 +75,7 @@
       <input type="hidden" name="base" value={data.base ?? ''} />
       <div class="columns">
         <section class="paper">
+          <h2>Steckbrief</h2>
           <label
             >Name<input
               name="name"
@@ -85,8 +85,14 @@
             /></label
           >
           {#if similar.length}<aside role="status">
-              Bitte Identität prüfen. Gleicher Name im Bestand
-              {#each similar as c (c.id)}<p>{c.name} · {c.location} · {c.id.slice(-8)}</p>{/each}
+              Bitte Identität prüfen. Diesen Namen gibt es bereits.
+              {#each similar as c (c.id)}<div>
+                  {c.name} · {c.location}{similar.some(
+                    (other) => other.id !== c.id && other.location === c.location,
+                  )
+                    ? ' · ' + c.id.slice(-8)
+                    : ''}
+                </div>{/each}
             </aside>{/if}
           <label hidden
             >Standort<input
@@ -110,6 +116,7 @@
           <label>Geburtstag, falls bekannt<input name="birth" type="date" value={p.birth} /></label>
           <label><input name="colony" type="checkbox" checked={p.colony} /> Mitfutter-Katze</label>
           <label><input name="care" type="checkbox" checked={p.care} /> Besondere Pflege</label>
+          <h2>Profiltext</h2>
           <label
             >Überschrift vor dem Namen<input
               name="headline"
@@ -145,70 +152,9 @@
             version={data.version ?? ''}
             enabled={data.canSuggest}
           />
-
-          <strong>Übersetzungen</strong>
-          <small
-            >Für die deutsche Fassung mit Hinweis alle Felder der jeweiligen Sprache leer lassen.
-            Eigene Fassungen benötigen Geschichte und Alternativtext.</small
-          >
-          {#each alternatives as lang (lang)}
-            <details class="translation">
-              <summary>Fassung {lang}</summary>
-              <label
-                >Kurzzeile<input
-                  {lang}
-                  name={lang + '-headline'}
-                  maxlength="55"
-                  value={p.translations?.[lang]?.headline ?? ''}
-                /></label
-              >
-              {#each extraPhotos as i (i)}
-                <label
-                  >Alternativtext · Foto {i + 2}<input
-                    {lang}
-                    name={lang + '-description' + i}
-                    maxlength="300"
-                    value={p.gallery?.[i]?.translations?.[lang] ?? ''}
-                  /></label
-                >
-              {/each}
-              <label
-                >Geschichte<textarea
-                  {lang}
-                  rows="4"
-                  name={lang + '-story'}
-                  maxlength="8000"
-                  value={p.translations?.[lang]?.story ?? ''}
-                ></textarea></label
-              >
-              <label
-                >Alternativtext<input
-                  {lang}
-                  name={lang + '-alt'}
-                  maxlength="300"
-                  value={p.translations?.[lang]?.alt ?? ''}
-                /></label
-              >
-              <label
-                >Persönlichkeit<input
-                  {lang}
-                  name={lang + '-personality'}
-                  maxlength="200"
-                  value={p.translations?.[lang]?.personality ?? ''}
-                /></label
-              >
-              <label
-                >Bildunterschrift<input
-                  {lang}
-                  name={lang + '-caption'}
-                  maxlength="180"
-                  value={p.translations?.[lang]?.caption ?? ''}
-                /></label
-              >
-            </details>
-          {/each}
         </section>
         <section class="paper">
+          <h2>Fotos und Bildtexte</h2>
           {#if data.asset}<img src={mediaURL(data.asset, true)} alt={p.alt} />{/if}
           <label
             >Foto · JPEG, PNG oder WebP bis 8 MiB<input
@@ -251,6 +197,7 @@
               maxlength="180"
             /></label
           >
+          <h2>Sichtbarkeit und Freigabe</h2>
           <label
             >Startseite und Galerie · Reihenfolge<input
               type="number"
@@ -273,12 +220,75 @@
           <label
             ><input type="checkbox" name="available" checked={p.available} /> Patenschaft möglich</label
           >
+          <FieldTranslations
+            >{#snippet fields(lang)}
+              <label
+                >Kurzzeile<input
+                  {lang}
+                  name={lang + '-headline'}
+                  maxlength="55"
+                  value={p.translations?.[lang]?.headline ?? ''}
+                /></label
+              >
+
+              <label
+                >Geschichte<textarea
+                  {lang}
+                  rows="4"
+                  name={lang + '-story'}
+                  maxlength="8000"
+                  value={p.translations?.[lang]?.story ?? ''}
+                ></textarea></label
+              >
+              <label
+                >Alternativtext<input
+                  {lang}
+                  name={lang + '-alt'}
+                  maxlength="300"
+                  value={p.translations?.[lang]?.alt ?? ''}
+                /></label
+              >
+              <label
+                >Persönlichkeit<input
+                  {lang}
+                  name={lang + '-personality'}
+                  maxlength="200"
+                  value={p.translations?.[lang]?.personality ?? ''}
+                /></label
+              >
+              <label
+                >Bildunterschrift<input
+                  {lang}
+                  name={lang + '-caption'}
+                  maxlength="180"
+                  value={p.translations?.[lang]?.caption ?? ''}
+                /></label
+              >
+              <details>
+                <summary>Bildtexte für weitere Fotos</summary>{#each extraPhotos as i (i)}
+                  <label
+                    >Alternativtext · Foto {i + 2}<input
+                      {lang}
+                      name={lang + '-description' + i}
+                      maxlength="300"
+                      value={p.gallery?.[i]?.translations?.[lang] ?? ''}
+                    /></label
+                  >
+                {/each}
+              </details>{/snippet}</FieldTranslations
+          >
           <button disabled={busy || offline}
             >{busy ? 'Wird gespeichert …' : 'Entwurf speichern und prüfen'}</button
           >
         </section>
       </div>
     </form>
+    <div class="languages">
+      <a href={base}>← Unsere Katzen</a>
+      {#if data.base}<a href={'/' + data.locale + '/admin/verlauf?entity=' + data.id}
+          >Versionsverlauf →</a
+        >{/if}
+    </div>
   {:else}
     <h1>{data.step === 'review' ? 'Prüfung' : 'Vorschau & Zusammenfassung'}</h1>
     {#if data.step === 'preview' && data.asset}
@@ -381,13 +391,15 @@
   .shots figcaption {
     display: none;
   }
-  details.translation[open] {
-    position: static;
-    box-shadow: none;
-    padding: 0;
+  aside[role='status'] {
+    background: var(--kh-palette-cream);
+    border-radius: 14px;
+    padding: 12px;
+    font-size: 15px;
   }
-  details.translation label {
-    margin-bottom: 10px;
+  aside[role='status'] div {
+    font-weight: 750;
+    margin-top: 3px;
   }
   .columns {
     display: grid;
