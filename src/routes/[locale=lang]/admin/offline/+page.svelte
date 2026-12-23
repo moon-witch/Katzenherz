@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { confirmAction } from '$lib/confirmAction'
   import { partSize } from '$lib/offline/transfer'
   import { transfer, progress } from '$lib/offline/sync'
   import { getContext, onMount } from 'svelte'
@@ -91,25 +92,30 @@
         ? 'Lokal gespeichert. Wähle die Katze für das Paten-Update.'
         : 'Bereit · Neue Notizen werden nur auf diesem Gerät gespeichert.'
   }
-  async function choose(id: string) {
+  async function choose(id: string, anchor: HTMLElement) {
     if (busy || !scope) return
     if (
       (replacement || text !== (selected?.text ?? '')) &&
-      !confirm('Ungespeicherte Eingabe verwerfen?')
-    )
+      !(await confirmAction(anchor, 'Ungespeicherte Eingabe verwerfen?'))
+    ) {
+      if (anchor instanceof HTMLSelectElement) anchor.value = selected?.id ?? ''
       return
+    }
     try {
       await refresh(id)
     } catch {
       message = 'Zugang erneut prüfen.'
     }
   }
-  async function remove() {
+  async function remove(anchor: HTMLElement) {
     if (
       !scope ||
       !selected ||
       busy ||
-      !confirm('Lokale Arbeit verwerfen? Notiz, Fotos und Videos gehen verloren.')
+      !(await confirmAction(
+        anchor,
+        'Lokale Arbeit verwerfen? Notiz, Fotos und Videos gehen verloren.',
+      ))
     )
       return
     try {
@@ -152,12 +158,16 @@
   async function save(event: SubmitEvent & { currentTarget: HTMLFormElement }) {
     event.preventDefault()
     if (!scope || busy) return
+    const form = event.currentTarget
     if (
       selected?.transfer &&
-      !confirm('Als neuen Entwurf speichern? Eine bereits übertragene Fassung bleibt bestehen.')
+      !(await confirmAction(
+        event.submitter ?? form,
+        'Als neuen Entwurf speichern? Eine bereits übertragene Fassung bleibt bestehen.',
+        'Speichern',
+      ))
     )
       return
-    const form = event.currentTarget
     const fields = new FormData(form)
     busy = true
     try {
@@ -291,7 +301,7 @@
               disabled={busy}
               aria-label="Lokaler Entwurf"
               value={selected?.id ?? ''}
-              onchange={(event) => choose(event.currentTarget.value)}
+              onchange={(event) => choose(event.currentTarget.value, event.currentTarget)}
               ><option value="">Neue Notiz</option>
               {#each ids as id (id)}<option value={id}>Entwurf · {id.slice(-8)}</option
                 >{/each}</select
@@ -369,10 +379,15 @@
                   : 'Als Entwurf übertragen'}</button
             >{/if}
         {/if}
-        <button class="link" disabled={busy} onclick={() => choose('')}>Neue Notiz</button>
-        <button class="link" disabled={busy} onclick={remove}>Lokal verwerfen</button>
+        <button class="link" disabled={busy} onclick={(e) => choose('', e.currentTarget)}
+          >Neue Notiz</button
+        >
+        <button class="link" disabled={busy} onclick={(e) => remove(e.currentTarget)}
+          >Lokal verwerfen</button
+        >
       {:else if ids.length}
-        <button class="link" onclick={() => choose(ids[0])}>Entwurf öffnen</button>
+        <button class="link" onclick={(e) => choose(ids[0], e.currentTarget)}>Entwurf öffnen</button
+        >
       {/if}
       <button class="link" onclick={checkSpace}>Speicher prüfen</button>
       <a href={'/' + data.locale + '/anmelden'}>Abmelden</a>

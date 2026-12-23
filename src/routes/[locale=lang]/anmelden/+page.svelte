@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { confirmAction } from '$lib/confirmAction'
   import { journey } from '$lib/journey'
   import { gallery } from '$lib/i18n'
   import { gifts } from '$lib/gifts'
@@ -48,7 +49,7 @@
     busy = true
     try {
       if (await pendingDrafts(owner)) {
-        if (!confirm(t.discard)) {
+        if (!(await confirmAction(event.submitter ?? target, t.discard, t.logout, data.locale))) {
           busy = false
           return
         }
@@ -56,7 +57,9 @@
       }
       await lockCapture()
     } catch {
-      if (!confirm(t.storageError)) {
+      if (
+        !(await confirmAction(event.submitter ?? target, t.storageError, t.logout, data.locale))
+      ) {
         busy = false
         return
       }

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { confirmAction } from '$lib/confirmAction'
   import { tabStrip, revealTab } from '$lib/tabMotion'
   import { page } from '$app/state'
   import { pushState, afterNavigate, invalidate } from '$app/navigation'
@@ -269,8 +270,15 @@
       loading = false
     }
   }
-  async function removeChat(chat: Summary) {
-    if (!confirm('Chatverlauf löschen? Gespeicherte Entwürfe bleiben erhalten.')) return
+  async function removeChat(chat: Summary, anchor: HTMLButtonElement) {
+    if (
+      !(await confirmAction(
+        anchor,
+        'Chatverlauf löschen? Gespeicherte Entwürfe bleiben erhalten.',
+        'Löschen',
+      ))
+    )
+      return
     try {
       const latest = await storage.read(chat.id)
       await storage.remove(chat)
@@ -708,7 +716,7 @@
             </button><button
               class="chip"
               aria-label={'Chat löschen · ' + chat.title}
-              onclick={() => removeChat(chat)}>×</button
+              onclick={(e) => removeChat(chat, e.currentTarget)}>×</button
             >
           </article>
         {:else}<p>Deine Gespräche erscheinen hier, sobald du eine Aufgabe beginnst.</p>{/each}
@@ -848,8 +856,13 @@
         >{/if}
       <button
         class="chip"
-        onclick={() => {
-          if (confirm('Ungespeicherte Eingaben verwerfen?')) {
+        onclick={async (e) => {
+          if (
+            await confirmAction(
+              e.currentTarget,
+              'Ungespeicherte Eingaben verwerfen und die Aufgabe wechseln?',
+            )
+          ) {
             finishChat(true)
             switchTask(pendingPath)
           }

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { confirmAction } from '$lib/confirmAction'
   import type { ProfileOptions } from './profileOptions'
   import type { Message } from './chat'
   import { revealTab } from './tabMotion'
@@ -318,8 +319,9 @@
       })
     } else region.scrollTop = 0
   }
-  async function follow(url: URL) {
-    if (busy || (dirty && !confirm('Ungespeicherte Eingaben verwerfen?'))) return
+  async function follow(url: URL, anchor: HTMLElement | null = null) {
+    if (busy || (dirty && !(await confirmAction(anchor, 'Ungespeicherte Eingaben verwerfen?'))))
+      return
     if (url.pathname === base && !url.search) {
       close()
       return
@@ -353,7 +355,7 @@
     const url = new URL(a.getAttribute('href')!, card.url)
     if (!local(url) || a.target === '_blank') return
     event.preventDefault()
-    void follow(url)
+    void follow(url, a)
   }
   async function submit(event: SubmitEvent) {
     const form = event.target
@@ -383,7 +385,14 @@
       await follow(action)
       return
     }
-    if (action.search.startsWith('?/discard') && !confirm('Entwurf verwerfen?')) return
+    if (
+      action.search.startsWith('?/discard') &&
+      !(await confirmAction(
+        event.submitter ?? form,
+        'Entwurf verwerfen? Die veröffentlichte Seite bleibt unverändert.',
+      ))
+    )
+      return
     busy = true
     problem = done = ''
     try {

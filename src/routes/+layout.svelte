@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { confirmAction } from '$lib/confirmAction'
   import '../../docs/design/design-tokens.css'
   import './app.css'
   import { revealPage, tabStrip } from '$lib/tabMotion'
@@ -22,8 +23,22 @@
     if (!data.editor) void lockCapture().catch(() => undefined)
   })
   let dirty = false
+  async function confirmLeave(event: MouseEvent, question: string) {
+    const link = event.currentTarget
+    if (!(link instanceof HTMLAnchorElement)) return
+    event.preventDefault()
+    if (
+      await confirmAction(
+        link,
+        question,
+        data.locale === 'en' ? 'Continue' : data.locale === 'el' ? 'Συνέχεια' : 'Weiter',
+        data.locale,
+      )
+    )
+      location.assign(link.href)
+  }
   function leaveEditor(event: MouseEvent) {
-    if (data.editor && dirty && !confirm(t.discardForm)) event.preventDefault()
+    if (data.editor && dirty) void confirmLeave(event, t.discardForm)
   }
   let area = $derived(data.path.split('/')[1] ?? '')
   let office = $derived(data.editor && area === 'admin')
@@ -66,17 +81,15 @@
   })
   let edited = false
   function changeLanguage(e: MouseEvent) {
-    if (
-      edited &&
-      !confirm(
+    if (edited)
+      void confirmLeave(
+        e,
         data.locale === 'en'
           ? 'Discard your unsaved changes?'
           : data.locale === 'el'
             ? 'Να απορριφθούν οι μη αποθηκευμένες αλλαγές;'
             : 'Ungespeicherte Eingaben verwerfen?',
       )
-    )
-      e.preventDefault()
   }
   function position() {
     if (!picker?.matches(':popover-open')) return

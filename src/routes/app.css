@@ -477,3 +477,54 @@ label :is(input:not([type='checkbox'], [type='radio']), select, textarea) {
   text-decoration: underline;
   text-underline-offset: 4px;
 }
+
+dialog.decision {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  width: 340px;
+  padding: 18px;
+  background: var(--kh-palette-paper);
+  color: var(--kh-palette-pine);
+  border: 1px solid var(--kh-border-divider);
+  border-radius: 20px;
+  box-shadow: 0 12px 40px #17382e30;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.decision::backdrop {
+  background: #17382e1c;
+}
+.decision p {
+  margin: 0 0 16px;
+  font-weight: 800;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+.decision div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.decision button {
+  flex: 1 1 auto;
+  width: auto;
+  min-height: 44px;
+  background: var(--kh-palette-berry);
+  font-weight: 800;
+}
+.decision button:first-child {
+  background: var(--kh-palette-mist);
+  color: inherit;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .decision[open] {
+    animation: decision-in 160ms ease-out;
+  }
+  @keyframes decision-in {
+    from {
+      opacity: 0;
+      transform: translateY(4px);
+    }
+  }
+}
