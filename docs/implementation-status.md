@@ -4,6 +4,14 @@
 
 Local development and isolated staging are active. Production remains out of scope. The first local demonstration starts with a supervised editor passkey and a manually entered profile. A supporter can filter the catalogue, choose a heart, sign in with a Mailpit code, see the favourite in another authenticated context and remove it. A different account sees its own records only.
 
+## Inline editing and multilingual review · 23 December 2026
+
+[Release 91565f7](https://github.com/moon-witch/Katzenherz/actions/runs/51300769576) keeps completed selection, draft and review cards above the active step. The editor can change multiple fields in the chat, switch languages and expand earlier steps. Selection and draft notes stay local to the editor conversation and are excluded from AI context. The detailed editor remains available. New tasks can still start with guided questions.
+
+Profile, campaign, story, association page, memorial and supporter update reviews share one language picker and one required confirmation. Changed text is marked inline, unchanged fields are grouped and the draft preview remains separate from publication. Private replies retain recipient confirmation. Editing media still requires rights checks. For unpublished drafts with no published baseline, the comparison uses the previous copy when available in the active task. Reopening such a draft directly can show all text as new.
+
+Local build, type checks, lint, 27 unit tests, six workspace tests and two editor journeys passed. Local review captures are in `.local/profileWidget.png` and `.local/reviewWidget.png`. Isolated staging Chromium and WebKit verified inline changes, language switching, simulated proposals, highlighting and acceptance at 1440 and 390. The synthetic credential was revoked and the test service removed. Shared staging web and worker health, access controls and navigation passed. All twelve sampled public pages matched the baseline. No shared editorial records were edited.
+
 ## Story changes and profile confirmation · 23 December 2026
 
 [Release abc9a14](https://github.com/moon-witch/Katzenherz/actions/runs/51293872926) shows story edits inline against the current text in the assistant and against the published story during profile review. Underlines, strikethroughs and arrows distinguish additions, removals and replacements. Both complete texts remain available. Extensive rewrites exceeding the comparison limit show a full replacement. One required confirmation covers the profile review including visibility and language decisions. Media rights during editing and explicit publication after preview remain separate.
