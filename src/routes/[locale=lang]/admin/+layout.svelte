@@ -20,6 +20,7 @@
   import { onDestroy } from 'svelte'
   import { ChatStorage, Recorder, forget, ticket, type Ticket } from '$lib/chatStorage'
   import type { ChatRecord, Summary, Saved } from '$lib/chatRecord'
+  import ChatLine from '$lib/ChatLine.svelte'
   import Thinking from '$lib/Thinking.svelte'
   import { enter, contextOf, followChat, type Message } from '$lib/chat'
   import Icon from '$lib/Icon.svelte'
@@ -200,8 +201,8 @@
       writer.put(record, files)
     })
   }
-  function finishChat(discard: boolean) {
-    if (writer) void writer.finish(discard)
+  async function finishChat(discard: boolean, transcript?: Message[]) {
+    await writer?.finish(discard, transcript)
   }
   $effect(() => {
     if (!['clarify', 'select', 'pages', 'all', 'start'].includes(mode) || (!lines.length && !text))
@@ -773,11 +774,7 @@
       {:else if transcript}
         <button class="chip" onclick={() => (transcript = undefined)}>Alle Chats</button>
         <h3>{historyTitle(transcript.title)}</h3>
-        {#each transcript.lines as line, i (i)}<p
-            class={line.role === 'user' ? 'userline' : 'prompt'}
-          >
-            {line.text}
-          </p>{/each}
+        {#each transcript.lines as line, i (i)}<ChatLine {line} />{/each}
       {:else if chats.length}
         <div class="history-filter" role="group" aria-label="Chatstatus">
           <button aria-pressed={!finished} onclick={() => (finished = false)}
@@ -872,44 +869,54 @@
         {:else}{#if mode === 'queue' && !offline}<p>Keine offenen Aufgaben</p>{/if}{/each}
       {/if}
       {#if mode === 'pages'}
-        {#each sections as section (section)}
-          <button
-            class="line"
-            onclick={() => {
-              if (proposal?.section && proposal.section !== section) proposal = undefined
-              start('/seiten/' + section + '?lang=de')
-            }}
-            >{association.de.nav[section]}{proposal?.section === section
-              ? ' · Vorschlag'
-              : ''}</button
-          >
-        {/each}
+        <section class="choiceWidget kaiWidget" aria-label="Webseite auswählen">
+          {#each sections as section (section)}
+            <button
+              class="line"
+              onclick={() => {
+                if (proposal?.section && proposal.section !== section) proposal = undefined
+                lines.push({
+                  role: 'assistant',
+                  local: true,
+                  step: 'Webseite ausgewählt',
+                  text: 'Du bearbeitest „' + association.de.nav[section] + '“.',
+                })
+                start('/seiten/' + section + '?lang=de')
+              }}
+              >{association.de.nav[section]}{proposal?.section === section
+                ? ' · Vorschlag'
+                : ''}</button
+            >
+          {/each}
+        </section>
       {:else if mode === 'select'}
-        <h2>{tasks[intent].label}</h2>
-        <p>Für welche Katze?</p>
-        {#if selected.length}<button
-            class="chip"
-            onclick={() => {
-              selected = []
-              proposal = undefined
-              query = ''
-            }}>Alle Katzen</button
-          >{/if}
-        <label>Katze oder Standort<input type="search" bind:value={query} /></label>
-        {#each matches as c (c.id)}
-          <button class="line" onclick={() => selectCat(c)}>
-            {#if c.photo}<img src={mediaURL(c.photo, false, 480)} alt="" />{/if}
-            <span>
-              {c.name} · {c.location}
-              {#if intent === 'update' && !c.active}
-                <small>{c.id.slice(-8)} · Keine aktiven Paten</small>
-                <strong class="edit-profile">Profil bearbeiten</strong>
-              {:else}
-                <small>{c.id.slice(-8)}</small>
-              {/if}
-            </span></button
-          >
-        {:else}<p>Keine passende Katze.</p>{/each}
+        <section class="choiceWidget kaiWidget" aria-label="Katze auswählen">
+          <h2>{tasks[intent].label}</h2>
+          <p>Für welche Katze?</p>
+          {#if selected.length}<button
+              class="chip"
+              onclick={() => {
+                selected = []
+                proposal = undefined
+                query = ''
+              }}>Alle Katzen</button
+            >{/if}
+          <label>Katze oder Standort<input type="search" bind:value={query} /></label>
+          {#each matches as c (c.id)}
+            <button class="line" onclick={() => selectCat(c)}>
+              {#if c.photo}<img src={mediaURL(c.photo, false, 480)} alt="" />{/if}
+              <span>
+                {c.name} · {c.location}
+                {#if intent === 'update' && !c.active}
+                  <small>{c.id.slice(-8)} · Keine aktiven Paten</small>
+                  <strong class="edit-profile">Profil bearbeiten</strong>
+                {:else}
+                  <small>{c.id.slice(-8)}</small>
+                {/if}
+              </span></button
+            >
+          {:else}<p>Keine passende Katze.</p>{/each}
+        </section>
       {:else if mode !== 'queue' && mode !== 'clarify'}
         {#if mode === 'all'}<h3>Alle Aufgabenbereiche</h3>{/if}
         <div class="suggestions" role="group" aria-label="Vorschläge">
@@ -995,6 +1002,25 @@
 </dialog>
 
 <style>
+  /* One surface for guided questions, inline fields and authorised route components. */
+  #assistant :global(.kaiWidget) {
+    background: white;
+    min-width: 0;
+    border: 1px solid var(--kh-border-divider);
+    border-radius: 20px;
+    padding: 14px;
+    margin-block: 12px;
+    overflow-wrap: anywhere;
+  }
+  .choiceWidget h2 {
+    font-size: 24px;
+  }
+  .choiceWidget label {
+    display: grid;
+    gap: 6px;
+    margin-block: 10px;
+  }
+
   .history-head,
   .history-filter,
   .journal li {

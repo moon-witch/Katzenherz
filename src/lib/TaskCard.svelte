@@ -1,6 +1,7 @@
 <script lang="ts">
   import { confirmAction } from '$lib/confirmAction'
   import type { ProfileOptions } from './profileOptions'
+  import { confirmed, selection, receipt as checkpoint } from './workflow'
   import type { Message } from './chat'
   import { revealTab } from './tabMotion'
   import { planTranslation } from './translation'
@@ -37,7 +38,7 @@
     opening: Message[]
     restore?: ChatRecord
     saveChat: (state: ChatRecord, files: Record<string, File>) => void
-    finishChat: (discard: boolean) => void
+    finishChat: (discard: boolean, transcript: Message[]) => Promise<void>
     proposal?: Suggestion
     changed: (v: boolean, b: boolean) => void
     visited: (path: string, subject: string) => void
@@ -66,16 +67,57 @@
   let stale = $state(false)
   let baseVersion = ''
   let rememberedFiles: ChatRecord['files'] = {}
+  function trackStep(active: HTMLElement) {
+    // At a breakpoint the transcript can reflow above the active widget.
+    // Keep the widget in view without interrupting an editor reading earlier messages.
+    const container = region
+    let width = active.clientWidth
+    let offset = active.getBoundingClientRect().top - container.getBoundingClientRect().top
+    const remember = () => {
+      offset = active.getBoundingClientRect().top - container.getBoundingClientRect().top
+    }
+    const resize = new ResizeObserver(() => {
+      if (!active.clientWidth || width === active.clientWidth) return
+      width = active.clientWidth
+      if (offset >= -4 && offset <= 120 && !active.contains(document.activeElement)) {
+        container.scrollTop +=
+          active.getBoundingClientRect().top - container.getBoundingClientRect().top - offset
+      }
+    })
+    resize.observe(active)
+    container.addEventListener('scroll', remember)
+    return () => {
+      resize.disconnect()
+      container.removeEventListener('scroll', remember)
+    }
+  }
+  function revealStep() {
+    const active = region.querySelector<HTMLElement>('.activeStep')
+    if (!active) return
+    revealTab(active)
+    region.scrollTo({
+      top:
+        region.scrollTop +
+        active.getBoundingClientRect().top -
+        region.getBoundingClientRect().top -
+        95,
+      behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
+    })
+  }
   function showFields() {
     savedGuide = assistant?.snapshot()
     detail = true
     void tick().then(() => {
-      region.scrollTop = 0
+      revealStep()
       const panel = region.querySelector<HTMLElement>('.manual')
-      revealTab(panel)
       panel?.querySelector<HTMLElement>('.backchat')?.focus({ preventScroll: true })
     })
   }
+  // Only UI outcomes belong here. Device-local notes and recipient lists stay in the widget.
+  setContext('workflowStep', (step: string, text: string) => {
+    lines.push(checkpoint(step, text))
+    void tick().then(revealStep)
+  })
   let outcome = $state('')
   let result = $state.raw<unknown>(null),
     busy = $state(false),
@@ -110,9 +152,9 @@
       values.title ||
       subjectForRecord() ||
       label ||
-      subjectFor(route)
+      (route.startsWith('?device') ? 'Zweites Gerät einrichten' : subjectFor(route))
     const snapshot: ChatRecord = {
-      path: route,
+      path: route.startsWith('/beitraege?') ? '/beitraege' : route,
       title: topic.slice(0, 160),
       version: baseVersion,
       lines,
@@ -196,8 +238,12 @@
   setContext('refreshTask', async (note: boolean) => {
     if (card) {
       await invalidateAll()
+      lines.push(
+        note
+          ? checkpoint('Notiz gespeichert', 'Als private Notiz gespeichert.')
+          : checkpoint('Entwurf aktualisiert', 'Entwurf gespeichert. Bitte erneut prüfen.'),
+      )
       await load(card.url)
-      done = note ? 'Als private Notiz gespeichert.' : 'Entwurf gespeichert. Bitte erneut prüfen.'
     }
   })
   function local(url: URL) {
@@ -206,7 +252,7 @@
       (url.pathname === base || url.pathname.startsWith(base + '/'))
     )
   }
-  async function load(url: URL, form: unknown = null) {
+  async function load(url: URL, form: unknown = null, picked = false) {
     if (!local(url)) throw Error()
     const parts = url.pathname.slice(base.length).split('/').filter(Boolean)
     const entry = Object.entries(modules).find(([key]) => {
@@ -231,16 +277,14 @@
     rememberedFiles = {}
     first = !started
     if (first) lines = opening.slice()
-    else if (
-      card?.url.pathname !== url.pathname &&
-      !(
-        card?.url.pathname.endsWith('/neu') &&
-        card.url.pathname.slice(0, -3) ===
-          url.pathname.slice(0, url.pathname.lastIndexOf('/') + 1) &&
-        url.searchParams.get('step') === 'review'
-      )
-    )
-      lines = []
+    if (card && (card.url.pathname !== url.pathname || picked)) {
+      // Keep the transcript visible, but do not pass a previous record to a writing request.
+      lines = lines.map((line) => ({ ...line, local: true }))
+      detail = false
+      if (!card.url.pathname.endsWith('/neu')) priorCopy = undefined
+    }
+    const selected = selection(url.pathname.slice(base.length) + url.search)
+    if (selected && (picked || (first && !restore && !lines.at(-1)?.step))) lines.push(selected)
     started = true
     guide = undefined
     reviewingPage = false
@@ -249,6 +293,7 @@
     if (response.data.options && parts[0] === 'katzen')
       Object.assign(options, response.data.options)
     card = { View: component.default, url, data: { ...response.data, assistant: true } }
+    label = ''
     const record = response.data.cat ?? response.data.drafts?.[0] ?? response.data.content
     const subject = record?.name && record?.location ? record.name + ' · ' + record.location : ''
     visited(url.pathname.slice(base.length) + url.search, subject)
@@ -312,19 +357,9 @@
       if (pageDraft && !detail && (!first || (!proposal && !savedGuide))) reviewingPage = true
     }
     await tick()
-    ready = !!(input || linkToPreview || lines.length)
-    const active = region.querySelector<HTMLElement>('.activeStep')
-    if (active && (!guide || reviewingPage)) {
-      revealTab(active)
-      region.scrollTo({
-        top:
-          region.scrollTop +
-          active.getBoundingClientRect().top -
-          region.getBoundingClientRect().top -
-          105,
-        behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
-      })
-    } else region.scrollTop = 0
+    ready = section !== '/offline' && !!(input || linkToPreview || lines.length)
+    if (!guide || reviewingPage || detail) revealStep()
+    else region.scrollTop = 0
   }
   async function follow(url: URL, anchor: HTMLElement | null = null) {
     if (busy || (dirty && !(await confirmAction(anchor, 'Ungespeicherte Eingaben verwerfen?'))))
@@ -336,9 +371,13 @@
     busy = true
     problem = done = ''
     try {
-      const switching = !!card
-      await load(url)
-      if (switching) revealTab(region)
+      const picked =
+        !!card &&
+        (card.url.pathname !== url.pathname ||
+          ['task', 'event', 'post', 'revision', 'entity'].some(
+            (key) => url.searchParams.get(key) !== card?.url.searchParams.get(key),
+          ))
+      await load(url, null, picked)
     } catch {
       problem = 'Aufgabe nicht verfügbar. Verbindung und Anmeldung prüfen.'
     } finally {
@@ -453,15 +492,9 @@
         return
       }
       if (next.type === 'error') throw Error()
-      if (action.search === '?/review' && form === guide && form.querySelector('[name=message]')) {
-        priorCopy = card.data.draft
-        lines.push({
-          role: 'assistant',
-          step: 'Antwort entworfen',
-          text: 'Prüfe deine private Antwort und den Empfänger.',
-          local: true,
-        })
-      }
+      const command = action.search.match(/^\?\/(\w+)/)?.[1] ?? 'default'
+      const area = card.url.pathname.slice(base.length).split('/')[1] ?? ''
+      if (command === 'review' && area === 'posteingang') priorCopy = card.data.draft
       if (savedStep) {
         priorCopy =
           card.data.content ?? (card.data.draft as { content?: unknown } | undefined)?.content
@@ -477,14 +510,17 @@
           text: 'Du hast alle Sprachfassungen und Angaben bestätigt. Prüfe jetzt die Vorschau.',
           local: true,
         })
+      } else {
+        const step = confirmed(area, command, body)
+        if (step) lines.push(step)
       }
       dirty = false
-      await invalidateAll()
-      const terminal = action.search.match(/^\?\/(publish|send|discard|close)(?:&|$)/)
+      const terminal = ['publish', 'send', 'discard', 'close', 'approve'].includes(command)
       if (terminal) {
         ready = false
-        finishChat(terminal[1] === 'discard')
+        await finishChat(command === 'discard', JSON.parse(JSON.stringify(lines)))
       }
+      await invalidateAll()
       if (finish) {
         if (next.type === 'redirect') {
           const dest = new URL(next.location, card.url)
@@ -496,9 +532,12 @@
       if (next.type === 'redirect') {
         const dest = new URL(next.location, card.url)
         if (!local(dest)) {
+          guide = undefined
           card = undefined
           if (dest.origin === location.origin) outcome = dest.href
           done = 'Vorgang abgeschlossen.'
+          await tick()
+          revealStep()
         } else await load(dest)
       } else await load(card.url, next.data)
     } catch {
@@ -557,7 +596,7 @@
   data-sveltekit-preload-data="off"
 >
   {#if !card && !problem && !done}
-    {#each opening as line, i (i)}<p>{line.text}</p>{/each}
+    {#each opening as line, i (i)}<ChatLine {line} />{/each}
     <Thinking />
   {:else if busy}<Thinking />{/if}
   {#if translating}<p role="status">
@@ -570,8 +609,12 @@
       >
     </div>{/if}
   {#if problem}<p role="alert">{problem}</p>{/if}
-  {#if done}<p role="status">{done}</p>
-    {#if outcome}<a class="action" href={outcome}>Ergebnis ansehen</a>{/if}{/if}
+  {#if done}
+    {#each lines as line, i (i)}<ChatLine {line} />{/each}
+    <div class="activeStep kaiWidget" role="status">
+      {#if outcome}<a class="action" href={outcome}>Ergebnis ansehen</a>{:else}{done}{/if}
+    </div>
+  {/if}
   {#if stale}
     <section class="next">
       <strong>Der Entwurf hat eine neuere Fassung.</strong>
@@ -579,16 +622,18 @@
         Deine früheren Angaben wurden nicht übertragen. Öffne die aktuelle Fassung über Aufgaben.
       </p>
     </section>
-    {#each lines as line, i (i)}<p>{line.text}</p>{/each}
+    {#each lines as line, i (i)}<ChatLine {line} />{/each}
   {:else if card}
+    {#if !guide || detail || reviewingPage}
+      {#each lines as line, i (i)}<ChatLine {line} />{/each}
+    {/if}
     {#key card}
-      {#if !guide || reviewingPage}
-        {#each lines as line, i (i)}<ChatLine {line} />{/each}
-      {/if}
       <div
+        {@attach trackStep}
         class={[
           'activeStep',
           {
+            kaiWidget: !guide || detail || reviewingPage,
             embedded: guide && !detail && !reviewingPage,
             manual: guide && detail && !reviewingPage,
           },
@@ -659,14 +704,6 @@
 <style>
   .activeStep.embedded {
     display: contents;
-  }
-  .activeStep:not(.embedded) {
-    min-width: 0;
-    background: #fffdf9;
-    border: 1px solid var(--kh-border-divider);
-    border-radius: 20px;
-    padding: 12px;
-    overflow-wrap: anywhere;
   }
   .activeStep :global(.paper) {
     margin-block: 8px;
@@ -746,9 +783,7 @@
     position: static;
   }
   .activeStep.manual {
-    border: 0;
-    padding: 0;
-    background: transparent;
+    padding: 12px;
   }
   .manual .backchat {
     width: auto;

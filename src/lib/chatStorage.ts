@@ -162,7 +162,7 @@ export class Recorder {
     if (this.active === task) this.active = undefined
     return !this.pending
   }
-  async finish(discard: boolean) {
+  async finish(discard: boolean, lines?: ChatRecord['lines']) {
     this.stopped = true
     if (!(await this.flush()) || !this.latest) return
     try {
@@ -170,6 +170,7 @@ export class Recorder {
       else
         await this.storage.save(this.ref, {
           ...this.latest,
+          lines: lines ?? this.latest.lines,
           done: true,
           guide: undefined,
           files: {},

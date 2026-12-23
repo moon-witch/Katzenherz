@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { getContext } from 'svelte'
+  const step = getContext<(title: string, text: string) => void>('workflowStep')
   import EditorialReview from '$lib/EditorialReview.svelte'
   import { page } from '$app/state'
   import PreviewFrame from '$lib/PreviewFrame.svelte'
@@ -213,7 +215,12 @@
               Videobeschreibung · {p.videoAlt?.[data.lang] || p.videoAlt?.de}
             </p>{/if}
           <a href={path + '?step=review'}>Zurück zur Prüfung</a>
-          {#if !final}<button onclick={() => (final = true)}>Empfänger prüfen</button>{:else}
+          {#if !final}<button
+              onclick={() => {
+                final = true
+                step?.('Vorschau angesehen', 'Prüfe jetzt, wer das Update erhält.')
+              }}>Empfänger prüfen</button
+            >{:else}
             <h2>Letzte Prüfung</h2>
             <p>
               {data.cat.name} · {data.cat.location} · Privater Verlauf · Keine öffentliche Veröffentlichung

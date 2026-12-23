@@ -13,6 +13,7 @@
     type LocalDraft,
     type Scope,
   } from '$lib/offline/drafts'
+  const step = getContext<(title: string, text: string) => void>('workflowStep')
   const openUploads = getContext<() => void>('openOfflineUploads')
   let { data } = $props()
   let scope = $state<Scope>(),
@@ -54,6 +55,7 @@
       if (answer.status === 'ready') {
         await discard(scope.editor, scope.device, draft.id)
         await refresh('')
+        step?.('Übertragung abgeschlossen', 'Der private Entwurf ist bereit zur Prüfung.')
         message =
           'Entwurf gespeichert · Nicht veröffentlicht. Öffne den Entwurf zur Prüfung und Freigabe.'
       } else
@@ -121,6 +123,7 @@
     try {
       await verify()
       await discard(scope.editor, scope.device, selected.id)
+      step?.('Notiz verworfen', 'Die lokale Kopie wurde gelöscht.')
       await refresh()
     } catch {
       message = 'Löschen nicht bestätigt.'
@@ -182,6 +185,7 @@
       }
       const id = crypto.randomUUID()
       await capture(scope, text, files, id, selected?.id)
+      step?.('Lokal gesichert', 'Deine Notiz ist nur auf diesem Gerät gespeichert.')
       form.reset()
       selected = undefined
       text = ''

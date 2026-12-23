@@ -1,0 +1,96 @@
+import type { Message } from './chat'
+
+// Receipts are local UI history. Never copy request bodies, tokens or recipient data into them.
+export function receipt(step: string, text: string): Message {
+  return { role: 'assistant', local: true, step, text }
+}
+
+const areas: Record<string, string> = {
+  katzen: 'Katzenprofil',
+  inhalte: 'Geschichte',
+  aktionen: 'Spendenaktion',
+  seiten: 'Webseite',
+  gedenken: 'Lebensstatus',
+  entwuerfe: 'Paten-Update',
+  posteingang: 'Privates Gespräch',
+  beitraege: 'Zahlung',
+  instagram: 'Instagram-Beitrag',
+  verlauf: 'Version',
+  offline: 'Offline-Uploads',
+}
+
+export function selection(path: string) {
+  const [route, query] = path.split('?')
+  const params = new URLSearchParams(query)
+  const [, area, id, sub] = route.split('/')
+  if (params.has('task'))
+    return receipt('Entwurf ausgewählt', 'Du kannst das Update jetzt weiterbearbeiten.')
+  if (area === 'verlauf' && params.has('event'))
+    return receipt('Aktivität ausgewählt', 'Du kannst den Vorgang jetzt prüfen.')
+  if (area === 'verlauf' && params.has('revision'))
+    return receipt('Version ausgewählt', 'Vergleiche die Änderungen vor dem Wiederherstellen.')
+  if (area === 'verlauf' && params.has('entity'))
+    return receipt('Verlauf geöffnet', 'Hier findest du die zugehörigen Versionen.')
+  if (area === 'entwuerfe' && id === 'neu' && params.has('animal'))
+    return receipt('Katze ausgewählt', 'Bitte prüfe die Zielgruppe für das Update.')
+  if (params.has('device'))
+    return receipt('Gerätefreigabe geöffnet', 'Prüfe die Anfrage auf deinem zweiten Gerät.')
+  if (sub === 'seite')
+    return receipt('Gedenkseite ausgewählt', 'Der Entwurf bleibt bis zur Freigabe privat.')
+  if (!areas[area] || !(id || params.has('post') || params.has('event'))) return
+  if (id === 'neu') return
+  return receipt(areas[area] + ' ausgewählt', 'Du arbeitest jetzt am ausgewählten Eintrag.')
+}
+
+export function confirmed(area: string, action: string, data: FormData): Message | undefined {
+  switch (action) {
+    case 'publish':
+      if (area === 'entwuerfe')
+        return receipt(
+          'Update freigegeben',
+          'Das Update ist für die geprüfte Zielgruppe verfügbar.',
+        )
+      if (area === 'katzen')
+        return receipt('Profil freigegeben', 'Die geprüften Änderungen wurden übernommen.')
+      return receipt(
+        (area === 'gedenken' ? 'Gedenkseite' : areas[area]) + ' veröffentlicht',
+        'Die freigegebene Fassung ist jetzt öffentlich.',
+      )
+    case 'send':
+      return receipt('Antwort gesendet', 'Deine Antwort bleibt im privaten Gespräch.')
+    case 'discard':
+      return receipt('Entwurf verworfen', 'Die veröffentlichte Fassung bleibt unverändert.')
+    case 'close':
+      return area === 'aktionen'
+        ? receipt('Aktion abgeschlossen', 'Die Aktion nimmt keine weiteren Spenden an.')
+        : receipt('Gespräch abgeschlossen', 'Die Unterhaltung bleibt zum Nachlesen erhalten.')
+    case 'sync':
+      return receipt('Abruf angefordert', 'Prüfe den Verbindungsstatus und die offenen Beiträge.')
+    case 'review':
+      if (area === 'instagram')
+        return data.has('ignore')
+          ? receipt('Beitrag übersprungen', 'Es wurde kein Entwurf erstellt.')
+          : receipt('Zuordnung bestätigt', 'Prüfe jetzt den Entwurf und die Zielgruppe.')
+      if (area === 'posteingang')
+        return receipt('Antwort entworfen', 'Prüfe deine private Antwort und den Empfänger.')
+      return receipt(
+        'Prüfung abgeschlossen',
+        'Du hast die Angaben bestätigt. Prüfe jetzt die Vorschau.',
+      )
+    case 'record':
+      return receipt('Todesfall erfasst', 'Die Meldung ist privat. Prüfe die offenen Aufgaben.')
+    case 'complete':
+      return receipt('Nachsorge dokumentiert', 'Der gewählte Schritt ist gespeichert.')
+    case 'restore':
+      return receipt('Version wiederhergestellt', 'Der neue Entwurf braucht eine eigene Freigabe.')
+    case 'approve':
+      return receipt('Gerät bestätigt', 'Die Registrierung ist fünf Minuten lang möglich.')
+    case 'retry':
+      return receipt('Kündigung erneut angefordert', 'Prüfe den Status später erneut.')
+    case 'default':
+      if (area === 'beitraege')
+        return data.get('retry') === 'stop'
+          ? confirmed(area, 'retry', data)
+          : receipt('Zahlung abgeglichen', 'Prüfe das Ergebnis im Vorgang.')
+  }
+}

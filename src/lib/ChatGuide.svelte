@@ -4,6 +4,7 @@
   import { findOption, type ProfileOptions } from './profileOptions'
   const options = getContext<ProfileOptions>('profileOptions')
   import InlineFields from './InlineFields.svelte'
+  import { receipt } from './workflow'
   import ChatLine from './ChatLine.svelte'
   import { fieldLanguage } from './editorial'
   import StoryChanges from '$lib/StoryChanges.svelte'
@@ -164,6 +165,7 @@
         local,
       },
     )
+    lines.push(receipt(label(f).slice(0, 160), valueOf(f) ? 'Angabe übernommen.' : 'Übersprungen.'))
     dirty()
     version++
     advance()
@@ -230,7 +232,9 @@
         !findOption(options[input.name === 'location' ? 'location' : 'personality'], value),
     )
     archiveOffer()
-    lines.push({ role: 'user', text: 'Vorschlag übernommen' })
+    lines.push(
+      receipt('Vorschlag übernommen', 'Du kannst die Angaben vor dem Speichern noch ändern.'),
+    )
     for (const { input, value } of edits) {
       if (!input) continue
       assign(input, value)
@@ -497,46 +501,49 @@
       <button class="pill" onclick={() => select(current)}>Zurück zur Eingabe</button>
     {:else if current}
       {#key current}
-        <div class="bubble" aria-live="polite">
-          <small>{label(current)}</small><b>{question(current)}</b>
-          {#if valueOf(current) && !['checkbox', 'file', 'select-one'].includes(current.type)}
-            <p>{valueOf(current)}</p>{/if}
-        </div>
-        {#if current.hasAttribute('data-choice')}
-          <ProfilePicker field={current} selected={() => current && record(current)} />
-        {:else if current instanceof HTMLSelectElement}
-          {#each [...current.options] as opt, i (i)}<button
-              class="pill"
-              disabled={opt.disabled}
-              onclick={() => current && set(current, opt.value)}>{opt.textContent}</button
-            >{/each}
-        {:else if current.type === 'checkbox'}
-          <button class="pill" onclick={() => current && set(current, 'yes')}>Ja</button>
-          {#if !current.required}<button class="pill" onclick={() => current && set(current, 'no')}
-              >Nein</button
-            >{/if}
-        {:else if current.type === 'file'}
-          {#each fields.filter((f) => f === current || (current?.name === 'photo' && ['camera', 'video'].includes(f.name))) as mediaInput (mediaInput.name)}
-            {#if mediaInput instanceof HTMLInputElement}
-              <label class="upload"
-                >{label(mediaInput)}<input
-                  aria-label={label(mediaInput)}
-                  type="file"
-                  name={mediaInput.name}
-                  accept={mediaInput.accept}
-                  capture={mediaInput.name === 'camera' ? 'environment' : undefined}
-                  onchange={(e) => attach(e.currentTarget)}
-                /></label
-              >
-            {/if}{/each}
-        {/if}
-        {#if !current.required || valueOf(current)}
-          {#if current.type !== 'checkbox'}<button
-              class="pill"
-              onclick={() => current && record(current)}
-              >{valueOf(current) ? 'So lassen' : 'Überspringen'}</button
-            >{/if}
-        {/if}
+        <section class="questionWidget kaiWidget" aria-label={label(current)}>
+          <div class="bubble" aria-live="polite">
+            <small>{label(current)}</small><b>{question(current)}</b>
+            {#if valueOf(current) && !['checkbox', 'file', 'select-one'].includes(current.type)}
+              <p>{valueOf(current)}</p>{/if}
+          </div>
+          {#if current.hasAttribute('data-choice')}
+            <ProfilePicker field={current} selected={() => current && record(current)} />
+          {:else if current instanceof HTMLSelectElement}
+            {#each [...current.options] as opt, i (i)}<button
+                class="pill"
+                disabled={opt.disabled}
+                onclick={() => current && set(current, opt.value)}>{opt.textContent}</button
+              >{/each}
+          {:else if current.type === 'checkbox'}
+            <button class="pill" onclick={() => current && set(current, 'yes')}>Ja</button>
+            {#if !current.required}<button
+                class="pill"
+                onclick={() => current && set(current, 'no')}>Nein</button
+              >{/if}
+          {:else if current.type === 'file'}
+            {#each fields.filter((f) => f === current || (current?.name === 'photo' && ['camera', 'video'].includes(f.name))) as mediaInput (mediaInput.name)}
+              {#if mediaInput instanceof HTMLInputElement}
+                <label class="upload"
+                  >{label(mediaInput)}<input
+                    aria-label={label(mediaInput)}
+                    type="file"
+                    name={mediaInput.name}
+                    accept={mediaInput.accept}
+                    capture={mediaInput.name === 'camera' ? 'environment' : undefined}
+                    onchange={(e) => attach(e.currentTarget)}
+                  /></label
+                >
+              {/if}{/each}
+          {/if}
+          {#if !current.required || valueOf(current)}
+            {#if current.type !== 'checkbox'}<button
+                class="pill"
+                onclick={() => current && record(current)}
+                >{valueOf(current) ? 'So lassen' : 'Überspringen'}</button
+              >{/if}
+          {/if}
+        </section>
       {/key}
     {:else if list}
       <InlineFields {fields} bind:language={editLanguage} submit={save} {busy} />
@@ -634,8 +641,15 @@
 </div>
 
 <style>
+  .questionWidget .bubble {
+    max-width: 100%;
+    border: none;
+    padding: 0;
+    margin: 0;
+  }
+
   @media (prefers-reduced-motion: no-preference) {
-    .messages > :is(.summary, .bubble, button) {
+    .messages > :is(.summary, .bubble, .questionWidget, button) {
       animation: appear 0.24s ease-out;
     }
     @keyframes appear {

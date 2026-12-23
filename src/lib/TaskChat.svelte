@@ -30,7 +30,23 @@
     edit: string
     refresh?: (note: boolean) => Promise<void>
   } = $props()
-  let dialog: HTMLDialogElement
+  import { revealTab } from './tabMotion'
+  let revising = $state(false)
+  let trigger: HTMLButtonElement
+  let widget = $state<HTMLElement>()
+  async function toggle(open: boolean) {
+    problem = ''
+    revising = open
+    await tick()
+    if (open && widget) {
+      revealTab(widget)
+      widget.focus({ preventScroll: true })
+      widget.scrollIntoView({
+        block: 'start',
+        behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
+      })
+    } else trigger.focus()
+  }
   const drafts = getContext<Map<string, string>>('noteDrafts')
   let body = $state(untrack(() => drafts?.get(task.id) ?? '')),
     busy = $state(false),
@@ -62,7 +78,7 @@
       if (note) drafts?.delete(task.id)
       await (refresh ? refresh(note) : invalidateAll())
       if (note) body = ''
-      else dialog.close()
+      else revising = false
       status = note ? 'Als private Notiz gespeichert.' : 'Entwurf gespeichert. Bitte erneut prüfen.'
       await tick()
       if (note) form.scrollIntoView({ block: 'nearest' })
@@ -85,7 +101,7 @@
 </div>
 <div class="bottom">
   {#if status}<small role="status">{status}</small>{/if}
-  {#if problem}<p role="alert">{problem}</p>{/if}
+  {#if problem && !revising}<p role="alert">{problem}</p>{/if}
   <form
     class="composer"
     name="note"
@@ -99,11 +115,9 @@
       type="button"
       class="attach"
       aria-label="Text, Foto oder Video bearbeiten"
-      onclick={(event) => {
-        event.currentTarget.focus()
-        problem = ''
-        dialog.showModal()
-      }}><Icon name="image" /></button
+      bind:this={trigger}
+      aria-expanded={revising}
+      onclick={() => toggle(!revising)}><Icon name="image" /></button
     >
     <textarea
       name="body"
@@ -125,43 +139,48 @@
     <button aria-label="Notiz speichern" disabled={busy || offline}><Icon name="up" /></button>
   </form>
 </div>
-<dialog bind:this={dialog} aria-label="Entwurf bearbeiten">
-  {#key task.version}
-    <form
-      method="POST"
-      name="revise"
-      action={edit.split('/entwuerfe/')[0] + '?/revise'}
-      enctype="multipart/form-data"
-      onsubmit={send}
-      {@attach fromAction(keyboard)}
-    >
-      {@render identity()}
-      <button type="button" class="close" onclick={() => dialog.close()}>Schliessen ×</button>
-      <h2>Entwurf · {task.name ?? 'Mitfutter-Katze'}</h2>
-      <label
-        >Nachricht<textarea name="story" rows="4" required maxlength="8000" value={task.story}
-        ></textarea></label
+{#if revising}<section
+    class="revision kaiWidget"
+    bind:this={widget}
+    tabindex="-1"
+    aria-label="Entwurf bearbeiten"
+  >
+    {#key task.version}
+      <form
+        method="POST"
+        name="revise"
+        action={edit.split('/entwuerfe/')[0] + '?/revise'}
+        enctype="multipart/form-data"
+        onsubmit={send}
+        {@attach fromAction(keyboard)}
       >
-      <WritingHelp
-        section="update"
-        language="de"
-        version={task.version}
-        task={task.id}
-        enabled={writing}
-      />
-      <MobileAttachments
-        draft={{ id: task.id, image: task.image, video: task.video, content: { alt: task.alt } }}
-      />
-      <p>
-        Speichern setzt die Freigabe zurück. Bei Medienwechsel Bildtexte und Rechte neu prüfen.
-        Übersetzungen vor Veröffentlichung abgleichen.
-      </p>
-      {#if problem}<p role="alert">{problem}</p>{/if}
-      <button disabled={busy || offline}>Entwurf speichern</button>
-      <a href={edit}>Sprachen, Rechte und Ziel bearbeiten →</a>
-    </form>
-  {/key}
-</dialog>
+        {@render identity()}
+        <button type="button" class="close" onclick={() => toggle(false)}>Schliessen ×</button>
+        <h2>Entwurf · {task.name ?? 'Mitfutter-Katze'}</h2>
+        <label
+          >Nachricht<textarea name="story" rows="4" required maxlength="8000" value={task.story}
+          ></textarea></label
+        >
+        <WritingHelp
+          section="update"
+          language="de"
+          version={task.version}
+          task={task.id}
+          enabled={writing}
+        />
+        <MobileAttachments
+          draft={{ id: task.id, image: task.image, video: task.video, content: { alt: task.alt } }}
+        />
+        <p>
+          Speichern setzt die Freigabe zurück. Bei Medienwechsel Bildtexte und Rechte neu prüfen.
+          Übersetzungen vor Veröffentlichung abgleichen.
+        </p>
+        {#if problem}<p role="alert">{problem}</p>{/if}
+        <button disabled={busy || offline}>Entwurf speichern</button>
+        <a href={edit}>Sprachen, Rechte und Ziel bearbeiten →</a>
+      </form>
+    {/key}
+  </section>{/if}
 
 <style>
   .notes {
@@ -215,16 +234,8 @@
     color: var(--kh-text-accent);
     background: white;
   }
-  dialog {
-    border: none;
-    border-radius: 22px;
-    width: min(94%, 650px);
-    max-height: 88dvh;
-    overscroll-behavior: contain;
-    color: inherit;
-  }
-  dialog::backdrop {
-    background: #17382e66;
+  .revision {
+    scroll-margin: 12px;
   }
   .close {
     justify-self: end;

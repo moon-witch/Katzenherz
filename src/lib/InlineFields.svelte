@@ -40,7 +40,7 @@
   }
 </script>
 
-<section class="inlineEditor" aria-label="Angaben bearbeiten" {@attach revealTab}>
+<section class="inlineEditor kaiWidget" aria-label="Angaben bearbeiten" {@attach revealTab}>
   <strong>Was möchtest du ändern?</strong>
   {#if translated}<LanguagePicker bind:value={language} />{/if}
   {#key language}
@@ -120,11 +120,6 @@
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     gap: 12px;
-    padding: 16px;
-    background: white;
-    border: 1px solid var(--kh-border-divider);
-    border-radius: 20px;
-    margin-block: 12px;
   }
   fieldset {
     margin: 0;

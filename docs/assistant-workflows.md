@@ -45,6 +45,12 @@ Open **Kai (介) → Start → Alle Aufgabenbereiche** to see all 15 entries. So
 | Offline erfassen | Prepare the device, save notes with photo or video locally and resume interrupted uploads online. | Transfer creates a private update draft. Keep the device until transfer succeeds. |
 | Zweites Gerät einrichten | Approve a pending passkey enrolment request for an additional device from a verified editor session. | First enrolment, lost-device recovery and administrative revocation need operator support. |
 
+### Standard chat interaction
+
+All 15 entries use the same conversation pattern. Show the current choice, input, review or protected action in a widget inside Kai. After a successful step, leave a short muted confirmation above the next widget. Keep earlier messages available when opening a record from a list. A saved editorial change can be expanded to inspect the submitted fields. Completed conversations retain the outcome without replaying controls.
+
+When adding a workflow, use the [shared task card](../src/lib/TaskCard.svelte) and [step confirmations](../src/lib/workflow.ts). Keep the existing server checks. A selection or text suggestion is provisional. Record a successful save, publication or send only after the server confirms it. Never put device codes, payment references or recipient lists into confirmations. Keep device-local offline captures on that device until the editor transfers them.
+
 ### Shared actions across workflows
 
 | Editor goal | How it works today |

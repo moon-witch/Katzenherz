@@ -28,7 +28,15 @@
     max-width: 95%;
     overflow-wrap: anywhere;
   }
-  .receipt > strong,
+  .receipt > strong {
+    color: #51665a;
+    font-size: 14px;
+    margin-inline: 6px;
+  }
+  .receipt > strong + .note {
+    display: inline;
+    margin: 0;
+  }
   details {
     display: block;
     border: 1px solid var(--kh-border-divider);
