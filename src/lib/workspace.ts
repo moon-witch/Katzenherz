@@ -1,3 +1,5 @@
+export const assistantName = 'Minka'
+
 export const views = [
   ['', 'Heute', 'home'],
   ['katzen', 'Katzen', 'paw'],

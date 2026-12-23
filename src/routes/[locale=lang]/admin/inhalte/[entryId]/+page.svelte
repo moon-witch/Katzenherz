@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { assistantName } from '$lib/workspace'
   import StoryDetails from './StoryDetails.svelte'
   import EditorialReview from '$lib/EditorialReview.svelte'
   import { page } from '$app/state'
@@ -24,7 +25,7 @@
   >{:else if !data.assistant}{#key data.entry}{#if d}<StoryDetails {data} draft={d} />{:else}<h1>
         Neue Geschichte
       </h1>
-      <p>Beginne eine Geschichte in der Assistenz.</p>{/if}{/key}{:else}
+      <p>Schreib mit {assistantName} eine Geschichte.</p>{/if}{/key}{:else}
   <a href={base}>← Geschichten</a>
   <h1>
     {data.step === 'edit'

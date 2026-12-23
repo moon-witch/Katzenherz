@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { assistantName } from '$lib/workspace'
   import EditorialReview from '$lib/EditorialReview.svelte'
   import { page } from '$app/state'
   import PreviewFrame from '$lib/PreviewFrame.svelte'
@@ -61,8 +62,8 @@
     >
   </section>
   <p>
-    Zum Ändern „Chat“ öffnen und „Hier weiterarbeiten“ wählen. Erst deine Freigabe ersetzt den
-    öffentlichen Text.
+    Zum Ändern „{assistantName}“ öffnen und „Hier weiterarbeiten“ wählen. Erst deine Freigabe
+    ersetzt den öffentlichen Text.
   </p>{:else}
   <div class="finance">
     <a href={'/' + data.locale} data-sveltekit-reload>{install[data.locale].site} →</a>

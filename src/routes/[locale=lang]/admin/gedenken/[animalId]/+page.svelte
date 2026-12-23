@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { assistantName } from '$lib/workspace'
   import Postcard from '$lib/Postcard.svelte'
   import { money, when } from '$lib/giving'
   import { mediaURL } from '$lib/profile'
@@ -24,8 +25,8 @@
       und persönliche Gespräche mit den Paten.
     </p>
     {#if !data.assistant}<p>
-        Nur wenn der Tod bestätigt ist, öffne „Chat“ und wähle „Hier weiterarbeiten“. Das Öffnen
-        dieser Seite ändert nichts.
+        Nur wenn der Tod bestätigt ist, öffne „{assistantName}“ und wähle „Hier weiterarbeiten“. Das
+        Öffnen dieser Seite ändert nichts.
       </p>
       <a href={root + '/katzen/' + data.animal}>Zum Katzenprofil</a>{/if}
   </section>

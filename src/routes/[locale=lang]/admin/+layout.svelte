@@ -4,7 +4,16 @@
   import { page } from '$app/state'
   import { pushState, afterNavigate, invalidate } from '$app/navigation'
   import { tick, onMount, setContext, untrack } from 'svelte'
-  import { classify, editsCat, identify, tasks, intents, views, type Intent } from '$lib/workspace'
+  import {
+    assistantName,
+    classify,
+    editsCat,
+    identify,
+    tasks,
+    intents,
+    views,
+    type Intent,
+  } from '$lib/workspace'
   import { askOpenAI, sensitive, type Suggestion } from '$lib/dialog'
   import { sections, association } from '$lib/association'
   import { onDestroy } from 'svelte'
@@ -619,23 +628,28 @@
   aria-expanded={shown}
   aria-controls="assistant"
   onclick={open}
-  ><Icon name="chat" /><span>Chat</span>{#if data.queue.length}<b>{data.queue.length}</b
+  aria-label={assistantName +
+    (data.queue.length
+      ? ` öffnen · ${data.queue.length} ${data.queue.length === 1 ? 'offene Aufgabe' : 'offene Aufgaben'}`
+      : ' öffnen')}
+  ><Icon name="catChat" size={24} /><span>{assistantName}</span>{#if data.queue.length}<b
+      >{data.queue.length}</b
     >{/if}</button
 >
 <dialog
   id="assistant"
   class={{ wide }}
   bind:this={panel}
-  aria-label="Assistenz"
+  aria-label={assistantName}
   oncancel={(e) => {
     e.preventDefault()
     minimise()
   }}
 >
   <div class="cap">
-    <Icon name="chat" />
+    <Icon name="catChat" size={24} />
     <div>
-      Assistenz<small
+      {assistantName}<small
         >{protectedMode && mode === 'work'
           ? 'Geschützt · ohne KI'
           : mode === 'work' && subject
@@ -789,7 +803,7 @@
       {#if message}<p class="prompt" role="status">{message}</p>{/if}
       {#if mode === 'start' || mode === 'queue'}
         {#if mode === 'start'}
-          <div class="prompt greeting"><strong>Wie kann ich dir helfen?</strong></div>
+          <div class="prompt greeting"><strong>Miau! Wie kann ich dir helfen?</strong></div>
         {:else}
           <h2>Offene <em>Aufgaben</em></h2>
         {/if}

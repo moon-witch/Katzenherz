@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { assistantName } from '$lib/workspace'
   import type { PageData } from './$types'
   import type { Campaign } from '$lib/server/campaigns'
   import Meter from '$lib/Campaign.svelte'
@@ -172,7 +173,7 @@
       </div>
     {/key}
   {:else}<h1>Neue Aktion</h1>
-    <p>Beginne eine Spendenaktion in der Assistenz.</p>{/if}
+    <p>Starte mit {assistantName} eine Spendenaktion.</p>{/if}
 </div>
 <svelte:head
   ><title

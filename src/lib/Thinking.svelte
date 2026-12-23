@@ -1,4 +1,8 @@
-<div role="status" aria-label="Die Assistenz antwortet"><i></i><i></i><i></i></div>
+<script lang="ts">
+  import { assistantName } from './workspace'
+</script>
+
+<div role="status" aria-label={assistantName + ' antwortet'}><i></i><i></i><i></i></div>
 
 <style>
   div {
