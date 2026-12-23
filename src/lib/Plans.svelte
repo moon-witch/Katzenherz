@@ -1,4 +1,5 @@
 <script lang="ts">
+  import ConfirmButton from '$lib/ConfirmButton.svelte'
   import { coverage, stopLabel } from './coverage'
   import { mediaURL } from './profile'
   import { impact } from './impact'
@@ -90,17 +91,24 @@
       >{/if}
     {#if billing && plan.state === 'active'}
       {#each ['cancel', 'revoke'] as action (action)}
-        <details name={'stop-' + plan.id}>
-          <summary>{action === 'cancel' ? t.stop : c.revoke}</summary>
-          <p>{c.effect}</p>
-          <p>{t.until} · {when(data.locale, plan.paidEnd)}</p>
-          <form method="POST">
-            <input type="hidden" name="contract" value={plan.id} />
-            <button name="confirm" value={action}
-              >{action === 'cancel' ? t.confirm : c.confirm}</button
-            >
-          </form>
-        </details>
+        <form method="POST">
+          <input type="hidden" name="contract" value={plan.id} />
+          <ConfirmButton
+            label={action === 'cancel' ? t.stop : c.revoke}
+            action={action === 'cancel' ? t.confirm : c.confirm}
+            locale={data.locale}
+            value={action}
+            question={(plan.name ?? messages[data.locale].colony) +
+              ' · ' +
+              plan.location +
+              ' — ' +
+              c.effect +
+              ' ' +
+              t.until +
+              ' · ' +
+              when(data.locale, plan.paidEnd)}
+          />
+        </form>
       {/each}
     {/if}
   </section>
@@ -153,12 +161,7 @@
     display: flex;
     width: fit-content;
   }
-  details[open] {
-    position: static;
-    box-shadow: none;
-    padding: 0;
-  }
-  summary {
-    color: var(--kh-palette-rose);
+  form {
+    margin-top: 12px;
   }
 </style>

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import ConfirmButton from '$lib/ConfirmButton.svelte'
   import GiftCard from '$lib/GiftCard.svelte'
   import { gifts } from '$lib/gifts'
   import { money, giving } from '$lib/giving'
@@ -26,10 +27,12 @@
           <form method="POST">
             <input type="hidden" name="id" value={item.id} />
             <input type="hidden" name="generation" value={item.generation} />
-            <label class="choice"
-              ><input type="checkbox" name="confirm" required />{t.confirm}</label
-            >
-            <button>{t.replace}</button>
+            <ConfirmButton
+              label={t.replace}
+              question={item.name + ' · ' + t.confirm + '?'}
+              value="yes"
+              locale={data.locale}
+            />
           </form>
         {/if}
       </div>

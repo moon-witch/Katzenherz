@@ -1376,8 +1376,8 @@ async function reply(
   await first.reload()
   await expect(first.getByText(answer)).toHaveCount(1)
   expect((await second.request.get(thread)).status()).toBe(404)
-  await editor.locator('form[action="?/close"] [name=confirm]').check()
   await editor.getByText('Frage abschließen').click()
+  await editor.locator('dialog.decision').getByText('Frage abschließen').click()
   await expect(editor.locator('.taskcard[aria-busy=false] [role=status]')).toContainText(
     'Abgeschlossen',
   )
@@ -1946,7 +1946,6 @@ async function campaignJourney(
     'Schlafhäuser für Katzen in Chania',
   )
   await editor.getByText('Aktion abschliessen').click()
-  await editor.locator('form[action="?/close"] [name=confirm]').check()
   await editor.getByText('Abschluss bestätigen').click()
   await expect(editor.getByRole('heading', { name: /abgeschlossen/ })).toBeVisible()
   expect(

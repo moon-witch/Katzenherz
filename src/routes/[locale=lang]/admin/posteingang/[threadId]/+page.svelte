@@ -1,4 +1,5 @@
 <script lang="ts">
+  import ConfirmButton from '$lib/ConfirmButton.svelte'
   import { getContext } from 'svelte'
   import StoryChanges from '$lib/StoryChanges.svelte'
   const previous = getContext<() => { body?: string } | undefined>('previousCopy')
@@ -57,11 +58,11 @@
       {#if !row.closed}
         <form action="?/close" method="POST" class="paper">
           <input type="hidden" name="version" value={row.version} />
-          <label class="choice"
-            ><input required name="confirm" type="checkbox" value="close" />Gespräch schliessen und
-            ungesendete Antwort verwerfen. Danach ist nur Lesen möglich.</label
-          >
-          <button>Frage abschließen</button>
+          <ConfirmButton
+            label="Frage abschließen"
+            question="Gespräch schliessen und ungesendete Antwort verwerfen? Danach ist nur Lesen möglich."
+            value="close"
+          />
         </form>
       {/if}
       {#if data.notices.length}

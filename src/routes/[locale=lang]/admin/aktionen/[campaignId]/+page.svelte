@@ -1,4 +1,5 @@
 <script lang="ts">
+  import ConfirmButton from '$lib/ConfirmButton.svelte'
   import CampaignDetails from './CampaignDetails.svelte'
   import EditorialReview from '$lib/EditorialReview.svelte'
   import { page } from '$app/state'
@@ -275,22 +276,19 @@
     {/if}
   {/if}
   {#if live?.open && d && data.step === 'edit'}
-    <details class="paper">
-      <summary>Aktion abschliessen</summary>
-      <form action="?/close" method="POST">
-        <input type="hidden" name="version" value={d.version ?? ''} />
-        <input type="hidden" name="revision" value={live.revision ?? ''} />
-        <p>
-          Neue Spenden stoppen sofort. Offene Zahlungen gehen bei Eingang zur Prüfung. Ergebnisse
-          und Berichte bleiben sichtbar. Erstattungen zählen weiterhin.
-        </p>
-        <label class="choice"
-          ><input name="confirm" value="close" type="checkbox" required />„{live.title}“ endgültig
-          schliessen</label
-        >
-        <button disabled={offline}>Abschluss bestätigen</button>
-      </form>
-    </details>
+    <form class="paper" action="?/close" method="POST">
+      <input type="hidden" name="version" value={d.version ?? ''} />
+      <input type="hidden" name="revision" value={live.revision ?? ''} />
+      <ConfirmButton
+        label="Aktion abschliessen"
+        action="Abschluss bestätigen"
+        value="close"
+        disabled={offline}
+        question={'„' +
+          live.title +
+          '“ endgültig schliessen? Neue Spenden stoppen sofort. Offene Zahlungen gehen bei Eingang zur Prüfung. Ergebnisse und Berichte bleiben sichtbar. Erstattungen zählen weiterhin.'}
+      />
+    </form>
   {/if}
   <a href={base}>Alle Aktionen →</a>
 {/if}
