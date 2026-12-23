@@ -4,6 +4,14 @@
 
 Local development and isolated staging are active. Production remains out of scope. The first local demonstration starts with a supervised editor passkey and a manually entered profile. A supporter can filter the catalogue, choose a heart, sign in with a Mailpit code, see the favourite in another authenticated context and remove it. A different account sees its own records only.
 
+## Shared profile choices and account navigation · 23 December 2026
+
+[Release f919a62](https://github.com/moon-witch/Katzenherz/actions/runs/51307992835) includes 537182a. The account link opens the locale’s admin area for passkey-verified editors and the member area for supporters. The passkey requirement and sign-out controls remain in place.
+
+German profile personality and location fields now use searchable choices with explicit permanent additions. Existing locations and current profile descriptions supplement eight starter traits and Chania and Peristeri. Translated personality text remains editable independently. Migration 0033 adds a shared options table with unique normalized keys. Adding an option requires a verified editor session, records an audit event and has no publishing effect. New options are available on the next profile load.
+
+Build, type checks, lint, 28 unit tests and eight browser tests passed locally. The browser suite covers sign-in routing, membership boundaries, saved choices, duplicate handling, reload and profile publication. Isolated staging verified both account destinations and the same options across desktop Chromium and mobile WebKit. The synthetic credential was revoked and the service removed. Shared staging health, access and navigation passed. Twelve sampled public pages matched the previous deployment. No test options were added to shared staging.
+
 ## Inline editing and multilingual review · 23 December 2026
 
 [Release 91565f7](https://github.com/moon-witch/Katzenherz/actions/runs/51300769576) keeps completed selection, draft and review cards above the active step. The editor can change multiple fields in the chat, switch languages and expand earlier steps. Selection and draft notes stay local to the editor conversation and are excluded from AI context. The detailed editor remains available. New tasks can still start with guided questions.
