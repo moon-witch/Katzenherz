@@ -632,7 +632,7 @@
       </p>{/if}
     {#if notice}<p role="alert">{notice}</p>{/if}
     {#if waiting}<Thinking />
-      <button class="pill" onclick={() => requestController?.abort()}>Abbrechen</button>
+      <button class="pill" onclick={() => requestController?.abort()}>Antwort stoppen</button>
     {:else if hiding}
       <section class="summary kaiWidget" aria-label="Profil ausblenden">
         {#if profileRemoval(lines.findLast((l) => l.role === 'user')?.text ?? '') === 'delete'}

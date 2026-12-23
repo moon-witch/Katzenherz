@@ -80,6 +80,7 @@
     if (shown && mode !== lastMode) {
       revealTab(panel.querySelector<HTMLElement>(':scope > .body, :scope > .work:not([hidden])'))
     }
+    if (mode !== lastMode) stopError = ''
     if (!shown || mode !== lastMode) meaning = null
     if (!shown || mode !== lastMode || !showHelp) help = null
     lastMode = mode
@@ -212,6 +213,7 @@
     })
   }
   async function finishChat(discard: boolean, transcript?: Message[]) {
+    ended = true
     await writer?.finish(discard, transcript)
   }
   $effect(() => {
@@ -337,6 +339,55 @@
       issue = 'Gespräch wurde geändert. Lade den Verlauf erneut.'
     }
   }
+  let ended = $state(false)
+  let stopping = $state(false)
+  let stopError = $state('')
+  let canStop = $derived(
+    mode === 'work'
+      ? !ended
+      : ['select', 'pages', 'clarify'].includes(mode) || (mode === 'all' && lines.length > 0),
+  )
+  async function abandon(anchor: HTMLButtonElement) {
+    const work = mode === 'work'
+    const session = work ? writer : starter
+    if (
+      !(await confirmAction(
+        anchor,
+        'Aufgabe abbrechen und diesen Chat löschen? Gespeicherte Entwürfe und bereits ausgeführte Änderungen bleiben erhalten.',
+        'Aufgabe abbrechen',
+        'de',
+        'Weiterarbeiten',
+      ))
+    )
+      return
+    if (!canStop || work !== (mode === 'work') || session !== (work ? writer : starter) || sending)
+      return
+    stopping = true
+    stopError = ''
+    cancel()
+    try {
+      await session?.abandon()
+      if (work) {
+        writer = undefined
+        pinned = actual = subject = pendingPath = ''
+        pinnedLines = []
+        pinnedProposal = restore = undefined
+        locked = false
+      }
+      selected = []
+      saved = ''
+      newSession()
+      await tick()
+    } catch (error) {
+      stopError =
+        error instanceof Error ? error.message : 'Abbrechen fehlgeschlagen. Bitte erneut versuchen.'
+    } finally {
+      stopping = false
+    }
+    await tick()
+    if (!stopError)
+      panel.querySelector<HTMLTextAreaElement>('.ask textarea')?.focus({ preventScroll: true })
+  }
   function newSession() {
     cancel()
     void starter?.flush()
@@ -354,6 +405,7 @@
     saved = ''
     text = ''
 
+    ended = false
     generation++
     pinnedProposal = item ? undefined : proposal
     pinnedLines = item ? item.state.lines : lines
@@ -855,7 +907,7 @@
     {#if !narrow}<button aria-label="Breite ändern" onclick={() => (wide = !wide)}>↔</button>{/if}
     <button aria-label="Minimieren" onclick={minimise}>×</button>
   </div>
-  <div class="tabs" data-tabs="pill" {@attach tabStrip}>
+  <div class="tabs" inert={stopping} data-tabs="pill" {@attach tabStrip}>
     <button aria-pressed={mode === 'start'} onclick={newSession}>Start</button>
     <button
       aria-pressed={mode === 'queue'}
@@ -876,14 +928,27 @@
     >
     <button aria-pressed={mode === 'history'} onclick={historyList}>Chats</button>
   </div>
-  {#if saved && mode !== 'history'}
-    {#if saved === 'Gespeichert' || saved === 'Speichert …'}
-      <span class="sync" role="status"
-        >{saved === 'Gespeichert' ? 'Chat gespeichert' : 'Chat wird gespeichert …'}</span
-      >
-    {:else}
-      <button class="sync" onclick={() => void flush()}>{saved}</button>
-    {/if}
+  {#if canStop || (saved && mode !== 'history')}
+    <div class="progress">
+      {#if canStop}
+        <button
+          class="stopTask"
+          disabled={sending || stopping}
+          onclick={(e) => abandon(e.currentTarget)}
+          >{stopping ? 'Wird abgebrochen …' : 'Aufgabe abbrechen'}</button
+        >
+      {/if}
+      {#if saved && mode !== 'history'}
+        {#if saved === 'Gespeichert' || saved === 'Speichert …'}
+          <span class="sync" role="status"
+            >{saved === 'Gespeichert' ? 'Chat gespeichert' : 'Chat wird gespeichert …'}</span
+          >
+        {:else}
+          <button class="sync" onclick={() => void flush()}>{saved}</button>
+        {/if}
+      {/if}
+    </div>
+    {#if stopError}<small role="alert">{stopError}</small>{/if}
   {/if}
   {#if offline}<small>Offline · Stand möglicherweise veraltet</small>{/if}
   {#if mode === 'history'}
@@ -939,7 +1004,7 @@
       {:else}<p>Deine Gespräche erscheinen hier, sobald du eine Aufgabe beginnst.</p>{/if}
     </div>
   {:else if mode !== 'work'}
-    <div class="body">
+    <div class="body" inert={stopping}>
       {#if mode === 'start' && segment}
         <button
           class="context"
@@ -962,7 +1027,7 @@
           {#each lines as line, i (i)}<p class={line.role === 'user' ? 'userline' : 'prompt'}>
               {line.text}
             </p>{/each}
-          {#if thinking}<Thinking /><button class="chip" onclick={cancel}>Abbrechen</button>
+          {#if thinking}<Thinking /><button class="chip" onclick={cancel}>Antwort stoppen</button>
           {:else if lines.at(-1)?.text === deletionReply || profileRemoval(lastRequest) === 'delete'}
             <button class="chip" onclick={() => chooseProfile(true)}>Löschung prüfen</button>
             <button
@@ -1081,7 +1146,7 @@
         >
       {/if}
     </div>
-    <form class="ask" onsubmit={send}>
+    <form class="ask" inert={stopping} onsubmit={send}>
       <textarea
         rows="2"
         readonly={thinking}
@@ -1094,7 +1159,7 @@
     </form>
   {:else if protectedMode}<small>Geschützte Aufgabe · keine Weitergabe an KI</small>{/if}
   {#if pendingPath && mode === 'work'}
-    <div class="switching" role="group" aria-label="Aufgabe wechseln">
+    <div class="switching" inert={stopping} role="group" aria-label="Aufgabe wechseln">
       <strong>Wie möchtest du mit diesem Chat fortfahren?</strong>
       <button class="chip" onclick={() => (pendingPath = '')}>Bei dieser Aufgabe bleiben</button>
       <button
@@ -1128,7 +1193,7 @@
     </div>
   {/if}
   {#if pinned}
-    <div class="work" hidden={mode !== 'work'}>
+    <div class="work" inert={stopping} hidden={mode !== 'work'}>
       {#if mode === 'work' && pinnedLines.length && !locked && (actual.startsWith('/beitraege') || actual.includes('?manage=1') || actual.startsWith('/werkstatt/ruecknahme'))}
         <button class="chip returnChat" onclick={returnToChat}>← Zurück zum Gespräch</button>
       {/if}
@@ -1262,6 +1327,27 @@
   .journal .remove:hover {
     color: var(--kh-palette-berry);
     background: var(--kh-palette-mist);
+  }
+  .progress {
+    display: flex;
+    align-items: center;
+    flex: none;
+  }
+  .progress .sync {
+    margin-left: auto;
+    min-width: 0;
+  }
+  .stopTask {
+    font-size: 14px;
+    min-height: 44px;
+    background: transparent;
+    color: var(--kh-palette-berry);
+    border: none;
+    box-shadow: none;
+    padding: 4px 12px;
+  }
+  .stopTask:hover {
+    text-decoration: underline;
   }
   button.sync {
     min-height: 44px;

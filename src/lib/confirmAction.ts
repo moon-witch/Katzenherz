@@ -6,6 +6,7 @@ export function confirmAction(
   question: string,
   action = 'Verwerfen',
   locale: Locale = 'de',
+  dismiss?: string,
 ): Promise<boolean> {
   if (!target?.isConnected || document.querySelector('.decision[open]'))
     return Promise.resolve(false)
@@ -20,7 +21,8 @@ export function confirmAction(
   const cancel = document.createElement('button')
   const accept = document.createElement('button')
   cancel.type = accept.type = 'button'
-  cancel.textContent = locale === 'en' ? 'Cancel' : locale === 'el' ? 'Ακύρωση' : 'Abbrechen'
+  cancel.textContent =
+    dismiss ?? (locale === 'en' ? 'Cancel' : locale === 'el' ? 'Ακύρωση' : 'Abbrechen')
   accept.textContent = action
   actions.append(cancel, accept)
   dialog.append(text, actions)

@@ -107,6 +107,7 @@ export class Recorder {
   private pending?: { state: ChatRecord; files: Record<string, File> }
   private active?: Promise<void>
   private stopped = false
+  private abandoning = false
   private last = ''
   private timer?: ReturnType<typeof setTimeout>
   constructor(
@@ -133,6 +134,7 @@ export class Recorder {
   async flush(): Promise<boolean> {
     clearTimeout(this.timer)
     if (this.active) await this.active
+    if (this.abandoning) return false
     if (!this.pending) return !this.active
     const batch = this.pending
     this.pending = undefined
@@ -161,6 +163,28 @@ export class Recorder {
     await task
     if (this.active === task) this.active = undefined
     return !this.pending
+  }
+  // Wait for any in-flight autosave so removal uses its new revision. Never
+  // persist a pending edit just to cancel it, or remove another tab's changes.
+  async abandon() {
+    if (this.stopped) return
+    this.abandoning = this.stopped = true
+    clearTimeout(this.timer)
+    await this.active
+    try {
+      if (this.ref.revision) await this.storage.remove(this.ref)
+    } catch (error) {
+      this.abandoning = this.stopped = false
+      if (this.pending) this.notify('Nicht gespeichert · erneut versuchen')
+      throw error
+    }
+    const files = [
+      ...Object.values(this.latest?.files ?? {}),
+      ...Object.values(this.pending?.state.files ?? {}),
+    ]
+    this.pending = undefined
+    for (const file of new Map(files.map((file) => [file.id, file])).values())
+      void forget(file).catch(() => {})
   }
   async finish(discard: boolean, lines?: ChatRecord['lines']) {
     this.stopped = true
