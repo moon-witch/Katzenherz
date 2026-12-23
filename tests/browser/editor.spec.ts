@@ -1874,6 +1874,23 @@ async function campaignJourney(
   expect(await (await guest.request.get(live)).text()).not.toContain(
     'Schlafhäuser für Katzen in Chania',
   )
+  const reader = await editor.context().newPage()
+  await reader.goto('/de/admin/aktionen')
+  const row = reader.locator('.fund[href="' + path + '"]')
+  await expect(row).toContainText('Änderungen im Entwurf')
+  await expect(row.locator('progress')).toHaveAttribute('max', '300025')
+  await row.click()
+  const view = reader.locator('.fundraiser')
+  await expect(view.locator('.purpose')).toHaveText(terms.purpose)
+  await view.getByRole('button', { name: 'Mein Entwurf' }).click()
+  await expect(view.locator('.purpose')).toHaveText('Schlafhäuser für Katzen in Chania')
+  await expect(view.locator('img')).toHaveAttribute('src', /preview=1/)
+  await expect(view.locator('progress')).toHaveAttribute('max', '300025')
+  await expect(view.locator('.facts')).toContainText(terms.source)
+  await view.locator('select').selectOption('en')
+  await expect(view.locator('.purpose')).toHaveText('Shelters for cats')
+  await view.locator('select').selectOption('el')
+  await expect(view.getByRole('status')).toContainText('deutschen Text')
   const revised = await approve()
   await editor.locator('.final button').click()
   await outcome(editor)
@@ -1897,8 +1914,8 @@ async function campaignJourney(
   simulate(paid, 'paid')
   simulate(paid, 'paid')
   await openTask(editor, path)
-  await expect(editor.locator('progress')).toHaveAttribute('value', '1250')
-  await expect(editor.locator('progress')).toHaveAttribute('max', '310025')
+  await expect(editor.locator('.taskcard progress')).toHaveAttribute('value', '1250')
+  await expect(editor.locator('.taskcard progress')).toHaveAttribute('max', '310025')
   await capture('fundraiserOpen')
   const history = '/de/admin/verlauf?revision=' + ready.version
   await openTask(editor, history)
@@ -1906,7 +1923,7 @@ async function campaignJourney(
   await expect(editor.locator('.taskcard')).toHaveAttribute('data-path', new RegExp(path + '$'))
   await expect(editor.locator('[name=purpose]')).toHaveValue(terms.purpose)
   await expect(editor.locator('[name=target]')).toHaveValue('3100.25')
-  await expect(editor.locator('progress')).toHaveAttribute('value', '1250')
+  await expect(editor.locator('.taskcard progress')).toHaveAttribute('value', '1250')
   expect(await (await guest.request.get(live)).text()).toContain(
     'Schlafhäuser für Katzen in Chania',
   )
@@ -1948,8 +1965,31 @@ async function campaignJourney(
   await expect(guest.locator('progress')).toHaveAttribute('value', '1000')
   await expect(guest.locator('.meter')).toContainText('Erstattungen 2,50 CHF')
   await openTask(editor, path)
-  await expect(editor.locator('progress')).toHaveAttribute('value', '1000')
+  await expect(editor.locator('.taskcard progress')).toHaveAttribute('value', '1000')
   await expect(editor.locator('main')).toContainText('Erstattungen 2,50 CHF')
+  await reader.goto('/de/admin/aktionen')
+  await expect(row).toContainText('Abgeschlossen')
+  await row.click()
+  await expect(view.locator('.amounts dt')).toHaveText(['Bestätigt', 'Erstattungen', 'Netto'])
+  await expect(view.locator('.amounts dd')).toHaveText(['12,50 CHF', '2,50 CHF', '10,00 CHF'])
+  await expect(view.locator('form')).toHaveCount(0)
+  await expect(view.locator('progress')).toHaveAttribute('value', '1000')
+  await expect
+    .poll(() => view.locator('img').evaluate((i) => (i as HTMLImageElement).naturalWidth))
+    .toBeGreaterThan(0)
+  for (const width of [1440, 390, 320]) {
+    await reader.setViewportSize({ width, height: width === 1440 ? 960 : 844 })
+    await expect
+      .poll(() => reader.evaluate(() => document.documentElement.scrollWidth))
+      .toBeLessThanOrEqual(width)
+    if (process.env.KH_CAT_CAPTURE)
+      await reader.screenshot({
+        path: '.local/action' + width + '.png',
+        fullPage: true,
+        animations: 'disabled',
+      })
+  }
+  await reader.close()
   simulate(paid, 'refund', crypto.randomUUID(), '1000')
   await guest.reload()
   await expect(guest.locator('progress')).toHaveAttribute('value', '0')

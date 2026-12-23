@@ -81,7 +81,7 @@ export function appeal(c: Campaign, l: Locale) {
     href: '/' + l + '/aktionen/' + c.slug,
   }
 }
-export function day(c: Campaign, l: Locale) {
+export function day(c: { closes: string; closedAt?: string | null }, l: Locale) {
   return new Date(c.closedAt ?? new Date(c.closes).getTime() - 1).toLocaleDateString(l, {
     timeZone: 'Europe/Zurich',
     dateStyle: 'long',

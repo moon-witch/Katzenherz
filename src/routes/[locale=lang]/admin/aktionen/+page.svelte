@@ -1,15 +1,132 @@
 <script lang="ts">
+  import { money } from '$lib/giving'
+  import { appeal, day } from '$lib/journey'
+  import Campaign from '$lib/Campaign.svelte'
+  import Icon from '$lib/Icon.svelte'
   let { data } = $props()
   let base = $derived('/' + data.locale + '/admin/aktionen/')
+  let rows = $derived(
+    data.items.map((item) => ({
+      item,
+      src: item.live
+        ? appeal(item.live, 'de').src
+        : item.image
+          ? '/api/campaigns/' + item.version + '?preview=1'
+          : '',
+    })),
+  )
 </script>
 
-<h1>Spendenaktionen</h1>
+<svelte:head><title>Spendenaktionen · KatzenHerz Redaktion</title></svelte:head>
+<h1>Spendenaktionen <em>· {data.items.length}</em></h1>
 {#if data.assistant}<a class="action" href={base + 'neu'}>Neue Aktion →</a>{/if}
-{#each data.items as item (item.id)}
-  <p class="paper">
-    <a href={base + item.id}>{item.title} →</a><br />
-    {item.open ? 'Offen' : item.released ? 'Abgeschlossen' : 'Entwurf'}{item.draft && item.open
-      ? ' · Änderungen im Entwurf'
-      : ''}
-  </p>
-{/each}
+<div class="funds">
+  {#each rows as { item, src } (item.id)}
+    <a class="fund" href={base + item.id}>
+      <div class="intro">
+        {#if src}<img loading="lazy" {src} width="116" height="116" alt="" />{/if}
+        <div>
+          <div class="tags">
+            {#if item.live}<strong>{item.live.open ? 'Offen' : 'Abgeschlossen'}</strong>{/if}
+            {#if item.draft}<strong
+                >{item.approved
+                  ? 'Geprüfter Entwurf'
+                  : item.live
+                    ? 'Änderungen im Entwurf'
+                    : 'Entwurf'}</strong
+              >{/if}
+          </div>
+          <h2>{item.title}</h2>
+          <p>{item.purpose}</p>
+        </div>
+      </div>
+      {#if item.live}
+        <Campaign campaign={item.live} locale={data.locale} meterOnly />
+      {:else}
+        <p>Ziel <b>{money(data.locale, item.target)}</b> · Geplant bis {day(item, data.locale)}</p>
+      {/if}
+      <span>Details <Icon name="arrow" size={16} /></span>
+    </a>
+  {:else}
+    <p>Noch keine Spendenaktionen.</p>
+  {/each}
+</div>
+
+<style>
+  .funds {
+    container-type: inline-size;
+    margin-top: 20px;
+  }
+  .fund {
+    display: block;
+    overflow-wrap: anywhere;
+    border: 1px solid #dedacd;
+    background: white;
+    border-radius: 22px;
+    padding: clamp(16px, 3cqi, 30px);
+    margin-bottom: 18px;
+  }
+  .fund:hover,
+  .fund:focus-visible {
+    border-color: var(--kh-palette-berry);
+  }
+  .intro {
+    display: flex;
+    align-items: center;
+    gap: 22px;
+  }
+  .intro > div {
+    min-width: 0;
+  }
+  img {
+    object-fit: cover;
+    border-radius: 16px;
+    flex-shrink: 0;
+  }
+  .tags,
+  span {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    font-size: 15px;
+  }
+  strong {
+    background: #edf1e8;
+    padding: 4px 10px;
+    border-radius: 18px;
+  }
+  h2 {
+    font-size: clamp(24px, 4cqi, 32px);
+    margin: 10px 0 0;
+  }
+  p {
+    margin: 8px 0;
+    font-weight: 400;
+  }
+  .intro p {
+    display: -webkit-box;
+    line-clamp: 2;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  span {
+    margin-top: 10px;
+    color: var(--kh-palette-berry);
+    font-weight: 800;
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
+  @container (max-width:540px) {
+    .intro {
+      display: block;
+    }
+    img {
+      float: right;
+      width: 76px;
+      height: 76px;
+      margin: 0 0 10px 10px;
+    }
+  }
+</style>

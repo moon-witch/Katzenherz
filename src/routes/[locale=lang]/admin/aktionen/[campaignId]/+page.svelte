@@ -1,4 +1,5 @@
 <script lang="ts">
+  import CampaignDetails from './CampaignDetails.svelte'
   import EditorialReview from '$lib/EditorialReview.svelte'
   import { page } from '$app/state'
   import PreviewFrame from '$lib/PreviewFrame.svelte'
@@ -50,11 +51,7 @@
         detail
         preview
       />{/if}</PreviewFrame
-  >{:else if !data.assistant}<h1>{p?.title ?? live?.title ?? 'Spendenaktion'}</h1>
-  <p>{p?.purpose ?? live?.purpose}</p>
-  {#if live}<p>
-      {money(data.locale, live.total)} · {live.open ? 'Offen' : 'Abgeschlossen'}
-    </p>{/if}{:else}
+  >{:else if !data.assistant}{#key data.id}<CampaignDetails {data} {preview} />{/key}{:else}
   <h1>
     Spendenaktion <em
       >{data.step === 'edit'

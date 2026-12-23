@@ -10,15 +10,50 @@ export const load: PageServerLoad = async ({ locals, params, url }) => {
   const sql = locals.db.$client
   const fresh = params.campaignId === 'neu'
   const id = fresh ? crypto.randomUUID() : uuid(params.campaignId)
-  const draft = fresh ? null : await working(sql, id)
-  if (!fresh && (!draft || (draft.author && draft.author !== locals.editor))) error(404)
-  const live = draft?.released ? (await results(sql, draft.slug))[0] : null
+  const head = fresh ? null : await working(sql, id)
+  const other = head?.author && head.author !== locals.editor
+  if (
+    !fresh &&
+    (!head ||
+      (other &&
+        (!head.released || url.searchParams.has('_card') || url.searchParams.has('vorschau'))))
+  )
+    error(404)
+  const draft = other ? null : head
+  const live = head?.released ? (await results(sql, head.slug))[0] : null
   const lang = url.searchParams.get('lang') ?? 'de',
     step = url.searchParams.get('step')
   const [date] = await sql<
     { today: string }[]
   >`select (clock_timestamp() at time zone 'Europe/Zurich')::date::text today`
+  const details =
+    fresh || url.searchParams.has('_card') || url.searchParams.has('vorschau')
+      ? null
+      : {
+          released: head?.released,
+          versions: Array.from(
+            await sql<
+              {
+                version: string
+                saved: string
+                published: string | null
+                featured: boolean
+                source: string | null
+                restored: boolean
+              }[]
+            >`
+    select version,created as saved,published,coalesce((content->>'featured')::boolean,false) as featured,
+    case when author=${locals.editor} then content->>'source' end as source,"restoredFrom" is not null as restored
+    from campaign_revisions where campaign=${id} and version in (${live?.revision ?? null},${draft?.version ?? null})`,
+          ),
+          reports: Array.from(
+            await sql<
+              { entry: string; title: string; published: string }[]
+            >`select entry,content->>'title' title,published from published_stories where campaign=${id} order by published desc,entry`,
+          ),
+        }
   return {
+    details,
     id,
     draft,
     live,
