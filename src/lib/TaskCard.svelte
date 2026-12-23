@@ -127,6 +127,9 @@
   })
   function subjectForRecord() {
     const data = card?.data
+    const cat = data?.cat as { name?: string; location?: string } | undefined
+    if (cat?.location && card?.url.pathname.startsWith(base + '/entwuerfe/'))
+      return 'Update · ' + (cat.name ?? 'Mitfutter-Katze') + ' · ' + cat.location
     const copy = (data?.content ?? (data?.draft as { content?: unknown })?.content) as
       { name?: string; location?: string; title?: string } | undefined
     return copy?.name ? [copy.name, copy.location].filter(Boolean).join(' · ') : copy?.title

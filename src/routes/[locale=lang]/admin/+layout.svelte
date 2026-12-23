@@ -166,6 +166,9 @@
   let saved = $state('')
   let issue = $state('')
   let chats = $state<Summary[]>([])
+  let finished = $state(false)
+  let ongoing = $derived(chats.filter((chat) => !chat.done))
+  let completed = $derived(chats.filter((chat) => chat.done))
   let loading = $state(false)
   let transcript = $state.raw<ChatRecord>()
   const storage = new ChatStorage(untrack(() => data.stamp))
@@ -217,6 +220,14 @@
       (checks) => !checks.includes(false),
     )
   }
+  // Older chats can carry the route segment instead of a human-readable title.
+  function historyTitle(title: string) {
+    return (
+      views.find(([path]) => path === title)?.[1] ??
+      Object.values(tasks).find((task) => task.path === '/' + title)?.label ??
+      (title === 'seiten' ? 'Webseiten' : title === 'gedenken' ? 'Lebensstatus' : title)
+    )
+  }
   async function historyList() {
     cancel()
     loading = true
@@ -225,7 +236,8 @@
     mode = 'history'
     try {
       if (!(await flush())) issue = 'Nicht alle Eingaben sind gesichert.'
-      chats = await storage.list()
+      chats = (await storage.list()).map((chat) => ({ ...chat, title: historyTitle(chat.title) }))
+      finished = !ongoing.length && completed.length > 0
     } catch {
       issue = 'Verlauf nicht erreichbar. Bitte Verbindung prüfen.'
     } finally {
@@ -689,39 +701,59 @@
   {#if offline}<small>Offline · Stand möglicherweise veraltet</small>{/if}
   {#if mode === 'history'}
     <div class="body journal">
-      <h2>Deine <em>Chats</em></h2>
+      <div class="history-head">
+        <h2>Deine <em>Chats</em></h2>
+        {#if !loading && !transcript}<button class="chip" onclick={newSession}
+            >＋ Neues Gespräch</button
+          >{/if}
+      </div>
       {#if issue}<p role="alert">{issue}</p>{/if}
       {#if loading}<Thinking />
       {:else if transcript}
         <button class="chip" onclick={() => (transcript = undefined)}>Alle Chats</button>
-        <h3>{transcript.title}</h3>
+        <h3>{historyTitle(transcript.title)}</h3>
         {#each transcript.lines as line, i (i)}<p
             class={line.role === 'user' ? 'userline' : 'prompt'}
           >
             {line.text}
           </p>{/each}
-      {:else}
-        <button class="chip" onclick={newSession}>＋ Neues Gespräch</button>
-        {#each chats as chat (chat.id)}
-          <article>
-            <button class="line" onclick={() => resume(chat.id)}>
-              <span
-                ><strong>{chat.title}</strong><small
-                  >{chat.done ? 'Abgeschlossen' : 'Fortsetzen'} · {when(
-                    data.locale,
-                    chat.updated,
-                  )}</small
-                ></span
-              >
-            </button><button
-              class="chip"
-              aria-haspopup="dialog"
-              aria-label={'Chat löschen · ' + chat.title}
-              onclick={(e) => removeChat(chat, e.currentTarget)}>×</button
-            >
-          </article>
-        {:else}<p>Deine Gespräche erscheinen hier, sobald du eine Aufgabe beginnst.</p>{/each}
-      {/if}
+      {:else if chats.length}
+        <div class="history-filter" role="group" aria-label="Chatstatus">
+          <button aria-pressed={!finished} onclick={() => (finished = false)}
+            >Fortsetzen <span>{ongoing.length}</span></button
+          >
+          <button aria-pressed={finished} onclick={() => (finished = true)}
+            >Abgeschlossen <span>{completed.length}</span></button
+          >
+        </div>
+        {#key finished}
+          <ul aria-label={finished ? 'Abgeschlossene Chats' : 'Offene Chats'}>
+            {#each finished ? completed : ongoing as chat (chat.id)}
+              <li>
+                <button class="line" onclick={() => resume(chat.id)}>
+                  <Icon name={finished ? 'check' : 'chat'} size={18} />
+                  <span
+                    ><strong>{chat.title}</strong><time datetime={chat.updated}
+                      >{when(data.locale, chat.updated)}</time
+                    ></span
+                  >
+                </button>
+                <button
+                  class="remove"
+                  aria-haspopup="dialog"
+                  aria-label={'Chat löschen · ' + chat.title}
+                  onclick={(e) => removeChat(chat, e.currentTarget)}
+                  ><Icon name="trash" size={17} /></button
+                >
+              </li>
+            {:else}
+              <li class="empty">
+                {finished ? 'Noch keine abgeschlossenen Gespräche.' : 'Keine offenen Gespräche.'}
+              </li>
+            {/each}
+          </ul>
+        {/key}
+      {:else}<p>Deine Gespräche erscheinen hier, sobald du eine Aufgabe beginnst.</p>{/if}
     </div>
   {:else if mode !== 'work'}
     <div class="body">
@@ -898,20 +930,92 @@
 </dialog>
 
 <style>
-  .journal article {
+  .history-head,
+  .history-filter,
+  .journal li {
     display: flex;
     align-items: center;
-    border-bottom: 1px solid var(--kh-border-divider);
-    gap: 8px;
   }
-  .journal article .line {
-    flex: 1;
+  .history-head {
+    justify-content: space-between;
+    gap: 4px;
+    flex-wrap: wrap;
+  }
+  .history-head h2,
+  .history-head .chip,
+  .journal ul {
+    margin: 0;
+  }
+  .history-filter {
+    margin: 10px 0 4px;
+    padding: 3px;
+    border-radius: 16px;
+    background: var(--kh-palette-mist);
+  }
+  .history-filter button,
+  .journal .remove {
+    min-height: 44px;
+    padding: 4px;
+    font-size: 14px;
+    background: none;
+    color: inherit;
+    border: none;
+    box-shadow: none;
+    border-radius: 13px;
+  }
+  .history-filter button {
+    flex: 1 1 auto;
     min-width: 0;
     overflow-wrap: anywhere;
   }
-  .journal article .chip {
-    font-size: 22px;
-    min-width: 44px;
+  .history-filter button[aria-pressed='true'] {
+    background: white;
+    box-shadow: 0 1px 4px #17382e20;
+    color: var(--kh-palette-berry);
+  }
+  .history-filter span {
+    font-size: 13px;
+    font-variant-numeric: tabular-nums;
+    margin-left: 3px;
+  }
+  .journal ul {
+    padding: 0;
+    list-style: none;
+  }
+  .journal li {
+    border-bottom: 1px solid var(--kh-border-divider);
+  }
+  .journal .empty {
+    padding: 14px 4px;
+    font-size: 15px;
+  }
+  .journal .line {
+    flex: 1;
+    min-width: 0;
+    padding: 7px 5px;
+    border: 0;
+    border-radius: 10px;
+    line-height: 1.25;
+    gap: 11px;
+    font-size: 15px;
+    overflow-wrap: anywhere;
+  }
+  .journal time {
+    display: block;
+    font-size: 13px;
+    font-weight: 600;
+    margin-top: 1px;
+  }
+  .journal .remove {
+    width: 44px;
+    flex: none;
+    display: grid;
+    place-items: center;
+    color: var(--kh-palette-fern);
+  }
+  .journal .remove:hover {
+    color: var(--kh-palette-berry);
+    background: var(--kh-palette-mist);
   }
   .sync {
     display: block;
@@ -930,7 +1034,7 @@
     }
     dialog
       :global(
-        :is(.bubble, .me, .summary, .userline, .prompt, .next, .journal article, [role='status'])
+        :is(.bubble, .me, .summary, .userline, .prompt, .next, .journal ul, [role='status'])
       ) {
       animation: appear 0.24s cubic-bezier(0.16, 1, 0.3, 1);
     }
