@@ -1,4 +1,5 @@
 <script lang="ts">
+  import EditorialReview from '$lib/EditorialReview.svelte'
   import { page } from '$app/state'
   import PreviewFrame from '$lib/PreviewFrame.svelte'
   import FinalReview from '$lib/FinalReview.svelte'
@@ -35,7 +36,7 @@
         : 'Vorschau & Zusammenfassung'}
   </h1>
   <p>
-    {data.cat.name || 'Mitfutter-Katze'} · {data.cat.location} · {data.id.slice(-8)} · Manuelle Eingabe
+    {data.cat.name || 'Mitfutter-Katze'} · {data.cat.location}
   </p>
   {#if form?.problem}<p role="alert">
       {form.problem} <a href={path + '/seite'}>Entwurf öffnen</a>
@@ -92,38 +93,12 @@
       <button disabled={offline}>Entwurf speichern und prüfen</button>
     </form>
   {:else if d && p && data.step === 'review'}
-    <Memorial
-      id={data.id}
-      name={data.cat.name}
-      locale="de"
-      copy={copyFor(p, 'de')}
-      image={!!d.photo}
-      preview
-    />
-    {#if d.photo}<p>Alternativtext · {p.alt}</p>{/if}
+    <p>{data.cat.name} · Öffentliche Gedenkseite</p>
+    {#if d.photo}<img src={'/api/gedenken/' + data.id + '?preview=1'} alt={p.alt} />{/if}
     <a href={path + '/seite'}>Bearbeiten</a>
     <form class="paper" method="POST" action="?/review">
       <input type="hidden" name="version" value={d.version} />
-      {#each [['target', 'Katze und Ort geprüft'], ['source', 'Manuelle Quelle bestätigt'], ['media', 'Foto, Bildrechte und Alternativtexte geprüft'], ['changes', 'Gedenktext und persönliche Kontakte geprüft'], ['public', 'Öffentliche Seite ohne private Inhalte bestätigt']] as check (check[0])}
-        <label class="choice"
-          ><input name={check[0]} type="checkbox" required value="yes" />{check[1]}</label
-        >
-      {/each}
-      {#each locales as lang (lang)}
-        {#if lang !== 'de' && p.translations[lang]}<p {lang}>
-            {p.translations[lang]?.story} · {p.translations[lang]?.alt}
-          </p>{/if}
-        <label class="choice"
-          ><input
-            type="checkbox"
-            required
-            name={lang}
-            value={lang === 'de' || p.translations[lang] ? 'approved' : 'fallback'}
-          />{lang} · {lang === 'de' || p.translations[lang]
-            ? 'Fassung geprüft'
-            : 'Deutsch mit Hinweis verwenden'}</label
-        >
-      {/each}
+      <EditorialReview kind="memorial" content={p} />
       <button disabled={offline}>Zur Vorschau</button>
     </form>
   {:else if d && p && d.approval}

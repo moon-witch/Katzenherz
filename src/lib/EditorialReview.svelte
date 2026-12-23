@@ -1,0 +1,141 @@
+<script lang="ts">
+  import { getContext } from 'svelte'
+  import { locales, type Locale } from './i18n'
+  import { versions, compare } from './editorial'
+  import { revealTab } from './tabMotion'
+  import StoryChanges from './StoryChanges.svelte'
+  import LanguagePicker from './LanguagePicker.svelte'
+  const checks = {
+    profile: ['confirm'],
+    page: ['public'],
+    campaign: ['terms', 'changes', 'media', 'public'],
+    update: ['target', 'source', 'media', 'changes'],
+    story: ['target', 'source', 'media', 'changes', 'public'],
+    memorial: ['target', 'source', 'media', 'changes', 'public'],
+  }
+  const scope = {
+    profile: 'Tier, Standort, Quelle, Änderungen, Bilder, Rechte und Sichtbarkeit',
+    story: 'Geschichte, Ort, Quelle, Autor, Bilder, Rechte und öffentliche Sichtbarkeit',
+    campaign: 'Zweck, Ziel, Frist, Änderungen, Quelle, Bilder, Rechte und öffentliche Sichtbarkeit',
+    page: 'Quelle, Rechte und öffentliche Sichtbarkeit',
+    update: 'Tier, Standort, Quelle, Nachricht, Medien, Rechte und Empfängerkreis',
+    memorial:
+      'Tier, Ort, Quelle, Foto, Rechte, Gedenktext, persönliche Kontakte und öffentliche Sichtbarkeit ohne private Angaben',
+  }
+  let {
+    kind,
+    content,
+    prior,
+    audience,
+    readonly = false,
+  }: {
+    kind: keyof typeof checks
+    content: unknown
+    prior?: unknown
+    audience?: string
+    readonly?: boolean
+  } = $props()
+  const previous = getContext<() => unknown>('previousCopy')
+  let before = $derived(versions(prior ?? previous?.(), kind === 'page'))
+  let after = $derived(versions(content, kind === 'page'))
+  let lang = $state<Locale>('de')
+  let rows = $derived(compare(before, after, lang))
+  let changed = $derived(locales.filter((l) => compare(before, after, l).some((r) => r.changed)))
+  let same = $derived(rows.filter((r) => !r.changed))
+</script>
+
+<LanguagePicker bind:value={lang} {changed} />
+{#key lang}
+  <section class="reviewCopy" {@attach revealTab}>
+    {#if !after[lang]}<p>Diese Sprache verwendet die deutsche Fassung mit Hinweis.</p>{/if}
+    {#each rows.filter((r) => r.changed) as row (row.key)}
+      <div class="revision">
+        <strong>{kind === 'campaign' && row.key === 'featured' ? 'Startseite' : row.label}</strong>
+        <div {lang}><StoryChanges before={row.before} after={row.after} compact /></div>
+      </div>
+    {/each}
+    {#if same.length}
+      <details>
+        <summary>Unveränderte Angaben ({same.length})</summary>
+        {#each same as row (row.key)}<strong
+            >{kind === 'campaign' && row.key === 'featured' ? 'Startseite' : row.label}</strong
+          >
+          <p {lang}>{row.after}</p>{/each}
+      </details>
+    {/if}
+  </section>
+{/key}
+{#if !readonly}
+  {#each locales as l (l)}
+    <input
+      type="hidden"
+      name={l}
+      value={after[l] ? (kind === 'page' ? 'reviewed' : 'approved') : 'fallback'}
+    />
+  {/each}
+  {#if audience}<input type="hidden" name="audience" value={audience} />{/if}
+  {#each checks[kind].slice(1) as name (name)}<input type="hidden" {name} value="yes" />{/each}
+  <label class="approval">
+    <input
+      type="checkbox"
+      required
+      name={checks[kind][0]}
+      value={kind === 'profile' ? 'correct' : 'yes'}
+    />
+    <span
+      ><strong>Alles ist korrekt.</strong> Ich habe {scope[kind]} sowie alle Sprachfassungen und Bildtexte
+      geprüft.</span
+    >
+  </label>
+{/if}
+
+<style>
+  .reviewCopy {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  .revision {
+    border-top: 1px solid var(--kh-border-divider);
+    padding: 10px 0;
+  }
+  .revision > strong {
+    font-size: 14px;
+    color: var(--kh-palette-berry);
+  }
+  p {
+    white-space: pre-wrap;
+    margin: 4px 0 10px;
+  }
+  summary {
+    cursor: pointer;
+    padding: 12px 0;
+    font-weight: 750;
+  }
+  .approval {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    background: var(--kh-palette-mist);
+    border-radius: 16px;
+    padding: 14px;
+    margin: 16px 0;
+    cursor: pointer;
+    font-size: 15px;
+    line-height: 1.45;
+    font-weight: 500;
+  }
+  .approval strong {
+    display: block;
+    font-size: 17px;
+  }
+  .approval input[type='checkbox'] {
+    appearance: auto;
+    flex: 0 0 26px;
+    width: 26px;
+    height: 26px;
+    min-height: 26px;
+    accent-color: var(--kh-palette-berry);
+    margin: 1px 0;
+    padding: 0;
+  }
+</style>

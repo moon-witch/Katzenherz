@@ -7,6 +7,7 @@ export const progress = z.strictObject({
   answer: str,
   list: z.boolean(),
   advanced: z.boolean(),
+  language: z.enum(['de', 'de-CH', 'en', 'el']).optional(),
   completed: z.array(name),
   offer: suggestion.optional(),
   appendStory: z.boolean().optional(),
@@ -28,6 +29,11 @@ export const record = z.strictObject({
         role: z.enum(['user', 'assistant']),
         text: z.string().max(25000),
         local: z.boolean().optional(),
+        step: z.string().max(180).optional(),
+        entries: z
+          .array(z.object({ label: z.string().max(240), value: str }))
+          .max(100)
+          .optional(),
       }),
     )
     .max(500),

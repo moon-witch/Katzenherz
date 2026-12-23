@@ -1,6 +1,10 @@
 <script lang="ts">
   import { storyChanges } from './storyChanges'
-  let { before, after }: { before: string; after: string } = $props()
+  let {
+    before,
+    after,
+    compact = false,
+  }: { before: string; after: string; compact?: boolean } = $props()
   let parts = $derived(storyChanges(before, after))
 </script>
 
@@ -10,11 +14,11 @@
       <small>Geschichte unverändert</small>
       <p>{after}</p>
     {:else}
-      <div class="legend">
-        {#if parts.some((p) => p.removed)}<span class="removed">Entfernt</span>{/if}
-        {#if parts.some((p) => p.added)}<span class="added">Hinzugefügt</span>{/if}
-        {#if parts.some((p) => p.removed && p.added)}<span>→ Geändert</span>{/if}
-      </div>
+      {#if !compact}<div class="legend">
+          {#if parts.some((p) => p.removed)}<span class="removed">Entfernt</span>{/if}
+          {#if parts.some((p) => p.added)}<span class="added">Hinzugefügt</span>{/if}
+          {#if parts.some((p) => p.removed && p.added)}<span>→ Geändert</span>{/if}
+        </div>{/if}
       <p>
         {#each parts as part, i (i)}{part.same}{#if part.removed}<del class="removed"
               >{part.removed}</del
@@ -22,14 +26,14 @@
               →
             </span>{/if}{#if part.added}<ins class="added">{part.added}</ins>{/if}{/each}
       </p>
-      <details>
-        <summary>Neue Fassung lesen</summary>
-        <p>{after}</p>
-      </details>
-      <details>
-        <summary>Bisherige Geschichte anzeigen</summary>
-        <p>{before}</p>
-      </details>
+      {#if !compact}<details>
+          <summary>Neue Fassung lesen</summary>
+          <p>{after}</p>
+        </details>
+        <details>
+          <summary>Bisherige Geschichte anzeigen</summary>
+          <p>{before}</p>
+        </details>{/if}
     {/if}
   </div>
 {/key}

@@ -1,4 +1,7 @@
 <script lang="ts">
+  import { getContext } from 'svelte'
+  import StoryChanges from '$lib/StoryChanges.svelte'
+  const previous = getContext<() => { body?: string } | undefined>('previousCopy')
   import { when } from '$lib/giving'
   import { states } from '$lib/noticeStates'
   import Conversation from '$lib/Conversation.svelte'
@@ -23,7 +26,9 @@
       <form class="paper" method="POST" action="?/send" onsubmit={() => (busy = true)}>
         <h2>Antwort prüfen</h2>
         <strong>Nur an {row.email}</strong>
-        <p class="reply" dir="auto">{data.draft.body}</p>
+        <div class="reply" dir="auto">
+          <StoryChanges before={previous?.()?.body ?? ''} after={data.draft.body} compact />
+        </div>
         <input type="hidden" name="version" value={row.version} />
         <input type="hidden" name="approval" value={data.draft.approval} />
         <label class="choice"
@@ -71,6 +76,12 @@
 {/if}
 
 <style>
+  .choice input[type='checkbox'] {
+    flex: 0 0 26px;
+    width: 26px;
+    height: 26px;
+    accent-color: var(--kh-palette-berry);
+  }
   .reply {
     white-space: pre-wrap;
   }

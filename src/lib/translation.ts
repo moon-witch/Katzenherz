@@ -51,7 +51,9 @@ export function planTranslation(path: string, body: FormData, initial: FormData)
     const keys = alternatives
       .map((l) => l + '-' + field)
       .filter(
-        (k) => page || (body.has(k) && body.get(k) === initial.get(k) && (changed || !body.get(k))),
+        (k) =>
+          (page && !body.has(k)) ||
+          (body.has(k) && body.get(k) === initial.get(k) && (changed || !body.get(k))),
       )
     if (!keys.length) continue
     if (value) {

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import EditorialReview from '$lib/EditorialReview.svelte'
   import { page } from '$app/state'
   import PreviewFrame from '$lib/PreviewFrame.svelte'
   import { fromAction } from 'svelte/attachments'
@@ -39,8 +40,7 @@
             : 'Veröffentlicht'}
     </h1>
     <p>
-      {data.cat.name ?? 'Mitfutter-Katze'} · {data.cat.location} · {data.animal.slice(-8)} · Manuelle
-      Eingabe
+      {data.cat.name ?? 'Mitfutter-Katze'} · {data.cat.location}
     </p>
     {#if form?.message}<p role="alert">
         {form.message}
@@ -174,58 +174,14 @@
               : 'Video wird verarbeitet.'}
           </p>
           <a href={path + '?step=review'}>Status aktualisieren</a>{/if}
-        <Update post={d} locale="de" preview />
-        {#if d.image && d.video}<p>Videobeschreibung · {p.videoAlt?.de || 'fehlt'}</p>{/if}
-        <p>
-          {d.image || d.video
-            ? 'Alternativtext · ' +
-              p.alt +
-              ' · ' +
-              (p.rights ? 'Rechte bestätigt' : 'Rechte fehlen')
-            : 'Ohne Foto'}
-        </p>
+        {#if d.image || d.video}<details>
+            <summary>Medien ansehen · {p.rights ? 'Rechte bestätigt' : 'Rechte fehlen'}</summary
+            ><Update post={d} locale="de" preview />
+          </details>{/if}
         <a href={path}>Bearbeiten</a>
         <form action="?/review" method="POST" class="paper">
           <input type="hidden" name="version" value={d.version} />
-          <label class="choice"
-            ><input type="checkbox" required name="target" value="yes" />Katze und Ort geprüft</label
-          >
-          <label class="choice"
-            ><input type="checkbox" required name="source" value="yes" />Manuelle Quelle bestätigt</label
-          >
-          <label class="choice"
-            ><input type="checkbox" required name="changes" value="yes" />Neue Nachricht geprüft</label
-          >
-          <label class="choice"
-            ><input type="checkbox" required name="media" value="yes" />Medien, Rechte und Bildtexte
-            geprüft</label
-          >
-          <label class="choice"
-            ><input
-              type="checkbox"
-              required
-              name="audience"
-              value={d.recipient ?? 'shared'}
-            />Empfängerkreis bestätigt</label
-          >
-          {#each locales as lang (lang)}
-            {#if lang !== 'de' && p.translations[lang]}<p {lang}>
-                {p.translations[lang]?.story} · {p.translations[lang]?.alt} · {p.translations[lang]
-                  ?.caption}
-                {p.videoAlt?.[lang] ?? ''}
-                {p.translations[lang]?.transcript ?? ''}
-              </p>{/if}
-            <label class="choice"
-              ><input
-                required
-                type="checkbox"
-                name={lang}
-                value={lang === 'de' || p.translations[lang] ? 'approved' : 'fallback'}
-              />{lang} · {lang === 'de' || p.translations[lang]
-                ? 'Fassung geprüft'
-                : 'Deutsch mit Hinweis verwenden'}</label
-            >
-          {/each}
+          <EditorialReview kind="update" content={p} audience={d.recipient ?? 'shared'} />
           <button disabled={offline || (d.video && !d.duration)}>Zur Vorschau</button>
         </form>
       {:else}

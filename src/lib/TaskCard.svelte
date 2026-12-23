@@ -3,11 +3,14 @@
   import { revealTab } from './tabMotion'
   import { planTranslation } from './translation'
   import Thinking from './Thinking.svelte'
-  import { inputs, assign } from './guide'
+  import ChatLine from './ChatLine.svelte'
+  import { inputs, assign, label as fieldLabel, valueOf } from './guide'
   import type { ChatRecord, Progress } from './chatRecord'
   import { recover } from './chatStorage'
   import ChatGuide from './ChatGuide.svelte'
   import type { Suggestion } from './dialog'
+  import { languages } from './association'
+  import { locales } from './i18n'
   import type { Locale } from './i18n'
   import { preloadData, invalidateAll } from '$app/navigation'
   import { deserialize } from '$app/forms'
@@ -136,6 +139,29 @@
     return !!draftForm() && !busy
   }
   let initial: FormData | undefined
+  let priorCopy: unknown
+  setContext('previousCopy', () => priorCopy)
+  function receipt(form: HTMLFormElement, body: FormData): Message {
+    const entries = inputs(form)
+      .filter((f) => {
+        if (!initial || f.type === 'file') return !!valueOf(f)
+        return body.get(f.name) !== initial.get(f.name)
+      })
+      .map((f) => ({
+        label: fieldLabel(f),
+        value: f.type === 'file' ? 'Datei ausgewählt' : valueOf(f) || 'Entfernt',
+      }))
+    const names = entries.map((e) => e.label)
+    return {
+      role: 'assistant',
+      local: true,
+      step: 'Entwurf gespeichert',
+      text: names.length
+        ? 'Du hast Änderungen für ' + new Intl.ListFormat('de').format(names) + ' entworfen.'
+        : 'Dein Entwurf ist bereit zur Prüfung.',
+      entries,
+    }
+  }
   let translating = $state(false)
   let translationProblem = $state('')
   let automatic = $state(true)
@@ -196,7 +222,12 @@
     if (first) lines = opening.slice()
     else if (
       card?.url.pathname !== url.pathname &&
-      !(card?.url.pathname.endsWith('/neu') && card.data.id === url.pathname.split('/').at(-1))
+      !(
+        card?.url.pathname.endsWith('/neu') &&
+        card.url.pathname.slice(0, -3) ===
+          url.pathname.slice(0, url.pathname.lastIndexOf('/') + 1) &&
+        url.searchParams.get('step') === 'review'
+      )
     )
       lines = []
     started = true
@@ -269,7 +300,18 @@
     }
     await tick()
     ready = !!(input || linkToPreview || lines.length)
-    region.scrollTop = 0
+    const active = region.querySelector<HTMLElement>('.activeStep')
+    if (active && (!guide || reviewingPage)) {
+      revealTab(active)
+      region.scrollTo({
+        top:
+          region.scrollTop +
+          active.getBoundingClientRect().top -
+          region.getBoundingClientRect().top -
+          105,
+        behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
+      })
+    } else region.scrollTop = 0
   }
   async function follow(url: URL) {
     if (busy || (dirty && !confirm('Ungespeicherte Eingaben verwerfen?'))) return
@@ -328,6 +370,7 @@
     if (!local(action)) return
     const finish = form === draftForm() ? onSaved : undefined
     const body = new FormData(form, event.submitter)
+    const savedStep = form === draftForm() && guide ? receipt(form, body) : undefined
     if (form.method.toLowerCase() === 'get') {
       action.search = ''
       body.forEach((v, k) => action.searchParams.append(k, String(v)))
@@ -389,6 +432,31 @@
         return
       }
       if (next.type === 'error') throw Error()
+      if (action.search === '?/review' && form === guide && form.querySelector('[name=message]')) {
+        priorCopy = card.data.draft
+        lines.push({
+          role: 'assistant',
+          step: 'Antwort entworfen',
+          text: 'Prüfe deine private Antwort und den Empfänger.',
+          local: true,
+        })
+      }
+      if (savedStep) {
+        priorCopy =
+          card.data.content ?? (card.data.draft as { content?: unknown } | undefined)?.content
+        lines.push(savedStep)
+      } else if (action.search === '?/review' && form.querySelector('.approval')) {
+        lines.push({
+          role: 'assistant',
+          step: 'Prüfung abgeschlossen',
+          entries: locales.map((lang) => ({
+            label: languages[lang],
+            value: body.get(lang) === 'fallback' ? 'Deutsch mit Hinweis' : 'Fassung geprüft',
+          })),
+          text: 'Du hast alle Sprachfassungen und Angaben bestätigt. Prüfe jetzt die Vorschau.',
+          local: true,
+        })
+      }
       dirty = false
       await invalidateAll()
       const terminal = action.search.match(/^\?\/(publish|send|discard|close)(?:&|$)/)
@@ -453,7 +521,11 @@
           ?.filter((c) => c.id !== card?.data.id && c.name.toLowerCase() === name)
           .map((c) => c.location + ' · ' + c.id.slice(-8)) ?? []
     }
-    if (e.target instanceof Element && e.target.closest('form[method=post]:not([name=note])'))
+    if (
+      e.target instanceof Element &&
+      e.target.closest('form[method=post]:not([name=note])') &&
+      !(e.target instanceof HTMLSelectElement && !e.target.name)
+    )
       dirty = true
   }}
   onchange={() => inputVersion++}
@@ -488,32 +560,38 @@
     {#each lines as line, i (i)}<p>{line.text}</p>{/each}
   {:else if card}
     {#key card}
-      {#if linkToPreview && (!guide || detail || reviewingPage)}
-        <section class="next">
-          <strong>Entwurf · nur für die Redaktion</strong>
-          <a href={linkToPreview} target="_blank" rel="noopener">Vorschau der Seite öffnen ↗</a>
-          <small>Prüfe die Darstellung und kehre für die Freigabe hierher zurück.</small>
-        </section>
+      {#if !guide || reviewingPage || detail}
+        {#each lines as line, i (i)}<ChatLine {line} />{/each}
       {/if}
-      {#if guide && (detail || reviewingPage)}<button
-          class="backchat"
-          onclick={() => {
-            detail = false
-            reviewingPage = false
-          }}>Zurück zum Gespräch</button
-        >{/if}
-      {#if guide && detail && language === 'de' && card.data.canSuggest && !card.url.pathname.includes('/posteingang')}
-        <label class="choice"
-          ><input type="checkbox" bind:checked={automatic} disabled={busy} /> Automatisch übersetzen
-          <small>OpenAI · Nur öffentliche Texte und gemeinsame Neuigkeiten</small></label
+      <div class={['activeStep', { embedded: guide && !detail && !reviewingPage }]}>
+        {#if linkToPreview && (!guide || detail || reviewingPage)}
+          <section class="next">
+            <strong>Entwurf · nur für die Redaktion</strong>
+            <a href={linkToPreview} target="_blank" rel="noopener">Vorschau der Seite öffnen ↗</a>
+            <small>Prüfe die Darstellung und kehre für die Freigabe hierher zurück.</small>
+          </section>
+        {/if}
+        {#if guide && (detail || reviewingPage)}<button
+            class="backchat"
+            onclick={() => {
+              detail = false
+              reviewingPage = false
+            }}>Zurück zum Gespräch</button
+          >{/if}
+        {#if guide && detail && language === 'de' && card.data.canSuggest && !card.url.pathname.includes('/posteingang')}
+          <label class="choice"
+            ><input type="checkbox" bind:checked={automatic} disabled={busy} /> Automatisch
+            übersetzen
+            <small>OpenAI · Nur öffentliche Texte und gemeinsame Neuigkeiten</small></label
+          >
+        {/if}
+        <div
+          class={['original', { reviewingPage }]}
+          inert={translating}
+          hidden={!!guide && !detail && !reviewingPage}
         >
-      {/if}
-      <div
-        class={['original', { reviewingPage }]}
-        inert={translating}
-        hidden={!!guide && !detail && !reviewingPage}
-      >
-        <card.View data={card.data} form={result} />
+          <card.View data={card.data} form={result} />
+        </div>
       </div>
       {#if guide && !detail && !reviewingPage}
         <ChatGuide
@@ -541,6 +619,21 @@
 </div>
 
 <style>
+  .activeStep.embedded {
+    display: contents;
+  }
+  .activeStep:not(.embedded) {
+    min-width: 0;
+    background: #fffdf9;
+    border: 1px solid var(--kh-border-divider);
+    border-radius: 20px;
+    padding: 12px;
+    overflow-wrap: anywhere;
+  }
+  .activeStep :global(.paper) {
+    margin-block: 8px;
+    box-shadow: none;
+  }
   .original[hidden] {
     display: none;
   }

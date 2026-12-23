@@ -1,0 +1,169 @@
+<script lang="ts">
+  import { assign, label, valueOf, type Entry } from './guide'
+  import { fieldLanguage } from './editorial'
+  import { revealTab } from './tabMotion'
+  import LanguagePicker from './LanguagePicker.svelte'
+  import type { Locale } from './i18n'
+  let {
+    fields,
+    language = $bindable(),
+    submit,
+    busy,
+  }: { fields: Entry[]; language: Locale; submit: () => void; busy: boolean } = $props()
+  let translated = $derived(fields.some((f) => fieldLanguage(f.name) !== 'de'))
+  function priority(f: Entry) {
+    if (!fields.some((entry) => entry.name === 'personality')) return 0
+    const name = f.name.replace(/^(en|el|de-CH)-/, '')
+    return ['story', 'personality', 'headline'].includes(name) ? -1 : 0
+  }
+  let visible = $derived(
+    fields
+      .filter((f) => !translated || fieldLanguage(f.name) === language)
+      .sort((a, b) => priority(a) - priority(b)),
+  )
+  const secondary = (f: Entry) =>
+    /^(extra|description|remove)\d+$/.test(f.name.replace(/^(en|el|de-CH)-/, ''))
+  function update(f: Entry, input: Entry) {
+    if (f instanceof HTMLInputElement && f.type === 'file' && input instanceof HTMLInputElement) {
+      f.files = input.files
+      f.dispatchEvent(new Event('change', { bubbles: true }))
+    } else
+      assign(
+        f,
+        input instanceof HTMLInputElement && input.type === 'checkbox'
+          ? input.checked
+            ? 'yes'
+            : 'no'
+          : input.value,
+      )
+  }
+</script>
+
+<section class="inlineEditor" aria-label="Angaben bearbeiten" {@attach revealTab}>
+  <strong>Was möchtest du ändern?</strong>
+  {#if translated}<LanguagePicker bind:value={language} />{/if}
+  {#key language}
+    <fieldset disabled={busy} {@attach revealTab}>
+      {#snippet control(f: Entry)}
+        <label class={{ check: f.type === 'checkbox' }}>
+          {#if f instanceof HTMLInputElement && f.type === 'checkbox'}
+            <input
+              type="checkbox"
+              checked={f.checked}
+              onchange={(e) => update(f, e.currentTarget)}
+            />
+          {/if}
+          <span>{label(f).replace(/^(de-CH|en|el) · /, '')}</span>
+          {#if f instanceof HTMLTextAreaElement}
+            <textarea
+              lang={language}
+              value={f.value}
+              rows={Math.min(f.rows, 6)}
+              maxlength={f.maxLength > 0 ? f.maxLength : undefined}
+              oninput={(e) => update(f, e.currentTarget)}
+            ></textarea>
+          {:else if f instanceof HTMLSelectElement}
+            <select value={f.value} onchange={(e) => update(f, e.currentTarget)}>
+              {#each [...f.options] as opt, i (i)}<option value={opt.value} disabled={opt.disabled}
+                  >{opt.text}</option
+                >{/each}
+            </select>
+          {:else if f.type === 'file'}
+            <input
+              type="file"
+              accept={f.accept}
+              capture={f.capture === 'environment' ? 'environment' : undefined}
+              onchange={(e) => update(f, e.currentTarget)}
+            />
+            {#if valueOf(f)}<small>{valueOf(f)}</small>{/if}
+          {:else if f.type !== 'checkbox'}
+            <input
+              lang={language}
+              type={f.type}
+              min={f.min}
+              max={f.max}
+              step={f.step}
+              value={f.value}
+              maxlength={f.maxLength > 0 ? f.maxLength : undefined}
+              oninput={(e) => update(f, e.currentTarget)}
+            />
+          {/if}
+        </label>
+      {/snippet}
+      {#each visible.filter((f) => !secondary(f)) as field (field.name)}{@render control(
+          field,
+        )}{/each}
+      {#if visible.some(secondary)}
+        <details>
+          <summary>Weitere Fotos und Bildtexte</summary>
+          {#each visible.filter(secondary) as field (field.name)}{@render control(field)}{/each}
+        </details>
+      {/if}
+    </fieldset>
+  {/key}
+  <button type="button" disabled={busy} onclick={submit}>Entwurf speichern und prüfen</button>
+</section>
+
+<style>
+  summary {
+    cursor: pointer;
+    font-weight: 750;
+    padding: 10px 0;
+  }
+  details label {
+    margin: 12px 0;
+  }
+  section {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+    padding: 16px;
+    background: white;
+    border: 1px solid var(--kh-border-divider);
+    border-radius: 20px;
+    margin-block: 12px;
+  }
+  fieldset {
+    margin: 0;
+    padding: 0;
+    border: 0;
+    display: grid;
+    min-width: 0;
+    gap: 14px;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  label {
+    display: grid;
+    gap: 5px;
+    font-weight: 750;
+    font-size: 14px;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  input,
+  textarea,
+  select {
+    width: 100%;
+    font-size: 16px;
+    min-width: 0;
+    font-weight: 500;
+    min-height: 44px;
+  }
+  textarea {
+    resize: vertical;
+    line-height: 1.5;
+  }
+  .check {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    min-height: 44px;
+  }
+  input[type='checkbox'] {
+    width: 24px;
+    min-height: 24px;
+    height: 24px;
+    flex: none;
+    accent-color: var(--kh-palette-berry);
+  }
+</style>

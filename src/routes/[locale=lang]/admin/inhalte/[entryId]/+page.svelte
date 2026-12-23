@@ -1,4 +1,5 @@
 <script lang="ts">
+  import EditorialReview from '$lib/EditorialReview.svelte'
   import { page } from '$app/state'
   import PreviewFrame from '$lib/PreviewFrame.svelte'
   import FinalReview from '$lib/FinalReview.svelte'
@@ -33,7 +34,7 @@
       >Versionsverlauf →</a
     >{/if}
   {#if d?.restoredFrom && !d.published}<p role="status">
-      Entwurf aus Version {d.restoredFrom.slice(-8)} · Rechte, Texte und Sprachen erneut prüfen.
+      Wiederhergestellter Entwurf · Rechte, Texte und Sprachen erneut prüfen.
     </p>{/if}
   {#if form?.problem}<p role="alert">{form.problem}</p>{/if}
   {#if data.step === 'edit'}
@@ -129,45 +130,16 @@
     {#if d.campaign}<p>
         Aktionsbericht · {data.campaigns.find((c) => c.id === d?.campaign)?.title}
       </p>{/if}
-    <p>Aktuelles und Wirkung · Öffentlich · Manuelle Eingabe · 0 E-Mails</p>
-    <p>
-      {data.live ? 'Überarbeitung von „' + data.live.content.title + '“' : 'Neue Geschichte'} · {p.title}
-      · {p.location}
-    </p>
-    {#if data.live}<details>
-        <summary>Veröffentlichte Fassung vergleichen</summary><Story
-          item={data.live}
-          locale={data.lang}
-        />
+    <p>Aktuelles und Wirkung · Öffentlich · {p.title} · {p.location}</p>
+    {#if data.step === 'preview'}<Story item={d} locale={data.lang} preview />
+    {:else if d.image}<details>
+        <summary>Bild und Beitrag ansehen</summary><Story item={d} locale="de" preview />
       </details>{/if}
-    <Story item={d} locale={data.lang} preview />
-    <p>Alternativtext · {p.alt || 'Ohne Foto'} · Rechte bestätigt</p>
     <a href={path}>Bearbeiten</a>
     {#if data.step === 'review'}
       <form class="paper" action="?/review" method="POST">
         <input name="version" type="hidden" value={d.version} />
-        {#each [['target', 'Geschichte und Ort geprüft'], ['changes', 'Änderungen geprüft'], ['source', 'Quelle und Autor geprüft'], ['media', 'Rechte und Bildtexte geprüft'], ['public', 'Öffentliche Zielgruppe bestätigt']] as field (field[0])}
-          <label class="choice"
-            ><input type="checkbox" required name={field[0]} value="yes" />{field[1]}</label
-          >
-        {/each}
-        {#each locales as lang (lang)}
-          {#if lang !== 'de' && p.translations[lang]}
-            <p {lang}>
-              {p.translations[lang]?.title} · {p.translations[lang]?.story} · {p.translations[lang]
-                ?.alt} · {p.translations[lang]?.caption}
-            </p>{/if}
-          <label class="choice"
-            ><input
-              type="checkbox"
-              required
-              name={lang}
-              value={lang === 'de' || p.translations[lang] ? 'approved' : 'fallback'}
-            />{lang} · {lang === 'de' || p.translations[lang]
-              ? 'Fassung geprüft'
-              : 'Deutsch mit Hinweis verwenden'}</label
-          >
-        {/each}
+        <EditorialReview kind="story" content={p} prior={data.live?.content} />
         <button disabled={offline}>Zur Vorschau</button>
       </form>
     {:else}

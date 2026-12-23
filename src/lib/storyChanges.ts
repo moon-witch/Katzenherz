@@ -20,5 +20,23 @@ export function storyChanges(before: string, after: string) {
     else
       result.push({ same: '', added: part.added ? value : '', removed: part.removed ? value : '' })
   }
-  return result
+  // Read a rewritten phrase as a single replacement, preserving the shared spaces.
+  const grouped: typeof result = []
+  for (const item of result) {
+    const space = grouped.at(-1)?.same
+    const left = grouped.at(-2)
+    if (
+      space &&
+      /^[ \t]+$/.test(space) &&
+      left?.added &&
+      left.removed &&
+      item.added &&
+      item.removed
+    ) {
+      left.added += space + item.added
+      left.removed += space + item.removed
+      grouped.pop()
+    } else grouped.push(item)
+  }
+  return grouped
 }

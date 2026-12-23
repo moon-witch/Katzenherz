@@ -1,4 +1,5 @@
 <script lang="ts">
+  import EditorialReview from '$lib/EditorialReview.svelte'
   import { page } from '$app/state'
   import PreviewFrame from '$lib/PreviewFrame.svelte'
   import FinalReview from '$lib/FinalReview.svelte'
@@ -82,7 +83,6 @@
       Quelle · <a href={'/' + lang + (data.section === 'arbeit' ? '#arbeit' : '/' + data.section)}
         >/{lang}{data.section === 'arbeit' ? '#arbeit' : '/' + data.section}</a
       >
-      · {data.base?.slice(-8) ?? 'Startfassung'}
     </p>
     {#if form}<p role="alert">{form.problem}</p>{/if}
     <nav aria-label="Sprachen">
@@ -108,7 +108,7 @@
     {/if}
     {#if draft}
       <div class="reply">
-        <strong>Deine Änderung · {draft.version.slice(-8)}</strong>
+        <strong>Deine Änderung</strong>
         {#each fields as value, i (i)}
           {#if live[i] !== value}<p>{labels[i]} · <del>{live[i]}</del> → <ins>{value}</ins></p>{/if}
         {/each}
@@ -140,6 +140,23 @@
             ></textarea></label
           >
         {/each}
+        {#if lang === 'de'}
+          <div hidden>
+            {#each locales.filter((l) => l !== 'de') as l (l)}
+              {#each fields.keys() as i (i)}
+                <label
+                  >{labels[i]}<textarea
+                    name={l + '-field' + i}
+                    lang={l}
+                    value={copy[l]?.[i] ?? ''}
+                    maxlength={i % 2 ? 2000 : 120}
+                    rows={i % 2 ? 4 : 2}
+                  ></textarea></label
+                >
+              {/each}
+            {/each}
+          </div>
+        {/if}
         <WritingHelp
           enabled={data.writing}
           section={data.section}
@@ -158,26 +175,7 @@
         <form method="POST" action="?/review" class="paper">
           <h2>Prüfung</h2>
           <input type="hidden" name="version" value={data.head} />
-          {#each locales as l (l)}
-            <details>
-              <summary>{languages[l]} · {copy[l] ? 'Text prüfen' : 'Deutsches Original'}</summary>
-              {#each copy[l] ?? copy.de as line, i (i)}<p lang={copy[l] ? l : 'de'}>
-                  {line}
-                </p>{/each}
-            </details>
-            <label class="choice"
-              ><input
-                required
-                type="checkbox"
-                name={l}
-                value={copy[l] ? 'reviewed' : 'fallback'}
-              />{languages[l]} · {copy[l] ? 'Text geprüft' : 'Deutsches Original zulassen'}</label
-            >
-          {/each}
-          <label class="choice"
-            ><input required type="checkbox" name="public" value="yes" />Quelle, Rechte und
-            öffentliche Sichtbarkeit geprüft</label
-          >
+          <EditorialReview kind="page" content={copy} prior={data.live} />
           <button>Zur Vorschau</button>
         </form>
       {/if}
@@ -196,10 +194,7 @@
       ><form class="finance" method="POST" action="?/publish">
         <input type="hidden" name="version" value={data.head} />
         <input type="hidden" name="approval" value={draft.approval} />
-        <label class="choice"
-          ><input type="checkbox" name="confirm" required value="yes" />Vorschau und Ziel geprüft</label
-        >
-        <button>Seite veröffentlichen</button>
+        <button name="confirm" value="yes">Seite veröffentlichen</button>
       </form></FinalReview
     >
   {/if}

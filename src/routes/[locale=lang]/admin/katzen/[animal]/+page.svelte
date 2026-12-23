@@ -1,5 +1,5 @@
 <script lang="ts">
-  import StoryChanges from '$lib/StoryChanges.svelte'
+  import EditorialReview from '$lib/EditorialReview.svelte'
   import { page } from '$app/state'
   import PreviewFrame from '$lib/PreviewFrame.svelte'
   import FinalReview from '$lib/FinalReview.svelte'
@@ -20,26 +20,8 @@
       (c) => c.id !== data.id && name.trim() && c.name.toLowerCase() === name.trim().toLowerCase(),
     ),
   )
-  function display(value: unknown): string {
-    if (value === true) return 'Ja'
-    if (value === false) return 'Nein'
-    if (!value && value !== 0) return '–'
-    if (typeof value === 'object')
-      return Object.entries(value)
-        .map(([field, v]) => (fieldNames[field] ?? field) + ' · ' + display(v))
-        .join('\n')
-    return String(value)
-  }
   let busy = $state(false)
   let offline = $state(typeof navigator !== 'undefined' && !navigator.onLine)
-  let changed = $derived(
-    [...new Set([...Object.keys(p), ...Object.keys(data.prior ?? {})])].filter(
-      (k) =>
-        !data.prior ||
-        JSON.stringify(data.prior[k as keyof typeof p]) !== JSON.stringify(p[k as keyof typeof p]),
-    ),
-  )
-  import { revisionFields as fieldNames } from '$lib/revisionFields'
   function submit() {
     busy = true
     return async ({ update }: { update: () => Promise<void> }) => {
@@ -81,7 +63,7 @@
     </p>{/if}
   {#if offline}<p role="status">Offline · Verbindung erforderlich</p>{/if}
   {#if data.restoredFrom}<p role="status">
-      Entwurf aus Version {data.restoredFrom.slice(-8)} · Rechte und Sprachen erneut prüfen. Die bisherige
+      Wiederhergestellter Entwurf · Rechte und Sprachen erneut prüfen. Die bisherige
       Veröffentlichung bleibt bis zur Freigabe bestehen.
     </p>{/if}
   {#if data.step === 'edit'}
@@ -305,96 +287,39 @@
     {/if}
     <section class="paper">
       <h2>{p.name || 'Mitfutter-Katze'} · {p.location}</h2>
-      <small>Profil {data.id} · Manuelle Eingabe · {data.base ? 'Änderung' : 'Neues Profil'}</small>
       <p>
-        {p.listed ? 'Öffentlich sichtbar' : 'Profil ausblenden'} · Keine Benachrichtigungen (0 E-Mails)
-      </p>
-      <p>
-        {p.available ? 'Patenschaft möglich' : 'Patenschaft geschlossen'} · {p.available &&
-        p.listed &&
-        p.featured
-          ? 'Startseite und Galerie, Rang ' + p.featured
-          : 'Keine Hervorhebung'}
-      </p>
-      {#if data.prior}<p>
-          Änderungen · {changed.map((k) => fieldNames[k]).join(', ') || 'Text unverändert'}
-        </p>
-        {#if changed.length}<details>
-            <summary>Vorher und nachher vergleichen</summary>
-            {#each changed as field (field)}
-              <h3>{fieldNames[field] ?? field}</h3>
-              <p class="story">Bisher · {display(data.prior[field as keyof typeof p])}</p>
-              <p class="story">Entwurf · {display(p[field as keyof typeof p])}</p>
-            {/each}
-          </details>{/if}
-      {/if}
-      {#if data.step === 'review'}
-        {#if data.asset}<img src={mediaURL(data.asset, true)} alt={p.alt} />{/if}
-        {#each p.gallery ?? [] as shot (shot.asset)}<figure>
-            <img src={mediaURL(shot.asset, true, 480)} alt={shot.alt} />
-            <figcaption>{shot.alt}</figcaption>
-          </figure>{/each}
-        <p>
-          {p.sex === 'w' ? 'Katze' : p.sex === 'm' ? 'Kater' : 'Geschlecht unbekannt'} · {p.birth ||
-            'Alter unbekannt'}
-          {p.colony ? ' · Mitfutter-Katze' : ''}
-          {p.care ? ' · Besondere Pflege' : ''}
-        </p>
-        <strong>{p.headline ?? ''} {p.name} · {p.caregiver ?? ''}</strong>
-        <p>{p.personality}</p>
-        {#if data.prior?.story && data.prior.story !== p.story}
-          <StoryChanges before={data.prior.story} after={p.story} />
-        {:else}
-          <p class="story">{p.story}</p>
-        {/if}
-      {/if}
-      <p>
-        Foto {data.priorAsset !== data.asset ? 'neu' : 'beibehalten'} · {p.rights
-          ? 'Rechte bestätigt'
-          : 'Rechte offen'}<br />Alternativtext · {p.alt || 'Fehlt'}<br />Bildunterschrift · {p.caption ||
-          'Keine'}
+        {p.listed ? 'Öffentlich sichtbar' : 'Profil ausblenden'} · {p.available
+          ? 'Patenschaft möglich'
+          : 'Patenschaft geschlossen'}
       </p>
       {#if data.step === 'review'}
+        <div class="shots">
+          {#if data.asset}<img src={mediaURL(data.asset, true)} alt={p.alt} />{/if}
+          {#each p.gallery ?? [] as shot (shot.asset)}<figure>
+              <img src={mediaURL(shot.asset, true, 480)} alt={shot.alt} />
+              <figcaption>{shot.alt}</figcaption>
+            </figure>{/each}
+        </div>
+        <small
+          >{data.priorAsset !== data.asset ? 'Neues Foto' : 'Foto beibehalten'} · {p.rights
+            ? 'Rechte bestätigt'
+            : 'Rechte offen'}</small
+        >
         <a href={path}>Profil bearbeiten</a>
         {#if data.asset && ready(p)}
           <form method="POST" action="?/review" {@attach fromAction(enhance, () => submit)}>
             <input type="hidden" name="version" value={data.version} />
-            <input type="hidden" name="audience" value={p.listed ? 'public' : 'withdrawn'} />
-            <strong>Sprachfassungen</strong>
-            {#each locales as lang (lang)}
-              {#if lang !== 'de' && p.translations?.[lang]}
-                <div {lang} class="story">
-                  <strong>{lang} · {p.translations[lang]?.personality}</strong>
-                  <p>{p.translations[lang]?.headline}</p>
-                  <p>{p.translations[lang]?.story}</p>
-                  {#each p.gallery ?? [] as shot, i (shot.asset)}{#if shot.translations?.[lang]}<p>
-                        Foto {i + 2} · {shot.translations[lang]}
-                      </p>{/if}{/each}
-                  <p>{p.translations[lang]?.alt}</p>
-                  <p>{p.translations[lang]?.caption}</p>
-                </div>
-              {/if}
-              <input type="hidden" name={lang} value={decision(p, lang)} />
-              <p>
-                {lang} · {lang === 'de'
-                  ? 'Deutscher Originaltext'
-                  : decision(p, lang) === 'approved'
-                    ? 'Übersetzung und Bildtexte'
-                    : 'Deutsche Fassung mit Hinweis'}
-              </p>
-            {/each}
-            <label>
-              <input type="checkbox" required name="confirm" value="correct" checked={false} />
-              <span
-                ><strong>Alles ist korrekt.</strong> Ich habe Tier und Standort, manuelle Quelle,
-                Änderungen, Fotos, Rechte, Bildtexte, alle Sprachfassungen und {p.listed
-                  ? 'die öffentliche Sichtbarkeit'
-                  : 'den Rückzug des Profils'} geprüft.</span
-              >
-            </label>
+            <EditorialReview
+              kind="profile"
+              content={p}
+              prior={data.prior}
+              audience={p.listed ? 'public' : 'withdrawn'}
+            />
             <button disabled={busy || offline}>Zur Vorschau</button>
           </form>
-        {:else}<p role="alert">
+        {:else}
+          <EditorialReview kind="profile" content={p} prior={data.prior} readonly />
+          <p role="alert">
             Bitte Name oder Mitfutter-Katze, Geschichte, Foto, Rechte und Alternativtext ergänzen.
             Jede Übersetzung benötigt Geschichte und Alternativtext. Ausgeblendete Profile können
             keine Patenschaften anbieten.
@@ -425,6 +350,23 @@
 {/if}
 
 <style>
+  .shots {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .shots figure {
+    margin: 0;
+  }
+  .shots img {
+    width: 76px;
+    height: 76px;
+    object-fit: cover;
+    border-radius: 12px;
+  }
+  .shots figcaption {
+    display: none;
+  }
   details.translation[open] {
     position: static;
     box-shadow: none;
@@ -482,9 +424,7 @@
   p {
     margin: 0;
   }
-  .story {
-    white-space: pre-wrap;
-  }
+
   a {
     color: var(--kh-palette-rose);
   }

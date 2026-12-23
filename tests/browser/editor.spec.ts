@@ -73,7 +73,7 @@ async function pageJourney(page: Page, visitor: Page) {
   }
   const approve = async () => {
     const checks = page.locator('form[action="?/review"] [type=checkbox]')
-    await expect(checks).toHaveCount(5)
+    await expect(checks).toHaveCount(1)
     for (const box of await checks.all()) await box.check()
     await page.getByText('Zur Vorschau', { exact: true }).click()
     await expect(page.locator('[name=approval]')).toHaveCount(1)
@@ -159,7 +159,6 @@ async function pageJourney(page: Page, visitor: Page) {
       (await visitor.request.post(path + '?/publish', { headers, form: ready })).status(),
     ).toBe(403)
     if (section === 'verein') expect(await send(base + 'arbeit', 'publish', ready)).toBe(409)
-    await page.locator('[name=confirm]').check()
     await page.locator('.final button').click()
     await outcome(page)
     await expect(page).toHaveURL(
@@ -186,7 +185,6 @@ async function pageJourney(page: Page, visitor: Page) {
   await propose('Das neue Original')
   await approve()
   const publish = async () => {
-    await page.locator('[name=confirm]').check()
     await page.locator('.final button').click()
     await outcome(page)
     await expect(page).toHaveURL(/\/de\/verein$/)
@@ -378,9 +376,8 @@ test('F4 admin two supervised passkeys, rotation, replay, revocation and backup'
 async function review(page: Page) {
   await expect(page.getByRole('heading', { name: 'Prüfung', exact: true })).toBeVisible()
   const checks = page.locator('form input[type=checkbox]')
-  const profile = (await current(page)).includes('/katzen/')
-  await expect(checks).toHaveCount(profile ? 1 : 9)
-  if (profile) {
+  await expect(checks).toHaveCount(1)
+  {
     await expect(checks).not.toBeChecked()
     await expect(checks).toHaveAccessibleName(/Alles ist korrekt/)
     await expect(checks).toHaveAttribute('required', '')
@@ -1741,7 +1738,7 @@ async function campaignJourney(
   }
   const approve = async () => {
     const checks = editor.locator('form[action="?/review"] input[type=checkbox]')
-    await expect(checks).toHaveCount(8)
+    await expect(checks).toHaveCount(1)
     for (const box of await checks.all()) await box.check()
     await editor.getByText('Zur Vorschau').click()
     await expect(editor.locator('.final button')).toBeVisible()

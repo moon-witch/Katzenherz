@@ -362,15 +362,30 @@
     start(next?.path ?? tasks[id].path)
   }
   function selectCat(c: (typeof data.roster)[number]) {
-    if (intent === 'update') {
-      if (c.active) return start('/entwuerfe/neu?animal=' + c.id)
-      // A supporter request must never become input to a public draft.
+    const shared = intent === 'update' && c.active
+    if (intent === 'update' && !shared) {
       proposal = undefined
-      lines = [
-        ...lines.map((line) => ({ ...line, local: true })),
-        { role: 'user', text: 'Profil bearbeiten · ' + c.name + ' · ' + c.location, local: true },
-      ]
+      lines = lines.map((line) => ({ ...line, local: true }))
     }
+    const task = shared
+      ? 'eine Nachricht an Paten'
+      : intent === 'memorial'
+        ? 'die Gedenkseite'
+        : 'die Profilbearbeitung'
+    lines.push({
+      role: 'assistant',
+      step: 'Katze ausgewählt',
+      text:
+        'Du hast ' +
+        (c.name || 'Mitfutter-Katze') +
+        ' · ' +
+        c.location +
+        ' für ' +
+        task +
+        ' ausgewählt.',
+      local: true,
+    })
+    if (shared) return start('/entwuerfe/neu?animal=' + c.id)
     start((intent === 'memorial' ? '/gedenken/' : '/katzen/') + c.id)
   }
   function send(e: SubmitEvent) {
@@ -496,9 +511,12 @@
       { transform: 'translate(0)', opacity: 1 },
     ]
     if (shown) {
+      const focused = document.activeElement
+      const keepFocus = panel.open && focused instanceof HTMLElement && panel.contains(focused)
       if (panel.open) panel.close()
       if (modal) panel.showModal()
       else panel.show()
+      if (keepFocus) focused.focus({ preventScroll: true })
     } else if (!panel.open) return
     if (reduce) {
       if (!shown) panel.close()

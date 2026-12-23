@@ -1,4 +1,5 @@
 <script lang="ts">
+  import EditorialReview from '$lib/EditorialReview.svelte'
   import { page } from '$app/state'
   import PreviewFrame from '$lib/PreviewFrame.svelte'
   import { journey, appeal } from '$lib/journey'
@@ -7,7 +8,7 @@
   import Campaign from '$lib/Campaign.svelte'
   import { alternatives } from '$lib/profile'
   import { locales } from '$lib/i18n'
-  import { money } from '$lib/giving'
+  import { money, when } from '$lib/giving'
   let { data, form } = $props()
   let d = $derived(data.draft),
     p = $derived(d?.content),
@@ -69,7 +70,7 @@
       >Versionsverlauf →</a
     >{/if}
   {#if d?.restoredFrom && !d.published}<p role="status">
-      Entwurf aus Version {d.restoredFrom.slice(-8)} · Rechte, Texte und Sprachen erneut prüfen.
+      Wiederhergestellter Entwurf · Rechte, Texte und Sprachen erneut prüfen.
     </p>{/if}
   {#if form?.problem}<p role="alert">{form.problem}</p>{/if}
   {#if offline}<p role="alert">
@@ -220,38 +221,39 @@
       {/if}
       <h2>Aktionsseite</h2>
     {/if}
-    <div class={{ split: preview.image, paper: true }}>
-      <Campaign campaign={preview} locale={data.lang} detail preview />
-    </div>
-    <p>
-      {p.featured ? 'Startseite · ' : ''}Alternativtext · {p.alt || 'Ohne Foto'} · Rechte bestätigt
-    </p>
+    {#if data.step === 'preview'}
+      <div class={{ split: preview.image, paper: true }}>
+        <Campaign campaign={preview} locale={data.lang} detail preview />
+      </div>
+    {:else}<p>{p.title} · {money(data.locale, d.target)} · {when(data.locale, d.closes)}</p>
+      {#if d.photo}<details>
+          <summary>Aktionsbild ansehen</summary><Campaign
+            campaign={preview}
+            locale="de"
+            detail
+            preview
+          />
+        </details>{/if}
+    {/if}
     <a href={path}>Bearbeiten →</a>
     {#if data.step === 'review'}
       <form class="paper" method="POST" action="?/review">
         <input name="version" type="hidden" value={d.version} />
-        {#each [['terms', 'Zweck, Ziel und Enddatum geprüft'], ['changes', 'Änderungen geprüft'], ['media', 'Quelle, Bildrechte und Alternativtexte geprüft'], ['public', 'Öffentliche Zielgruppe bestätigt']] as field (field[0])}
-          <label class="choice"
-            ><input type="checkbox" required name={field[0]} value="yes" />{field[1]}</label
-          >
-        {/each}
-        {#each locales as lang (lang)}
-          {#if lang !== 'de' && p.translations[lang]}<p {lang}>
-              {p.translations[lang]?.title} · {p.translations[lang]?.purpose} · {p.translations[
-                lang
-              ]?.alt}
-            </p>{/if}
-          <label class="choice"
-            ><input
-              type="checkbox"
-              name={lang}
-              value={lang === 'de' || p.translations[lang] ? 'approved' : 'fallback'}
-              required
-            />{lang} · {lang === 'de' || p.translations[lang]
-              ? 'Fassung geprüft'
-              : 'Deutsch mit Hinweis verwenden'}</label
-          >
-        {/each}
+        <EditorialReview
+          kind="campaign"
+          content={{
+            ...p,
+            target: money(data.locale, d.target),
+            closes: when(data.locale, d.closes),
+          }}
+          prior={live
+            ? {
+                ...live,
+                target: money(data.locale, live.target),
+                closes: when(data.locale, live.closes),
+              }
+            : undefined}
+        />
         <button disabled={offline}>Zur Vorschau</button>
       </form>
     {:else}

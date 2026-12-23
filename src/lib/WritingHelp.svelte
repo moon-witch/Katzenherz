@@ -1,4 +1,5 @@
 <script lang="ts">
+  import StoryChanges from './StoryChanges.svelte'
   import { languages, type Section } from './association'
   import type { Locale } from './i18n'
   let {
@@ -22,7 +23,19 @@
     busy = $state(false)
   let controller: AbortController | undefined
   $effect(() => () => controller?.abort())
-  async function ask() {
+  let oldText = $state(''),
+    oldTitle = $state('')
+  function ask(event: MouseEvent & { currentTarget: HTMLButtonElement }) {
+    const inputs = event.currentTarget.form?.elements
+    const content = inputs?.namedItem(
+      section === 'campaign' ? 'purpose' : task ? 'story' : 'field1',
+    )
+    const heading = inputs?.namedItem(section === 'profile' ? 'headline' : 'title')
+    oldText = content instanceof HTMLTextAreaElement ? content.value : ''
+    oldTitle = heading instanceof HTMLInputElement ? heading.value : ''
+    void suggest()
+  }
+  async function suggest() {
     if (busy) return
     controller = new AbortController()
     busy = true
@@ -106,7 +119,8 @@
             : 'die Einleitung'} im Formular.
       </p>
       <blockquote lang={language}>
-        {#if title}<strong>{title}</strong><br />{/if}{text}
+        {#if title}<StoryChanges before={oldTitle} after={title} compact />{/if}
+        <StoryChanges before={oldText} after={text} compact />
       </blockquote>
       <button type="button" onclick={(e) => apply(e.currentTarget)}
         >{structured ? 'Titel und Text' : task ? 'Nachricht' : 'Einleitung'} durch Vorschlag ersetzen</button

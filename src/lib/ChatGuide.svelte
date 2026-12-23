@@ -1,4 +1,7 @@
 <script lang="ts">
+  import InlineFields from './InlineFields.svelte'
+  import ChatLine from './ChatLine.svelte'
+  import { fieldLanguage } from './editorial'
   import StoryChanges from '$lib/StoryChanges.svelte'
   import { onDestroy, onMount, untrack } from 'svelte'
   import type { Progress } from './chatRecord'
@@ -91,6 +94,7 @@
   export function usesAI() {
     return aiHere
   }
+  let editLanguage = $state(untrack(() => resume?.language ?? language))
   let previous = $state(false)
   const story = field('story')
   const canEditStory = $derived(kind === 'profile' && !!story && (!current || current === story))
@@ -264,6 +268,7 @@
       completed: [...completed],
       list,
       advanced,
+      language: editLanguage,
       offer,
       followup,
       failed,
@@ -344,8 +349,10 @@
     }
     const missing = fields.find((f) => !f.checkValidity())
     if (missing) {
-      select(missing)
-      problem = missing.validationMessage
+      if (list) {
+        editLanguage = fieldLanguage(missing.name)
+      } else select(missing)
+      problem = label(missing) + ' · ' + missing.validationMessage
       return
     }
     form.requestSubmit()
@@ -417,7 +424,7 @@
     </div>
     {#if conversation}<blockquote>{conversation}</blockquote>{/if}
     {#each lines as line, i (i)}
-      <div class={line.role === 'user' ? 'me' : 'bubble'}>{line.text}</div>
+      <ChatLine {line} />
     {/each}
     {#if media}{#if video}<video src={media} muted controls playsinline></video>{:else}<img
           src={media}
@@ -430,11 +437,16 @@
     {#if waiting}<Thinking />
       <button class="pill" onclick={() => requestController?.abort()}>Abbrechen</button>
     {:else if offer}
-      <div class="bubble">
+      <div class="bubble proposal">
         <strong>Vorschlag · noch nicht übernommen</strong>
         {#each offer.edits as edit (edit.field)}
-          {#if edit.field === 'story' && story?.value}
-            <StoryChanges before={story.value} after={edit.value} />
+          {#if field(edit.field)?.value}
+            <b>{labelFor(edit.field)}</b>
+            <StoryChanges
+              before={field(edit.field)?.value ?? ''}
+              after={edit.value}
+              compact={edit.field !== 'story'}
+            />
           {:else}
             <p><b>{labelFor(edit.field)}</b><br />{edit.value}</p>
           {/if}
@@ -503,7 +515,9 @@
             >{/if}
         {/if}
       {/key}
-    {:else if list}<div class="bubble">Was möchtest du ändern?</div>{:else}
+    {:else if list}
+      <InlineFields {fields} bind:language={editLanguage} submit={save} {busy} />
+    {:else}
       <section class="summary" aria-label="Zusammenfassung">
         <div class="intro">
           <h3>Deine Zusammenfassung</h3>
@@ -520,7 +534,11 @@
           </p>
         </div>
         {#each choices.filter((item) => item.type !== 'file' || valueOf(item)) as item (item.name)}
-          <button onclick={() => select(item)}
+          <button
+            onclick={() => {
+              editLanguage = fieldLanguage(item.name)
+              list = true
+            }}
             ><span><b>{label(item)}</b>{valueOf(item) || 'Ohne Angabe'}</span><em>Ändern</em
             ></button
           >
@@ -532,17 +550,7 @@
           : 'Entwurf speichern und prüfen'}</button
       >{/if}
     {#if !waiting && !offer && !followup}
-      {#if list}
-        {#each advanced ? fields : choices as entry (entry.name)}
-          <button class="option" onclick={() => select(entry)}
-            ><strong>{label(entry)}</strong><span>{valueOf(entry) || 'Ergänzen'}</span></button
-          >
-        {/each}
-        {#if !advanced}<button class="pill" onclick={() => (advanced = true)}
-            >Weitere Angaben und Sprachen</button
-          >{/if}
-        <button class="pill" onclick={() => select()}>Zur Zusammenfassung</button>
-      {:else if current}
+      {#if !list && current}
         <button
           class="pill"
           onclick={() => {
@@ -603,6 +611,17 @@
 </div>
 
 <style>
+  @media (prefers-reduced-motion: no-preference) {
+    .messages > :is(.summary, .bubble, button) {
+      animation: appear 0.24s ease-out;
+    }
+    @keyframes appear {
+      from {
+        opacity: 0.3;
+        transform: translateY(6px);
+      }
+    }
+  }
   .summary {
     border: 1px solid var(--kh-border-divider);
     border-radius: 20px;
@@ -669,8 +688,7 @@
     padding: 8px 14px;
     min-height: 0;
   }
-  .bubble,
-  .me {
+  .bubble {
     width: fit-content;
     max-width: var(--message-width, 84%);
     white-space: pre-wrap;
@@ -689,11 +707,6 @@
     font-size: 14px;
     line-height: 1.4;
   }
-  .me {
-    margin-left: auto;
-    background: var(--kh-palette-mist);
-    border-radius: 17px 17px 4px 17px;
-  }
   p {
     margin: 0.5em 0;
     white-space: pre-wrap;
@@ -709,7 +722,6 @@
     line-height: 1.3;
   }
   .pill,
-  .option,
   .plain {
     background: white;
     color: var(--kh-palette-pine);
@@ -719,23 +731,7 @@
     width: auto;
     margin: 4px 2px;
   }
-  .option {
-    display: grid;
-    width: 100%;
-    margin-inline: 0;
-    text-align: left;
-    border-radius: 14px;
-    justify-content: stretch;
-    overflow-wrap: anywhere;
-  }
-  .option span {
-    font-weight: 500;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-  .pill:hover,
-  .option:hover {
+  .pill:hover {
     background: var(--kh-palette-mist);
   }
   img,
