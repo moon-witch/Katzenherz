@@ -684,5 +684,45 @@ test('workspace', async ({ page, browserName }) => {
   await expect(panel.locator('[name=name]')).toHaveValue('Nino')
   await expect(panel.getByText('Was möchtest du ändern?')).toBeVisible()
   await expect(panel.locator('[name=recipient]')).toHaveCount(0)
+  await panel.locator('.option').filter({ hasText: 'Geschichte auf Deutsch' }).click()
+  const original = await panel.locator('[name=story]').inputValue()
+  expect(original).toContain('Synthetisches Testprofil')
+  await expect(panel.locator('.sync')).toHaveText('Gespeichert')
+  // Reopen a conversation from before additions were supported.
+  await page.route(
+    '**/api/admin/chats?id=*',
+    async (route) => {
+      const response = await route.fetch()
+      const saved = await response.json()
+      const request = 'füge hinzu: sie liebt es, fisch zu essen'
+      delete saved.state.guide.appendStory
+      saved.state.guide.followup = request
+      saved.state.lines.push({ role: 'user', text: request }, { role: 'assistant', text: request })
+      await route.fulfill({ response, json: saved })
+    },
+    { times: 1 },
+  )
+  await page.reload()
+  await panel.getByRole('button', { name: 'Ergänzung vorschlagen' }).click()
+  await expect(panel.getByText('Ergänzung zur Geschichte')).toBeVisible()
+  await expect(panel.locator('[name=story]')).toHaveValue(original)
+  await expect(panel.locator('.sync')).toHaveText('Gespeichert')
+  await page.reload()
+  await expect(panel.getByText('Ergänzung zur Geschichte')).toBeVisible()
+  await chat.fill('Kürzer bitte')
+  await send.click()
+  await expect(panel.getByText('Nino liebt Fisch.', { exact: false }).last()).toBeVisible()
+  await panel.getByText('Vorschlag übernehmen').click()
+  const combined = original + '\n\nNino liebt Fisch.'
+  await expect(panel.locator('[name=story]')).toHaveValue(combined)
+  await expect(panel.locator('.summary')).toContainText('Nino liebt Fisch.')
+  await panel.getByRole('button', { name: 'Entwurf speichern und prüfen' }).click()
+  await expect(draftLink).toBeVisible()
+  const catPreview = await page.context().newPage()
+  await catPreview.goto((await draftLink.getAttribute('href'))!)
+  await expect(catPreview.locator('main')).toContainText(original)
+  await expect(catPreview.locator('main')).toContainText('Nino liebt Fisch.')
+  await expect(catPreview.locator('form[action="?/publish"]')).toHaveCount(0)
+  await catPreview.close()
   operator('revoke', Buffer.from((await credential()).credentialId, 'base64').toString('base64url'))
 })

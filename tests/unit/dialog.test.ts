@@ -80,3 +80,41 @@ test('unapproved instructions, private context and secrets cannot enter the publ
   ])
     expect(turn.safeParse({ ...input, ...change }).success).toBe(false)
 })
+
+test('profile additions stay scoped to the story and echoed commands are never offered', async () => {
+  const instruction = 'füge hinzu, dass miau es liebt fisch zu essen'
+  const edit = turn.parse({
+    ...input,
+    instruction,
+    scope: 'profile',
+    focus: 'story',
+    appendStory: true,
+  })
+  expect(turn.safeParse({ ...edit, focus: 'headline' }).success).toBe(false)
+  expect(turn.safeParse({ ...edit, scope: 'newCat' }).success).toBe(false)
+  expect(turn.safeParse({ ...edit, previous: 'x '.repeat(3500) }).success).toBe(true)
+  const result = await planTurn(
+    edit,
+    'synthetic',
+    'test',
+    { input: null, output: null },
+    async () =>
+      Response.json({
+        status: 'completed',
+        output: [
+          {
+            type: 'function_call',
+            name: 'plan_editorial_turn',
+            arguments: JSON.stringify({
+              ...reply,
+              intent: 'profile',
+              edits: [{ field: 'story', value: instruction }],
+              question: instruction,
+            }),
+          },
+        ],
+      }),
+  )
+  expect(result.edits).toEqual([])
+  expect(result.question).not.toContain(instruction)
+})

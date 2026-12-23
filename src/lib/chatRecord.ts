@@ -9,6 +9,7 @@ export const progress = z.strictObject({
   advanced: z.boolean(),
   completed: z.array(name),
   offer: suggestion.optional(),
+  appendStory: z.boolean().optional(),
   followup: str,
   failed: str,
 })

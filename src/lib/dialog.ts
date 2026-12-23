@@ -49,6 +49,13 @@ export function sensitive(text: string) {
     text,
   )
 }
+// Keep the existing story in the editor unless its author opts into sharing it.
+export function requestsAddition(text: string) {
+  return /(?:\b(?:f(?:ü|ue)ge?)\b.*\b(?:hinzu|an|ein)\b|\b(?:erg(?:ä|ae)nze?n?|hinzuf(?:ü|ue)gen|anhängen|append|add)\b)/i.test(
+    text,
+  )
+}
+
 const line = z.strictObject({
   role: z.enum(['user', 'assistant']),
   text: z.string().min(1).max(18000),
@@ -62,10 +69,13 @@ export const turn = z
     language: z.enum(locales),
     history: z.array(line).max(120).default([]),
     focus: z.enum([...keys, '']).default(''),
-    previous: z.string().max(2000).default(''),
+    previous: z.string().max(8000).default(''),
+    appendStory: z.literal(true).optional(),
   })
   .refine(
     (t) =>
+      (!t.appendStory || (t.scope === 'profile' && t.focus === 'story')) &&
+      (t.previous.length <= 2000 || (t.scope === 'profile' && t.focus === 'story')) &&
       (!t.focus || allowed[t.scope].includes(t.focus)) &&
       t.history.reduce((sum, l) => sum + l.text.length, 0) <= 32000 &&
       !t.history.some((l) => sensitive(l.text)) &&

@@ -32,6 +32,32 @@ globalThis.fetch = async (input, init) => {
   if (body.tool_choice.name === 'plan_editorial_turn') {
     const { instruction, scope, history, focus } = JSON.parse(body.input)
     const chat = history.map((m) => m.text).join('\n')
+    if (scope === 'profile' && focus === 'story') {
+      if (
+        JSON.parse(body.input).previous ||
+        chat.includes('Synthetisches Testprofil') ||
+        !body.instructions.includes('ONLY the new finished sentence')
+      )
+        return Response.json({}, { status: 400 })
+      const value =
+        instruction === 'Kürzer bitte' ? 'Nino liebt Fisch.' : 'Nino isst besonders gerne Fisch.'
+      return Response.json({
+        status: 'completed',
+        output: [
+          {
+            name: 'plan_editorial_turn',
+            type: 'function_call',
+            arguments: JSON.stringify({
+              intent: 'profile',
+              subject: 'Nino',
+              section: '',
+              question: '',
+              edits: [{ field: 'story', value }],
+            }),
+          },
+        ],
+      })
+    }
     if (scope === 'newCat') {
       if (
         focus !== 'story' ||

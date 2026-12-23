@@ -3,7 +3,7 @@
   import type { Progress } from './chatRecord'
   import Thinking from './Thinking.svelte'
   import { enter, contextOf, followChat, type Message } from './chat'
-  import { askOpenAI, allowed, sensitive, keys, type Suggestion } from './dialog'
+  import { askOpenAI, allowed, requestsAddition, sensitive, keys, type Suggestion } from './dialog'
   import { inputs, label, valueOf, question, assign, scopeFor, steps, type Entry } from './guide'
   import type { Locale } from './i18n'
   import Icon from './Icon.svelte'
@@ -79,6 +79,14 @@
     return aiHere
   }
   let previous = $state(false)
+  let appendStory = $state(false)
+  const story = field('story')
+  const canAppend = $derived(kind === 'profile' && !!story && (!current || current === story))
+  const retryAddition = $derived.by(() => {
+    if (!followup || !canAppend || appendStory || answer) return ''
+    const last = lines.findLast((line) => line.role === 'user' && !line.local)
+    return last && requestsAddition(last.text) ? last.text : ''
+  })
 
   let requestController: AbortController | undefined
   let media = $state(''),
@@ -89,6 +97,7 @@
   })
   function select(next?: Entry) {
     followup = failed = ''
+    appendStory = false
     current = next
     answer = problem = ''
     previous = false
@@ -153,7 +162,13 @@
   }
   function accept() {
     if (!offer) return
-    const edits = offer.edits.map((e) => ({ input: field(e.field), ...e }))
+    const edits = offer.edits.map((e) => ({
+      input: field(e.field),
+      value:
+        appendStory && e.field === 'story' && story?.value
+          ? story.value + '\n\n' + e.value
+          : e.value,
+    }))
     for (const { input, value } of edits) {
       if (
         !input ||
@@ -196,6 +211,7 @@
     list = resume.list
     advanced = resume.advanced
     offer = resume.offer
+    appendStory = !!resume.appendStory
     failed = resume.failed
     followup = resume.followup
     const attached = fields.find((f) => f instanceof HTMLInputElement && f.files?.length)
@@ -215,12 +231,13 @@
       list,
       advanced,
       offer,
+      appendStory,
       followup,
       failed,
     }
   }
 
-  async function generate() {
+  async function generate(retry = false) {
     const instruction = answer.trim()
     const focus = offer
       ? offer.edits.length === 1 &&
@@ -231,17 +248,26 @@
       : (keys.find((k) => k === current?.name && allowed[kind].includes(k)) ?? '')
     const source = previous && current && focus ? current.value : ''
     if (offer && !followup) archiveOffer()
-    else if (current && focus && !followup)
+    else if (current && focus && !followup && !appendStory)
       lines.push({ role: 'assistant', text: label(current) + ' · ' + question(current) })
     const history = contextOf(lines)
-    lines.push({ role: 'user', text: instruction })
+    if (!retry) lines.push({ role: 'user', text: instruction })
     answer = problem = followup = failed = ''
     waiting = true
     dirty()
     requestController = new AbortController()
     try {
       const result = await askOpenAI(
-        { scope: kind, language, instruction, history, focus, previous: source, consent: true },
+        {
+          scope: kind,
+          language,
+          instruction,
+          history,
+          focus,
+          previous: source,
+          consent: true,
+          ...(appendStory ? { appendStory: true as const } : {}),
+        },
         requestController.signal,
       )
       if (requestController.signal.aborted) return
@@ -276,8 +302,21 @@
   }
   function send(e: SubmitEvent) {
     e.preventDefault()
+    submitAnswer()
+  }
+  function submitAnswer(retry = false) {
     if (!answer.trim() || waiting || busy) return
     const input = answer.trim()
+    if (canAppend && !offer && requestsAddition(input)) {
+      current = story
+      appendStory = true
+      list = false
+    }
+    if (appendStory && (!aiHere || !navigator.onLine || sensitive(input))) {
+      problem =
+        'Die Ergänzung konnte nicht erstellt werden. Prüfe Verbindung und persönliche Angaben. Die Geschichte bleibt unverändert.'
+      return
+    }
     if (!offer && current && ['name', 'location'].includes(current.name)) {
       const value = input
         .replace(
@@ -299,7 +338,7 @@
       !sensitive(input) &&
       navigator.onLine
     ) {
-      void generate()
+      void generate(retry)
     } else if (current && !offer && !['file', 'checkbox', 'select-one'].includes(current.type))
       set(current, input)
     else {
@@ -339,7 +378,12 @@
       <button class="pill" onclick={() => requestController?.abort()}>Abbrechen</button>
     {:else if offer}
       <div class="bubble">
-        <strong>Vorschlag · noch nicht übernommen</strong>
+        <strong
+          >{appendStory ? 'Ergänzung zur Geschichte' : 'Vorschlag · noch nicht übernommen'}</strong
+        >
+        {#if appendStory}<p>
+            Der bisherige Text bleibt erhalten. Diesen Absatz füge ich am Ende hinzu:
+          </p>{/if}
         {#each offer.edits as edit (edit.field)}
           <p><b>{labelFor(edit.field)}</b><br />{edit.value}</p>
         {/each}
@@ -352,11 +396,20 @@
           archiveOffer()
           lines.push({ role: 'user', text: 'Vorschlag verworfen' })
           offer = undefined
+          appendStory = false
           problem = ''
         }}>Verwerfen</button
       >
     {:else if followup}
-      <button class="pill" onclick={() => (followup = '')}>Zurück zur Eingabe</button>
+      {#if retryAddition}
+        <button
+          onclick={() => {
+            answer = retryAddition
+            submitAnswer(true)
+          }}>Ergänzung vorschlagen</button
+        >
+      {/if}
+      <button class="pill" onclick={() => select(current)}>Zurück zur Eingabe</button>
     {:else if current}
       {#key current}
         <div class="bubble" aria-live="polite">
@@ -426,7 +479,7 @@
           ? 'Antwort prüfen'
           : 'Entwurf speichern und prüfen'}</button
       >{/if}
-    {#if !waiting && !offer}
+    {#if !waiting && !offer && !followup}
       {#if list}
         {#each advanced ? fields : choices as entry (entry.name)}
           <button class="option" onclick={() => select(entry)}
@@ -443,6 +496,7 @@
           onclick={() => {
             list = true
             current = undefined
+            appendStory = false
             answer = ''
             problem = ''
           }}>Angabe ändern</button
@@ -460,7 +514,7 @@
           failed = problem = ''
         }}>Nachricht bearbeiten</button
       >
-      {#if current && !offer && allowed[kind].includes(current.name)}<button
+      {#if current && !offer && !appendStory && allowed[kind].includes(current.name)}<button
           class="pill"
           onclick={() => current && set(current, failed)}>Text direkt übernehmen</button
         >{/if}{/if}
