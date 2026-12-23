@@ -4,6 +4,12 @@
 
 Local development and isolated staging are active. Production remains out of scope. The first local demonstration starts with a supervised editor passkey and a manually entered profile. A supporter can filter the catalogue, choose a heart, sign in with a Mailpit code, see the favourite in another authenticated context and remove it. A different account sees its own records only.
 
+## Story list and full editorial view · 23 December 2026
+
+[Release 1f96eee](https://github.com/moon-witch/Katzenherz/actions/runs/51312361244) adds thumbnails, dates, bylines, places and excerpts to Inhalte → Geschichten. Opening a story shows its complete text, photo and image descriptions, source, campaign, archive context, dates, available translations and links to history and the published article. The editor can switch between a saved draft and the published revision. Existing author permissions and approval steps are unchanged.
+
+Build, type checks, lint, 28 unit tests and both editor browser tests passed. Local captures at 320, 390 and 1440 px can be regenerated with KH_CAT_CAPTURE=1 and the editor browser suite under .local/story{width}.png. Isolated staging verified a synthetic draft in Chromium and mobile WebKit, including language switching and denial of member access. The temporary credential was revoked and test service removed. Shared staging health and navigation passed with no changes across twelve sampled public pages. No shared editorial records were written.
+
 ## Read-only cat details · 23 December 2026
 
 [Release 71e2d49](https://github.com/moon-witch/Katzenherz/actions/runs/51310400384) expands Katzen → Details with an image gallery, identity and care information, translated stories and image descriptions, visibility, editorial metadata and version history. Editors can switch between their own saved draft and the current profile. Activity counts keep supporter identities and private correspondence out of this view. No migration or publication was required.
