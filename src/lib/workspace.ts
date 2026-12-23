@@ -1,4 +1,4 @@
-export const assistantName = 'Minka'
+export const assistantName = 'Pascali'
 
 export const views = [
   ['', 'Heute', 'home'],

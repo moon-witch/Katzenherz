@@ -803,7 +803,9 @@
       {#if message}<p class="prompt" role="status">{message}</p>{/if}
       {#if mode === 'start' || mode === 'queue'}
         {#if mode === 'start'}
-          <div class="prompt greeting"><strong>Miau! Wie kann ich dir helfen?</strong></div>
+          <div class="prompt greeting">
+            <strong>Hoi, ich bin {assistantName}! Was machen wir heute?</strong>
+          </div>
         {:else}
           <h2>Offene <em>Aufgaben</em></h2>
         {/if}
