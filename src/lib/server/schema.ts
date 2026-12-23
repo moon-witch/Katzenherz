@@ -635,3 +635,32 @@ export const providerCases = pgTable('kai_provider_cases', {
   reviewer: uuid().references(() => user.id),
   settled: time(),
 })
+
+export const instagramConnection = pgTable('kai_instagram', {
+  handle: text().primaryKey(),
+  remote: text().notNull(),
+  activated: time().notNull().defaultNow(),
+  synced: time(),
+  cursor: text(),
+  denied: boolean().notNull().default(false),
+  started: time(),
+})
+export const compositions = pgTable('kai_compositions', {
+  id: id(),
+  actor: owner(),
+  previous: uuid(),
+  selection: jsonb().notNull(),
+  created: time().notNull().defaultNow(),
+  published: time(),
+})
+export const optionChanges = pgTable('kai_options', {
+  id: id(),
+  actor: owner(),
+  field: text().notNull(),
+  key: text().notNull(),
+  prior: text().notNull(),
+  replacement: text(),
+  operation: text().notNull(),
+  affected: jsonb().notNull(),
+  created: time().notNull().defaultNow(),
+})

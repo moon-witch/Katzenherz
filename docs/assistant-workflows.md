@@ -6,7 +6,7 @@ Updated on 23 December 2026. The German labels match the [task registry](../src/
 
 ## Existing workflows
 
-Open **Kai (介) → Start → Alle Aufgabenbereiche** to see all 22 entries. Some guide the editor through a conversation. Others open a record, a list or a protected action. Only a verified editor can complete these workflows.
+Open **Kai (介) → Start → Alle Aufgabenbereiche** to see all 25 entries. Some guide the editor through a conversation. Others open a record, a list or a protected action. Only a verified editor can complete these workflows.
 
 **Choosing the right audience** matters when asking Kai to update a cat. Use **Profil bearbeiten** to change the public profile and **Update für Paten** to send news to supporters. Check the name and location before editing. If the cat has no active sponsors, Kai offers profile editing instead.
 
@@ -27,7 +27,7 @@ Open **Kai (介) → Start → Alle Aufgabenbereiche** to see all 22 entries. So
 | Geschichte schreiben | Write, revise, preview and publish a news or impact story. Include attribution, a source and optionally a photo or campaign link. | Use Artikel oder Aktion suchen to edit an existing article. |
 | Spendenaktion anlegen | Set the purpose, goal, deadline, photo and featured placement. Review language versions and publish. | Historic promotions must remain archival. |
 | Aktion prüfen | Open a project, inspect contributions, refunds and net progress, edit eligible projects or close one and link a report. | Closed results remain readable. Closing a campaign does not refund payments. |
-| Instagram prüfen | Match an imported item to animals or region, split or ignore it, prepare a protected update or an eligible public story. | The import path uses sample assets. Reels cannot become public stories. Live ingestion still needs integration and verification. |
+| Instagram prüfen | Match an imported item to animals or region, split or ignore it, prepare a protected update or an eligible public story. | Manual upload works without a connection. Reels stay private. The live connector has fixture coverage only. |
 
 ### Private messages and payments
 
@@ -47,7 +47,7 @@ Open **Kai (介) → Start → Alle Aufgabenbereiche** to see all 22 entries. So
 
 ### Standard chat interaction
 
-All 22 entries use the same conversation pattern. Show the current choice, input, review or protected action in a widget inside Kai. After a successful step, leave a short muted confirmation above the next widget. Keep earlier messages available when opening a record from a list. A saved editorial change can be expanded to inspect the submitted fields. Completed conversations retain the outcome without replaying controls.
+All 25 entries use the same conversation pattern. Show the current choice, input, review or protected action in a widget inside Kai. After a successful step, leave a short muted confirmation above the next widget. Keep earlier messages available when opening a record from a list. A saved editorial change can be expanded to inspect the submitted fields. Completed conversations retain the outcome without replaying controls.
 
 When adding a workflow, use the [shared task card](../src/lib/TaskCard.svelte) and [step confirmations](../src/lib/workflow.ts). Keep the existing server checks. A selection or text suggestion is provisional. Record a successful save, publication or send only after the server confirms it. Never put device codes, payment references or recipient lists into confirmations. Keep device-local offline captures on that device until the editor transfers them.
 
@@ -81,16 +81,16 @@ Open the following widgets in **Kai → Start → Alle Aufgabenbereiche**. The p
 
 **Before accepting customer payments** — demonstrate PayPal and TWINT with the intended provider configuration, including cancellation, refund reconciliation, idempotent retries and the resulting access dates. The [product plan](product-plan.md) requires both integrations. Verify notification delivery, failed-job alerts, editor recovery and a backup restore separately. These are operational launch checks. This audit did not exercise live transactions or send messages.
 
-## Proposed workflows
-
 ### Depending on the association’s routine
 
-| Proposed workflow | What would be added |
-| --- | --- |
-| Connect a live Instagram source | Import new posts reliably, reconnect an expired account and offer manual capture when unavailable. Keep editorial review before publication. |
-| Curate the homepage | Select the story and regional highlights, then preview and approve the composition. |
-| Maintain location and personality choices | Correct, merge or retire permanent options with permission checks and a record of affected profiles. Preserve historical identities. |
-| Reuse public media | Find approved photos, check rights and see every placement before replacement. Keep protected files separate. |
+| Kai entry | What to do | Result and limits |
+| --- | --- | --- |
+| Instagram prüfen | With a configured account, connect or reconnect after the operator replaces an expired token. Use **Manuell hochladen** for a photo or clip up to 8 MiB and supply a description and source. | New items enter a private review queue. Check identity, rights, destination and preview before approval. Unsupported files need manual capture. Live Instagram access remains disabled on staging. |
+| Startseite gestalten | Choose a published story and photographed profiles from Chania and Peristeri. Create the preview, open the full homepage, then explicitly confirm publication. | Empty slots remove highlights. If an item changes or is withdrawn, its pinned version stops appearing. Review the new version before featuring it again. |
+| Profiloptionen pflegen | Choose a location or personality, review its current uses, then confirm a correction, merge or retirement. Open the history to review each affected profile. | The picker changes immediately. Published profiles and existing drafts keep their original wording. Prepare individual drafts for eligible replacements and approve them separately. |
+| Öffentliche Fotos verwenden | Search approved public images, inspect uses of the selected and outgoing photos, choose a record and placement, and confirm the new description and rights. | Reuses the published image sizes for a single draft. The library covers current public profiles, galleries, stories and campaigns. Private files, static design assets and original uploads are excluded. Review translations before release. |
+
+## Proposed workflows
 
 ### Later possibilities
 
@@ -109,7 +109,7 @@ WordPress core is the reference here. Other products and plugins differ.
 | Typical CMS workflow | KatzenHerz today | Consequence for the association |
 | --- | --- | --- |
 | [Find, filter, edit, schedule, trash and bulk manage posts](https://wordpress.org/documentation/article/posts-screen/) | Structured animal, story, page and campaign records with editorial review. Search and lifecycle actions vary by type. | Use Kai for title search, draft management and withdrawal. Scheduling and bulk editing remain separate proposals. |
-| [Browse and reuse a media library](https://wordpress.org/documentation/article/media-library-screen/) | Attachments, permissions, descriptions and offline capture live mainly with individual records. | A reusable public gallery would save time. Protected media needs strict audience separation. |
+| [Browse and reuse a media library](https://wordpress.org/documentation/article/media-library-screen/) | Kai lists public placements and reuses approved sizes. | Check rights for each new use. Protected attachments stay with their audience. |
 | [Compare and restore revisions](https://wordpress.org/documentation/article/revisions/) | Selected records restore through a new approval. History includes operational events and notifications. | Restore a page as a draft or withdraw a protected update and review a correction. |
 | [Delegate by role and capability](https://wordpress.org/documentation/article/roles-and-capabilities/) | Verified editor access and separate supporter permissions. Device setup is partly assisted. | Keep access recovery documented. A general user and role console can wait for a larger team. |
 | Site-specific functionality usually supplied by extensions | Sponsorship eligibility, private timelines, individual replies, gift review, payment exceptions, memorial safeguards and multilingual review. | Preserve these workflows when improving everyday CMS operations. |

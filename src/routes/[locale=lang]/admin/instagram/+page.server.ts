@@ -1,3 +1,5 @@
+import { env } from '$env/dynamic/private'
+import { capture, connect, pull } from '$lib/server/instagramLive'
 import { readFile } from 'node:fs/promises'
 import { dev } from '$app/environment'
 import { error, fail, redirect } from '@sveltejs/kit'
@@ -21,6 +23,9 @@ export const load: PageServerLoad = async ({ locals, url }) => {
   const [account] = await sql<
     { synced: Date | null; denied: boolean }[]
   >`select synced,denied from instagram_account where handle=${handle}`
+  const [connection] = await sql<
+    { synced: Date | null; denied: boolean; cursor: string | null }[]
+  >`select synced,denied,cursor from kai_instagram where handle=${handle}`
   const queue = await sql<
     { source: string }[]
   >`select source from instagram_posts where handle=${handle} and closed is null order by posted desc,source`
@@ -42,7 +47,13 @@ export const load: PageServerLoad = async ({ locals, url }) => {
   >`select source,destination,draft from instagram_targets where source=${key ?? null}`
   return {
     handle,
-    account: account ?? null,
+    account: connection ?? account ?? null,
+    live: !!connection,
+    configured: !!env.KH_INSTAGRAM_TOKEN,
+    sample:
+      !connection &&
+      !env.KH_INSTAGRAM_TOKEN &&
+      !!env.DATABASE_URL?.match(/\/kh_test_[a-f0-9]{32}$/),
     post: post ?? null,
     cats: Array.from(cats),
     queue: queue.map((p) => p.source),
@@ -51,9 +62,51 @@ export const load: PageServerLoad = async ({ locals, url }) => {
   }
 }
 export const actions = {
+  capture: async ({ locals, request, url }) => {
+    const f = await request.formData()
+    const file = f.get('file'),
+      caption = String(f.get('caption') ?? '').trim()
+    if (!(file instanceof File) || !file.size || caption.length > 2200)
+      return fail(422, { problem: 'Bitte Datei und Beschreibung prüfen.' })
+    const source = 'manual-' + crypto.randomUUID()
+    await locals.db.$client.begin((tx) => requireEditor(tx, locals))
+    const key = await capture(locals.media, file).catch(() => null)
+    if (!key) return fail(422, { problem: 'Bitte Foto oder Video bis 8 MB wählen.' })
+    await locals.db.$client.begin(async (tx) => {
+      const actor = await requireEditor(tx, locals)
+      await tx`insert into instagram_account(handle,activated)values(${handle},now()) on conflict do nothing`
+      await tx`insert into instagram_posts(source,handle,posted,caption,kind,media)values(${source},${handle},now(),${caption},${key.startsWith('video:') ? 'reel' : 'image'},${[key]})`
+      await tx`insert into audit(actor,action,target,request)values(${actor},'instagram-capture',${source},${locals.requestId})`
+    })
+    redirect(303, url.pathname + '?post=' + source)
+  },
   sync: async ({ locals, request, url }) => {
     const sql = locals.db.$client
     const reconnect = (await request.formData()).has('reconnect')
+    const token = env.KH_INSTAGRAM_TOKEN
+    const [existing] = await sql`select denied from kai_instagram where handle=${handle}`
+    if (token || existing) {
+      if (!token || (!reconnect && (!existing || existing.denied)))
+        return fail(409, { problem: 'Verbindung einrichten oder erneuern.' })
+      try {
+        await sql.begin(async (tx) => {
+          const actor = await requireEditor(tx, locals)
+          if (reconnect) {
+            await connect(tx, token)
+            await tx`insert into audit(actor,action,target,request)values(${actor},'instagram-connect',${handle},${locals.requestId})`
+          }
+        })
+        await pull(sql, token, locals.media)
+      } catch {
+        return fail(409, {
+          problem:
+            'Abruf fehlgeschlagen. Instagram-Zugriff prüfen und bei Bedarf mit erneuertem Zugang verbinden. Manuelle Erfassung bleibt verfügbar.',
+        })
+      }
+      redirect(303, url.pathname)
+    }
+    if (!env.DATABASE_URL?.match(/\/kh_test_[a-f0-9]{32}$/))
+      return fail(409, { problem: 'Kein Live-Zugang eingerichtet.' })
     await sql.begin(async (tx) => {
       await requireEditor(tx, locals)
       if (reconnect) await tx`update instagram_account set denied=false where handle=${handle}`
@@ -83,6 +136,7 @@ export const actions = {
         !id ||
         !Number.isInteger(position) ||
         !post.media[position] ||
+        post.media[position] === 'unavailable' ||
         (target !== 'private' && target !== 'public')
       )
         return { problem: 'Bitte prüfe Tier, Medium und Ort.' }
@@ -93,14 +147,19 @@ export const actions = {
         await tx`select draft from instagram_targets where source=${source} and animal=${id} and destination=${target}`
       if (existing) return { problem: 'Für dieses Tier und Ziel gibt es bereits einen Entwurf.' }
       const media = post.media[position]
-      const reel = media === 'sample-reel'
+      const reel = media === 'sample-reel' || media.startsWith('video:')
       if (reel && target === 'public')
         return { problem: 'Videos sind nur für private Updates verfügbar.' }
-      if (!['amber', 'pirate', 'cali', 'sample-reel'].includes(media)) error(422)
+      const stored = /^(photo|video):/.test(media)
+        ? z.uuid().safeParse(media.split(':')[1]).data
+        : undefined
+      if (!stored && !['amber', 'pirate', 'cali', 'sample-reel'].includes(media)) error(422)
       const fileName = reel ? 'sample-reel.mp4' : media + '.webp'
       const asset = await (async () => {
         try {
-          const bytes = await readFile((dev ? 'static' : 'build/client') + '/photos/' + fileName)
+          const bytes = stored
+            ? new Uint8Array(await locals.media.videoSource(stored))
+            : await readFile((dev ? 'static' : 'build/client') + '/photos/' + fileName)
           const file = new File([bytes], fileName)
           return reel ? await locals.media.uploadVideo(file) : await locals.media.prepare(file)
         } catch {
@@ -111,7 +170,9 @@ export const actions = {
         return { problem: 'Medium nicht verfügbar. Erneut versuchen oder manuell hochladen.' }
       await requireEditor(tx, locals)
       const draft = crypto.randomUUID()
-      const attribution = 'Instagram @' + handle + ' · ' + source
+      const attribution = source.startsWith('manual-')
+        ? 'Manuell erfasst · Quelle prüfen'
+        : 'Instagram @' + handle + ' · ' + source
       const story = post.caption.trim() || attribution
       const base = '/' + locals.locale + '/admin'
       if (target === 'private') {
@@ -133,7 +194,7 @@ export const actions = {
           story,
           location: region,
           source: attribution,
-          byline: '@' + handle,
+          byline: source.startsWith('manual-') ? 'KatzenHerz' : '@' + handle,
           alt: '',
           caption: attribution,
           translations: {},

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Routine from './Routine.svelte'
   import { getContext } from 'svelte'
   import { languages } from '$lib/association'
   import { locales } from '$lib/i18n'
@@ -42,6 +43,12 @@
   {:else}
     {#if form?.problem}<p role="alert">{form.problem}</p>{/if}
     {#if data.entity}<a href={path}>Zur Auswahl</a>{/if}
+    {#if data.routine}<Routine
+        info={data.routine}
+        {path}
+        locale={data.locale}
+        entity={data.entity}
+      />{/if}
     {#if data.tool === 'suche' || data.tool === 'entwuerfe' || (data.tool === 'ruecknahme' && !data.entity)}
       <form method="GET">
         {#if data.tool === 'entwuerfe'}

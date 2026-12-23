@@ -6,6 +6,7 @@ async function run(command: string[]) {
   const name = 'kh_test_' + crypto.randomUUID().replaceAll('-', '')
   const env = {
     ...process.env,
+    KH_INSTAGRAM_TOKEN: '',
     OPENAI_API_KEY: '',
     COOLIFY_MCP_API_KEY: '',
     DATABASE_URL: local.DATABASE_URL + '_' + name.slice(3),

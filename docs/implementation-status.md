@@ -4,6 +4,14 @@
 
 Local development and isolated staging are active. Production remains out of scope. The first local demonstration starts with a supervised editor passkey and a manually entered profile. A supporter can filter the catalogue, choose a heart, sign in with a Mailpit code, see the favourite in another authenticated context and remove it. A different account sees its own records only.
 
+## Kai · Association routines · 23 December 2026
+
+Migration 0035 adds opt-in Instagram connection state, revision-based homepage selections, a profile option history and a view of public photo placements. Apply before web and worker startup. Existing editorial records and the default homepage need no conversion. The [workflow inventory](assistant-workflows.md#depending-on-the-associations-routine) describes the three new Werkstatt widgets (`startseite`, `auswahl` and `medien`) and the extended Instagram widget. Each uses Kai’s step confirmations and verified editor actions.
+
+Keep `KH_INSTAGRAM_TOKEN` unset for fixture-only operation. Synthetic imports run in disposable test databases. With a future server-side token on web and worker, an editor must connect @katzenherz2020. The worker checks every 15 minutes, continues paged imports after five seconds, overlaps the last day and deduplicates by source. Verify live account permissions, media responses and renewal before enabling this in service. No automatic publication.
+
+Local coverage includes `tests/integration/routine.test.ts` for fixture imports, reconnect, stale selections and option history and `tests/browser/kai.spec.ts` for passkey-authenticated workflows with captures at 390, 768 and 1440 pixels. Reproduce in a disposable database with `pnpm integration` and `pnpm build && pnpm e2e kai.spec.ts --project=chromium`.
+
 ## Kai · First customer workflows · 23 December 2026
 
 Migration 0034 and the [workflow inventory](assistant-workflows.md#first-customer-release) add seven protected widgets under `/[locale]/admin/werkstatt/[tool]`. Apply the migration before starting web and worker. The migration changes visibility checks, adds provider evidence and withdrawal records and allows discarding an unpublished revision chain without changing the last publication. Existing data needs no reimport.

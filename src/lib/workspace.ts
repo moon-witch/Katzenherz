@@ -50,6 +50,9 @@ export function lookupTitle(input: string) {
   return title.length <= 80 && !/[@/]/.test(title) ? title : ''
 }
 export const tasks = {
+  homepage: tool('startseite', 'Startseite gestalten', 'compose', 'releaseHome'),
+  options: tool('auswahl', 'Profiloptionen pflegen', 'maintain', 'adjust'),
+  media: tool('medien', 'Öffentliche Fotos verwenden', 'reuse'),
   lookup: tool('suche', 'Artikel oder Aktion suchen', 'filter'),
   withdrawal: tool('ruecknahme', 'Veröffentlichung zurückziehen', 'withdraw'),
   backlog: tool('entwuerfe', 'Alle Entwürfe verwalten', 'archive'),
@@ -97,7 +100,7 @@ export const tasks = {
     gate: 'manual',
     context: 'editor',
     model: 'none',
-    commands: ['sync', 'review'],
+    commands: ['sync', 'capture', 'review'],
     resume: 'source',
     outcome: 'import',
   },
@@ -257,6 +260,12 @@ export function classify(input: string): Intent | 'queue' | null {
     [/offline|erfassen/, 'capture'],
     [/passkey|schlüssel|gerät/, 'device'],
     [/aufgaben|noch offen|zu tun/, 'queue'],
+    [/startseite|homepage/, 'homepage'],
+    [
+      /profiloption|auswahlliste|(?:ort|standort|persönlichkeit).*(zusammenführ|umbenenn|stillleg|korrigier)/,
+      'options',
+    ],
+    [/mediathek|fotothek|öffentliche fotos|(?:bild|foto).*(wiederverwend|ersetzen)/, 'media'],
     [/instagram|import/, 'instagram'],
     [/aktuelles|geschichte|artikel|blog/, 'story'],
     [/beitrag|beiträge/, 'payment'],

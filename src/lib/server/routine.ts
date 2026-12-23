@@ -1,0 +1,269 @@
+import type { Sql, TransactionSql } from 'postgres'
+import { error } from '@sveltejs/kit'
+import { z } from 'zod'
+import type { Story } from '../story'
+import { cleanOption, findOption, optionKey, type OptionField } from '../profileOptions'
+import { profileOptions } from './profileOptions'
+import { profile } from '../profile'
+import { createHash } from 'node:crypto'
+
+const pick = z.uuid().nullable()
+export const selection = z.object({ story: pick, chania: pick, peristeri: pick })
+export type Selection = z.infer<typeof selection>
+export type Highlight = { id: string; version: string; name: string; alt: string }
+export async function composition(sql: Sql | TransactionSql, chosen?: Selection) {
+  const [head] = await sql<
+    { id: string; selection: Selection }[]
+  >`select id,selection from kai_compositions where published is not null order by published desc limit 1`
+  const choice = chosen ?? head?.selection ?? { story: null, chania: null, peristeri: null }
+  const [story] = choice.story
+    ? await sql<Story[]>`select * from published_stories where version=${choice.story}`
+    : []
+  const photos = await sql<
+    (Highlight & { location: string })[]
+  >`select entity id,version,split_part(title,' · ',1) name,alt,lower(location) location from kai_photos where kind='profile' and slot=0 and version in (${choice.chania},${choice.peristeri})`
+  const region = (key: 'chania' | 'peristeri') =>
+    photos.find((p) => p.location === key && p.version === choice[key]) ?? null
+  const highlights = { chania: region('chania'), peristeri: region('peristeri') }
+  const valid =
+    (!choice.story || !!story) &&
+    (!choice.chania || !!highlights.chania) &&
+    (!choice.peristeri || !!highlights.peristeri)
+  return { base: head?.id ?? null, choice, story: story ?? null, highlights, valid }
+}
+export async function prepareHome(tx: TransactionSql, actor: string, fields: FormData) {
+  const choice =
+    selection.safeParse(
+      Object.fromEntries(
+        ['story', 'chania', 'peristeri'].map((key) => [key, fields.get(key) || null]),
+      ),
+    ).data ?? error(422)
+  const state = await composition(tx, choice)
+  if (!state.valid || fields.get('base') !== (state.base ?? '')) error(409)
+  const [row] =
+    await tx`insert into kai_compositions(actor,previous,selection)values(${actor},${state.base},${JSON.stringify(choice)}::text::jsonb) returning id`
+  return row.id as string
+}
+export async function releaseHome(tx: TransactionSql, actor: string, id: string) {
+  await tx`select pg_advisory_xact_lock(hashtextextended('kai-home',9))`
+  const [row] =
+    await tx`select previous,selection from kai_compositions where id=${id} and actor=${actor} and published is null for update`
+  if (!row) error(409)
+  const state = await composition(tx, row.selection)
+  if (!state.valid || state.base !== row.previous) error(409)
+  await tx`update kai_compositions set published=clock_timestamp() where id=${id}`
+}
+export async function affected(sql: Sql | TransactionSql, field: OptionField, prior: string) {
+  const rows = await sql<
+    { id: string; version: string; name: string; place: string; value: string; draft: boolean }[]
+  >`
+ select id,version,coalesce(nullif(content->>'name',''),'Mitfutter-Katze') name,content->>'location' place,content->>${field}::text value,published is null draft from kai_work where kind='profile'
+ union all select p."animalId"::text,p.id,coalesce(a.name,'Mitfutter-Katze'),r.content->>'location',r.content->>${field}::text,false
+ from profiles p join animals a on a.id=p."animalId" join profile_publications r on r.revision=p.id join profile_drafts d on d.animal=a.id where p.current
+ order by name,id,version`
+  return rows.filter((r) => r.value && optionKey(r.value) === optionKey(prior))
+}
+export function stamp(rows: unknown) {
+  return createHash('sha256').update(JSON.stringify(rows)).digest('hex')
+}
+export async function maintain(tx: TransactionSql, actor: string, f: FormData) {
+  await tx`select pg_advisory_xact_lock(hashtextextended('kai-options',9))`
+  const field = z.enum(['location', 'personality']).safeParse(f.get('field')).data ?? error(422)
+  const operation =
+    z.enum(['correct', 'merge', 'retire']).safeParse(f.get('operation')).data ?? error(422)
+  const options = (await profileOptions(tx))[field]
+  const prior = String(f.get('prior'))
+  if (!options.includes(prior)) error(409)
+  const rows = await affected(tx, field, prior)
+  if (stamp(rows) !== f.get('stamp')) error(409)
+  const replacement =
+    operation === 'retire' ? null : cleanOption(String(f.get('replacement') ?? ''))
+  if (replacement !== null) {
+    if (
+      !replacement ||
+      replacement === prior ||
+      replacement.length > (field === 'location' ? 100 : 200) ||
+      /\p{Cc}/u.test(replacement)
+    )
+      error(422)
+    if (
+      operation === 'merge'
+        ? !options.includes(replacement)
+        : options.some((o) => o !== prior && findOption([o], replacement))
+    )
+      error(422)
+    if (operation === 'correct') {
+      if (
+        (await tx`select from kai_options where field=${field} and key=${optionKey(replacement)}`)
+          .length
+      )
+        error(409)
+      await tx`insert into profile_options(field,key,value)values(${field},${optionKey(replacement)},${replacement}) on conflict(field,key) do update set value=excluded.value`
+    }
+  }
+  const [row] =
+    await tx`insert into kai_options(actor,field,key,prior,replacement,operation,affected)values(${actor},${field},${optionKey(prior)},${prior},${replacement},${operation},${JSON.stringify(rows)}::text::jsonb) returning id`
+  return row.id as string
+}
+
+export type Photo = {
+  kind: 'profile' | 'story' | 'campaign'
+  entity: string
+  version: string
+  slot: number
+  title: string
+  alt: string
+  checksum: string
+  published: string
+}
+export async function reuse(
+  tx: TransactionSql,
+  actor: string,
+  f: FormData,
+  media: App.Locals['media'],
+) {
+  const version = z.uuid().safeParse(f.get('source')).data ?? error(422)
+  const target = z.uuid().safeParse(f.get('target')).data ?? error(422)
+  const slot = z.coerce.number().int().min(0).max(4).parse(f.get('slot'))
+  const position = z.coerce.number().int().min(0).max(4).parse(f.get('position'))
+  const alt = z.string().trim().min(1).max(300).safeParse(f.get('alt')).data ?? error(422)
+  if (f.get('rights') !== 'yes') error(422)
+  const [photo] = await tx<
+    Photo[]
+  >`select * from kai_photos where version=${version} and slot=${slot}`
+  const [dest] =
+    await tx`select id,kind from kai_work where version=${target} and published is not null and kind in ('story','campaign','profile') and status is distinct from 'Geschlossen' and status is distinct from 'Zurückgezogen'`
+  if (!dest || !photo) error(409)
+  const { id, kind } = dest
+  await tx`select pg_advisory_xact_lock(hashtextextended(${id},${kind === 'profile' ? 0 : kind === 'story' ? 6 : 7}))`
+  const [current] =
+    await tx`select content from kai_work where version=${target} and id=${id} and published is not null and status is distinct from 'Geschlossen' and status is distinct from 'Zurückgezogen'`
+  if (!current || !current.content || (position && kind !== 'profile')) error(409)
+  const content = current.content
+  const gallery = content.gallery ?? []
+  if (position > gallery.length) error(422)
+  const [existing] =
+    await tx`select checksum from kai_photos where version=${target} and slot=${position}`
+  if (existing?.checksum === photo.checksum) error(422)
+  const asset = await media.copyPublic(version + (slot ? '/' + slot : ''))
+  if (position) gallery[position - 1] = { asset, alt }
+  else {
+    content.alt = alt
+    if ('caption' in content) content.caption = ''
+    for (const t of Object.values(content.translations ?? {}) as Record<string, string>[]) {
+      t.alt = ''
+      if ('caption' in t) t.caption = ''
+    }
+  }
+  let revision: string
+  if (kind === 'profile') {
+    content.rights = false
+    await tx`insert into profile_assets(id,author,animal,checksum)values(${asset},${actor},${id},${photo.checksum})`
+    const [draft] =
+      await tx`insert into profile_drafts(animal,author,base,content,asset)select ${id},${actor},revision,${JSON.stringify(profile.parse(content))}::text::jsonb,case when ${position}::int=0 then ${asset}::uuid else asset end from profile_publications where revision=${target} returning version`
+    revision = draft.version
+  } else {
+    const data = JSON.stringify(content)
+    const [draft] =
+      kind === 'story'
+        ? await tx`insert into story_revisions(entry,previous,author,content,photo,checksum,campaign)select entry,version,${actor},${data}::text::jsonb,${asset},${photo.checksum},campaign from published_stories where version=${target} returning version`
+        : await tx`insert into campaign_revisions(campaign,previous,author,content,photo,checksum,target,closes)select campaign,version,${actor},${data}::text::jsonb,${asset},${photo.checksum},target,closes from campaign_revisions where version=${target} returning version`
+    if (!draft) error(409)
+    revision = draft.version
+  }
+  return {
+    path:
+      '/' + (kind === 'profile' ? 'katzen' : kind === 'story' ? 'inhalte' : 'aktionen') + '/' + id,
+    revision,
+    source: version + '/' + slot,
+  }
+}
+
+type Change = {
+  id: string
+  field: OptionField
+  prior: string
+  replacement: string | null
+  affected: Awaited<ReturnType<typeof affected>>
+  created: string
+}
+export async function adjust(tx: TransactionSql, actor: string, change: string, id: string) {
+  const [row] = await tx<Change[]>`select * from kai_options where id=${change}`
+  if (!row?.replacement || !(await profileOptions(tx))[row.field].includes(row.replacement))
+    error(409)
+  const item = row.affected.find((a) => !a.draft && a.id === id)
+  if (!item) error(409)
+  await tx`select pg_advisory_xact_lock(hashtextextended(${id},0))`
+  const [live] =
+    await tx`select r.content,r.asset from profile_publications r join profiles p on p.id=r.revision join animals a on a.id=p."animalId" where p.current and p.id=${item.version} and a.id=${id} and not a.memorial for update of a`
+  if (!live || live.content[row.field] !== item.value) error(409)
+  const content = profile.parse({ ...live.content, [row.field]: row.replacement })
+  if (row.field === 'personality')
+    for (const t of Object.values(content.translations)) if (t) t.personality = ''
+  const [draft] =
+    await tx`insert into profile_drafts(animal,author,base,content,asset)values(${id},${actor},${item.version},${JSON.stringify(content)}::text::jsonb,${live.asset}) on conflict do nothing returning version`
+  if (!draft) error(409)
+  return draft.version as string
+}
+
+export async function preview(sql: Sql, actor: string, id: string) {
+  const [row] = await sql<
+    { selection: Selection; previous: string | null; published: string | null }[]
+  >`select selection,previous,published from kai_compositions where id=${id} and actor=${actor}`
+  if (!row) error(404)
+  const home = await composition(sql, row.selection)
+  return { ...home, published: row.published, valid: home.valid && home.base === row.previous }
+}
+export async function routine(
+  sql: Sql,
+  tool: string,
+  actor: string,
+  entity: string | null,
+  query: URLSearchParams,
+) {
+  if (tool === 'startseite') {
+    const home = entity
+      ? await preview(sql, actor, entity)
+      : { ...(await composition(sql)), published: null }
+    const choices = await sql<
+      { version: string; title: string; kind: string }[]
+    >`select version,content->>'title' title,'story' kind from published_stories
+ union all select version,title,lower(location) from kai_photos where kind='profile' and slot=0 and lower(location) in ('chania','peristeri') order by title`
+    return { tool, home, choices: Array.from(choices) } as const
+  }
+  if (tool === 'auswahl') {
+    const field: OptionField = query.get('field') === 'personality' ? 'personality' : 'location'
+    const choices = (await profileOptions(sql))[field]
+    const prior = query.get('prior') ?? ''
+    const rows = choices.includes(prior) ? await affected(sql, field, prior) : []
+    const log = await sql<
+      Change[]
+    >`select id,field,prior,replacement,affected,created from kai_options order by created desc`
+    return { tool, field, prior, choices, rows, stamp: stamp(rows), log: Array.from(log) } as const
+  }
+  if (tool === 'medien') {
+    const slot = Number(query.get('slot') ?? 0)
+    if (!Number.isInteger(slot) || slot < 0 || slot > 4) error(400)
+    const photos = await sql<Photo[]>`select * from kai_photos order by published desc,version,slot`
+    const selected = photos.find((p) => p.version === entity && p.slot === slot)
+    const targets = selected
+      ? await sql<
+          { title: string; version: string; kind: string }[]
+        >`select title,version,kind from kai_work where kind in ('story','campaign','profile') and published is not null and status is distinct from 'Geschlossen' and status is distinct from 'Zurückgezogen' and (kind<>'campaign' or id<>version::text) order by title,id`
+      : []
+    const live = await composition(sql)
+    const front = [
+      live.story?.version,
+      live.highlights.chania?.version,
+      live.highlights.peristeri?.version,
+    ]
+    return {
+      tool,
+      photos: Array.from(photos),
+      selected,
+      targets: Array.from(targets),
+      front,
+    } as const
+  }
+  return null
+}

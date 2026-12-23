@@ -157,9 +157,13 @@
     const snapshot: ChatRecord = {
       path: route.startsWith('/werkstatt/')
         ? route.split('?')[0] +
-          (card.url.searchParams.has('entity')
-            ? '?entity=' + card.url.searchParams.get('entity')
-            : '')
+          new URLSearchParams(
+            [...card.url.searchParams].filter(([key]) =>
+              ['entity', 'slot', 'field', 'prior'].includes(key),
+            ),
+          )
+            .toString()
+            .replace(/^(.+)/, '?$1')
         : route.startsWith('/beitraege?')
           ? '/beitraege'
           : route,
@@ -392,9 +396,19 @@
       const picked =
         !!card &&
         (card.url.pathname !== url.pathname ||
-          ['task', 'event', 'post', 'revision', 'entity', 'q', 'days', 'kind', 'lang'].some(
-            (key) => url.searchParams.get(key) !== card?.url.searchParams.get(key),
-          ))
+          [
+            'task',
+            'event',
+            'post',
+            'revision',
+            'entity',
+            'field',
+            'prior',
+            'q',
+            'days',
+            'kind',
+            'lang',
+          ].some((key) => url.searchParams.get(key) !== card?.url.searchParams.get(key)))
       await load(url, null, picked)
     } catch {
       problem = 'Aufgabe nicht verfügbar. Verbindung und Anmeldung prüfen.'

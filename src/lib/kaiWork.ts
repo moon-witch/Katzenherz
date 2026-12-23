@@ -12,6 +12,9 @@ export const kinds = {
 }
 export type Kind = keyof typeof kinds
 export const tools = {
+  startseite: 'Startseite gestalten',
+  auswahl: 'Profiloptionen pflegen',
+  medien: 'Öffentliche Fotos verwenden',
   suche: 'Artikel oder Aktion suchen',
   entwuerfe: 'Alle Entwürfe verwalten',
   ruecknahme: 'Veröffentlichung zurückziehen',

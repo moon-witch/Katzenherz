@@ -1,4 +1,5 @@
 <script lang="ts">
+  import HomeSelection from '$lib/HomeSelection.svelte'
   import Work from '$lib/Work.svelte'
   import Deck from '$lib/Deck.svelte'
   import { journey, appeal, day } from '$lib/journey'
@@ -99,7 +100,7 @@
   </div>
   <div class="more"><a class="action" href={all}>{j.all}</a></div>
 </section>
-<Work locale={l} revision={data.pages.arbeit} />
+<Work locale={l} revision={data.pages.arbeit} /><HomeSelection home={data.home} locale={l} />
 
 <style>
   .empty {

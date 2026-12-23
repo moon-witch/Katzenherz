@@ -1,5 +1,6 @@
 import { error, fail, isHttpError, redirect } from '@sveltejs/kit'
 import { z } from 'zod'
+import { routine, releaseHome, prepareHome, adjust, reuse, maintain } from '$lib/server/routine'
 import { donationAmount } from '$lib/server/quote'
 import { requireEditor } from '$lib/server/editor'
 import { archive, recoverPage, withdraw, schedule, provider } from '$lib/server/kaiWork'
@@ -122,6 +123,7 @@ export const load: PageServerLoad = async ({ locals, params, url }) => {
       : []
   return {
     tool,
+    routine: await routine(sql, tool, actor, entity, query),
     kind,
     q,
     entity,
@@ -141,6 +143,11 @@ function toolsKeys() {
   return Object.keys(tools) as (keyof typeof tools)[]
 }
 const commands = {
+  compose: 'startseite',
+  releaseHome: 'startseite',
+  maintain: 'auswahl',
+  adjust: 'auswahl',
+  reuse: 'medien',
   withdraw: 'ruecknahme',
   archive: 'entwuerfe',
   recover: 'seiten',
@@ -151,7 +158,9 @@ function command(action: keyof typeof commands): Actions[string] {
   return async ({ locals, request, params }) => {
     if (!locals.editor || commands[action] !== params.tool) error(403)
     const form = await request.formData()
-    const version = z.uuid().safeParse(form.get('version')).data
+    const version = ['maintain', 'compose', 'reuse'].includes(action)
+      ? crypto.randomUUID()
+      : z.uuid().safeParse(form.get('version')).data
     if (!version || form.get('confirm') !== action)
       return fail(422, { problem: 'Bitte bestätige den Schritt.' })
     let next = '/werkstatt/' + params.tool
@@ -159,7 +168,24 @@ function command(action: keyof typeof commands): Actions[string] {
       await locals.db.$client.begin(async (tx) => {
         const actor = await requireEditor(tx, locals)
         let target = version
-        if (action === 'archive') {
+        if (action === 'compose') {
+          target = await prepareHome(tx, actor, form)
+          next += '?entity=' + target
+        } else if (action === 'releaseHome') {
+          await releaseHome(tx, actor, version)
+          next += '?entity=' + version
+        } else if (action === 'maintain') {
+          target = await maintain(tx, actor, form)
+          next += '?entity=' + target
+        } else if (action === 'adjust') {
+          const id = z.uuid().safeParse(form.get('animal')).data ?? error(422)
+          target = await adjust(tx, actor, version, id)
+          next = '/katzen/' + id
+        } else if (action === 'reuse') {
+          const saved = await reuse(tx, actor, form, locals.media)
+          next = saved.path
+          target = saved.source + ' → ' + saved.revision
+        } else if (action === 'archive') {
           await archive(tx, actor, version)
         } else if (action === 'recover') {
           const base = z.uuid().safeParse(form.get('base')).data ?? error(422)
@@ -189,6 +215,7 @@ function command(action: keyof typeof commands): Actions[string] {
       })
     } catch (e) {
       if (
+        !(e instanceof z.ZodError) &&
         !isHttpError(e, 409) &&
         !isHttpError(e, 422) &&
         !(e instanceof Error && 'code' in e && e.code === '23505')
@@ -205,6 +232,11 @@ function command(action: keyof typeof commands): Actions[string] {
   }
 }
 export const actions = {
+  compose: command('compose'),
+  releaseHome: command('releaseHome'),
+  maintain: command('maintain'),
+  adjust: command('adjust'),
+  reuse: command('reuse'),
   archive: command('archive'),
   withdraw: command('withdraw'),
   recover: command('recover'),

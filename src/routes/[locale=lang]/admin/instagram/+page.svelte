@@ -13,6 +13,7 @@
   let cat = $derived(data.cats.find((c) => c.id === chosen))
   let locations = $derived([...new Set(data.cats.map((c) => c.location))])
   let index = $derived(position ?? form?.position ?? 0)
+  let isVideo = $derived(post?.kind === 'reel' || post?.media[index]?.startsWith('video:'))
   function date(value: Date, time = false) {
     return new Date(value).toLocaleString('de-DE', {
       timeZone: 'Europe/Zurich',
@@ -40,31 +41,63 @@
         ? 'Zuletzt synchronisiert um ' + date(data.account.synced, true)
         : 'Noch nicht synchronisiert'} · {data.queue.length} offen
     </p>
-    {#if data.account.denied}<p role="alert">
-        Zugriff verweigert. Lokale Testverbindung erneut herstellen.
+    {#if data.account.denied && (data.sample || data.live)}<p role="alert">
+        Zugriff verweigert. {data.sample
+          ? 'Lokale Testverbindung erneut herstellen.'
+          : 'Bitte Zugang serverseitig erneuern und erneut verbinden.'}
       </p>
       <form method="POST" action="?/sync">
         <button name="reconnect">Erneut verbinden</button>
       </form>{/if}
   {:else}<p>Kein Instagram-Zugang eingerichtet. Bitte lade Medien manuell hoch.</p>{/if}
+  {#if data.configured && !data.live}
+    <form method="POST" action="?/sync">
+      <button name="reconnect">@{data.handle} verbinden</button><small
+        >Nur neue Beiträge ab Verbindung. Nichts wird automatisch veröffentlicht.</small
+      >
+    </form>
+  {:else if !data.live && !data.sample}<p>Live-Abruf ist nicht eingerichtet.</p>{/if}
+  {#if form?.problem}<p role="alert">{form.problem}</p>{/if}
+  <details>
+    <summary>Manuell hochladen</summary>
+    <form method="POST" action="?/capture" enctype="multipart/form-data">
+      <label
+        >Foto oder Video bis 8 MB<input
+          type="file"
+          required
+          name="file"
+          accept="image/jpeg,image/png,image/webp,video/mp4,video/webm"
+        /></label
+      >
+      <label>Beschreibung und Quelle<textarea name="caption" maxlength="2200"></textarea></label>
+      <button>Zur Zuordnung übernehmen</button>
+    </form>
+  </details>
   {#if new URLSearchParams(data.search).has('ignored')}<p role="status">
       Vorschlag verworfen. Kein Versand.
     </p>{/if}
   {#if post}
     <AreaSplit>
       <section>
-        {#if post.kind === 'reel'}
+        {#if post.media[index] === 'unavailable'}<p>
+            Medium nicht verfügbar. Bitte oben manuell hochladen oder diesen Vorschlag verwerfen.
+          </p>
+        {:else if isVideo}
           <video
             controls
             muted
             playsinline
-            aria-label="Stummes Beispielvideo"
-            src="/photos/sample-reel.mp4"
+            aria-label="Videovorschau"
+            src={post.media[index] === 'sample-reel'
+              ? '/photos/sample-reel.mp4'
+              : '/api/admin/instagram/' + post.source + '?position=' + index}
           ></video>
         {:else}
           <Postcard
             variant="poster"
-            src={'/photos/' + post.media[index] + '.webp'}
+            src={post.media[index].startsWith('photo:')
+              ? '/api/admin/instagram/' + post.source + '?position=' + index
+              : '/photos/' + post.media[index] + '.webp'}
             alt={'Instagram · ' + post.source + ' · Bild ' + (index + 1)}
             city={data.evidence.places[0] ?? ''}
             caption={[...data.evidence.places, date(post.posted)].join(' · ')}
@@ -72,7 +105,13 @@
         {/if}
         <h2>Originalbeitrag</h2>
         <p>„{post.caption}“</p>
-        <small>Beispiel {post.source} · Auf Instagram öffentlich</small>
+        <small
+          >{post.source.startsWith('manual-')
+            ? 'Manuell erfasst · Nur zur Prüfung'
+            : post.source.startsWith('meta-')
+              ? 'Instagram · @' + data.handle
+              : 'Beispiel ' + post.source + ' · Testdaten'}</small
+        >
       </section>
       <div>
         <form
@@ -142,13 +181,15 @@
             >Ziel<select name="target" value={form?.target ?? 'private'}
               ><option value="private">Privates Update für Paten</option><option
                 value="public"
-                disabled={post.kind === 'reel'}>Öffentliche Geschichte</option
+                disabled={isVideo}>Öffentliche Geschichte</option
               ></select
             ></label
           >
           <small>Der Import versendet keine Nachrichten.</small>
-          {#if form?.problem}<p role="alert">{form.problem}</p>{/if}
-          <button>Entwurf öffnen <Icon name="arrow" /></button>
+
+          <button disabled={post.media[index] === 'unavailable'}
+            >Entwurf öffnen <Icon name="arrow" /></button
+          >
           <label class="multiple"
             ><input type="checkbox" name="split" checked={form?.split} />Für weitere Katzen offen
             lassen</label
@@ -171,10 +212,14 @@
         href={base + '/instagram?post=' + encodeURIComponent(key)}
         aria-current={key === data.post?.source ? 'page' : undefined}>{key}</a
       >{/each}
-    {#if data.account && !data.account.denied}<form method="POST" action="?/sync">
-        <button class="more">Testdaten synchronisieren</button>
+    {#if data.account && !data.account.denied && (data.sample || data.live)}<form
+        method="POST"
+        action="?/sync"
+      >
+        <button class="more"
+          >{data.sample ? 'Testdaten synchronisieren' : 'Neue Beiträge abrufen'}</button
+        >
       </form>{/if}
-    <a href={base + '/entwuerfe'}>Manuell hochladen →</a>
   </nav>
 {/if}
 

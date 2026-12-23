@@ -1,3 +1,6 @@
+import { pull } from '../src/lib/server/instagramLive'
+import { storage } from '../src/lib/server/storage'
+import { webConfig } from '../src/lib/server/config'
 import { writeFile } from 'node:fs/promises'
 import { scheduleRenewals } from '../src/lib/server/renewals'
 import { processVideo } from './video'
@@ -12,11 +15,26 @@ import { expireTransfers } from './transfers'
 import { workerConfig } from '../src/lib/server/config'
 const config = workerConfig.parse(process.env)
 const sql = postgres(config.DATABASE_URL)
+let importAfter = 0
+let importing: Promise<void> | undefined
 let running = true,
   nextCheck = 0
 for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, () => (running = false))
 try {
   do {
+    if (!importing && process.env.KH_INSTAGRAM_TOKEN && Date.now() >= importAfter) {
+      importAfter = Date.now() + 900000
+      const token = process.env.KH_INSTAGRAM_TOKEN
+      importing = Promise.resolve()
+        .then(() => pull(sql, token, storage(webConfig.parse(process.env))))
+        .then((more) => {
+          if (more) importAfter = Date.now() + 5000
+        })
+        .catch(() => console.warn('Instagram import deferred'))
+        .finally(() => {
+          importing = undefined
+        })
+    }
     if (Date.now() >= nextCheck) {
       await expireTransfers(sql).catch(() => console.warn('Staged upload cleanup deferred'))
       await scheduleChecks(sql)
@@ -39,5 +57,6 @@ try {
     if (!worked) await delay(1000)
   } while (running)
 } finally {
+  await importing
   await sql.end()
 }

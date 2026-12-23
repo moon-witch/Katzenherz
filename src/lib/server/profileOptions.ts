@@ -10,8 +10,15 @@ export async function profileOptions(sql: Sql | TransactionSql) {
  select 'location' as field,name as value from locations
  union select 'personality',r.content->>'personality' from profile_publications r join profiles p on p.id=r.revision where p.current and r.content->>'personality'<>''
  union select field,value from profile_options order by value`
+  const retired = await sql`select field,key,prior,replacement from kai_options`
   const seen = new Set<string>()
   function add(field: OptionField, value: string) {
+    if (
+      retired.some(
+        (r) => r.field === field && r.key === optionKey(value) && r.replacement !== value,
+      )
+    )
+      return
     const key = field + ':' + optionKey(value)
     if (seen.has(key)) return
     seen.add(key)

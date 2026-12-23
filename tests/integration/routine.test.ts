@@ -1,0 +1,115 @@
+import { afterAll, expect, test } from 'vitest'
+import postgres from 'postgres'
+import { local } from '../../ops/local'
+import { connect, pull } from '../../src/lib/server/instagramLive'
+import { profileOptions } from '../../src/lib/server/profileOptions'
+import {
+  affected,
+  maintain,
+  stamp,
+  prepareHome,
+  releaseHome,
+  composition,
+} from '../../src/lib/server/routine'
+if (!/\/kh_test_[a-f0-9]{32}$/.test(local.DATABASE_URL)) throw Error('Use pnpm integration')
+const sql = postgres(local.DATABASE_URL)
+afterAll(() => sql.end())
+const actor = '00000000-0000-4000-8000-000000000001'
+test('Instagram fixtures pin identity, resume pages, deduplicate and keep media private', async () => {
+  let user = '123',
+    denied = false,
+    offline = false,
+    downloads = 0
+  const send: typeof fetch = async (input, init) => {
+    const url = new URL(String(input))
+    if (url.hostname === 's.cdninstagram.com') {
+      expect(init?.headers).toBeUndefined()
+      downloads++
+      return new Response('fixture')
+    }
+    expect(url.hostname).toBe('graph.instagram.com')
+    if (denied) return Response.json({ error: { code: 190 } }, { status: 400 })
+    if (url.pathname.endsWith('/me'))
+      return Response.json({ user_id: user, username: 'katzenherz2020' })
+    if (offline) throw Error('offline')
+    const item = {
+      id: '123456789',
+      timestamp: new Date(Date.now() + 1000).toISOString(),
+      media_url: 'https://s.cdninstagram.com/fixture',
+      media_type: 'IMAGE',
+    }
+    return Response.json(
+      url.searchParams.get('after')
+        ? { data: [item, { ...item, id: '123456790', media_url: 'https://untrusted.invalid/img' }] }
+        : {
+            data: [item, { ...item, id: '123456788', timestamp: '2010-01-01T00:00:00Z' }],
+            paging: { next: 'ignored', cursors: { after: 'page2' } },
+          },
+    )
+  }
+  const asset = async () => ({ id: crypto.randomUUID(), checksum: 'test' })
+  const sync = () => pull(sql, 'fixture', { prepare: asset, uploadVideo: asset }, send)
+  const link = () => sql.begin((tx) => connect(tx, 'fixture', send))
+  await link()
+  expect(await sync()).toBe(true)
+  offline = true
+  await expect(sync()).rejects.toThrow()
+  expect((await sql`select cursor from kai_instagram`)[0].cursor).toBe('page2')
+  offline = false
+  expect(await sync()).toBe(false)
+  expect(downloads).toBe(1)
+  const rows =
+    await sql`select media,closed from instagram_posts where source like 'meta-%' order by source`
+  expect(rows).toHaveLength(2)
+  expect(rows[0].closed).toBeNull()
+  expect(rows[0].media[0]).toMatch(/^photo:/)
+  expect(rows[1].media).toEqual(['unavailable'])
+  expect(await sql`select from instagram_targets where source like 'meta-%'`).toHaveLength(0)
+  denied = true
+  await expect(sync()).rejects.toThrow()
+  expect((await sql`select denied from kai_instagram`)[0].denied).toBe(true)
+  denied = false
+  user = '456'
+  await expect(link()).rejects.toThrow()
+  user = '123'
+  await link()
+  expect(await sync()).toBe(true)
+  expect(downloads).toBe(1)
+})
+test('home preview cannot silently replace a later approval or pin unpublished stories', async () => {
+  const f = new FormData()
+  f.set('base', '')
+  f.set('story', crypto.randomUUID())
+  const draft = () => sql.begin((tx) => prepareHome(tx, actor, f))
+  await expect(draft()).rejects.toMatchObject({ status: 409 })
+  f.delete('story')
+  const first = await draft(),
+    stale = await draft()
+  await sql.begin((tx) => releaseHome(tx, actor, first))
+  await expect(sql.begin((tx) => releaseHome(tx, actor, stale))).rejects.toMatchObject({
+    status: 409,
+  })
+  expect((await composition(sql)).base).toBe(first)
+})
+test('choice changes require a fresh usage check and retain the audit history', async () => {
+  const change = async (prior: string, operation: string, replacement: string, stale = false) => {
+    const f = new FormData()
+    const rows = await affected(sql, 'personality', prior)
+    for (const [key, value] of Object.entries({
+      field: 'personality',
+      prior,
+      operation,
+      replacement,
+      stamp: stale ? 'old' : stamp(rows),
+    }))
+      f.set(key, value)
+    return sql.begin((tx) => maintain(tx, actor, f))
+  }
+  await expect(change('Ruhig', 'retire', '', true)).rejects.toMatchObject({ status: 409 })
+  await change('Ruhig', 'correct', 'Gelassen')
+  await change('Gelassen', 'merge', 'Freundlich')
+  await change('Freundlich', 'retire', '')
+  const list = (await profileOptions(sql)).personality
+  for (const value of ['Ruhig', 'Gelassen', 'Freundlich']) expect(list).not.toContain(value)
+  expect(await sql`select from kai_options where actor=${actor}`).toHaveLength(3)
+})

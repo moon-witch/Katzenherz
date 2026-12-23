@@ -72,6 +72,12 @@ export function storage(config: z.infer<typeof webConfig>) {
       for (const [i, data] of variants.entries()) await stage.write(id + '/' + widths[i], data)
       return { id, checksum: createHash('sha256').update(input).digest('hex') }
     },
+    async copyPublic(revision: string) {
+      const id = crypto.randomUUID()
+      for (const width of widths)
+        await stage.write(id + '/' + width, await published.read(revision + '/' + width))
+      return id
+    },
     async release(id: string, revision: string) {
       for (const width of widths)
         await published.write(revision + '/' + width, await stage.read(id + '/' + width))

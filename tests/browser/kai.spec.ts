@@ -35,6 +35,9 @@ async function device(page: Page) {
   return async () => (await cdp.send('WebAuthn.getCredentials', { authenticatorId })).credentials[0]
 }
 
+import { readFileSync } from 'node:fs'
+import { storage } from '../../src/lib/server/storage'
+import { webConfig } from '../../src/lib/server/config'
 import postgres from 'postgres'
 import { checkout, reconcile } from '../../src/lib/server/payments'
 import { association } from '../../src/lib/association'
@@ -82,6 +85,15 @@ test('Kai release widgets and protected transitions', async ({ page, browserName
       caption: '',
       alt: '',
     }
+    const media = storage(webConfig.parse(process.env))
+    const photo = await media.prepare(
+      new File([readFileSync('static/photos/cali.webp')], 'fixture.webp'),
+    )
+    const [pic] =
+      await sql`insert into story_revisions(entry,author,content,photo,checksum,approval,review,published) values(gen_random_uuid(),${id},${sql.json({ ...story, title: 'Fixture Photo', alt: 'Test photo' })},${photo.id},${photo.checksum},gen_random_uuid(),'{}',now()) returning version`
+    await media.release(photo.id, pic.version)
+    const [dest] =
+      await sql`insert into story_revisions(entry,author,content,approval,review,published) values(gen_random_uuid(),${id},${sql.json({ ...story, title: 'Fixture Target' })},gen_random_uuid(),'{}',now()) returning version`
     const [live] =
       await sql`insert into story_revisions(entry,author,content,approval,review,published) values(${entry},${id},${sql.json(story)},gen_random_uuid(),'{}',now()) returning version`
     await sql`insert into story_revisions(entry,previous,author,content) values(${entry},${live.version},${id},${sql.json(story)}),(gen_random_uuid(),null,${id},${sql.json({ ...story, title: 'Test Kai Mond' })})`
@@ -96,6 +108,10 @@ test('Kai release widgets and protected transitions', async ({ page, browserName
       await sql`insert into local_provider_events(id,reference,intent,method,account,currency,amount,kind,period,occurred,processed,result) values(gen_random_uuid(),${ref},gen_random_uuid(),'TWINT','kh-local','CHF',1500,'paid',0,now(),now(),'unmatched') returning id`
     await sql`insert into payment_cases(event,reason) values(${event.id},'unmatched')`
     for (const tool of [
+      'startseite',
+      'auswahl',
+      'medien',
+      'instagram',
       'suche',
       'entwuerfe',
       'sprachen',
@@ -104,12 +120,17 @@ test('Kai release widgets and protected transitions', async ({ page, browserName
       'zahlungen',
       'ruecknahme',
     ]) {
-      await open(tool)
+      if (tool === 'instagram') {
+        await page.goto('/de/admin/instagram?assistant=1')
+        await expect(panel.getByText('Manuell hochladen')).toBeVisible()
+      } else await open(tool)
       for (const width of [390, 768, 1440]) {
         await page.setViewportSize({ width, height: width === 390 ? 844 : 960 })
         await page.evaluate(() => document.fonts.ready)
         expect(
-          await work.evaluate((e) => e.scrollWidth - e.clientWidth),
+          await (tool === 'instagram' ? panel : work).evaluate(
+            (e) => e.scrollWidth - e.clientWidth,
+          ),
           tool + ' ' + width,
         ).toBeLessThan(3)
         await page.screenshot({
@@ -220,6 +241,49 @@ test('Kai release widgets and protected transitions', async ({ page, browserName
     expect(
       await sql`select from notices n join supporter_updates p on p.id=n.target where p."correctionOf"=${post.id}`,
     ).toHaveLength(0)
+    await open('startseite')
+    await work.locator('select[name=story]').selectOption(pic.version)
+    await work.getByText('Vorschau erstellen').click()
+    await expect(work.getByText('Fixture Photo')).toBeVisible()
+    expect(await sql`select from kai_compositions where published is not null`).toHaveLength(0)
+    await work.getByText('Startseite freigeben').click()
+    await page.locator('dialog.decision button').last().click()
+    await expect(work.getByText('Freigegebene Auswahl')).toBeVisible()
+    await page.goto('/de')
+    await expect(page.locator('.highlights')).toContainText('Fixture Photo')
+    await open('auswahl')
+    await work.getByText('Persönlichkeit', { exact: true }).click()
+    await work.locator('[name=prior]').selectOption({ label: 'Freundlich' })
+    await work.getByText('Verwendung prüfen').click()
+    await work.locator('[name=replacement]').fill('Freundlich und sanft')
+    await work.getByText('Liste ändern').click()
+    await page.locator('dialog.decision button').last().click()
+    await expect(work).toContainText('Freundlich → Freundlich und sanft')
+    await open('medien')
+    await work.locator('.libraryItem').filter({ hasText: 'Fixture Photo' }).click()
+    await work.locator('[name=target]').selectOption(dest.version)
+    await work.locator('[name=alt]').fill('Testbild')
+    await work.getByRole('checkbox').check()
+    await work.getByText('Foto im Entwurf verwenden').click()
+    await page.locator('dialog.decision button').last().click()
+    await expect(panel.locator('[name=title]')).toHaveValue('Fixture Target')
+    expect(
+      await sql`select from story_revisions where previous=${dest.version} and checksum=${photo.checksum} and published is null`,
+    ).toHaveLength(1)
+    await page.goto('/de/admin/instagram?assistant=1')
+    await panel.getByText('Manuell hochladen').click()
+    await panel.locator('[name=file]').setInputFiles('static/photos/cali.webp')
+    await panel.locator('[name=caption]').fill('Testaufnahme Chania')
+    await panel.getByText('Zur Zuordnung übernehmen').click()
+    await expect(panel.getByText('„Testaufnahme Chania“')).toBeVisible()
+    await expect
+      .poll(() =>
+        panel
+          .locator('img[src*="/api/admin/instagram/"]')
+          .first()
+          .evaluate((el: HTMLImageElement) => el.naturalWidth),
+      )
+      .toBeGreaterThan(0)
   } finally {
     await sql.end()
     operator('revoke', Buffer.from(key.credentialId, 'base64').toString('base64url'))

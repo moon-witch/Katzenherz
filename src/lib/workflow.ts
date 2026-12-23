@@ -25,7 +25,10 @@ export function selection(path: string) {
   const [, area, id, sub] = route.split('/')
   if (area === 'werkstatt' && params.has('entity'))
     return receipt('Eintrag ausgewählt', 'Prüfe die Angaben vor dem nächsten Schritt.')
-  if (area === 'werkstatt' && ['q', 'kind', 'days', 'lang'].some((key) => params.has(key)))
+  if (
+    area === 'werkstatt' &&
+    ['q', 'kind', 'days', 'lang', 'field', 'prior'].some((key) => params.has(key))
+  )
     return receipt('Auswahl aktualisiert', 'Hier sind die passenden Einträge.')
   if (params.has('task'))
     return receipt('Entwurf ausgewählt', 'Du kannst das Update jetzt weiterbearbeiten.')
@@ -48,6 +51,24 @@ export function selection(path: string) {
 
 export function confirmed(area: string, action: string, data: FormData): Message | undefined {
   switch (action) {
+    case 'compose':
+      return receipt('Vorschau vorbereitet', 'Prüfe die Zusammenstellung vor der Freigabe.')
+    case 'releaseHome':
+      return receipt('Startseite freigegeben', 'Die Auswahl ist jetzt öffentlich.')
+    case 'maintain':
+      return receipt(
+        'Auswahlliste aktualisiert',
+        'Bisherige Profile bleiben bis zur jeweiligen Freigabe unverändert.',
+      )
+    case 'adjust':
+      return receipt('Profiländerung vorbereitet', 'Prüfe das Profil in allen Sprachen.')
+    case 'reuse':
+      return receipt(
+        'Foto übernommen',
+        'Die Änderung ist ein Entwurf. Prüfe Bildrechte und Übersetzungen.',
+      )
+    case 'capture':
+      return receipt('Beitrag erfasst', 'Prüfe jetzt die Zuordnung und das Ziel.')
     case 'filter':
       return receipt('Auswahl aktualisiert', 'Hier sind die passenden Einträge.')
     case 'withdraw':

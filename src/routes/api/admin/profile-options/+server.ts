@@ -23,9 +23,11 @@ export const POST: RequestHandler = async ({ locals, request, url }) => {
     error(400)
   const saved = await locals.db.$client.begin(async (sql) => {
     const actor = await requireEditor(sql, locals)
+    await sql`select pg_advisory_xact_lock(hashtextextended('kai-options',9))`
     const existing = findOption((await profileOptions(sql))[field], value)
     if (existing) return existing
     const key = optionKey(value)
+    if ((await sql`select from kai_options where field=${field} and key=${key}`).length) error(409)
     const [created] =
       await sql`insert into profile_options(field,key,value) values(${field},${key},${value}) on conflict(field,key) do nothing returning id`
     if (created) {

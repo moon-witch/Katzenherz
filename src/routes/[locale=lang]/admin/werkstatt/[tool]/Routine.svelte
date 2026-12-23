@@ -1,0 +1,323 @@
+<script lang="ts">
+  import ConfirmButton from '$lib/ConfirmButton.svelte'
+  import HomeSelection from '$lib/HomeSelection.svelte'
+  import { kinds } from '$lib/kaiWork'
+  import type { PageData } from './$types'
+  import type { Locale } from '$lib/i18n'
+  let {
+    info,
+    entity,
+    path,
+    locale,
+  }: {
+    info: NonNullable<PageData['routine']>
+    entity: string | null
+    path: string
+    locale: Locale
+  } = $props()
+  let operation = $state('correct'),
+    search = $state(''),
+    target = $state(''),
+    position = $state(0),
+    limit = $state(12)
+  const names = {
+    location: 'Standort',
+    personality: 'Persönlichkeit',
+    story: 'Geschichte',
+    chania: 'Chania',
+    peristeri: 'Peristeri',
+  }
+  type Photo = Extract<typeof info, { tool: 'medien' }>['photos'][number]
+  const src = (p: Photo) =>
+    '/api/' +
+    (p.kind === 'profile' ? 'media' : p.kind === 'story' ? 'stories' : 'campaigns') +
+    '/' +
+    p.version +
+    '?w=480' +
+    (p.slot ? '&shot=' + p.slot : '')
+  let photos = $derived(info.tool === 'medien' ? info.photos : [])
+  let results = $derived(
+    photos.filter((p) =>
+      (p.title + ' ' + p.alt).toLocaleLowerCase().includes(search.trim().toLocaleLowerCase()),
+    ),
+  )
+  let current = $derived(photos.find((p) => p.version === target && p.slot === position))
+  let placements = $derived(photos.filter((p) => p.version === target))
+  let home = $derived(info.tool === 'startseite' ? info.home : undefined)
+  let selected = $derived(info.tool === 'medien' ? info.selected : undefined)
+  const fields = ['story', 'chania', 'peristeri'] as const
+</script>
+
+{#snippet uses(p: Photo)}
+  <article>
+    <img src={src(p)} alt={p.alt} width="480" height="320" />
+    <strong>{p.alt || p.title}</strong>
+    <small>Öffentlich freigegeben · {new Date(p.published).toLocaleDateString('de-CH')}</small>
+    <b>Verwendungen</b>
+    {#each photos.filter((a) => a.checksum === p.checksum) as item (item.version + item.slot)}
+      <span
+        >{kinds[item.kind]} · {item.title}{item.slot ? ' · Galerie ' + item.slot : ''}{info.tool ===
+          'medien' &&
+        info.front.includes(item.version) &&
+        !item.slot
+          ? ' · Startseite'
+          : ''}</span
+      >
+    {/each}
+  </article>
+{/snippet}
+{#if info.tool === 'startseite' && home}
+  {#if entity}
+    <h3>{home.published ? 'Freigegebene Auswahl' : 'Vorschau'}</h3>
+    <HomeSelection {home} {locale} />
+    {#if !home.story && !home.highlights.chania && !home.highlights.peristeri}<p>
+        Nur die regulären Inhalte der Startseite.
+      </p>{/if}
+    <a href={'/' + locale + '?homePreview=' + entity + '#arbeit'} target="_blank" rel="noopener"
+      >Ganze Startseite ansehen ↗</a
+    >
+    {#if !home.published && home.valid}
+      <form method="POST" action="?/releaseHome">
+        <input type="hidden" name="version" value={entity} />
+        <ConfirmButton
+          label="Startseite freigeben"
+          value="releaseHome"
+          question="Diese Zusammenstellung jetzt öffentlich zeigen?"
+        />
+      </form>
+    {:else if !home.published}<p>Die Auswahl hat sich geändert. Bitte neu zusammenstellen.</p>{/if}
+  {:else}
+    <p>
+      Ergänze „Unsere Arbeit“ mit einer veröffentlichten Geschichte und je einer Katze aus beiden
+      Regionen. Ein leeres Feld entfernt den jeweiligen Schwerpunkt.
+    </p>
+    <form method="POST" action="?/compose">
+      <input type="hidden" name="base" value={home.base ?? ''} />
+      {#each fields as key (key)}
+        <label
+          >{names[key]}<select name={key} value={home.choice[key] ?? ''}>
+            <option value="">Keine Auswahl</option>
+            {#each info.choices.filter((c) => c.kind === key) as c (c.version)}<option
+                value={c.version}>{c.title}</option
+              >{/each}
+          </select></label
+        >
+      {/each}
+      <button name="confirm" value="compose">Vorschau erstellen</button>
+    </form>
+  {/if}
+{:else if info.tool === 'auswahl'}
+  {#if !entity}
+    <p>Ändere die Auswahlliste. Bestehende Profile bleiben bis zur Einzelprüfung unverändert.</p>
+    <nav>
+      {#each ['location', 'personality'] as const as key (key)}<a
+          aria-current={info.field === key ? 'true' : undefined}
+          href={path + '?field=' + key}>{names[key]}</a
+        >{/each}
+    </nav>
+    <form method="GET">
+      <input type="hidden" name="field" value={info.field} />
+      <label
+        >{names[info.field]}<select name="prior" required value={info.prior}
+          ><option value="">Bitte wählen</option>
+          {#each info.choices as option (option)}<option>{option}</option>{/each}</select
+        ></label
+      ><button>Verwendung prüfen</button>
+    </form>
+    {#if info.choices.includes(info.prior)}
+      <article>
+        <strong>{info.prior} · {info.rows.length} Fassungen</strong>
+        {#each info.rows as row (row.version)}<small
+            >{row.name} · {row.place} · {row.draft ? 'Entwurf' : 'Profil'}</small
+          >{/each}
+        <form method="POST" action="?/maintain">
+          <input type="hidden" name="field" value={info.field} /><input
+            type="hidden"
+            name="stamp"
+            value={info.stamp}
+          /><input type="hidden" name="prior" value={info.prior} />
+          <label
+            >Änderung<select name="operation" bind:value={operation}
+              ><option value="correct">Schreibweise korrigieren</option><option value="merge"
+                >Zusammenführen</option
+              ><option value="retire">Nicht mehr anbieten</option></select
+            ></label
+          >
+          {#if operation === 'correct'}<label
+              >Neue Schreibweise<input
+                name="replacement"
+                required
+                maxlength={info.field === 'location' ? 100 : 200}
+              /></label
+            >
+          {:else if operation === 'merge'}<label
+              >Zusammenführen mit<select name="replacement" required
+                ><option value="">Ziel wählen</option
+                >{#each info.choices.filter((o) => o !== info.prior) as option (option)}<option
+                    >{option}</option
+                  >{/each}</select
+              ></label
+            >{/if}
+          <ConfirmButton
+            label="Liste ändern"
+            value="maintain"
+            question={'„' + info.prior + '“ aus der bisherigen Auswahl entfernen?'}
+          />
+        </form>
+      </article>
+    {/if}
+    <h3>Bisherige Änderungen</h3>
+    {#each info.log as log (log.id)}<a href={path + '?entity=' + log.id}
+        >{log.prior} → {log.replacement ?? 'Stillgelegt'} · {new Date(
+          log.created,
+        ).toLocaleDateString('de-CH')}</a
+      >{:else}<small>Noch keine Änderungen.</small>{/each}
+  {:else}
+    {#each info.log.filter((l) => l.id === entity) as log (log.id)}
+      <strong>{log.prior} → {log.replacement ?? 'Stillgelegt'}</strong>
+      <p>
+        Betroffene Fassungen zum Zeitpunkt der Änderung. Vorhandene Entwürfe werden nicht
+        überschrieben.
+      </p>
+      {#each log.affected as row (row.version)}<article>
+          <b>{row.name} · {row.place}</b>
+          {#if !log.replacement || row.draft}<a href={'/' + locale + '/admin/katzen/' + row.id}
+              >Profil prüfen</a
+            >
+          {:else}<form method="POST" action="?/adjust">
+              <input type="hidden" name="version" value={log.id} /><input
+                type="hidden"
+                name="animal"
+                value={row.id}
+              /><button name="confirm" value="adjust">Änderung entwerfen</button>
+            </form>{/if}
+        </article>{:else}<p>Keine betroffenen Fassungen.</p>{/each}
+    {/each}
+  {/if}
+{:else if info.tool === 'medien'}
+  {#if selected}
+    {@render uses(selected)}
+    <p>
+      Nur die ausgewählte Platzierung wird als Entwurf geändert. Andere Verwendungen bleiben
+      erhalten.
+    </p>
+    <form method="POST" action="?/reuse">
+      <input type="hidden" name="source" value={selected.version} /><input
+        type="hidden"
+        name="slot"
+        value={selected.slot}
+      />
+      <label
+        >Ziel ohne offenen Entwurf<select
+          name="target"
+          required
+          bind:value={target}
+          onchange={() => (position = 0)}
+          ><option value="">Ziel wählen</option>
+          {#each info.targets as dest (dest.version)}<option value={dest.version}
+              >{kinds[dest.kind as keyof typeof kinds]} · {dest.title}</option
+            >{/each}</select
+        ></label
+      >
+      <label
+        >Platzierung<select name="position" bind:value={position}
+          ><option value={0}>Hauptfoto</option
+          >{#each placements.filter((p) => p.slot) as p (p.slot)}<option value={p.slot}
+              >Galerie {p.slot}</option
+            >{/each}</select
+        ></label
+      >
+      {#if current}<b>Wird an diesem Ziel ersetzt</b>{@render uses(current)}{/if}
+      <label
+        >Neuer Alternativtext<textarea name="alt" required maxlength="300" value={selected.alt}
+        ></textarea></label
+      >
+      <label class="consent"
+        ><input type="checkbox" name="rights" required value="yes" />Ich habe die Bildrechte für
+        dieses Ziel geprüft.</label
+      >
+      <ConfirmButton
+        disabled={!target || current?.checksum === selected.checksum}
+        label="Foto im Entwurf verwenden"
+        value="reuse"
+        question="Dieses Foto für die gewählte Platzierung übernehmen?"
+      />
+    </form>
+  {:else}
+    <p>
+      Freigegebene Fotos aus Profilen, Geschichten und Aktionen. Private Anhänge bleiben getrennt.
+    </p>
+    <label>Foto suchen<input type="search" bind:value={search} /></label>
+    <small aria-live="polite">{results.length} Platzierungen</small>
+    {#each results.slice(0, limit) as p (p.version + p.slot)}
+      <a class="libraryItem" href={path + '?entity=' + p.version + '&slot=' + p.slot}
+        ><img src={src(p)} width="80" height="80" loading="lazy" alt={p.alt} /><span
+          >{p.title}<small>{kinds[p.kind]} · Verwendungen prüfen</small></span
+        ></a
+      >
+    {/each}
+    {#if results.length > limit}<button onclick={() => (limit += 12)}>Mehr Fotos</button>{/if}
+  {/if}
+{/if}
+
+<style>
+  article,
+  form,
+  label {
+    display: grid;
+    min-width: 0;
+    gap: 0.7rem;
+    overflow-wrap: anywhere;
+  }
+  article {
+    border: 1px solid #ded7cd;
+    border-radius: 16px;
+    padding: 12px;
+    background: white;
+  }
+  nav,
+  .consent,
+  .libraryItem {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  a {
+    display: block;
+    min-height: 44px;
+    align-content: center;
+    text-decoration: underline;
+    font-weight: 800;
+    overflow-wrap: anywhere;
+  }
+  [aria-current] {
+    color: var(--kh-palette-rose);
+  }
+  input,
+  select,
+  textarea,
+  button {
+    min-width: 0;
+    max-width: 100%;
+    min-height: 44px;
+    white-space: normal;
+  }
+  img {
+    width: 100%;
+    height: auto;
+    border-radius: 12px;
+  }
+  .libraryItem img {
+    width: 72px;
+    height: 72px;
+    object-fit: cover;
+  }
+  small {
+    display: block;
+    font-weight: 500;
+  }
+  input[type='checkbox'] {
+    width: 24px;
+    flex-shrink: 0;
+  }
+</style>
