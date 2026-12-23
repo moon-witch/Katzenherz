@@ -398,7 +398,7 @@
   section {
     display: grid;
     gap: 1rem;
-    margin: 1.5rem auto;
+    margin: 1.5rem 0;
     max-width: 750px;
     width: 100%;
     min-width: 0;

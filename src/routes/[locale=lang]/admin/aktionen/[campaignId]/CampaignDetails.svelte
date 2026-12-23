@@ -185,7 +185,7 @@
     container-type: inline-size;
     overflow-wrap: anywhere;
     max-width: 900px;
-    margin-inline: auto;
+    margin-inline: 0;
   }
   .links,
   .controls,

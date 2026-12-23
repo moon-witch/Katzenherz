@@ -234,6 +234,6 @@
     color: var(--kh-palette-rose);
   }
   section {
-    margin: 24px auto;
+    margin: 24px 0;
   }
 </style>

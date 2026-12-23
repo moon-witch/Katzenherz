@@ -1046,6 +1046,9 @@
   .tabs [aria-pressed='true'] {
     background: var(--kh-palette-mist);
   }
+  .surface [data-tab-content] > :global(.finance) {
+    margin-inline: 0;
+  }
   .surface :global(h1),
   .surface :global(h1 em) {
     font-size: clamp(34px, 4vw, 48px);

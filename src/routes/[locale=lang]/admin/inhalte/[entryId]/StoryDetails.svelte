@@ -148,7 +148,7 @@
     container-type: inline-size;
     overflow-wrap: anywhere;
     max-width: 900px;
-    margin-inline: auto;
+    margin-inline: 0;
   }
   .links,
   .controls,
@@ -239,7 +239,7 @@
   }
   .text {
     max-width: 64ch;
-    margin: 32px auto;
+    margin: 32px 0;
     line-height: 1.75;
     font-size: clamp(17px, 2.4cqi, 19px);
     white-space: pre-wrap;

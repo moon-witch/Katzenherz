@@ -137,7 +137,7 @@
 <style>
   form {
     max-width: 820px;
-    margin: auto;
+    margin: 0;
   }
   textarea {
     width: 100%;

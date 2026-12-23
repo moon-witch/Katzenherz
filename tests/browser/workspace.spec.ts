@@ -680,6 +680,19 @@ test('workspace', async ({ page, browserName }) => {
     expect(res?.status(), path).toBe(200)
     await expect(page.locator('[data-tab-content] a[href="/de/admin"]')).toHaveCount(0)
     await expect(page.locator('nav[aria-label="Redaktion"] a[href="/de/admin"]')).toHaveCount(1)
+    const surface = page.locator('[data-tab-content]')
+    await expect
+      .poll(
+        () =>
+          surface.evaluate((node) => {
+            const first = node.firstElementChild
+            return first
+              ? Math.abs(first.getBoundingClientRect().left - node.getBoundingClientRect().left)
+              : -1
+          }),
+        { message: path },
+      )
+      .toBe(0)
     if (path === 'beitraege') {
       const chart = page.locator('.trend')
       const day = chart.getByLabel('Tag auswählen')
