@@ -56,13 +56,15 @@
   >{:else if !data.assistant}{#key data.id}<CampaignDetails {data} {preview} />{/key}{:else}
   <h1>
     Spendenaktion <em
-      >{data.step === 'edit'
-        ? 'bearbeiten'
-        : data.step === 'review'
-          ? 'prüfen'
-          : data.step === 'preview'
-            ? 'Vorschau'
-            : 'abgeschlossen'}</em
+      >{data.manage
+        ? 'verwalten'
+        : data.step === 'edit'
+          ? 'bearbeiten'
+          : data.step === 'review'
+            ? 'prüfen'
+            : data.step === 'preview'
+              ? 'Vorschau'
+              : 'abgeschlossen'}</em
     >
   </h1>
   {#if data.live}<a href={'/' + data.locale + '/admin/verlauf?entity=' + data.id}
@@ -83,9 +85,33 @@
     <p>
       Bestätigt {money(data.locale, live.settled)} · Erstattungen {money(data.locale, live.refunds)}
     </p>
-    <a href={'/' + data.locale + '/aktionen/' + live.slug}>Öffentliches Ergebnis →</a>
+    {#if !data.manage}<a href={'/' + data.locale + '/aktionen/' + live.slug}
+        >Öffentliches Ergebnis →</a
+      >{/if}
   {/if}
-  {#if data.step === 'edit'}
+  {#if data.manage}
+    {#if live}<h2>{live.title}</h2>{/if}
+    <p>{live?.purpose ?? p?.purpose}</p>
+    {#if live && !live.open}<p>
+        Diese Aktion ist bereits abgeschlossen. Die Ergebnisse bleiben sichtbar.
+      </p>{/if}
+    {#if d?.version && !d.published && p}
+      <form
+        class="paper"
+        method="POST"
+        action={'/' + data.locale + '/admin/werkstatt/entwuerfe?/archive'}
+      >
+        <input type="hidden" name="version" value={d.version} />
+        <p>{live ? 'Unveröffentlichte Änderungen' : 'Entwurf'} · {p.title}</p>
+        <ConfirmButton
+          label="Entwurf verwerfen"
+          value="archive"
+          disabled={offline}
+          question={'Entwurf „' + p.title + '“ verwerfen? Veröffentlichungen bleiben erhalten.'}
+        />
+      </form>
+    {/if}
+  {:else if data.step === 'edit'}
     <form method="POST" action="?/save" enctype="multipart/form-data">
       <input type="hidden" name="id" value={data.id} />
       <input type="hidden" name="version" value={d?.version ?? ''} />
@@ -291,7 +317,7 @@
       />
     </form>
   {/if}
-  <a href={base}>Alle Aktionen →</a>
+  <a href={base + (data.manage ? '?manage=1' : '')}>Alle Aktionen →</a>
 {/if}
 
 <style>

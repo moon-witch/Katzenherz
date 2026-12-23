@@ -276,8 +276,37 @@ export function galleryRequest(input: string) {
     (/\bgalerie\b/.test(text) && /hochlad|hinzu|foto|bild|seine|ihre|katze|kater/.test(text))
   )
 }
+// A reply such as “den ganzen Beitrag” is not a request for payment records.
+const campaignTopic = /\b(?:spenden)?aktion(?:en)?\b|\bkampagne(?:n)?\b/i
+const removeAction =
+  /(?:lösch|loesch|entfern|verwerf|verwirf|zurückzieh|zurücknehm|beend|abschlie[ßs]|schlie[ßs]|deaktivier|stopp|ausblend)/i
+const moneyTopic =
+  /zahlung|abgleich|paypal|twint|iban|rechnung|geldbetrag|spendenbeitrag|mitgliedsbeitrag|buchung|erstattung|transaktion/i
+export function removalTarget(input: string, previous = '') {
+  if (moneyTopic.test(input) || /instagram|privat|passkey|konto/i.test(input)) return
+  const post = /\b(?:beitrags?|beiträge)\b/i.test(input)
+  if (/\b(?:foto|bild|absatz|satz|wort|überschrift|titel|beschreibung|video)\b/i.test(input)) return
+  const whole = /\b(?:ganz\w*|komplett\w*|gesamt\w*|alles|vollständig\w*)\b/i.test(input)
+  const removing = removeAction.test(input)
+  const followup = whole || /^(ja|genau|richtig|bitte)[.! ]*$/i.test(input)
+  const priorRemoval = removeAction.test(previous)
+  const campaign = campaignTopic.test(input)
+  if (
+    (campaign && (removing || priorRemoval || /beitrag/i.test(previous))) ||
+    (campaignTopic.test(previous) &&
+      (followup || removing) &&
+      (post || priorRemoval || removing || campaign))
+  )
+    return 'campaigns'
+  if (post && (removing || whole || priorRemoval)) {
+    if (/artikel|geschichte|blog|update/i.test(previous)) return 'withdrawal'
+    return 'clarify'
+  }
+}
 export function classify(input: string): Intent | 'queue' | null {
   const text = input.trim().toLocaleLowerCase('de')
+  const removal = removalTarget(text)
+  if (removal) return removal === 'clarify' ? null : removal
   if (galleryRequest(text)) return 'profile'
   const rules: [RegExp, Intent | 'queue'][] = [
     [/rückerstatt|erstattung|zahlungsf[aä]ll|anbieterfall|rückzahlung/, 'exceptions'],
@@ -307,7 +336,8 @@ export function classify(input: string): Intent | 'queue' | null {
     [/mediathek|fotothek|öffentliche fotos|(?:bild|foto).*(wiederverwend|ersetzen)/, 'media'],
     [/instagram|import/, 'instagram'],
     [/aktuelles|geschichte|artikel|blog/, 'story'],
-    [/beitrag|beiträge/, 'payment'],
+    [/^(?:zeige? (?:mir )?(?:die )?)?beiträge(?: anzeigen| prüfen)?[.!?]?$/i, 'payment'],
+    [/spendenbeitrag|mitgliedsbeitrag|geldbetrag|buchung|transaktion/, 'payment'],
     [/ältere|wiederherstell|verlauf|version/, 'restore'],
     [/aktion|kampagne/, 'campaign'],
     [/über uns|webseite|seite|verein/, 'page'],

@@ -53,6 +53,7 @@ export const load: PageServerLoad = async ({ locals, params, url }) => {
           ),
         }
   return {
+    manage: !fresh && url.searchParams.get('manage') === '1',
     details,
     id,
     draft,

@@ -1,6 +1,18 @@
 import { test, expect } from 'vitest'
 import { pending } from '../../src/lib/kaiWork'
-import { lookupTitle, classify, taskTopics, intents } from '../../src/lib/workspace'
+import { removalTarget, lookupTitle, classify, taskTopics, intents } from '../../src/lib/workspace'
+test('campaign follow-ups never default to donations', () => {
+  expect(classify('Bitte lösche die Aktion Winter')).toBe('campaigns')
+  expect(classify('Kampagne abschliessen')).toBe('campaigns')
+  expect(removalTarget('den ganzen beitrag', 'Kannst du die Aktion Winter löschen?')).toBe(
+    'campaigns',
+  )
+  expect(removalTarget('den ganzen Beitrag', 'Bitte lösche den Artikel')).toBe('withdrawal')
+  expect(removalTarget('den ganzen Beitrag')).toBe('clarify')
+  expect(classify('den ganzen Beitrag')).toBeNull()
+  expect(classify('Beiträge')).toBe('payment')
+  expect(classify('Bitte prüfe die TWINT-Zahlung')).toBe('payment')
+})
 test('Kai groups every registered task exactly once', () => {
   expect(taskTopics.flatMap((topic) => [...topic.items]).sort()).toEqual([...intents].sort())
 })

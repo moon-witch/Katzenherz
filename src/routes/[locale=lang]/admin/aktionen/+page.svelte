@@ -5,6 +5,7 @@
   import Icon from '$lib/Icon.svelte'
   let { data } = $props()
   let base = $derived('/' + data.locale + '/admin/aktionen/')
+  const managing = $derived(data.assistant && data.manage)
   let rows = $derived(
     data.items.map((item) => ({
       item,
@@ -19,10 +20,10 @@
 
 <svelte:head><title>Spendenaktionen · KatzenHerz Redaktion</title></svelte:head>
 <h1>Spendenaktionen <em>· {data.items.length}</em></h1>
-{#if data.assistant}<a class="action" href={base + 'neu'}>Neue Aktion →</a>{/if}
+{#if data.assistant && !managing}<a class="action" href={base + 'neu'}>Neue Aktion →</a>{/if}
 <div class="funds">
   {#each rows as { item, src } (item.id)}
-    <a class="fund" href={base + item.id}>
+    <a class="fund" href={base + item.id + (managing ? '?manage=1' : '')}>
       <div class="intro">
         {#if src}<img loading="lazy" {src} width="116" height="116" alt="" />{/if}
         <div>

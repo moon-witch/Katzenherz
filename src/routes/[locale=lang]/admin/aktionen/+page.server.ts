@@ -1,7 +1,7 @@
 import { results } from '$lib/server/campaigns'
 import type { PageServerLoad } from './$types'
 
-export const load: PageServerLoad = async ({ locals }) => {
+export const load: PageServerLoad = async ({ locals, url }) => {
   const sql = locals.db.$client
   const [published, drafts] = await Promise.all([
     results(sql),
@@ -24,6 +24,7 @@ export const load: PageServerLoad = async ({ locals }) => {
   const changes = new Map(drafts.map((d) => [d.id, d]))
   const liveIds = new Set(published.map((c) => c.id))
   return {
+    manage: url.searchParams.get('manage') === '1',
     items: [
       ...Array.from(drafts)
         .filter((d) => !liveIds.has(d.id))

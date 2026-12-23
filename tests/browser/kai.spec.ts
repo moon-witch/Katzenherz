@@ -407,6 +407,84 @@ test('Kai release widgets and protected transitions', async ({ page, browserName
     await reader.locator('article .picture img').evaluate((img: HTMLImageElement) => img.decode())
     await reader.close()
     await page.setViewportSize(original)
+    await page.goto('/de/admin?assistant=1')
+    const askKai = async (message: string) => {
+      await request.fill(message)
+      await request.press('Enter')
+    }
+    const first = 'Ich möchte die Aktion Winter nicht mehr auf der Website'
+    const question = 'Meinst du die komplette Aktion?'
+    await page.route(
+      '**/api/admin/dialog',
+      (route) =>
+        route.fulfill({
+          json: { intent: 'clarify', question, subject: '', section: '', edits: [] },
+        }),
+      { times: 1 },
+    )
+    await askKai(first)
+    await expect(panel.getByText(question)).toBeVisible()
+    await askKai('den ganzen beitrag')
+    const back = panel.getByRole('button', { name: /Zurück zum Gespräch/ })
+    await expect(panel.locator('.fund').first()).toBeVisible()
+    await expect(panel.locator('.finance')).toHaveCount(0)
+    await expect(panel).toContainText(first)
+    await expect(panel).toContainText(question)
+    await expect(panel).toContainText('den ganzen beitrag')
+    await expect(panel.locator('.sync')).toHaveText('Gespeichert')
+    await page.reload()
+    for (const width of [1440, 768, 390]) {
+      await page.setViewportSize({ width, height: width === 390 ? 844 : 960 })
+      await expect(back).toBeInViewport()
+      await expect(panel.locator('.fund').first()).toBeVisible()
+      expect(
+        await panel.locator('.taskcard').evaluate((n) => n.scrollWidth - n.clientWidth),
+      ).toBeLessThan(2)
+      await panel.screenshot({
+        path: info.outputPath('manage' + width + '.png'),
+        animations: 'disabled',
+      })
+    }
+    await panel.locator('.fund').filter({ hasText: 'Warme Plätze' }).click()
+    await panel.getByRole('button', { name: 'Aktion abschliessen' }).click()
+    await page.locator('dialog.decision').getByText('Abbrechen').click()
+    expect((await sql`select open from campaigns where slug='winter'`)[0].open).toBe(true)
+    await back.click()
+    await expect(request).toBeFocused()
+    await expect(panel).toContainText(first)
+    await askKai('Zahlung prüfen')
+    await expect(panel.locator('.finance')).toBeVisible()
+    await back.click()
+    await expect(panel).toContainText(question)
+    await askKai('den ganzen beitrag')
+    await panel.getByRole('button', { name: 'Spendenaktion', exact: true }).click()
+    await expect(panel.locator('.fund').first()).toBeVisible()
+    await back.click()
+    const campaignId = crypto.randomUUID()
+    const created = await page.request.post('/de/admin/aktionen/neu?/save', {
+      form: {
+        id: campaignId,
+        version: '',
+        title: 'Testaktion Entwurf',
+        purpose: 'Test',
+        day: '2032-03-28',
+        target: '100',
+      },
+      headers: { Origin: new URL(page.url()).origin, Accept: 'text/html' },
+      maxRedirects: 0,
+    })
+    expect(created.status()).toBe(303)
+    await askKai('Bitte lösche die Aktion Testaktion Entwurf')
+    await panel.locator('.fund').filter({ hasText: 'Testaktion Entwurf' }).click()
+    const discardCampaign = panel.getByRole('button', { name: 'Entwurf verwerfen' })
+    await discardCampaign.click()
+    await page.locator('dialog.decision').getByText('Abbrechen').click()
+    expect(await sql`select from kai_campaigns where campaign=${campaignId}`).toHaveLength(1)
+    await discardCampaign.click()
+    await page.locator('dialog.decision').getByText('Entwurf verwerfen', { exact: true }).click()
+    await expect(panel.getByText('✓ Entwurf verworfen')).toBeVisible()
+    expect(await sql`select from kai_campaigns where campaign=${campaignId}`).toHaveLength(0)
+    await page.setViewportSize(original)
     await open('auswahl')
     await work.getByText('Persönlichkeit', { exact: true }).click()
     await work.locator('[name=prior]').selectOption({ label: 'Freundlich' })

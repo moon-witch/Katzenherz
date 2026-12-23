@@ -9,6 +9,7 @@
     assistantName,
     assistantLabel,
     classify,
+    removalTarget,
     lookupTitle,
     editsCat,
     galleryRequest,
@@ -367,7 +368,7 @@
       mode = 'work'
       return
     }
-    if (path === actual && pinned && !(path.includes('/neu') && lines.length)) {
+    if (path === actual && pinned && !lines.length) {
       mode = 'work'
       return
     }
@@ -381,7 +382,14 @@
   function choose(id: Intent, input = '', answer?: Suggestion) {
     cancel()
     proposal = answer
-    if (!answer) lines = [{ role: 'user', text: input || tasks[id].label }]
+    if (!answer) {
+      const turn: Message = {
+        role: 'user',
+        text: input || tasks[id].label,
+        local: tasks[id].model === 'none' || id === 'update' || sensitive(input),
+      }
+      lines = mode === 'clarify' ? [...lines, turn] : [turn]
+    }
     if (id === 'page') {
       message = 'Welche Webseite möchtest du bearbeiten?'
       mode = 'pages'
@@ -454,11 +462,62 @@
     query = message = ''
     mode = 'select'
   }
+  const lastRequest = $derived(lines.findLast((line) => line.role === 'user')?.text ?? '')
+  function openRemoval(kind: 'campaigns' | 'withdrawal') {
+    cancel()
+    proposal = undefined
+    intent = kind
+    message = ''
+    lines.push({
+      role: 'assistant',
+      local: true,
+      text:
+        kind === 'campaigns'
+          ? 'Welche Spendenaktion meinst du? Einen Entwurf kannst du verwerfen. Bei einer veröffentlichten Aktion kannst du neue Spenden stoppen. Ergebnisse und bisherige Zahlungen bleiben erhalten.'
+          : 'Wähle die Veröffentlichung aus, die du zurückziehen möchtest.',
+    })
+    start(kind === 'campaigns' ? '/aktionen?manage=1' : tasks.withdrawal.path)
+  }
+  function returnToChat() {
+    if (locked || sending) return
+    cancel()
+    void starter?.flush()
+    starter = writer
+    writer = undefined
+    lines = pinnedLines.map((line) =>
+      actual.startsWith('/beitraege') && line.role === 'user' && classify(line.text) === 'payment'
+        ? { ...line, local: true }
+        : line,
+    )
+    pinnedLines = []
+    pinned = actual = subject = pendingPath = text = query = message = ''
+    proposal = restore = undefined
+    mode = 'clarify'
+    void tick().then(() => panel.querySelector<HTMLTextAreaElement>('.ask textarea')?.focus())
+  }
   function send(e: SubmitEvent) {
     e.preventDefault()
     const input = text.trim()
     if (!input || thinking) return
     text = ''
+    const previous =
+      mode === 'clarify'
+        ? lines
+            .slice(lines.findLastIndex((line) => line.role === 'user'))
+            .filter((line) => !line.step)
+            .map((line) => line.text)
+            .join(' ')
+        : ''
+    const removal = removalTarget(input, previous)
+    if (removal) {
+      const turn: Message = { role: 'user', text: input, local: true }
+      lines = mode === 'clarify' ? [...lines, turn] : [turn]
+      if (removal === 'clarify') {
+        mode = 'clarify'
+        return
+      }
+      return openRemoval(removal)
+    }
     if (galleryRequest(input)) {
       const line: Message = { role: 'user', text: input, local: true }
       if (mode === 'clarify') lines.push(line)
@@ -873,7 +932,15 @@
               {line.text}
             </p>{/each}
           {#if thinking}<Thinking /><button class="chip" onclick={cancel}>Abbrechen</button>
-          {:else if galleryRequest(lines.findLast((line) => line.role === 'user')?.text ?? '')}
+          {:else if removalTarget(lastRequest) === 'clarify'}
+            <div class="kaiWidget choiceWidget">
+              <p>Welchen Beitrag meinst du?</p>
+              <button class="chip" onclick={() => openRemoval('campaigns')}>Spendenaktion</button>
+              <button class="chip" onclick={() => openRemoval('withdrawal')}
+                >Geschichte oder Paten-Update</button
+              >
+            </div>
+          {:else if galleryRequest(lastRequest)}
             <button class="chip" onclick={chooseGallery}>Galeriefoto hinzufügen</button>
           {/if}
         </div>
@@ -1016,6 +1083,9 @@
   {/if}
   {#if pinned}
     <div class="work" hidden={mode !== 'work'}>
+      {#if mode === 'work' && pinnedLines.length && !locked && (actual.startsWith('/beitraege') || actual.includes('?manage=1') || actual.startsWith('/werkstatt/ruecknahme'))}
+        <button class="chip returnChat" onclick={returnToChat}>← Zurück zum Gespräch</button>
+      {/if}
       {#key generation}<TaskCard
           bind:this={activeCard}
           {base}
@@ -1182,6 +1252,11 @@
       opacity: 1;
       transform: translateY(0);
     }
+  }
+  .returnChat {
+    align-self: flex-start;
+    margin: 6px 16px;
+    flex-shrink: 0;
   }
   .stream {
     max-height: 100%;
