@@ -4,6 +4,12 @@
 
 Local development and isolated staging are active. Production remains out of scope. The first local demonstration starts with a supervised editor passkey and a manually entered profile. A supporter can filter the catalogue, choose a heart, sign in with a Mailpit code, see the favourite in another authenticated context and remove it. A different account sees its own records only.
 
+## Story changes and profile confirmation · 23 December 2026
+
+[Release abc9a14](https://github.com/moon-witch/Katzenherz/actions/runs/51293872926) shows story edits inline against the current text in the assistant and against the published story during profile review. Underlines, strikethroughs and arrows distinguish additions, removals and replacements. Both complete texts remain available. Extensive rewrites exceeding the comparison limit show a full replacement. One required confirmation covers the profile review including visibility and language decisions. Media rights during editing and explicit publication after preview remain separate.
+
+Build, type checks, lint, 25 unit tests, six workspace tests and two editor journeys passed locally. The editor tests cover missing confirmation and stale approval. Isolated staging verified changes and acceptance with simulated edits in desktop Chromium and mobile WebKit. The synthetic passkey was revoked and the test service removed. Shared staging web and worker health, access controls and navigation passed. All twelve sampled public pages matched the baseline. No shared editorial records were edited.
+
 ## Profile editing with current wording · 23 December 2026
 
 [Release a1b7505](https://github.com/moon-witch/Katzenherz/actions/runs/51209676240) supersedes the paragraph addition workflow below. Profile editing requests now include the current name, location, sex, headline, personality, story and caption, including unsaved edits. A strict schema excludes unlisted fields and checks for sensitive content. The assistant proposes the full edited story, with the original available for comparison. An old pending addition must be integrated before acceptance. Draft review and publication still require separate decisions.
