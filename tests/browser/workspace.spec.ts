@@ -233,7 +233,10 @@ test('workspace', async ({ page, browserName }) => {
   await page.goto('/de/anmelden')
   await login(page, crypto.randomUUID() + '@example.test')
   await expect(page).toHaveURL(/mein-bereich$/)
-  await expect(page.getByRole('link', { name: 'Mein Bereich, angemeldet' })).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Mein Bereich, angemeldet' })).toHaveAttribute(
+    'href',
+    '/de/mein-bereich',
+  )
   await expect(page.locator('main nav a')).toHaveCount(4)
   await capture('member')
   if (browserName === 'chromium') await recordTabs(page, false)
@@ -271,6 +274,10 @@ test('workspace', async ({ page, browserName }) => {
   operator('enrol', await begin(page))
   await register(page)
   await verify(page)
+  await page.setViewportSize({ width: 1440, height: 960 })
+  await page.goto('/de')
+  await page.getByRole('link', { name: 'Mein Bereich, angemeldet' }).click()
+  await expect(page).toHaveURL(/\/de\/admin$/)
   await capture('admin')
   await recordTabs(page, true)
   const safari = await webkit.launch()
@@ -283,7 +290,9 @@ test('workspace', async ({ page, browserName }) => {
     })
     mobile.setDefaultTimeout(9000)
     await mobile.context().addCookies(await page.context().cookies())
-    await mobile.goto('/de/admin')
+    await mobile.goto('/de')
+    await mobile.getByRole('link', { name: 'Mein Bereich, angemeldet' }).click()
+    await expect(mobile).toHaveURL(/\/de\/admin$/)
     await mobile.locator('.recent').first().click()
     await expect(mobile.locator('.highlight')).toContainText('Anmeldung bestätigt')
     await mobile.getByText('Alle Aktivitäten', { exact: true }).click()

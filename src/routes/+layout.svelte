@@ -310,14 +310,14 @@
   <a
     class={variant}
     aria-current={area === 'mein-bereich' && !saved ? 'page' : undefined}
-    href={base + (data.member ? '/mein-bereich' : '/anmelden')}
-    aria-label={data.member
+    href={base + (data.editor ? '/admin' : data.member ? '/mein-bereich' : '/anmelden')}
+    aria-label={data.member || data.editor
       ? t.login +
         ', ' +
         (data.locale === 'en' ? 'signed in' : data.locale === 'el' ? 'σε σύνδεση' : 'angemeldet')
       : undefined}
   >
-    <span class={{ signed: data.member }} aria-hidden="true"
+    <span class={{ signed: data.member || data.editor }} aria-hidden="true"
       ><svg viewBox="0 0 24 24"
         ><circle cx="12" cy="7" r="4" /><path d="M4 21a8 8 0 0 1 16 0" /></svg
       ></span
