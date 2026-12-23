@@ -14,7 +14,6 @@
 </script>
 
 <div class="finance">
-  <a href={'/' + data.locale + '/admin'}>← Redaktion</a>
   <h1>Deine <em>Entwürfe</em></h1>
   <p>Private Neuigkeiten, Fotos und Videos für Paten.</p>
   {#if data.drafts.length}<section class="paper">
