@@ -11,7 +11,7 @@ export const load: PageServerLoad = async ({ locals, params, url }) => {
   const fresh = params.campaignId === 'neu'
   const id = fresh ? crypto.randomUUID() : uuid(params.campaignId)
   const head = fresh ? null : await working(sql, id)
-  const other = head?.author && head.author !== locals.editor
+  const other = head?.author && head.author !== locals.editor && head.revision !== head.version
   if (
     !fresh &&
     (!head ||
@@ -44,7 +44,7 @@ export const load: PageServerLoad = async ({ locals, params, url }) => {
             >`
     select version,created as saved,published,coalesce((content->>'featured')::boolean,false) as featured,
     case when author=${locals.editor} then content->>'source' end as source,"restoredFrom" is not null as restored
-    from campaign_revisions where campaign=${id} and version in (${live?.revision ?? null},${draft?.version ?? null})`,
+    from kai_campaigns where campaign=${id} and version in (${live?.revision ?? null},${draft?.version ?? null})`,
           ),
           reports: Array.from(
             await sql<

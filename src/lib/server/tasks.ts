@@ -15,7 +15,7 @@ export async function addNote({ locals, request }: RequestEvent) {
   return locals.db.$client.begin(async (sql) => {
     const author = await requireEditor(sql, locals)
     const [row] =
-      await sql`select u.version,u.published from supporter_updates u join animals a on u.animal=a.id where u.id=${id} and u.author=${author} and not a.memorial for update of u`
+      await sql`select u.version,u.published from supporter_updates u join animals a on u.animal=a.id where u.discarded is null and u.id=${id} and u.author=${author} and not a.memorial for update of u`
     if (!row) error(404)
     if (row.published || row.version !== version)
       return fail(409, { problem: 'Entwurf geändert. Bitte neu laden.' })

@@ -327,6 +327,10 @@ export const preferences = pgTable('preferences', {
   version: uuid().defaultRandom().notNull(),
 })
 export const updates = pgTable('supporter_updates', {
+  correctionOf: uuid().unique(),
+  discarded: time(),
+  edited: time(),
+  baseline: jsonb(),
   id: id(),
   animal: uuid()
     .notNull()
@@ -412,6 +416,7 @@ export const followups = pgTable(
 export const memorials = pgTable(
   'memorials',
   {
+    discarded: time(),
     version: id(),
     animal: uuid()
       .notNull()
@@ -457,6 +462,7 @@ export const messages = pgTable('question_messages', {
 })
 
 export const answerReviews = pgTable('answer_reviews', {
+  edited: time(),
   question: uuid()
     .primaryKey()
     .references(() => questions.id),
@@ -468,6 +474,7 @@ export const answerReviews = pgTable('answer_reviews', {
   approval: uuid().unique().defaultRandom().notNull(),
 })
 export const stories = pgTable('story_revisions', {
+  discarded: time(),
   restoredFrom: uuid(),
   campaign: uuid().references(() => campaigns.id),
   version: id(),
@@ -484,6 +491,7 @@ export const stories = pgTable('story_revisions', {
 })
 
 export const campaignRevisions = pgTable('campaign_revisions', {
+  discarded: time(),
   restoredFrom: uuid(),
   version: id(),
   campaign: uuid()
@@ -606,3 +614,24 @@ export const editorChats = pgTable(
   },
   (t) => [uniqueIndex('editor_chats_author_updated').on(t.author, t.updated, t.id)],
 )
+
+export const withdrawals = pgTable('kai_withdrawals', {
+  kind: text().notNull(),
+  version: uuid().primaryKey(),
+  actor: owner(),
+  reason: text().notNull(),
+  withdrawn: time().notNull().defaultNow(),
+})
+export const providerCases = pgTable('kai_provider_cases', {
+  source: uuid().primaryKey(),
+  ticket: text().notNull().unique(),
+  expected: integer(),
+  actor: owner(),
+  opened: time().notNull().defaultNow(),
+  outcome: text(),
+  evidence: uuid()
+    .unique()
+    .references(() => providerEvents.id),
+  reviewer: uuid().references(() => user.id),
+  settled: time(),
+})

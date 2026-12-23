@@ -2,11 +2,11 @@
 
 [Existing workflows](#existing-workflows) · [Proposed workflows](#proposed-workflows) · [CMS comparison](#comparison-with-a-conventional-cms)
 
-Reviewed against revision `a75d5e7` on 23 December 2026. The German labels match the [task registry](../src/lib/workspace.ts). The [admin routes](../src/routes/%5Blocale=lang%5D/admin/) enforce permissions and approvals.
+Updated on 23 December 2026. The German labels match the [task registry](../src/lib/workspace.ts). The [admin routes](../src/routes/%5Blocale=lang%5D/admin/) enforce permissions and approvals.
 
 ## Existing workflows
 
-Open **Kai (介) → Start → Alle Aufgabenbereiche** to see all 15 entries. Some guide the editor through a conversation. Others open a record, a list or a protected action. Only a verified editor can complete these workflows.
+Open **Kai (介) → Start → Alle Aufgabenbereiche** to see all 22 entries. Some guide the editor through a conversation. Others open a record, a list or a protected action. Only a verified editor can complete these workflows.
 
 **Choosing the right audience** matters when asking Kai to update a cat. Use **Profil bearbeiten** to change the public profile and **Update für Paten** to send news to supporters. Check the name and location before editing. If the cat has no active sponsors, Kai offers profile editing instead.
 
@@ -24,7 +24,7 @@ Open **Kai (介) → Start → Alle Aufgabenbereiche** to see all 15 entries. So
 | Kai entry | What the editor can do | Limits and next steps |
 | --- | --- | --- |
 | Webseite ändern | Revise and translate predefined sections of Verein, Arbeit, Helfen, Aktuelles and Kontakt. Compare, preview, discard or approve. | Page structure and homepage composition are constrained by templates. |
-| Geschichte schreiben | Write, revise, preview and publish a news or impact story. Include attribution, a source and optionally a photo or campaign link. | To edit an existing article, open its record under Inhalte and use Hier weiterarbeiten. |
+| Geschichte schreiben | Write, revise, preview and publish a news or impact story. Include attribution, a source and optionally a photo or campaign link. | Use Artikel oder Aktion suchen to edit an existing article. |
 | Spendenaktion anlegen | Set the purpose, goal, deadline, photo and featured placement. Review language versions and publish. | Historic promotions must remain archival. |
 | Aktion prüfen | Open a project, inspect contributions, refunds and net progress, edit eligible projects or close one and link a report. | Closed results remain readable. Closing a campaign does not refund payments. |
 | Instagram prüfen | Match an imported item to animals or region, split or ignore it, prepare a protected update or an eligible public story. | The import path uses sample assets. Reels cannot become public stories. Live ingestion still needs integration and verification. |
@@ -47,7 +47,7 @@ Open **Kai (介) → Start → Alle Aufgabenbereiche** to see all 15 entries. So
 
 ### Standard chat interaction
 
-All 15 entries use the same conversation pattern. Show the current choice, input, review or protected action in a widget inside Kai. After a successful step, leave a short muted confirmation above the next widget. Keep earlier messages available when opening a record from a list. A saved editorial change can be expanded to inspect the submitted fields. Completed conversations retain the outcome without replaying controls.
+All 22 entries use the same conversation pattern. Show the current choice, input, review or protected action in a widget inside Kai. After a successful step, leave a short muted confirmation above the next widget. Keep earlier messages available when opening a record from a list. A saved editorial change can be expanded to inspect the submitted fields. Completed conversations retain the outcome without replaying controls.
 
 When adding a workflow, use the [shared task card](../src/lib/TaskCard.svelte) and [step confirmations](../src/lib/workflow.ts). Keep the existing server checks. A selection or text suggestion is provisional. Record a successful save, publication or send only after the server confirms it. Never put device codes, payment references or recipient lists into confirmations. Keep device-local offline captures on that device until the editor transfers them.
 
@@ -65,23 +65,23 @@ When adding a workflow, use the [shared task card](../src/lib/TaskCard.svelte) a
 
 **Example · publishing a story.** Choose **Geschichte schreiben**, supply the facts and attribution, then refine the wording. Select **Entwurf speichern und prüfen**. Check each language, confirm the review and select **Zur Vorschau**. Only **Geschichte veröffentlichen** makes the article public.
 
-## Proposed workflows
-
-These are recommendations for the association. Priority reflects the suggested order of delivery. Where part of a workflow already exists, the tables describe the remaining work.
-
 ### First customer release
 
-| Priority | Workflow to finish | Customer acceptance test |
+Open the following widgets in **Kai → Start → Alle Aufgabenbereiche**. The protected lists run locally in the application. Opening a writing step can enable the usual editorial tools. The [server actions](../src/lib/server/kaiWork.ts) check the editor and current revision again before a change.
+
+| Kai entry | What to do | Result and limits |
 | --- | --- | --- |
-| 1 | Correct or withdraw published material | Hide an incorrect story or revoke access to an update and its protected attachments. See who may have received it, record a reason, review the correction and explicitly decide whether to notify anyone. Already delivered mail cannot be recalled. |
-| 2 | Find and edit the intended record from chat | Ask to change an existing article or campaign by title. Show matching records with dates and status, resolve ambiguity and open the correct version. Today generic story and campaign prompts can start creation. |
-| 3 | Manage all unfinished work in one place | Filter drafts by type, see last changes, reopen the exact step and discard with confirmation. Clearly distinguish local edits, saved drafts and chat history. Discarding must leave the published version intact. |
-| 4 | Recover from a bad page edit | Compare a fixed page with a known good revision, restore it as a new draft and approve each affected language through normal review. Keep an audit trail. |
-| 5 | Finish outstanding translations | List missing or outdated versions by language after a German edit. Open only affected texts, compare, correct, preview and approve without overwriting unaffected manual translations. |
-| 6 | Plan the weekly sponsor updates | Find sponsored cats with no recent news and sponsors still waiting for a first update. Start a draft for the selected animal. Use the proposed 30-day pilot window as a configurable reminder, never an automatic send. |
-| 7 | Resolve provider exceptions end to end | From an unmatched payment, cancelled sponsorship or affected gift, identify the next action, hand off any refund to the authorised provider, verify settlement and record the outcome once. Prevent duplicate handling. |
+| Veröffentlichung zurückziehen | Choose your story or sponsor update, check reach, give a reason and confirm removal. Choose whether to open a correction. | The published story disappears without reviving an older version. A withdrawn update and its protected attachments stop resolving for members. Queued notices are suppressed. Mail already handed off cannot be recalled. The correction starts with German text, keeps the audience type and requires new media, review and a notification choice. Public articles send no mail. |
+| Artikel oder Aktion suchen | Try **Bearbeite die Geschichte „Luna“**. Compare type, title, status and date before choosing a result. | Search includes current publications and your drafts. Selecting an existing record opens the editor. Closed campaigns stay closed. |
+| Alle Entwürfe verwalten | Filter your saved work by kind. Resume at review or preview, edit again or confirm discard. | Published material stays intact. The separate device and chat sections open offline work or resume the saved conversation. |
+| Seitenversion wiederherstellen | Pick a previous published version of a fixed page. Expand the comparison for each language. | Recovery copies all languages to a fresh draft and records the source and result. An existing draft blocks recovery. Use the normal review and publication steps. |
+| Übersetzungen prüfen | Select Swiss Standard German, English or Greek. Compare missing or potentially stale texts against German. | Kai shows the affected fields and keeps other manual texts. An unchanged translation after a source edit is a review signal. The list cannot judge meaning or reconstruct missing historical baselines. Published sponsor updates require a correction. |
+| Wochenplan für Paten | Set a window of 1–365 days, initially 30. Check the latest shared update and expand the list of people waiting for news. | Start an update for the chosen animal. The reminder does not schedule or send messages. |
+| Zahlungsfälle klären | Check an unmatched event, stopped sponsorship or affected gift. Verify details with the authorised provider, record the external case number and enter the settlement reference. | Test journal only. A matching processed event must confirm the stop or an accepted ledger entry must confirm the amount. Duplicate tickets and evidence are rejected. Unconfirmed cases remain open. For a gift, enter the agreed unused amount. No refund is issued by Kai. |
 
 **Before accepting customer payments** — demonstrate PayPal and TWINT with the intended provider configuration, including cancellation, refund reconciliation, idempotent retries and the resulting access dates. The [product plan](product-plan.md) requires both integrations. Verify notification delivery, failed-job alerts, editor recovery and a backup restore separately. These are operational launch checks. This audit did not exercise live transactions or send messages.
+
+## Proposed workflows
 
 ### Depending on the association’s routine
 
@@ -108,8 +108,8 @@ WordPress core is the reference here. Other products and plugins differ.
 
 | Typical CMS workflow | KatzenHerz today | Consequence for the association |
 | --- | --- | --- |
-| [Find, filter, edit, schedule, trash and bulk manage posts](https://wordpress.org/documentation/article/posts-screen/) | Structured animal, story, page and campaign records with editorial review. Search and lifecycle actions vary by type. | Finish cross-type find, resume and withdrawal before adding scheduling or bulk editing. |
+| [Find, filter, edit, schedule, trash and bulk manage posts](https://wordpress.org/documentation/article/posts-screen/) | Structured animal, story, page and campaign records with editorial review. Search and lifecycle actions vary by type. | Use Kai for title search, draft management and withdrawal. Scheduling and bulk editing remain separate proposals. |
 | [Browse and reuse a media library](https://wordpress.org/documentation/article/media-library-screen/) | Attachments, permissions, descriptions and offline capture live mainly with individual records. | A reusable public gallery would save time. Protected media needs strict audience separation. |
-| [Compare and restore revisions](https://wordpress.org/documentation/article/revisions/) | Selected records restore through a new approval. History includes operational events and notifications. | Extend safe recovery to fixed pages and provide a correction path for protected updates. |
+| [Compare and restore revisions](https://wordpress.org/documentation/article/revisions/) | Selected records restore through a new approval. History includes operational events and notifications. | Restore a page as a draft or withdraw a protected update and review a correction. |
 | [Delegate by role and capability](https://wordpress.org/documentation/article/roles-and-capabilities/) | Verified editor access and separate supporter permissions. Device setup is partly assisted. | Keep access recovery documented. A general user and role console can wait for a larger team. |
 | Site-specific functionality usually supplied by extensions | Sponsorship eligibility, private timelines, individual replies, gift review, payment exceptions, memorial safeguards and multilingual review. | Preserve these workflows when improving everyday CMS operations. |

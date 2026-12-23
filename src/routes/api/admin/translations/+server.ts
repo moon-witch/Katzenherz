@@ -16,7 +16,7 @@ export const POST: RequestHandler = async ({ request, locals, url }) => {
       const actor = await requireEditor(tx, locals)
       if (input.task) {
         const [row] =
-          await tx`select version,author,recipient,published from supporter_updates where id=${input.task}`
+          await tx`select version,author,recipient,published from supporter_updates where discarded is null and id=${input.task}`
         if (
           row
             ? row.version !== input.version ||

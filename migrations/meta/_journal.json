@@ -239,6 +239,13 @@
       "when": 1798020772808,
       "tag": "0033_profile_options",
       "breakpoints": true
+    },
+    {
+      "idx": 34,
+      "version": "7",
+      "when": 1798020772809,
+      "tag": "0034_kai",
+      "breakpoints": true
     }
   ]
 }

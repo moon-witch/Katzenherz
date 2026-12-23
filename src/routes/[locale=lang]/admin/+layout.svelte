@@ -8,6 +8,7 @@
     assistantName,
     assistantLabel,
     classify,
+    lookupTitle,
     editsCat,
     identify,
     tasks,
@@ -27,6 +28,7 @@
   import TaskCard from '$lib/TaskCard.svelte'
   import { when } from '$lib/giving'
   import { mediaURL } from '$lib/profile'
+  setContext('resumeKai', (id: string) => resume(id))
   setContext('noteDrafts', new Map<string, string>())
   let { data, children } = $props()
   let base = $derived('/' + data.locale + '/admin')
@@ -147,7 +149,9 @@
           .includes(query.trim().toLowerCase()),
     ),
   )
-  let protectedMode = $derived(/^\/(posteingang|beitraege|gedenken|offline)|^\?device/.test(actual))
+  let protectedMode = $derived(
+    /^\/(posteingang|beitraege|gedenken|offline|werkstatt)|^\?device/.test(actual),
+  )
   let starters = $derived<Intent[]>(
     cat
       ? ['update', 'profile', 'capture']
@@ -394,6 +398,10 @@
       query = ''
       mode = 'select'
       return
+    }
+    if (id === 'lookup' && input) {
+      const q = lookupTitle(input)
+      if (q) return start(tasks.lookup.path + '?' + new URLSearchParams({ q }))
     }
     const next = id === 'reply' ? data.queue.find((q) => q.path.startsWith('/posteingang/')) : null
     start(next?.path ?? tasks[id].path)

@@ -5,7 +5,10 @@ import { association, sections, type Section } from '../association'
 import { locales, type Locale } from '../i18n'
 import { requireEditor } from './editor'
 
-type Copy = { de: string[] } & Partial<Record<Locale, string[]>>
+type Copy = {
+  de: string[]
+  pending?: Partial<Record<Locale, { original: string[]; values: string[] }>>
+} & Partial<Record<Locale, string[]>>
 type Revision = {
   version: string
   author: string
@@ -45,7 +48,10 @@ async function current(sql: Sql | TransactionSql, section: Section) {
   const draft = head && !head.discarded && !head.published ? head : null
   const live =
     release?.content ??
-    (Object.fromEntries(locales.map((l) => [l, association[l][section]])) as Copy)
+    (Object.fromEntries(locales.map((l) => [l, association[l][section]])) as Record<
+      Locale,
+      string[]
+    >)
   return { head: head?.version ?? '', draft, live, base: release?.version ?? null }
 }
 
@@ -95,9 +101,11 @@ export async function changePage(
             .safeParse(form.get('field' + i)).data ?? error(422),
       )
       const before = draft?.content ?? live
-      const sourceChanged = JSON.stringify(before[lang]) !== JSON.stringify(fields)
-      const content: Copy =
-        lang === 'de' && sourceChanged ? { de: fields } : { ...before, [lang]: fields }
+
+      // Preserve the last translation for editing without publishing stale copy.
+      const changed = lang === 'de' && JSON.stringify(fields) !== JSON.stringify(before.de)
+      const pending = { ...before.pending }
+      const content: Copy = changed ? { de: fields } : { ...before, [lang]: fields }
       if (lang === 'de') {
         for (const locale of locales) {
           if (locale === 'de') continue
@@ -124,6 +132,13 @@ export async function changePage(
           })
         }
       }
+      for (const locale of locales) {
+        const prior = before[locale]
+        if (content[locale]) delete pending[locale]
+        else if (prior && changed) pending[locale] = { original: before.de, values: prior }
+      }
+      if (Object.keys(pending).length) content.pending = pending
+      else delete content.pending
       if (locales.every((l) => JSON.stringify(before[l]) === JSON.stringify(content[l]))) error(422)
       const [row] =
         await sql`insert into page_revisions(section,author,previous,base,content,language,created)

@@ -31,7 +31,13 @@ try {
     // Workspace needs the original sponsorships and a fresh editor writing budget.
     // Keep its artifacts when Playwright clears the next run's output directory.
     await run([...browser, 'workspace.spec.ts', '--output=test-results/workspace'])
-    await run([...browser, '--grep-invert', 'workspace.spec.ts', '--output=test-results/site'])
+    await run([...browser, 'kai.spec.ts', '--project=chromium', '--output=test-results/kai'])
+    await run([
+      ...browser,
+      '--grep-invert',
+      '(workspace|kai).spec.ts',
+      '--output=test-results/site',
+    ])
   }
 } finally {
   await db.end()

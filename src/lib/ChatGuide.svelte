@@ -32,6 +32,8 @@
     proposal,
     language,
     automatic,
+    targeted,
+    original,
     ai,
     hasPhoto,
     title,
@@ -49,6 +51,8 @@
     proposal?: Suggestion
     language: Locale
     automatic: boolean
+    targeted: string[]
+    original: string[]
     ai: boolean
     hasPhoto: boolean
     title: string
@@ -71,12 +75,14 @@
       (kind === 'profile' && !!field('name')?.value),
   )
   let current = $state.raw<Entry | undefined>(
-    editing ? undefined : initial.find((f) => !(['name', 'location'].includes(f.name) && f.value)),
+    editing || untrack(() => targeted.length > 0)
+      ? undefined
+      : initial.find((f) => !(['name', 'location'].includes(f.name) && f.value)),
   )
   let answer = $state(''),
     problem = $state(''),
     waiting = $state(false),
-    list = $state(editing),
+    list = $state(editing || untrack(() => targeted.length > 0)),
     advanced = $state(false)
   let offer = $state<Suggestion | undefined>(
     untrack(() =>
@@ -546,7 +552,14 @@
         </section>
       {/key}
     {:else if list}
-      <InlineFields {fields} bind:language={editLanguage} submit={save} {busy} />
+      <InlineFields
+        {fields}
+        {targeted}
+        {original}
+        bind:language={editLanguage}
+        submit={save}
+        {busy}
+      />
     {:else}
       <section class="summary" aria-label="Zusammenfassung">
         <div class="intro">

@@ -7,10 +7,19 @@
   import type { Locale } from './i18n'
   let {
     fields,
+    targeted,
+    original,
     language = $bindable(),
     submit,
     busy,
-  }: { fields: Entry[]; language: Locale; submit: () => void; busy: boolean } = $props()
+  }: {
+    fields: Entry[]
+    targeted: string[]
+    original: string[]
+    language: Locale
+    submit: () => void
+    busy: boolean
+  } = $props()
   let translated = $derived(fields.some((f) => fieldLanguage(f.name) !== 'de'))
   function priority(f: Entry) {
     if (!fields.some((entry) => entry.name === 'personality')) return 0
@@ -20,10 +29,17 @@
   let visible = $derived(
     fields
       .filter((f) => !translated || fieldLanguage(f.name) === language)
+      .filter((f) => !targeted.length || targeted.includes(f.name.replace(/^(de-CH|en|el)-/, '')))
       .sort((a, b) => priority(a) - priority(b)),
   )
   const secondary = (f: Entry) =>
     /^(extra|description|remove)\d+$/.test(f.name.replace(/^(en|el|de-CH)-/, ''))
+  function source(f: Entry) {
+    const key = f.name.replace(/^(de-CH|en|el)-/, '')
+    return key.startsWith('field')
+      ? original[Number(key.slice(5))]
+      : fields.find((entry) => entry.name === (key === 'videoAlt' ? 'de-videoAlt' : key))?.value
+  }
   function update(f: Entry, input: Entry) {
     if (f instanceof HTMLInputElement && f.type === 'file' && input instanceof HTMLInputElement) {
       f.files = input.files
@@ -42,10 +58,13 @@
 
 <section class="inlineEditor kaiWidget" aria-label="Angaben bearbeiten" {@attach revealTab}>
   <strong>Was möchtest du ändern?</strong>
-  {#if translated}<LanguagePicker bind:value={language} />{/if}
+  {#if targeted.length}<small
+      >Nur offene Texte · {language} · Alle anderen Fassungen bleiben erhalten.</small
+    >{:else if translated}<LanguagePicker bind:value={language} />{/if}
   {#key language}
     <fieldset disabled={busy} {@attach revealTab}>
       {#snippet control(f: Entry)}
+        {#if targeted.length}<p lang="de"><b>Original</b> · {source(f)}</p>{/if}
         {#if f.hasAttribute('data-choice')}<ProfilePicker field={f} />
         {:else}<label class={{ check: f.type === 'checkbox' }}>
             {#if f instanceof HTMLInputElement && f.type === 'checkbox'}
@@ -101,6 +120,17 @@
           <summary>Weitere Fotos und Bildtexte</summary>
           {#each visible.filter(secondary) as field (field.name)}{@render control(field)}{/each}
         </details>
+      {/if}
+      {#if targeted.length}
+        {#each fields.filter((f) => f.name === 'rights' && f instanceof HTMLInputElement) as right (right.name)}
+          <label class="check"
+            ><input
+              type="checkbox"
+              checked={right instanceof HTMLInputElement && right.checked}
+              onchange={(e) => update(right, e.currentTarget)}
+            />{label(right)}</label
+          >
+        {/each}
       {/if}
     </fieldset>
   {/key}

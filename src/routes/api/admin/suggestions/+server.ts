@@ -17,8 +17,8 @@ export const POST: RequestHandler = async ({ request, locals, url }) => {
         data.section === 'profile'
           ? await sql`select version from profile_drafts where animal=${data.task} and author=${actor}`
           : data.section === 'story'
-            ? await sql`select version from story_revisions where entry=${data.task} and author=${actor} order by created desc limit 1`
-            : await sql`select version from campaign_revisions where campaign=${data.task} and author=${actor} order by created desc limit 1`
+            ? await sql`select version from kai_stories where entry=${data.task} and author=${actor} order by created desc limit 1`
+            : await sql`select version from kai_campaigns where campaign=${data.task} and author=${actor} order by created desc limit 1`
       if ((head?.version ?? '') !== data.version) error(409)
     } else if (data.section === 'update') {
       const [current] =

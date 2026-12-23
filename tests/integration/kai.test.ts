@@ -1,0 +1,180 @@
+import { afterAll, expect, test } from 'vitest'
+import postgres from 'postgres'
+import { local } from '../../ops/local'
+import { checkout, reconcile } from '../../src/lib/server/payments'
+import { archive, schedule, provider, withdraw, recoverPage } from '../../src/lib/server/kaiWork'
+if (!/\/kh_test_[a-f0-9]{32}$/.test(local.DATABASE_URL)) throw Error('Use pnpm integration')
+const sql = postgres(local.DATABASE_URL)
+afterAll(() => sql.end())
+const uuid = () => crypto.randomUUID()
+const animal = '00000000-0000-4000-8000-000000000011'
+const actor = '00000000-0000-4000-8000-000000000001'
+async function paid() {
+  const user = uuid()
+  await sql`insert into users(id,name,email)values(${user},'Test',${user + '@example.test'})`
+  const order = await checkout(sql, user, {
+    key: uuid(),
+    animal,
+    method: 'TWINT',
+    rappen: 1500,
+    campaign: null,
+    locale: 'de',
+    consent: true,
+  })
+  await event(order, 'paid')
+  return { user, order }
+}
+async function event(order: string, kind: string) {
+  const key = uuid(),
+    ref = uuid()
+  await sql`insert into local_provider_events(id,reference,intent,method,account,currency,amount,kind,period,occurred)values(${key},${ref},${order},'TWINT','kh-local','CHF',1500,${kind},0,now())`
+  expect(await reconcile(sql, key)).toBe(kind)
+  return { ref, key }
+}
+test('first news planner, withdrawal, no replay of media, notices or recipient changes', async () => {
+  const { user } = await paid()
+  const waiting = async () => (await schedule(sql, 30)).find((r) => r.id === animal)?.waiting ?? []
+  expect(await waiting()).toContain(user + '@example.test')
+  const [post] =
+    await sql`insert into supporter_updates(author,animal,recipient,content,photo,published) values(${actor},${animal},${user},'{"story":"Test"}',gen_random_uuid(),now()) returning id,version`
+  await sql`insert into notices(operation,recipient,target,purpose)values(${uuid()},${user},${post.id},'update')`
+  expect(await waiting()).not.toContain(user + '@example.test')
+  await expect(
+    sql.begin((tx) => withdraw(tx, user, post.version, 'test', true)),
+  ).rejects.toMatchObject({ status: 409 })
+  const path = await sql.begin((tx) => withdraw(tx, actor, post.version, 'test', true))
+  expect(path).toContain('/entwuerfe/')
+  expect(await waiting()).toContain(user + '@example.test')
+  const [draft] =
+    await sql`select recipient,photo,approval,published from supporter_updates where "correctionOf"=${post.id}`
+  expect(draft).toEqual({ recipient: user, photo: null, approval: null, published: null })
+  const [notice] = await sql`select state from notices where target=${post.id}`
+  expect(notice.state).toBe('suppressed')
+  await expect(
+    sql.begin((tx) => withdraw(tx, actor, post.version, 'again', true)),
+  ).rejects.toMatchObject({ status: 409 })
+})
+test('unpublished chain is discarded atomically and old releases never resurface after withdrawal', async () => {
+  const entry = uuid()
+  let previous: string | null = null
+  const versions: string[] = []
+  for (let i = 0; i < 4; i++) {
+    const v = uuid()
+    await sql`insert into story_revisions(entry,version,previous,author,content,approval,review,published)values(${entry},${v},${previous},${actor},'{}',gen_random_uuid(),'{}',case when ${i}::int<2 then clock_timestamp() end)`
+    previous = v
+    versions.push(v)
+  }
+  await expect(sql.begin((tx) => archive(tx, actor, versions[2]))).rejects.toMatchObject({
+    status: 409,
+  })
+  await sql.begin((tx) => archive(tx, actor, versions[3]))
+  expect((await sql`select version from kai_work where id=${entry}`)[0].version).toBe(versions[1])
+  await sql`insert into story_revisions(entry,previous,author,content,approval,review)values(${entry},${versions[1]},${actor},'{}',gen_random_uuid(),'{}')`
+  await sql.begin((tx) => withdraw(tx, actor, versions[1], 'Test', false))
+  expect((await sql`select approval from kai_work where id=${entry}`)[0].approval).toBeNull()
+  expect(await sql`select from published_stories where entry=${entry}`).toHaveLength(0)
+})
+test('recover all page locales into a fresh unapproved head and reject concurrent recovery', async () => {
+  const a = uuid(),
+    b = uuid()
+  await sql`insert into page_revisions(section,author,language,version,previous,base,content,approval,published)values
+ ('arbeit',${actor},'en',${a},null,null,'{"de":["Alt"],"en":["Old"]}',gen_random_uuid(),now()-interval '1 day'),
+ ('arbeit',${actor},'de',${b},${a},${a},'{"de":["Neu"]}',gen_random_uuid(),now())`
+  const restore = () => sql.begin((tx) => recoverPage(tx, actor, a, b))
+  const draft = await restore()
+  const [row] =
+    await sql`select content,approval,published from page_revisions where version=${draft.version}`
+  expect(row).toEqual({ content: { de: ['Alt'], en: ['Old'] }, approval: null, published: null })
+  await expect(restore()).rejects.toMatchObject({ status: 409 })
+  expect((await sql`select version from published_pages where section='arbeit'`)[0].version).toBe(b)
+})
+test('provider evidence must match, accepted refund can settle only once', async () => {
+  const { order } = await paid()
+  const { ref, key } = await event(order, 'refund')
+  const [item] = await sql`select id from payment_cases where event=${key}`
+  const handle = (ticket: string, settle = true) =>
+    sql.begin((tx) => provider(tx, actor, item.id, ticket, settle))
+  await handle(uuid(), false)
+  await expect(handle(uuid(), false)).rejects.toMatchObject({ status: 409 })
+  await expect(handle(uuid())).rejects.toMatchObject({ status: 409 })
+  await handle(ref)
+  await expect(handle(ref)).rejects.toMatchObject({ status: 409 })
+  expect(
+    (await sql`select outcome,evidence from kai_provider_cases where source=${item.id}`)[0],
+  ).toEqual({ outcome: 'refund', evidence: key })
+})
+test('match a cancellation to its own provider event and prevent a second case using the receipt', async () => {
+  const { order } = await paid()
+  const other = await paid()
+  const first = await event(order, 'cancelled')
+  const second = await event(other.order, 'cancelled')
+  const handle = (source: string, ref: string, settle = true) =>
+    sql.begin((tx) => provider(tx, actor, source, ref, settle))
+  await handle(order, uuid(), false)
+  await handle(other.order, uuid(), false)
+  await expect(handle(order, second.ref)).rejects.toMatchObject({ status: 409 })
+  await handle(order, first.ref)
+  await expect(handle(other.order, first.ref)).rejects.toMatchObject({ status: 409 })
+  await handle(other.order, second.ref)
+  expect((await sql`select outcome from kai_provider_cases where source=${order}`)[0].outcome).toBe(
+    'cancelled',
+  )
+})
+test('unmatched case needs a corrected accepted posting with the identical reference', async () => {
+  const { order } = await paid()
+  const ref = (await sql`select reference from ledger where intent=${order} and accepted`)[0]
+    .reference
+  const id = uuid()
+  await sql`insert into local_provider_events(id,reference,intent,method,account,currency,amount,kind,period,occurred)values(${id},${ref},gen_random_uuid(),'TWINT','kh-local','CHF',1500,'paid',0,now())`
+  expect(await reconcile(sql, id)).toBe('unmatched')
+  const [item] = await sql`select id from payment_cases where event=${id}`
+  await sql.begin((tx) => provider(tx, actor, item.id, uuid(), false))
+  await sql.begin((tx) => provider(tx, actor, item.id, ref, true))
+  expect(
+    (await sql`select outcome from kai_provider_cases where source=${item.id}`)[0].outcome,
+  ).toBe('matched')
+})
+test('gift handoff binds the agreed unused balance and consumes its refund receipt once', async () => {
+  const { user } = await paid()
+  const order = await checkout(sql, user, {
+    key: uuid(),
+    animal,
+    method: 'PayPal',
+    rappen: 4500,
+    campaign: null,
+    locale: 'de',
+    consent: true,
+    gift: {
+      start: '2096-01-01',
+      months: 3,
+      sender: 'Test',
+      recipient: 'Test',
+      message: 'Test',
+      email: null,
+    },
+  })
+  const post = async (kind: string, amount: number) => {
+    const key = uuid(),
+      ref = uuid()
+    await sql`insert into local_provider_events(id,reference,intent,method,account,currency,amount,kind,period,occurred)values(${key},${ref},${order},'PayPal','kh-local','CHF',${amount},${kind},0,now())`
+    expect(await reconcile(sql, key)).toBe(kind)
+    return ref
+  }
+  const charge = await post('paid', 4500)
+  await sql`insert into farewells(animal,actor,died)values(${animal},${actor},current_date)`
+  const [gift] =
+    await sql`insert into followups(animal,contract,kind)values(${animal},${order},'balance') returning id`
+  const handoff = (amount: number) =>
+    sql.begin((tx) => provider(tx, actor, gift.id, uuid(), false, amount))
+  await expect(handoff(4501)).rejects.toMatchObject({ status: 409 })
+  await handoff(3000)
+  await expect(sql.begin((tx) => provider(tx, actor, gift.id, charge, true))).rejects.toMatchObject(
+    { status: 409 },
+  )
+  const receipt = await post('refund', 3000)
+  await sql.begin((tx) => provider(tx, actor, gift.id, receipt, true))
+  expect(await sql`select from kai_exceptions where intent=${order}`).toHaveLength(1)
+  expect(
+    (await sql`select outcome,expected from kai_provider_cases where source=${gift.id}`)[0],
+  ).toEqual({ outcome: 'refund', expected: 3000 })
+})

@@ -1,0 +1,227 @@
+import { test, expect, type Page } from '@playwright/test'
+import { execFileSync } from 'node:child_process'
+import { login } from './login'
+function operator(...args: string[]) {
+  if (!process.env.DATABASE_URL?.match(/\/kh_test_[a-f0-9]{32}$/)) throw Error('Use pnpm e2e')
+  execFileSync('pnpm', ['editor', ...args], { stdio: 'pipe' })
+}
+async function begin(page: Page) {
+  await page.goto('/de/anmelden')
+  await login(page, 'editor@example.test')
+  await page.getByText('Gerät einrichten').click()
+  return page.locator('code').innerText()
+}
+async function register(page: Page) {
+  await page.getByText('Schlüssel registrieren').click()
+  await expect(page.getByRole('status')).toContainText('Registriert')
+}
+async function verify(page: Page) {
+  await page.getByText('Mit Sicherheitsschlüssel bestätigen').click()
+  await expect(page).toHaveURL(/\/de\/admin$/)
+}
+async function device(page: Page) {
+  const cdp = await page.context().newCDPSession(page)
+  await cdp.send('WebAuthn.enable')
+  const { authenticatorId } = await cdp.send('WebAuthn.addVirtualAuthenticator', {
+    options: {
+      protocol: 'ctap2',
+      transport: 'internal',
+      hasResidentKey: true,
+      hasUserVerification: true,
+      isUserVerified: true,
+      automaticPresenceSimulation: true,
+    },
+  })
+  return async () => (await cdp.send('WebAuthn.getCredentials', { authenticatorId })).credentials[0]
+}
+
+import postgres from 'postgres'
+import { checkout, reconcile } from '../../src/lib/server/payments'
+import { association } from '../../src/lib/association'
+test('Kai release widgets and protected transitions', async ({ page, browserName }, info) => {
+  test.skip(browserName !== 'chromium', 'CDP passkey')
+  test.setTimeout(110000)
+  const credential = await device(page)
+  operator('enrol', await begin(page))
+  await register(page)
+  await verify(page)
+  const key = await credential()
+  page.setDefaultTimeout(7500)
+  const sql = postgres(process.env.DATABASE_URL!)
+  const panel = page.locator('#assistant')
+  const work = panel.locator('section.work')
+  const open = async (tool: string) => {
+    await page.goto('/de/admin/werkstatt/' + tool + '?assistant=1')
+    await expect(work).toBeVisible()
+  }
+  try {
+    const [{ id }] = await sql`select id from users where email='editor@example.test'`
+    const person = crypto.randomUUID(),
+      animal = '00000000-0000-4000-8000-000000000011'
+    await sql`insert into users(id,name,email)values(${person},'Test','kai-reader@example.test')`
+    const order = await checkout(sql, person, {
+      key: crypto.randomUUID(),
+      animal,
+      method: 'TWINT',
+      rappen: 1500,
+      campaign: null,
+      locale: 'de',
+      consent: true,
+    })
+    const payment = crypto.randomUUID()
+    await sql`insert into local_provider_events(id,reference,intent,method,account,currency,amount,kind,period,occurred)values(${payment},${payment},${order},'TWINT','kh-local','CHF',1500,'paid',0,now())`
+    expect(await reconcile(sql, payment)).toBe('paid')
+    const entry = crypto.randomUUID()
+    const story = {
+      title: 'Test Kai Sonne',
+      story: 'Eine Testgeschichte',
+      location: 'Chania',
+      source: 'Test',
+      byline: 'Kai Test',
+      translations: {},
+      caption: '',
+      alt: '',
+    }
+    const [live] =
+      await sql`insert into story_revisions(entry,author,content,approval,review,published) values(${entry},${id},${sql.json(story)},gen_random_uuid(),'{}',now()) returning version`
+    await sql`insert into story_revisions(entry,previous,author,content) values(${entry},${live.version},${id},${sql.json(story)}),(gen_random_uuid(),null,${id},${sql.json({ ...story, title: 'Test Kai Mond' })})`
+    const section = 'kontakt'
+    const copy = { de: [...association.de[section]] }
+    const [old] =
+      await sql`insert into page_revisions(section,author,content,language,approval,published) values(${section},${id},${sql.json(copy)},'de',gen_random_uuid(),now()-interval '1 day') returning version`
+    copy.de[0] = 'Test Kontakt'
+    await sql`insert into page_revisions(section,author,previous,base,content,language,approval,published) values(${section},${id},${old.version},${old.version},${sql.json(copy)},'de',gen_random_uuid(),now())`
+    const ref = crypto.randomUUID()
+    const [event] =
+      await sql`insert into local_provider_events(id,reference,intent,method,account,currency,amount,kind,period,occurred,processed,result) values(gen_random_uuid(),${ref},gen_random_uuid(),'TWINT','kh-local','CHF',1500,'paid',0,now(),now(),'unmatched') returning id`
+    await sql`insert into payment_cases(event,reason) values(${event.id},'unmatched')`
+    for (const tool of [
+      'suche',
+      'entwuerfe',
+      'sprachen',
+      'seiten',
+      'wochenplan',
+      'zahlungen',
+      'ruecknahme',
+    ]) {
+      await open(tool)
+      for (const width of [390, 768, 1440]) {
+        await page.setViewportSize({ width, height: width === 390 ? 844 : 960 })
+        await page.evaluate(() => document.fonts.ready)
+        expect(
+          await work.evaluate((e) => e.scrollWidth - e.clientWidth),
+          tool + ' ' + width,
+        ).toBeLessThan(3)
+        await page.screenshot({
+          animations: 'disabled',
+          path: info.outputPath(tool + width + '.png'),
+        })
+      }
+    }
+    await open('suche')
+    await work.getByLabel('Titel').fill('Test Kai')
+    await work.getByText('Suchen', { exact: true }).click()
+    await expect(work.locator('article').filter({ hasText: 'Test Kai' })).toHaveCount(2)
+    await work
+      .locator('article')
+      .filter({ hasText: 'Test Kai Mond' })
+      .getByText('Bearbeiten')
+      .click()
+    await expect(panel.locator('[name=title]')).toHaveValue('Test Kai Mond')
+    await open('sprachen')
+    await work.locator('article').filter({ hasText: 'Test Kai Sonne' }).getByRole('link').click()
+    await expect(panel.locator('.inlineEditor')).toContainText('Eine Testgeschichte')
+    await expect(panel.locator('.inlineEditor textarea')).toHaveCount(1)
+    const inline = panel.locator('.inlineEditor')
+    await inline.locator('textarea').fill('A test story')
+    await inline.locator('input[type=text]').fill('Test sunshine')
+    await inline.getByRole('checkbox').check()
+    await inline.getByText('Entwurf speichern und prüfen').click()
+    await expect(panel.locator('form[action="?/review"]')).toBeVisible()
+    expect(
+      (await sql`select content from kai_work where id=${entry}`)[0].content.translations.en.story,
+    ).toBe('A test story')
+    await open('entwuerfe')
+    const discard = work
+      .locator('article')
+      .filter({ hasText: 'Test Kai Sonne' })
+      .getByText('Verwerfen')
+    await discard.click()
+    await page.locator('dialog.decision').getByText('Abbrechen').click()
+    await discard.click()
+    await page.locator('dialog.decision').getByText('Verwerfen', { exact: true }).click()
+    await expect(panel.getByText('✓ Entwurf verworfen')).toBeVisible()
+    expect(await sql`select from published_stories where entry=${entry}`).toHaveLength(1)
+    await open('seiten')
+    await work.locator('article').filter({ hasText: 'kontakt' }).getByRole('link').first().click()
+    await work.getByText('Als neuen Entwurf übernehmen').click()
+    await expect(panel.getByText('✓ Seitenversion übernommen')).toBeVisible()
+    await expect(panel.locator('form[action="?/review"]')).toBeVisible()
+    await open('zahlungen')
+    await work.locator('article').filter({ hasText: ref }).getByRole('link').click()
+    await work.locator('[name=ticket]').fill(ref)
+    await work.getByText('Übergabe dokumentieren').click()
+    await page.locator('dialog.decision button').last().click()
+    await expect(panel.getByText('✓ Übergabe dokumentiert')).toBeVisible()
+    await work.getByLabel('Belegreferenz des bestätigten Ereignisses').fill(ref)
+    await work.getByText('Beleg prüfen und abschließen').click()
+    await page.locator('dialog.decision button').last().click()
+    await expect(work.getByRole('alert')).toContainText('Kein eindeutiger')
+    await open('ruecknahme')
+    await work.locator('article').filter({ hasText: 'Test Kai Sonne' }).getByRole('link').click()
+    await work.getByLabel('Interner Grund').fill('Nur ein Test')
+    await work.locator('select').selectOption('correct')
+    await work.getByRole('button', { name: 'Zurückziehen', exact: true }).click()
+    await page.locator('dialog.decision button').last().click()
+    await expect(panel.getByText('✓ Zurückgezogen')).toBeVisible()
+    await expect(panel.locator('[name=title]')).toHaveValue('Test Kai Sonne')
+    expect(await sql`select from published_stories where entry=${entry}`).toHaveLength(0)
+    await page.setViewportSize({ width: 390, height: 844 })
+    await open('wochenplan')
+    await work.getByRole('spinbutton').fill('14')
+    await work.getByText('Zeitraum anwenden').click()
+    await expect(panel.getByText('✓ Auswahl aktualisiert')).toBeVisible()
+    const cat = work.locator('article').filter({ hasText: 'kai-reader@example.test' })
+    await cat.locator('summary').click()
+    await expect(cat.getByText('kai-reader@example.test')).toBeVisible()
+    await cat.getByText('Update entwerfen').click()
+    await expect(panel.locator('[name=animal]')).toHaveValue(animal)
+    const [post] =
+      await sql`insert into supporter_updates(author,animal,recipient,content,review,published)
+      values(${id},${animal},${person},'{"story":"Test nur für Kai"}',${sql.json({ snapshot: { readers: [person], emails: [] } })},now()) returning id`
+    await open('ruecknahme')
+    await work.locator('article').filter({ hasText: 'Test nur für Kai' }).getByRole('link').click()
+    await work.locator('summary').click()
+    await expect(work).toContainText('kai-reader@example.test')
+    await work.getByLabel('Interner Grund').fill('Korrekturtest')
+    await work.locator('select').selectOption('correct')
+    await work.getByRole('button', { name: 'Zurückziehen', exact: true }).click()
+    await page.locator('dialog.decision button').last().click()
+    await expect(panel.locator('[name=recipient]')).toHaveValue(person)
+    await panel.locator('.inlineEditor textarea').first().fill('Test korrigiert')
+    await panel.locator('.inlineEditor').getByText('Entwurf speichern und prüfen').click()
+    const review = panel.locator('form[action="?/review"]')
+    await review.getByRole('checkbox').check()
+    await review.getByText('Zur Vorschau').click()
+    await panel.getByText('Empfänger prüfen').click()
+    const publish = panel.getByRole('button', { name: 'Update für Paten freigeben' })
+    await publish.click()
+    await expect(panel.locator('[name=notify]')).toBeFocused()
+    await panel.locator('[name=notify]').selectOption('no')
+    await publish.click()
+    await expect
+      .poll(
+        async () =>
+          (
+            await sql`select from supporter_updates where "correctionOf"=${post.id} and recipient=${person} and published is not null and not notify`
+          ).length,
+      )
+      .toBe(1)
+    expect(
+      await sql`select from notices n join supporter_updates p on p.id=n.target where p."correctionOf"=${post.id}`,
+    ).toHaveLength(0)
+  } finally {
+    await sql.end()
+    operator('revoke', Buffer.from(key.credentialId, 'base64').toString('base64url'))
+  }
+})

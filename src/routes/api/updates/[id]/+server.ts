@@ -7,7 +7,7 @@ export const GET: RequestHandler = async ({ locals, url, params, request }) => {
   const id = uuid(params.id)
   const sql = locals.db.$client
   const [row] =
-    await sql`select photo,playback,bytes,duration,coalesce(content->'translations'->${url.searchParams.get('lang') ?? 'de'}::text->>'transcript',content->>'transcript') transcript from supporter_updates u where id=${id}
+    await sql`select photo,playback,bytes,duration,coalesce(content->'translations'->${url.searchParams.get('lang') ?? 'de'}::text->>'transcript',content->>'transcript') transcript from supporter_updates u where discarded is null and id=${id}
  and case when ${url.searchParams.has('preview')} then author=${locals.editor} else may_read_update(${locals.member},u) end`
   if (!row) error(404)
   const kind = url.searchParams.get('part') ?? 'photo'

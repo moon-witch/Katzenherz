@@ -67,9 +67,9 @@ function action(step: 'review' | 'send' | 'close'): Actions[string] {
         if (step === 'review') {
           const content = message.safeParse(fields.get('message'))
           if (!content.success) error(422)
-          await tx`insert into answer_reviews(question,version,editor,recipient,address,body)
- values(${thread},${q.version},${actor},${q.asker},${q.email},${content.data})
- on conflict(question) do update set version=excluded.version,editor=excluded.editor,recipient=excluded.recipient,address=excluded.address,body=excluded.body,approval=excluded.approval`
+          await tx`insert into answer_reviews(question,version,editor,recipient,address,body,edited)
+ values(${thread},${q.version},${actor},${q.asker},${q.email},${content.data},now())
+ on conflict(question) do update set edited=now(),version=excluded.version,editor=excluded.editor,recipient=excluded.recipient,address=excluded.address,body=excluded.body,approval=excluded.approval`
           return
         }
         if (approval) {

@@ -6,7 +6,7 @@ export const GET: RequestHandler = async ({ locals, url, params }) => {
   const preview = url.searchParams.has('preview')
   const sql = locals.db.$client
   const [row] = preview
-    ? await sql`select photo as key from campaign_revisions where version=${version} and author=${locals.editor}`
+    ? await sql`select photo as key from kai_campaigns where version=${version} and ${locals.editor}::uuid is not null and (author=${locals.editor} or exists(select from campaigns where revision=${version}))`
     : await sql`select version as key from campaign_revisions r join campaigns c on c.revision=r.version where version=${version} and r.published is not null and photo is not null`
   if (!row?.key) error(404)
   const bytes = await locals.media.read(row.key, 1200, preview)

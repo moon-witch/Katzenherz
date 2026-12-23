@@ -4,6 +4,14 @@
 
 Local development and isolated staging are active. Production remains out of scope. The first local demonstration starts with a supervised editor passkey and a manually entered profile. A supporter can filter the catalogue, choose a heart, sign in with a Mailpit code, see the favourite in another authenticated context and remove it. A different account sees its own records only.
 
+## Kai · First customer workflows · 23 December 2026
+
+Migration 0034 and the [workflow inventory](assistant-workflows.md#first-customer-release) add seven protected widgets under `/[locale]/admin/werkstatt/[tool]`. Apply the migration before starting web and worker. The migration changes visibility checks, adds provider evidence and withdrawal records and allows discarding an unpublished revision chain without changing the last publication. Existing data needs no reimport.
+
+Use `pnpm e2e kai.spec.ts --project=chromium` after building for the isolated release exercise. The unfiltered run uses a dedicated test database for this suite. It captures all seven widgets at 390, 768 and 1440 px in `test-results/kai`. Keep synthetic test captures local. The journey checks selection, targeted translation, discard cancellation and confirmation, page recovery, provider handoff and rejection, sponsor planning, withdrawal and a private correction without mail. Integration coverage includes stopped mandates, matched payments, partial gift refunds, proof reuse and immutable publications.
+
+The provider adapter still uses the simulator. The editor records an external handoff and checks provider evidence. Live PayPal and TWINT operation, actual settlement and mail recall are outside this workflow. Published fixed pages fall back to German after a source edit until reviewed translations are supplied. Kai retains previous text for the focused translation widget.
+
 ## Kai and responsive review · 23 December 2026
 
 [Release 9dffaf3](https://github.com/moon-witch/Katzenherz/actions/runs/51339379361) is on staging. Kai (介) greets the editor with “Meow! Ich bin Kai, dein KatzenHerz-Assistent. Was machen wir heute?” Hover, focus or tap the name for its meaning. Escape and outside interaction dismiss the tooltip.

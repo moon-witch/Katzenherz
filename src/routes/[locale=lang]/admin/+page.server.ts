@@ -47,7 +47,7 @@ export const load: PageServerLoad = async ({ locals, url }) => {
   >`select count(*) over()::int total,u.id,u.version,u.video is not null as video,a.name,l.name location,u.recipient is not null as personal,u.photo is not null as image,
     u.content->>'story' story,u.content->>'alt' alt
     from supporter_updates u join animals a on a.id=u.animal join locations l on l.id=a."locationId"
-    where u.id=${task} and u.author=${locals.editor} and u.published is null and not a.memorial
+    where u.discarded is null and u.id=${task} and u.author=${locals.editor} and u.published is null and not a.memorial
     limit 1`
   if (task && !drafts.some((d) => d.id === task)) error(404)
   const messages = await locals.db.$client<{ id: string; task: string; body: string }[]>`

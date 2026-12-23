@@ -16,7 +16,7 @@ export const animalId = (id: string) => z.uuid().safeParse(id).data ?? error(404
 export async function latest(sql: Sql | TransactionSql, id: string) {
   const [draft] = await sql<
     Revision[]
-  >`select version,author,content,photo,approval,published from memorials where animal=${id} order by created desc,version desc limit 1`
+  >`select version,author,content,photo,approval,published from memorials where discarded is null and animal=${id} order by created desc,version desc limit 1`
   return draft ?? null
 }
 export async function source(sql: Sql | TransactionSql, id: string) {

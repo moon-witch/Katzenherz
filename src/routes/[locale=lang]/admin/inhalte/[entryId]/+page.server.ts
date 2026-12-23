@@ -6,8 +6,9 @@ export const load: PageServerLoad = async ({ locals, params, url }) => {
   const fresh = params.entryId === 'neu'
   const entry = fresh ? crypto.randomUUID() : storyId(params.entryId)
   const draft = fresh ? null : await workingStory(locals.db.$client, entry)
-  if (!fresh && (!draft || draft.author !== locals.editor)) error(404)
   const live = draft ? await published(locals.db.$client, entry) : null
+  if (!fresh && (!draft || (draft.author !== locals.editor && live?.version !== draft.version)))
+    error(404)
   const lang = url.searchParams.get('lang') ?? 'de',
     step = url.searchParams.get('step')
   const editions = draft
@@ -22,7 +23,7 @@ export const load: PageServerLoad = async ({ locals, params, url }) => {
         }[]
       >`select r.version,r.created as saved,c.title as "campaignTitle",r."restoredFrom" is not null as restored,
   r.review->>'archive'='regional' as archive,r.review->>'appeal'='true' as appeal
-  from story_revisions r left join campaigns c on c.id=r.campaign
+  from kai_stories r left join campaigns c on c.id=r.campaign
   where r.entry=${entry} and r.version in (${draft.version},${live?.version ?? draft.version})`
     : []
   return {

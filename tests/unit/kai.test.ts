@@ -1,0 +1,53 @@
+import { test, expect } from 'vitest'
+import { pending } from '../../src/lib/kaiWork'
+import { lookupTitle, classify } from '../../src/lib/workspace'
+test('route editorial commands locally and disambiguate by human choice', () => {
+  for (const [request, id] of [
+    ['Bitte bearbeite den Artikel „Zwei Katzen“', 'lookup'],
+    ['Ändere die Spendenaktion Sommer', 'lookup'],
+    ['Geschichte schreiben', 'story'],
+    ['Update zurückziehen', 'withdrawal'],
+    ['Übersetzungen prüfen', 'translationQueue'],
+    ['Wochenplan für Paten', 'planner'],
+    ['Seitenversion wiederherstellen', 'recover'],
+    ['Alle Entwürfe', 'backlog'],
+    ['Zahlungsfälle klären', 'exceptions'],
+  ])
+    expect(classify(request)).toBe(id)
+  expect(lookupTitle('Ändere die Spendenaktion Sommer')).toBe('Sommer')
+  expect(lookupTitle('Bitte bearbeite den Artikel „Zwei Katzen“')).toBe('Zwei Katzen')
+  expect(lookupTitle('Artikel test@example.test')).toBe('')
+})
+test('flag only missing and unchanged translations affected by German edits', () => {
+  expect(
+    pending(
+      'page',
+      {
+        de: ['Titel', 'Neu'],
+        pending: { en: { original: ['Titel', 'Alt'], values: ['Title', 'Old'] } },
+      },
+      null,
+      'en',
+    ),
+  ).toEqual([{ name: 'field1', reason: 'Original geändert' }])
+  const old = {
+    story: 'Alt',
+    title: 'Titel',
+    translations: { en: { story: 'Old', title: 'Title' } },
+  }
+  expect(pending('story', { ...old, story: 'Neu', caption: 'Bild' }, old, 'en')).toEqual([
+    { name: 'story', reason: 'Original geändert' },
+    { name: 'caption', reason: 'Fehlt' },
+  ])
+  expect(
+    pending(
+      'story',
+      { ...old, story: 'Neu', translations: { en: { story: 'New', title: 'Title' } } },
+      old,
+      'en',
+    ),
+  ).toEqual([])
+  expect(pending('page', { de: ['Neu'], en: ['Old'] }, { de: ['Alt'], en: ['Old'] }, 'en')).toEqual(
+    [{ name: 'field0', reason: 'Original geändert' }],
+  )
+})

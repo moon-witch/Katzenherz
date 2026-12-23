@@ -32,8 +32,8 @@ export async function working(sql: Sql | TransactionSql, id: string) {
  c.title,c.purpose,coalesce(r.target,c.target) target,coalesce(r.closes,c.closes) closes,
  ((coalesce(r.closes,c.closes) - interval '1 microsecond') at time zone 'Europe/Zurich')::date::text as day,
  r.version,r.author,r.content,r.photo,r.checksum,r.approval,r.published,r."restoredFrom"
- from campaigns c left join campaign_revisions r on r.campaign=c.id
- and not exists(select from campaign_revisions next where next.campaign=c.id and next.previous=r.version)
+ from campaigns c left join kai_campaigns r on r.campaign=c.id
+ and not exists(select from kai_campaigns next where next.campaign=c.id and next.previous=r.version)
  where c.id=${id}`
   return row ?? null
 }
@@ -84,7 +84,9 @@ export async function changeCampaign(
     if (
       fresh === !!d ||
       fields.get('version') !== (d?.version ?? '') ||
-      (d?.author && d.author !== actor)
+      (d?.author &&
+        d.author !== actor &&
+        !(step === 'save' && d.published && d.version === d.revision))
     )
       error(409)
     let version = d?.version
@@ -149,7 +151,7 @@ export async function changeCampaign(
         if (d.photo) await locals.media.release(d.photo, d.version)
         const [published] =
           await tx`update campaigns c set title=r.content->>'title',purpose=r.content->>'purpose',
- target=r.target,closes=r.closes,revision=r.version,open=true from campaign_revisions r
+ target=r.target,closes=r.closes,revision=r.version,open=true from kai_campaigns r
  where c.id=${id} and r.version=${d.version} and r.closes>clock_timestamp()
  and (c.released is null or (c.open and c.closes>clock_timestamp())) returning c.id`
         if (!published) error(409)

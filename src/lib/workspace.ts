@@ -22,7 +22,41 @@ type Task = {
   resume: 'draft' | 'source' | 'record' | 'thread' | 'device' | 'session'
   outcome: string
 }
+function tool(path: string, label: string, ...commands: string[]) {
+  return {
+    label,
+    path: '/werkstatt/' + path,
+    requires: 'Redaktion',
+    gate: 'protected',
+    context: 'editor',
+    model: 'none',
+    commands,
+    resume: 'record',
+    outcome: path,
+  } as const
+}
+export function lookupTitle(input: string) {
+  const quoted = input.match(/[„“"«]([^“”"»]+)[“”"»]/)?.[1]
+  const title =
+    quoted ??
+    input
+      .replace(/(^|\s)änder(?:n|e)?(?=\s|$)/gi, ' ')
+      .replace(
+        /\b(ich|möchte|bitte|will|eine?|einen|den|mit|namens|dem|titel|die|der|das|suche?|finde?|änder[ne]?|bearbeite[n]?|aktualisiere[n]?|geschichte|artikel|spendenaktion|aktion|kampagne)\b/gi,
+        ' ',
+      )
+      .replace(/\s+/g, ' ')
+      .trim()
+  return title.length <= 80 && !/[@/]/.test(title) ? title : ''
+}
 export const tasks = {
+  lookup: tool('suche', 'Artikel oder Aktion suchen', 'filter'),
+  withdrawal: tool('ruecknahme', 'Veröffentlichung zurückziehen', 'withdraw'),
+  backlog: tool('entwuerfe', 'Alle Entwürfe verwalten', 'archive'),
+  recover: tool('seiten', 'Seitenversion wiederherstellen', 'recover'),
+  translationQueue: tool('sprachen', 'Übersetzungen prüfen', 'filter'),
+  planner: tool('wochenplan', 'Wochenplan für Paten', 'filter'),
+  exceptions: tool('zahlungen', 'Zahlungsfälle klären', 'handoff', 'settle'),
   newCat: {
     label: 'Katze anlegen',
     path: '/katzen/neu',
@@ -204,6 +238,19 @@ export function editsCat(input: string) {
 export function classify(input: string): Intent | 'queue' | null {
   const text = input.trim().toLocaleLowerCase('de')
   const rules: [RegExp, Intent | 'queue'][] = [
+    [/rückerstatt|erstattung|zahlungsf[aä]ll|anbieterfall|rückzahlung/, 'exceptions'],
+    [
+      /zurückzieh|zurücknehm|widerruf|entfern.*(update|geschichte)|veröffentlichung korrigieren/,
+      'withdrawal',
+    ],
+    [/wochenplan|erste[s]? update|ohne (update|neuigkeit)|überfällige updates/, 'planner'],
+    [/übersetzung|sprachfassungen/, 'translationQueue'],
+    [/seite.*(version|wiederherstell|zurücksetz)|wiederherstell.*seite/, 'recover'],
+    [/entwürfe/, 'backlog'],
+    [
+      /(?=.*\b(artikel|geschichte|aktion|kampagne|spendenaktion)\b)(?=.*(bearbeit|such|find|änder|aktualisier))/,
+      'lookup',
+    ],
     [/zahlung|abgleich|kündig|paypal|twint|iban|rechnung/, 'payment'],
     [/verstorben|gestorben|gedenk|lebensstatus|abschied/, 'memorial'],
     [/antwort|frage|posteingang/, 'reply'],
@@ -218,7 +265,7 @@ export function classify(input: string): Intent | 'queue' | null {
     [/über uns|webseite|seite|verein/, 'page'],
     [/neu.*(katze|kater)|(katze|kater).*anlegen/, 'newCat'],
     [/profil|sichtbarkeit/, 'profile'],
-    [/entwürfe/, 'drafts'],
+
     [/update|neuigkeit|nachricht/, 'update'],
   ]
   const intent = rules.find(([pattern]) => pattern.test(text))?.[1] ?? null

@@ -13,6 +13,7 @@
   import DetailNav from './DetailNav.svelte'
   import ChatGuide from './ChatGuide.svelte'
   import type { Suggestion } from './dialog'
+  import { tools } from './kaiWork'
   import { languages } from './association'
   import { locales } from './i18n'
   import type { Locale } from './i18n'
@@ -154,7 +155,14 @@
       label ||
       (route.startsWith('?device') ? 'Zweites Gerät einrichten' : subjectFor(route))
     const snapshot: ChatRecord = {
-      path: route.startsWith('/beitraege?') ? '/beitraege' : route,
+      path: route.startsWith('/werkstatt/')
+        ? route.split('?')[0] +
+          (card.url.searchParams.has('entity')
+            ? '?entity=' + card.url.searchParams.get('entity')
+            : '')
+        : route.startsWith('/beitraege?')
+          ? '/beitraege'
+          : route,
       title: topic.slice(0, 160),
       version: baseVersion,
       lines,
@@ -177,6 +185,8 @@
     return copy?.name ? [copy.name, copy.location].filter(Boolean).join(' · ') : copy?.title
   }
   function subjectFor(route: string) {
+    if (route.startsWith('/werkstatt/'))
+      return tools[route.split('?')[0].split('/')[2] as keyof typeof tools] ?? 'Redaktion'
     return route.split('?')[0].split('/').filter(Boolean)[0] || 'Redaktion'
   }
   // Only draft-saving operations may be invoked by the switch prompt.
@@ -217,6 +227,7 @@
   }
   let translating = $state(false)
   let translationProblem = $state('')
+  let targeted = $state<string[]>([])
   let automatic = $state(true)
   let manual = false
   function saveManually() {
@@ -246,6 +257,10 @@
       await load(card.url)
     }
   })
+  function infoForTranslation(data: Record<string, unknown>) {
+    const page = data as { draft?: { content?: { de?: string[] } }; live?: { de?: string[] } }
+    return page.draft?.content?.de ?? page.live?.de ?? []
+  }
   function local(url: URL) {
     return (
       url.origin === location.origin &&
@@ -318,6 +333,8 @@
     translationProblem = ''
     if (input) {
       language = info.lang ?? 'de'
+      targeted = language !== 'de' ? (url.searchParams.get('translate')?.split('-') ?? []) : []
+      if (first || picked) automatic = !targeted.length
       image = !!(info.asset || info.draft?.photo || info.draft?.image || info.draft?.video)
       label = subject || region.querySelector('.original h1')?.textContent?.trim() || 'Entwurf'
       if (section === '/katzen/neu') label = 'Katze anlegen'
@@ -354,7 +371,8 @@
         }
       }
       guide = input
-      if (pageDraft && !detail && (!first || (!proposal && !savedGuide))) reviewingPage = true
+      if (pageDraft && !targeted.length && !detail && (!first || (!proposal && !savedGuide)))
+        reviewingPage = true
     }
     await tick()
     ready = section !== '/offline' && !!(input || linkToPreview || lines.length)
@@ -374,7 +392,7 @@
       const picked =
         !!card &&
         (card.url.pathname !== url.pathname ||
-          ['task', 'event', 'post', 'revision', 'entity'].some(
+          ['task', 'event', 'post', 'revision', 'entity', 'q', 'days', 'kind', 'lang'].some(
             (key) => url.searchParams.get(key) !== card?.url.searchParams.get(key),
           ))
       await load(url, null, picked)
@@ -685,6 +703,8 @@
           path={card.url.pathname.slice(base.length)}
           title={label}
           {language}
+          {targeted}
+          original={infoForTranslation(card.data)}
           {automatic}
           ai={!!card.data.canSuggest}
           bind:lines

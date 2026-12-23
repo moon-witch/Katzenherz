@@ -23,6 +23,10 @@ export function selection(path: string) {
   const [route, query] = path.split('?')
   const params = new URLSearchParams(query)
   const [, area, id, sub] = route.split('/')
+  if (area === 'werkstatt' && params.has('entity'))
+    return receipt('Eintrag ausgewählt', 'Prüfe die Angaben vor dem nächsten Schritt.')
+  if (area === 'werkstatt' && ['q', 'kind', 'days', 'lang'].some((key) => params.has(key)))
+    return receipt('Auswahl aktualisiert', 'Hier sind die passenden Einträge.')
   if (params.has('task'))
     return receipt('Entwurf ausgewählt', 'Du kannst das Update jetzt weiterbearbeiten.')
   if (area === 'verlauf' && params.has('event'))
@@ -44,6 +48,28 @@ export function selection(path: string) {
 
 export function confirmed(area: string, action: string, data: FormData): Message | undefined {
   switch (action) {
+    case 'filter':
+      return receipt('Auswahl aktualisiert', 'Hier sind die passenden Einträge.')
+    case 'withdraw':
+      return receipt(
+        'Zurückgezogen',
+        'Der bisherige Inhalt ist gesperrt. Eine Korrektur braucht eine neue Freigabe.',
+      )
+    case 'archive':
+      return receipt('Entwurf verworfen', 'Veröffentlichungen bleiben unverändert.')
+    case 'recover':
+      return receipt(
+        'Seitenversion übernommen',
+        'Der neue Entwurf ist noch nicht öffentlich. Bitte prüfe alle Sprachen.',
+      )
+    case 'handoff':
+      return receipt(
+        'Übergabe dokumentiert',
+        'Warte auf den bestätigten Anbieterbeleg. Es wurde kein Geld bewegt.',
+      )
+    case 'settle':
+      return receipt('Abgleich abgeschlossen', 'Der bestätigte Beleg ist dem Fall zugeordnet.')
+
     case 'publish':
       if (area === 'entwuerfe')
         return receipt(

@@ -121,8 +121,8 @@
       <form method="POST" {@attach fromAction(keyboard)} action="?/propose" class="paper">
         <strong>Seitentext · {languages[lang]}</strong>
         <small
-          >Ich übernehme deine Eingaben direkt. Änderungen am deutschen Original setzen die
-          Übersetzungen zurück.</small
+          >Ich übernehme deine Eingaben direkt. Bis zur Prüfung der Übersetzungen gilt das deutsche
+          Original. Prüfe alle Übersetzungen.</small
         >
         <input type="hidden" name="version" value={data.head} />
         <input type="hidden" name="language" value={lang} />
@@ -132,7 +132,7 @@
             >{labels[i]}<textarea
               name={'field' + i}
               {lang}
-              {value}
+              value={data.targeted ? (copy.pending?.[lang]?.values[i] ?? value) : value}
               required
               rows={i % 2 ? 4 : 2}
               maxlength={i % 2 ? 2000 : 120}

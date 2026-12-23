@@ -89,8 +89,8 @@ export const load: PageServerLoad = async ({ locals, url }) => {
       kind === 'profile'
         ? sql`select revision,content||jsonb_build_object('photo',asset) fields from profile_publications`
         : kind === 'story'
-          ? sql`select version revision,content||jsonb_build_object('photo',photo,'campaign',campaign) fields from story_revisions where published is not null`
-          : sql`select version revision,content||jsonb_build_object('photo',photo,'target',target,'closes',closes) fields from campaign_revisions where published is not null`
+          ? sql`select version revision,content||jsonb_build_object('photo',photo,'campaign',campaign) fields from kai_stories where published is not null`
+          : sql`select version revision,content||jsonb_build_object('photo',photo,'target',target,'closes',closes) fields from kai_campaigns where published is not null`
     const [diff] = await sql<{ keys: string[] }[]>`with snapshots as (${snapshots})
     select array(select key from jsonb_object_keys(a.fields||b.fields) key
     where a.fields->key is distinct from b.fields->key order by key) keys

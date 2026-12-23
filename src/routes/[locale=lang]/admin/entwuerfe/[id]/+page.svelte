@@ -75,7 +75,15 @@
         <input type="hidden" name="version" value={d?.version ?? ''} />
         <h2>Nachricht und Empfänger</h2>
         <label
-          >Empfänger<select name="recipient" value={d?.recipient ?? 'shared'}>
+          >Empfänger{#if d?.correctionOf}<input
+              type="hidden"
+              name="recipient"
+              value={d.recipient ?? 'shared'}
+            />{/if}<select
+            disabled={!!d?.correctionOf}
+            name={d?.correctionOf ? undefined : 'recipient'}
+            value={d?.recipient ?? 'shared'}
+          >
             <option value="shared">Gemeinsame Neuigkeit für Paten</option>
             {#each data.sponsors as person (person.id)}<option value={person.id}
                 >Nur für {person.email}</option
@@ -234,6 +242,13 @@
             <form method="POST" action="?/publish" onsubmit={() => (busy = true)}>
               <input type="hidden" name="version" value={d.version} />
               <input type="hidden" name="approval" value={d.approval} />
+              {#if d?.correctionOf}<label
+                  >Korrektur · E-Mail an die geprüfte Zielgruppe<select required name="notify"
+                    ><option value="">Bitte wählen</option><option value="no"
+                      >Nur im Mitgliederbereich anzeigen</option
+                    ><option value="yes">Auch per E-Mail benachrichtigen</option></select
+                  ></label
+                >{/if}
               <input type="hidden" name="confirm" value="publish" />
               <button disabled={busy || offline}>Update für Paten freigeben</button>
             </form>{/if}

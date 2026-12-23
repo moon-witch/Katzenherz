@@ -19,7 +19,7 @@ type Draft = Story & {
 export async function workingStory(sql: Sql | TransactionSql, entry: string) {
   const [draft] = await sql<
     Draft[]
-  >`select r.*,photo is not null as image from story_revisions r where entry=${entry} and not exists(select from story_revisions n where n.previous=r.version and n.entry=r.entry)`
+  >`select r.*,photo is not null as image from kai_stories r where entry=${entry} and not exists(select from kai_stories n where n.previous=r.version and n.entry=r.entry)`
   return draft ?? null
 }
 export async function published(sql: Sql, entry?: string) {
@@ -61,7 +61,14 @@ export async function changeStory(
     const actor = await requireEditor(tx, locals)
     await tx`select pg_advisory_xact_lock(hashtextextended(${entry},6))`
     const current = await workingStory(tx, entry)
-    if (fields.get('version') !== (current?.version ?? '') || (current && current.author !== actor))
+    if (
+      fields.get('version') !== (current?.version ?? '') ||
+      (current &&
+        current.author !== actor &&
+        (step !== 'save' ||
+          !current.published ||
+          !(await tx`select from published_stories where version=${current.version}`).length))
+    )
       error(409)
     const selected = fields.get('campaign')
     const campaign =

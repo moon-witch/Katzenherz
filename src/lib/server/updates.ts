@@ -10,6 +10,7 @@ import { enqueue } from './payments'
 import { member } from './giving'
 
 type Draft = Post & {
+  correctionOf: string | null
   rejected: boolean
   recipient: string | null
   version: string
@@ -72,9 +73,9 @@ export async function visible(
 export async function readDraft(sql: Sql, author: string, id: string) {
   const [draft] = await sql<
     Draft[]
-  >`select u.id,u.animal,u.content,u.photo is not null as image,u.video is not null as video,u.duration,u.published,u.recipient,u.recipient is not null as personal,
+  >`select u."correctionOf",u.id,u.animal,u.content,u.photo is not null as image,u.video is not null as video,u.duration,u.published,u.recipient,u.recipient is not null as personal,
  u.rejected,u.version,u.approval,u.review,a.name,l.name as location from supporter_updates u join animals a on u.animal=a.id join locations l on a."locationId"=l.id
- where u.author=${author} and u.id=${id}`
+ where u.discarded is null and u.author=${author} and u.id=${id}`
   return draft ?? error(404)
 }
 async function audience(
@@ -147,7 +148,7 @@ export async function saveUpdate(
     } else {
       await audience(tx, animal, recipient)
       const [changed] =
-        await tx`update supporter_updates set version=gen_random_uuid(),approval=null,review=null,
+        await tx`update supporter_updates set baseline=coalesce(baseline,content),edited=now(),version=gen_random_uuid(),approval=null,review=null,
  recipient=${recipient},content=${JSON.stringify(content)}::jsonb,photo=case when ${!!photo || dropPhoto} then ${photo?.id ?? null} else photo end,
  checksum=case when ${!!photo || dropPhoto} then ${photo?.checksum ?? null} else checksum end,
  "videoChecksum"=case when ${resetVideo} then ${video?.checksum ?? null} else "videoChecksum" end,
@@ -156,7 +157,7 @@ export async function saveUpdate(
  bytes=case when ${resetVideo} then null else bytes end,
  duration=case when ${resetVideo} then null else duration end,
  rejected=case when ${resetVideo} then false else rejected end
- where author=${author} and id=${id} and animal=${animal} and version=${version} and published is null returning id`
+ where discarded is null and ("correctionOf" is null or recipient is not distinct from ${recipient}::uuid) and author=${author} and id=${id} and animal=${animal} and version=${version} and published is null returning id`
       if (!changed) error(409)
     }
     if (version && video)
@@ -174,7 +175,7 @@ export async function approveUpdate(
   await sql.begin('isolation level serializable', async (tx) => {
     const actor = await requireEditor(tx, locals)
     const [u] =
-      await tx`select * from supporter_updates where author=${actor} and id=${id} and version=${version} for update`
+      await tx`select * from supporter_updates where discarded is null and author=${actor} and id=${id} and version=${version} for update`
     if (!u) error(409)
     if (
       final &&
@@ -235,9 +236,13 @@ export async function approveUpdate(
     const [same] =
       await tx`select from supporter_updates where id=${id} and review->'snapshot'=${JSON.stringify(snapshot)}::jsonb`
     if (!same) error(409)
-    await tx`update supporter_updates set published=now() where id=${id}`
+    const decision = fields.get('notify')
+    if (u.correctionOf && decision !== 'yes' && decision !== 'no') error(422)
+    const notify = !u.correctionOf || decision === 'yes'
+    await tx`update supporter_updates set notify=${notify},published=now() where id=${id}`
     await tx`insert into audit(actor,action,target,request) values(${actor},'update-published',${id},${locals.requestId})`
-    for (const user of snapshot.emails)
-      await enqueue(tx, user, 'update', id, 'update:' + id + ':' + user)
+    if (notify)
+      for (const user of snapshot.emails)
+        await enqueue(tx, user, 'update', id, 'update:' + id + ':' + user)
   })
 }

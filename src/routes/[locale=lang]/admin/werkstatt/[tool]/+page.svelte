@@ -1,0 +1,396 @@
+<script lang="ts">
+  import { getContext } from 'svelte'
+  import { languages } from '$lib/association'
+  import { locales } from '$lib/i18n'
+  import { alternatives } from '$lib/profile'
+  import { kinds, tools, editPath, resumePath } from '$lib/kaiWork'
+  import ConfirmButton from '$lib/ConfirmButton.svelte'
+  import StoryChanges from '$lib/StoryChanges.svelte'
+  import type { PageProps } from './$types'
+  let { data, form }: PageProps = $props()
+  const resume = getContext<(id: string) => void>('resumeKai')
+  let base = $derived('/' + data.locale + '/admin')
+  let path = $derived(base + '/werkstatt/' + data.tool)
+  const date = (s: string) =>
+    new Date(s).toLocaleString('de-CH', {
+      dateStyle: 'medium',
+      timeStyle: 'short',
+      timeZone: 'Europe/Zurich',
+    })
+  const delivery: Record<string, string> = {
+    sent: 'Gesendet',
+    queued: 'Vorgemerkt',
+    sending: 'Im Versand',
+    uncertain: 'Versand unklar',
+    suppressed: 'Unterdrückt',
+    failed: 'Fehlgeschlagen',
+  }
+  const reasons: Record<string, string> = {
+    unmatched: 'Ohne Zuordnung',
+    mismatch: 'Betrag oder Konto abweichend',
+    refund: 'Erstattung',
+    dispute: 'Einspruch',
+    'conflicting-reference': 'Referenzkonflikt',
+    'late-or-unexpected': 'Unerwartete Zahlung',
+  }
+</script>
+
+<section class="work" aria-label="Aufgabe in Kai">
+  <h2>{tools[data.tool]}</h2>
+  {#if !data.assistant}
+    <a class="action" href={path + '?assistant=1'}>Mit Kai öffnen</a>
+  {:else}
+    {#if form?.problem}<p role="alert">{form.problem}</p>{/if}
+    {#if data.entity}<a href={path}>Zur Auswahl</a>{/if}
+    {#if data.tool === 'suche' || data.tool === 'entwuerfe' || (data.tool === 'ruecknahme' && !data.entity)}
+      <form method="GET">
+        {#if data.tool === 'entwuerfe'}
+          <label
+            >Gespeicherte Entwürfe<select name="kind"
+              ><option value="">Alle Arten</option
+              >{#each Object.entries(kinds) as [key, title] (key)}<option
+                  value={key}
+                  selected={data.kind === key}>{title}</option
+                >{/each}</select
+            ></label
+          >
+        {:else}
+          <label
+            >{data.tool === 'suche' ? 'Titel' : 'Titel oder Katze'}<input
+              type="search"
+              name="q"
+              maxlength="80"
+              value={data.q}
+            /></label
+          >
+        {/if}
+        <button class="chip">{data.tool === 'entwuerfe' ? 'Filtern' : 'Suchen'}</button>
+      </form>
+    {/if}
+    {#if data.tool === 'suche' || data.tool === 'entwuerfe'}
+      {#each data.work as r (r.version)}
+        <article>
+          <small
+            >{kinds[r.kind]} · {r.kind !== 'page' && r.status
+              ? r.status
+              : r.published
+                ? 'Veröffentlicht'
+                : r.approval
+                  ? 'Geprüft'
+                  : 'Entwurf'} · {date(r.changed)}</small
+          >
+          <strong>{r.title}</strong>
+          {#if data.tool === 'suche'}
+            <a href={base + editPath(r)}>{r.status === 'Geschlossen' ? 'Ansehen' : 'Bearbeiten'}</a>
+          {:else}
+            <a href={base + resumePath(r)}
+              >{r.kind === 'reply'
+                ? 'Antwort prüfen'
+                : r.approval
+                  ? 'Zur Vorschau'
+                  : 'Zur Prüfung'}</a
+            >
+            <a href={base + editPath(r)}>Bearbeiten</a>
+            <form method="POST" action="?/archive">
+              <input type="hidden" name="version" value={r.version} />
+              <ConfirmButton
+                label="Verwerfen"
+                question={'Entwurf „' +
+                  r.title +
+                  '“ verwerfen? Veröffentlichungen bleiben erhalten.'}
+                value="archive"
+              />
+            </form>
+          {/if}
+        </article>
+      {:else}<p>Keine passenden Einträge.</p>{/each}
+      {#if data.tool === 'entwuerfe'}
+        <h3>Auf diesem Gerät</h3>
+        <a href={base + '/offline'}>Lokale Notizen und Uploads öffnen</a>
+        <h3>Offene Chats</h3>
+        <small
+          >Hier kannst du auch noch nicht eingereichte Eingaben fortsetzen. Ein Chat ist kein
+          veröffentlichter Inhalt.</small
+        >
+        {#each data.chats as chat (chat.id)}<button class="chat" onclick={() => resume(chat.id)}
+            >{chat.title}<small>{date(chat.updated)}</small></button
+          >{:else}<p>Keine offenen Chats.</p>{/each}
+      {/if}
+    {:else if data.tool === 'ruecknahme'}
+      {#each data.releases as r (r.version)}
+        <article>
+          <small>{kinds[r.kind]} · {date(r.published)}</small>
+          <strong>{r.title}</strong>
+          {#if !data.entity}<p>{r.body.slice(0, 100)}</p>
+            <a href={path + '?entity=' + r.version}>Reichweite prüfen</a>
+          {:else}
+            <p>{r.body}</p>
+            {#if r.kind === 'story'}<p>
+                Öffentlich lesbar. Keine E-Mail-Benachrichtigung für Artikel. Bereits erstellte
+                Kopien bleiben bestehen.
+              </p>
+            {:else}
+              <p>
+                {r.personal ? 'Persönliche Nachricht' : 'Paten-Update'} · {data.readers.length} Leseberechtigte
+                bei Freigabe. Bereits versandte E-Mails können nicht zurückgerufen werden.
+              </p>
+              <details>
+                <summary>Empfänger und Versand</summary>
+                {#each data.readers as person (person.email)}<p>
+                    {person.email} · {person.state
+                      ? (delivery[person.state] ?? person.state)
+                      : 'Keine E-Mail'}
+                  </p>{/each}
+              </details>
+              <p>
+                Text und Anhänge werden gesperrt. Prüfe bei einer Korrektur die aktuelle Zielgruppe
+                und füge Medien bei Bedarf neu hinzu. Über E-Mails entscheidest du bei der Freigabe.
+              </p>
+            {/if}
+            <form method="POST" action="?/withdraw">
+              <input type="hidden" name="version" value={r.version} />
+              <label
+                >Interner Grund<textarea required maxlength="500" name="reason"></textarea></label
+              >
+              <label
+                >Nächster Schritt<select name="choice" required
+                  ><option value="">Bitte wählen</option><option value="hide"
+                    >Nur zurückziehen</option
+                  ><option value="correct">Zurückziehen und Korrektur öffnen</option></select
+                ></label
+              >
+              <ConfirmButton
+                label="Zurückziehen"
+                question="Jetzt den bisherigen Zugriff sperren?"
+                value="withdraw"
+              />
+            </form>
+          {/if}
+        </article>
+      {:else}<p>Keine passende Veröffentlichung.</p>{/each}
+    {:else if data.tool === 'seiten'}
+      <p>
+        Wähle eine frühere Veröffentlichung. Die aktuelle Seite bleibt bis zur neuen Freigabe
+        online.
+      </p>
+      {#each data.pages as r (r.version)}
+        <article>
+          <strong>{r.section} · {date(r.published)}</strong>
+          {#if r.live && r.old}
+            {#each locales as lang (lang)}
+              <details>
+                <summary
+                  >{languages[lang]} · {JSON.stringify(r.live[lang]) === JSON.stringify(r.old[lang])
+                    ? 'Unverändert'
+                    : 'Geändert'}</summary
+                >
+                <StoryChanges
+                  before={r.live[lang]?.join('\n') ?? 'Deutscher Ersatztext'}
+                  after={r.old[lang]?.join('\n') ?? 'Deutscher Ersatztext'}
+                />
+              </details>{/each}
+            {#if r.busy}<p>Bitte zuerst den offenen Entwurf abschließen oder verwerfen.</p>
+            {:else}<form method="POST" action="?/recover">
+                <input type="hidden" name="version" value={r.version} /><input
+                  type="hidden"
+                  name="base"
+                  value={r.base}
+                /><button class="action" name="confirm" value="recover"
+                  >Als neuen Entwurf übernehmen</button
+                >
+              </form>{/if}
+          {:else}<a href={path + '?entity=' + r.version}>Mit aktueller Seite vergleichen</a>{/if}
+        </article>
+      {:else}<p>Noch keine frühere Seitenversion verfügbar.</p>{/each}
+    {:else if data.tool === 'sprachen'}
+      <form method="GET">
+        <label
+          >Zielsprache<select name="lang"
+            >{#each alternatives as lang (lang)}<option value={lang} selected={lang === data.lang}
+                >{languages[lang]}</option
+              >{/each}</select
+          ></label
+        ><button class="chip">Anzeigen</button>
+      </form>
+      <p>
+        Prüfe fehlende Texte und unveränderte Übersetzungen nach Änderungen am deutschen Original.
+      </p>
+      {#each data.translations as r (r.version)}
+        <article>
+          <small>{kinds[r.kind]} · {date(r.changed)}</small><strong>{r.title}</strong>
+          {#each ['Fehlt', 'Original geändert'] as reason (reason)}
+            {#if r.missing.some((m) => m.reason === reason)}<small
+                >{reason} · {r.missing.filter((m) => m.reason === reason).length}</small
+              >{/if}{/each}
+          <a
+            href={base +
+              editPath(r) +
+              '?lang=' +
+              data.lang +
+              '&translate=' +
+              r.missing.map((m) => m.name).join('-')}>Auf {languages[data.lang]} bearbeiten</a
+          >
+        </article>
+      {:else}<p>Keine offenen Übersetzungen in dieser Sprache.</p>{/each}
+    {:else if data.tool === 'wochenplan'}
+      <form method="GET">
+        <label
+          >Tage ohne gemeinsames Update<input
+            type="number"
+            min="1"
+            max="365"
+            name="days"
+            required
+            value={data.days}
+          /></label
+        ><button class="chip">Zeitraum anwenden</button>
+      </form>
+      <p>
+        Auch Personen ohne erstes lesbares Update sind berücksichtigt. Der Plan versendet nichts.
+      </p>
+      {#each data.plan as cat (cat.id)}
+        <article>
+          <strong>{cat.title}</strong><small
+            >{cat.total} Patinnen und Paten · {cat.latest
+              ? date(cat.latest)
+              : 'Noch kein gemeinsames Update'}</small
+          >
+          {#if cat.waiting.length}<details>
+              <summary>Warten auf das erste Update · {cat.waiting.length}</summary
+              >{#each cat.waiting as email (email)}<p>{email}</p>{/each}
+            </details>{/if}
+          <a href={base + '/entwuerfe/neu?animal=' + cat.id}>Update entwerfen</a>
+        </article>
+      {:else}<p>Alle versorgt.</p>{/each}
+    {:else if data.tool === 'zahlungen'}
+      <p>
+        Testbetrieb · Keine Geldbewegung durch Kai. Nur bestätigte Anbieterereignisse können einen
+        Fall abschließen.
+      </p>
+      {#each data.cases as c (c.source)}
+        <article>
+          <small
+            >{c.method} · {c.currency}
+            {(c.amount / 100).toFixed(2)} · {c.settled
+              ? 'Abgeschlossen'
+              : c.ticket
+                ? 'Übergeben'
+                : 'Offen'}</small
+          >
+          <strong>{reasons[c.reason] ?? c.reason}</strong>
+          <small>Referenz · {c.reference}</small>
+          {#if !data.entity}<a href={path + '?entity=' + c.source}>Fall öffnen</a>
+          {:else}
+            {#if c.linked}<a href={base + '/beitraege/' + c.intent}>Buchungen und Vertragsstatus</a
+              >{/if}
+            {#if c.expected}<p>Vereinbarte Erstattung · CHF {(c.expected / 100).toFixed(2)}</p>{/if}
+            {#if c.ticket}<p>Anbieterfall · {c.ticket}</p>{/if}
+            {#if c.settled}<p>
+                {c.outcome === 'refund'
+                  ? 'Erstattung'
+                  : c.outcome === 'cancelled'
+                    ? 'Kündigung'
+                    : 'Zuordnung'} bestätigt · {date(c.settled)} · {c.proof}
+              </p>
+            {:else}
+              <p>
+                {c.kind === 'stop'
+                  ? 'Stopp beim Anbieter prüfen. Eine Kündigung allein ist keine Erstattung.'
+                  : c.kind === 'gift'
+                    ? 'Restguthaben und Vereinbarung mit der schenkenden Person prüfen.'
+                    : 'Referenz, Betrag und Zuordnung beim Anbieter klären.'} Erstattungen nur durch die
+                berechtigte Person bei {c.method} veranlassen. Vorher bestehende Vorgänge prüfen.
+              </p>
+              <form method="POST" action={c.ticket ? '?/settle' : '?/handoff'}>
+                <input type="hidden" name="version" value={c.source} />
+                {#if c.kind === 'gift' && !c.ticket}
+                  <label
+                    >Vereinbarter Erstattungsbetrag in CHF<input
+                      name="amount"
+                      required
+                      inputmode="decimal"
+                      maxlength="10"
+                    /></label
+                  >
+                {/if}
+                <label
+                  >{c.ticket
+                    ? 'Belegreferenz des bestätigten Ereignisses'
+                    : 'Externe Fallnummer nach Übergabe'}<input
+                    required
+                    maxlength="160"
+                    name="ticket"
+                  /></label
+                >
+                <ConfirmButton
+                  value={c.ticket ? 'settle' : 'handoff'}
+                  label={c.ticket ? 'Beleg prüfen und abschließen' : 'Übergabe dokumentieren'}
+                  question={c.ticket
+                    ? 'Mit dem bestätigten Beleg abschließen?'
+                    : 'Übergabe an den Anbieter dokumentieren?'}
+                />
+              </form>
+            {/if}{/if}
+        </article>
+      {:else}<p>Keine Fälle vorhanden.</p>{/each}
+    {/if}
+  {/if}
+</section>
+
+<style>
+  .work article form[action='?/archive'] :global(button.pill) {
+    background: transparent;
+    color: var(--kh-palette-rose);
+    box-shadow: none;
+    justify-self: start;
+    padding-inline: 0.4rem;
+  }
+  .work,
+  article,
+  form,
+  label,
+  .chat {
+    display: grid;
+    min-width: 0;
+    gap: 0.55rem;
+    overflow-wrap: anywhere;
+  }
+  .work {
+    gap: 1rem;
+  }
+  article,
+  .chat {
+    border: 1px solid var(--line, #ded7cd);
+    border-radius: 1rem;
+    padding: 0.85rem;
+    background: white;
+    text-align: left;
+    color: inherit;
+  }
+  .work :is(h2, h3, p) {
+    margin: 0;
+  }
+  .work h2 {
+    font-size: 1.35rem;
+  }
+  .work :is(button, input, textarea, select, a, summary) {
+    max-width: 100%;
+    min-width: 0;
+    min-height: 44px;
+    white-space: normal;
+    cursor: pointer;
+  }
+  .work :is(a, summary) {
+    align-content: center;
+    font-weight: 800;
+  }
+  .work a {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .work input,
+  .work textarea {
+    cursor: text;
+    width: 100%;
+  }
+</style>

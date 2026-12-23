@@ -17,8 +17,8 @@ export const load: PageServerLoad = async ({ locals }) => {
         approved: boolean
       }[]
     >`select r.campaign id,r.content->>'title' title,r.content->>'purpose' purpose,r.target,r.closes,r.version,r.photo is not null as image,r.approval is not null as approved
- from campaign_revisions r where r.author=${locals.editor} and r.published is null
- and not exists(select from campaign_revisions n where n.campaign=r.campaign and n.previous=r.version)
+ from kai_campaigns r where r.author=${locals.editor} and r.published is null
+ and not exists(select from kai_campaigns n where n.campaign=r.campaign and n.previous=r.version)
  order by r.created desc,r.campaign`,
   ])
   const changes = new Map(drafts.map((d) => [d.id, d]))
