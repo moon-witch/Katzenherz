@@ -79,6 +79,16 @@ export const jobs = pgTable('jobs', {
   done: time(),
   failure: text(),
 })
+export const profileOptions = pgTable(
+  'profile_options',
+  {
+    id: id(),
+    field: text().notNull(),
+    key: text().notNull(),
+    value: text().notNull(),
+  },
+  (t) => [uniqueIndex('profile_options_field_key').on(t.field, t.key)],
+)
 export const locations = pgTable('locations', { id: id(), name: text().unique().notNull() })
 export const animals = pgTable('animals', {
   id: id(),

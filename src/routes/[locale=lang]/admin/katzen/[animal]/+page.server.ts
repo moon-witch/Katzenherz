@@ -1,5 +1,6 @@
 import { error, fail, redirect, isHttpError } from '@sveltejs/kit'
 import { z } from 'zod'
+import { profileOptions } from '$lib/server/profileOptions'
 import { blank, profile, translationsFrom } from '$lib/profile'
 import {
   Conflict,
@@ -38,12 +39,18 @@ export const load: PageServerLoad = async ({ locals, params, url }) => {
   const lang = url.searchParams.get('lang') ?? 'de'
   return {
     ...model,
+    options: step === 'edit' ? await profileOptions(locals.db.$client) : null,
     step,
     lang: isLocale(lang) ? lang : ('de' as const),
     approval: step === 'preview' ? model.approval : null,
   }
 }
 function failure(e: unknown) {
+  if (isHttpError(e, 400))
+    return fail(400, {
+      message:
+        'Bitte Standort und Persönlichkeit aus der Liste wählen oder als neue Option speichern.',
+    })
   if (e instanceof Conflict)
     return fail(409, { message: 'Diese Fassung ist veraltet. Bitte neu laden und erneut prüfen.' })
   if (isHttpError(e) && [413, 422].includes(e.status))

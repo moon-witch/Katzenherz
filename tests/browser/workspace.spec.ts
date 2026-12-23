@@ -659,6 +659,7 @@ test('workspace', async ({ page, browserName }) => {
     await page.setViewportSize({ width, height: 844 })
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width)
   }
+  expect((await reader.request.post('/api/admin/profile-options')).status()).toBe(403)
   await reader.close()
   for (const path of [
     'katzen',
@@ -729,11 +730,45 @@ test('workspace', async ({ page, browserName }) => {
   await inline
     .getByLabel('Geschichte auf Deutsch')
     .fill('Synthetisches Testprofil 4. Am Abend schläft Nino im Hof.')
-  await inline.getByLabel('Persönlichkeit').fill('Neugierig')
+  const choose = (label: string) => inline.getByRole('button', { name: label, exact: true })
+  for (const [label, value] of [
+    ['Persönlichkeit', 'Testneugierig'],
+    ['Standort', 'Testinsel'],
+  ]) {
+    await choose(label).click()
+    if (process.env.KH_BUBBLE_CAPTURE)
+      await inline
+        .locator('.picker')
+        .filter({ hasText: label })
+        .screenshot({ path: '.local/choices-' + label + '.png', animations: 'disabled' })
+    await choose('+ ' + label + ' hinzufügen').click()
+    await inline.getByLabel(label + ' suchen oder hinzufügen').fill(value)
+    await choose('Dauerhaft speichern').click()
+    await expect(choose(label)).toHaveText(new RegExp(value))
+    await choose(label).click()
+    await inline.getByLabel(label + ' suchen oder hinzufügen').fill(' ' + value.toLowerCase() + ' ')
+    await choose('+ ' + label + ' hinzufügen').click()
+    await choose('Vorhandene Option wählen').click()
+  }
+  await choose('Standort').click()
+  await choose('Patras').click()
+  await expect(panel.locator('.sync')).toHaveText('Gespeichert')
+  await page.reload()
+  for (const [label, value] of [
+    ['Persönlichkeit', 'Testneugierig'],
+    ['Standort', 'Testinsel'],
+  ]) {
+    await choose(label).click()
+    await expect(choose(value)).toHaveCount(1)
+    await page.keyboard.press('Escape')
+    await expect(choose(label)).toHaveAttribute('aria-expanded', 'false')
+  }
+  await choose('Persönlichkeit').click()
+  await choose('Neugierig').click()
   await inline.getByLabel('Sprache der Fassung').selectOption('en')
   await inline.getByLabel('Geschichte').fill('Nino sleeps in the courtyard.')
   await inline.getByLabel('Sprache der Fassung').selectOption('de')
-  await expect(inline.getByLabel('Persönlichkeit')).toHaveValue('Neugierig')
+  await expect(choose('Persönlichkeit')).toContainText('Neugierig')
   await expect(panel.locator('.inlineEditor').getByLabel('Geschichte auf Deutsch')).toBeVisible()
   await expect(panel.getByText('Aktuellen Wortlaut an OpenAI mitsenden')).toHaveCount(0)
   const original = await panel.locator('[name=story]').inputValue()

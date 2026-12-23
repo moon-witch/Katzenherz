@@ -1,4 +1,5 @@
 <script lang="ts">
+  import ProfilePicker from './ProfilePicker.svelte'
   import { assign, label, valueOf, type Entry } from './guide'
   import { fieldLanguage } from './editorial'
   import { revealTab } from './tabMotion'
@@ -45,50 +46,52 @@
   {#key language}
     <fieldset disabled={busy} {@attach revealTab}>
       {#snippet control(f: Entry)}
-        <label class={{ check: f.type === 'checkbox' }}>
-          {#if f instanceof HTMLInputElement && f.type === 'checkbox'}
-            <input
-              type="checkbox"
-              checked={f.checked}
-              onchange={(e) => update(f, e.currentTarget)}
-            />
-          {/if}
-          <span>{label(f).replace(/^(de-CH|en|el) · /, '')}</span>
-          {#if f instanceof HTMLTextAreaElement}
-            <textarea
-              lang={language}
-              value={f.value}
-              rows={Math.min(f.rows, 6)}
-              maxlength={f.maxLength > 0 ? f.maxLength : undefined}
-              oninput={(e) => update(f, e.currentTarget)}
-            ></textarea>
-          {:else if f instanceof HTMLSelectElement}
-            <select value={f.value} onchange={(e) => update(f, e.currentTarget)}>
-              {#each [...f.options] as opt, i (i)}<option value={opt.value} disabled={opt.disabled}
-                  >{opt.text}</option
-                >{/each}
-            </select>
-          {:else if f.type === 'file'}
-            <input
-              type="file"
-              accept={f.accept}
-              capture={f.capture === 'environment' ? 'environment' : undefined}
-              onchange={(e) => update(f, e.currentTarget)}
-            />
-            {#if valueOf(f)}<small>{valueOf(f)}</small>{/if}
-          {:else if f.type !== 'checkbox'}
-            <input
-              lang={language}
-              type={f.type}
-              min={f.min}
-              max={f.max}
-              step={f.step}
-              value={f.value}
-              maxlength={f.maxLength > 0 ? f.maxLength : undefined}
-              oninput={(e) => update(f, e.currentTarget)}
-            />
-          {/if}
-        </label>
+        {#if f.hasAttribute('data-choice')}<ProfilePicker field={f} />
+        {:else}<label class={{ check: f.type === 'checkbox' }}>
+            {#if f instanceof HTMLInputElement && f.type === 'checkbox'}
+              <input
+                type="checkbox"
+                checked={f.checked}
+                onchange={(e) => update(f, e.currentTarget)}
+              />
+            {/if}
+            <span>{label(f).replace(/^(de-CH|en|el) · /, '')}</span>
+            {#if f instanceof HTMLTextAreaElement}
+              <textarea
+                lang={language}
+                value={f.value}
+                rows={Math.min(f.rows, 6)}
+                maxlength={f.maxLength > 0 ? f.maxLength : undefined}
+                oninput={(e) => update(f, e.currentTarget)}
+              ></textarea>
+            {:else if f instanceof HTMLSelectElement}
+              <select value={f.value} onchange={(e) => update(f, e.currentTarget)}>
+                {#each [...f.options] as opt, i (i)}<option
+                    value={opt.value}
+                    disabled={opt.disabled}>{opt.text}</option
+                  >{/each}
+              </select>
+            {:else if f.type === 'file'}
+              <input
+                type="file"
+                accept={f.accept}
+                capture={f.capture === 'environment' ? 'environment' : undefined}
+                onchange={(e) => update(f, e.currentTarget)}
+              />
+              {#if valueOf(f)}<small>{valueOf(f)}</small>{/if}
+            {:else if f.type !== 'checkbox'}
+              <input
+                lang={language}
+                type={f.type}
+                min={f.min}
+                max={f.max}
+                step={f.step}
+                value={f.value}
+                maxlength={f.maxLength > 0 ? f.maxLength : undefined}
+                oninput={(e) => update(f, e.currentTarget)}
+              />
+            {/if}
+          </label>{/if}
       {/snippet}
       {#each visible.filter((f) => !secondary(f)) as field (field.name)}{@render control(
           field,

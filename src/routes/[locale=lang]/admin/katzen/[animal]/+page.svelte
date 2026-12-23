@@ -1,4 +1,7 @@
 <script lang="ts">
+  import ProfilePicker from '$lib/ProfilePicker.svelte'
+  let place = $state<HTMLInputElement>(),
+    trait = $state<HTMLInputElement>()
   import EditorialReview from '$lib/EditorialReview.svelte'
   import { page } from '$app/state'
   import PreviewFrame from '$lib/PreviewFrame.svelte'
@@ -95,9 +98,18 @@
               Bitte Identität prüfen. Gleicher Name im Bestand
               {#each similar as c (c.id)}<p>{c.name} · {c.location} · {c.id.slice(-8)}</p>{/each}
             </aside>{/if}
-          <label
-            >Standort<input name="location" required maxlength="100" value={p.location} /></label
+          <label hidden
+            >Standort<input
+              hidden
+              data-choice
+              bind:this={place}
+              name="location"
+              required
+              maxlength="100"
+              value={p.location}
+            /></label
           >
+          {#if place}<ProfilePicker field={place} />{/if}
           <label
             >Geschlecht<select name="sex" value={p.sex}
               ><option value="unknown">Unbekannt</option><option value="w">Katze</option><option
@@ -122,9 +134,17 @@
               value={p.caregiver ?? ''}
             /></label
           >
-          <label
-            >Persönlichkeit<input name="personality" maxlength="200" value={p.personality} /></label
+          <label hidden
+            >Persönlichkeit<input
+              hidden
+              data-choice
+              bind:this={trait}
+              name="personality"
+              maxlength="200"
+              value={p.personality}
+            /></label
           >
+          {#if trait}<ProfilePicker field={trait} />{/if}
           <label
             >Geschichte auf Deutsch<textarea rows="6" name="story" maxlength="8000" value={p.story}
             ></textarea></label
@@ -350,6 +370,10 @@
 {/if}
 
 <style>
+  label[hidden],
+  input[hidden] {
+    display: none;
+  }
   .shots {
     display: flex;
     flex-wrap: wrap;

@@ -1,5 +1,7 @@
 import { error } from '@sveltejs/kit'
 import type { TransactionSql } from 'postgres'
+import { profileOptions } from './profileOptions'
+import { findOption } from '../profileOptions'
 import { z } from 'zod'
 import {
   decision,
@@ -118,6 +120,12 @@ export async function saveDraft(
       ? await tx`select asset,content from profile_publications where revision=${base}`
       : []
     const previous: Profile | undefined = draft?.content ?? prior?.content
+    const choices = await profileOptions(tx)
+    for (const field of ['location', 'personality'] as const) {
+      const value = content[field]
+      if (value && value !== previous?.[field])
+        content[field] = findOption(choices[field], value) ?? error(400)
+    }
     const gallery = []
     for (const [i, { remove, alt, photo }] of extras.entries()) {
       if (remove) continue

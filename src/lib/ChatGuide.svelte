@@ -1,4 +1,8 @@
 <script lang="ts">
+  import { getContext } from 'svelte'
+  import ProfilePicker from './ProfilePicker.svelte'
+  import { findOption, type ProfileOptions } from './profileOptions'
+  const options = getContext<ProfileOptions>('profileOptions')
   import InlineFields from './InlineFields.svelte'
   import ChatLine from './ChatLine.svelte'
   import { fieldLanguage } from './editorial'
@@ -165,6 +169,14 @@
     advance()
   }
   function set(f: Entry, value: string) {
+    if (f.hasAttribute('data-choice')) {
+      const known = findOption(options[f.name === 'location' ? 'location' : 'personality'], value)
+      if (!known) {
+        problem = 'Bitte wähle eine vorhandene Option oder füge sie über die Liste hinzu.'
+        return
+      }
+      value = known
+    }
     const old = f.value
     if (!(f instanceof HTMLSelectElement) && f.maxLength > 0 && value.length > f.maxLength) {
       problem = 'Bitte kürzen. Maximal ' + f.maxLength + ' Zeichen.'
@@ -211,6 +223,12 @@
         return
       }
     }
+    const missingChoice = edits.find(
+      ({ input, value }) =>
+        input?.hasAttribute('data-choice') &&
+        value &&
+        !findOption(options[input.name === 'location' ? 'location' : 'personality'], value),
+    )
     archiveOffer()
     lines.push({ role: 'user', text: 'Vorschlag übernommen' })
     for (const { input, value } of edits) {
@@ -221,7 +239,10 @@
     offer = undefined
     version++
     dirty()
-    advance()
+    if (missingChoice?.input) {
+      select(missingChoice.input)
+      problem = 'Diese Angabe ist neu. Wähle eine Option oder speichere sie dauerhaft.'
+    } else advance()
   }
   function archiveOffer() {
     if (!offer) return
@@ -481,7 +502,9 @@
           {#if valueOf(current) && !['checkbox', 'file', 'select-one'].includes(current.type)}
             <p>{valueOf(current)}</p>{/if}
         </div>
-        {#if current instanceof HTMLSelectElement}
+        {#if current.hasAttribute('data-choice')}
+          <ProfilePicker field={current} selected={() => current && record(current)} />
+        {:else if current instanceof HTMLSelectElement}
           {#each [...current.options] as opt, i (i)}<button
               class="pill"
               disabled={opt.disabled}

@@ -232,6 +232,13 @@
       "when": 1797977033271,
       "tag": "0032_editor_chats",
       "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "7",
+      "when": 1798020772808,
+      "tag": "0033_profile_options",
+      "breakpoints": true
     }
   ]
 }

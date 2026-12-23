@@ -1,4 +1,5 @@
 <script lang="ts">
+  import type { ProfileOptions } from './profileOptions'
   import type { Message } from './chat'
   import { revealTab } from './tabMotion'
   import { planTranslation } from './translation'
@@ -138,6 +139,8 @@
   export function canSave() {
     return !!draftForm() && !busy
   }
+  const options = $state<ProfileOptions>({ location: [], personality: [] })
+  setContext('profileOptions', options)
   let initial: FormData | undefined
   let priorCopy: unknown
   setContext('previousCopy', () => priorCopy)
@@ -235,6 +238,8 @@
     reviewingPage = false
     linkToPreview = notice = ''
     result = form
+    if (response.data.options && parts[0] === 'katzen')
+      Object.assign(options, response.data.options)
     card = { View: component.default, url, data: { ...response.data, assistant: true } }
     const record = response.data.cat ?? response.data.drafts?.[0] ?? response.data.content
     const subject = record?.name && record?.location ? record.name + ' · ' + record.location : ''
@@ -524,7 +529,8 @@
     if (
       e.target instanceof Element &&
       e.target.closest('form[method=post]:not([name=note])') &&
-      !(e.target instanceof HTMLSelectElement && !e.target.name)
+      !(e.target instanceof HTMLSelectElement && !e.target.name) &&
+      !e.target.closest('.picker')
     )
       dirty = true
   }}
