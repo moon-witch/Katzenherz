@@ -5,7 +5,6 @@
 </script>
 
 <div class="finance">
-  <a href={base}>← Redaktion</a>
   <h1>Privater <em>Posteingang</em></h1>
   <p>Geschützte Fragen · Keine KI-Verarbeitung</p>
   {#each data.items as item (item.id)}
