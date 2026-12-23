@@ -4,6 +4,8 @@
   import { versions, compare } from './editorial'
   import { revealTab } from './tabMotion'
   import StoryChanges from './StoryChanges.svelte'
+  import SearchPreview from './SearchPreview.svelte'
+  import { messages } from './i18n'
   import LanguagePicker from './LanguagePicker.svelte'
   const checks = {
     profile: ['confirm'],
@@ -27,12 +29,14 @@
     content,
     prior,
     audience,
+    standalone = true,
     readonly = false,
   }: {
     kind: keyof typeof checks
     content: unknown
     prior?: unknown
     audience?: string
+    standalone?: boolean
     readonly?: boolean
   } = $props()
   const previous = getContext<() => unknown>('previousCopy')
@@ -41,6 +45,20 @@
   let lang = $state<Locale>('de')
   let rows = $derived(compare(before, after, lang))
   let changed = $derived(locales.filter((l) => compare(before, after, l).some((r) => r.changed)))
+  const preview = $derived.by(() => {
+    if (!standalone || kind === 'update' || kind === 'memorial') return
+    const copy = after[lang] ?? after.de
+    if (!copy) return
+    const heading =
+      kind === 'profile'
+        ? [after.de?.name || messages[lang].colony, after.de?.location].filter(Boolean).join(' · ')
+        : copy.title || copy.field0
+    return {
+      heading,
+      body: copy.story || copy.purpose || copy.field1,
+      language: after[lang] ? lang : ('de' as const),
+    }
+  })
   let same = $derived(rows.filter((r) => !r.changed))
 </script>
 
@@ -54,6 +72,7 @@
         <div {lang}><StoryChanges before={row.before} after={row.after} compact /></div>
       </div>
     {/each}
+    {#if preview}<SearchPreview {...preview} />{/if}
     {#if same.length}
       <details>
         <summary>Unveränderte Angaben ({same.length})</summary>

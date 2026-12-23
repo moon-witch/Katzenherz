@@ -12,6 +12,9 @@ test('Catalogue uses one stable result set for direct and legacy links, facets a
       await sql`insert into animals(id,name,sex,"locationId",listed) select ${id},${'Probe ' + String(i).padStart(2, '0')},'w',id,true from locations where name='Patras'`
       await sql`insert into profiles("animalId",author,story,"publishedAt",current) select ${id},"userId",'Test',now(),true from staff where active`
     }
+    await page.goto('/de/katzen?page=2&ref=example')
+    await expect(page.locator('link[rel=canonical]')).toHaveAttribute('href', /katzen\?page=2$/)
+    await expect(page.locator('link[hreflang=en]')).toHaveAttribute('href', /en\/katzen\?page=2$/)
     for (const suffix of ['', '?catalogue=1#catalogue', '?card=' + ids[1]]) {
       await page.goto('/de/katzen' + suffix)
       await expect(page.locator('.post,.count a')).toHaveCount(0)

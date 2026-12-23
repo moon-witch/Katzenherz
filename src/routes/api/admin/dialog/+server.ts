@@ -1,9 +1,10 @@
 import { error, json } from '@sveltejs/kit'
 import { env } from '$env/dynamic/private'
+import { leadInput } from '$lib/searchCopy'
 import { turn } from '$lib/dialog'
 import { classify, tasks } from '$lib/workspace'
 import { limit, requireEditor } from '$lib/server/editor'
-import { planTurn, type Usage } from '$lib/server/assistant'
+import { proposeLead, planTurn, type Usage } from '$lib/server/assistant'
 import type { RequestHandler } from './$types'
 
 export const POST: RequestHandler = async ({ locals, request, url }) => {
@@ -12,18 +13,22 @@ export const POST: RequestHandler = async ({ locals, request, url }) => {
   const sql = locals.db.$client
   const check = () => sql.begin((tx) => requireEditor(tx, locals))
   const actor = await check()
-  const input = turn.safeParse(await request.json().catch(() => null)).data ?? error(400)
-  const kind = classify(input.instruction)
+  const raw = await request.json().catch(() => null)
+  const input = leadInput.safeParse(raw).data ?? turn.safeParse(raw).data ?? error(400)
+  const kind = 'instruction' in input ? classify(input.instruction) : undefined
   if (kind && (kind === 'queue' || tasks[kind].model === 'none' || kind === 'update')) error(400)
   if (!env.OPENAI_API_KEY) error(503)
   if ((await limit(sql, 'writing', actor, 8, 600)).blocked) error(429)
   const model = env.OPENAI_MODEL || 'gpt-4.1-mini'
   const [record] =
-    await sql`insert into editorial_suggestions(actor,target,language,model,state) values(${actor},'dialog',${input.language},${model},'pending') returning id`
+    await sql`insert into editorial_suggestions(actor,target,language,model,state) values(${actor},${'heading' in input ? 'public-lead' : 'dialog'},${input.language},${model},'pending') returning id`
   const usage: Usage = { input: null, output: null }
   let proposal
   try {
-    proposal = await planTurn(input, env.OPENAI_API_KEY, model, usage)
+    proposal =
+      'heading' in input
+        ? await proposeLead(input, env.OPENAI_API_KEY, model, usage)
+        : await planTurn(input, env.OPENAI_API_KEY, model, usage)
   } catch {
     error(502, 'Vorschlag nicht verfügbar')
   } finally {

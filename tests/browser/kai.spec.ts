@@ -170,6 +170,34 @@ test('Kai release widgets and protected transitions', async ({ page, browserName
       .getByText('Bearbeiten')
       .click()
     await expect(panel.locator('[name=title]')).toHaveValue('Test Kai Mond')
+    const snippet = panel.locator('.inlineEditor .snippet')
+    await panel
+      .locator('.inlineEditor')
+      .getByLabel('Deutscher Ausgangstext')
+      .fill('In Chania spielt sie. Zweiter Satz bleibt.')
+    await snippet.getByText('Vorschau für Suche & Teilen').click()
+    await expect(snippet).toContainText('In Chania spielt sie.')
+    for (const width of [390, 768, 1440]) {
+      await page.setViewportSize({ width, height: width === 390 ? 844 : 960 })
+      await snippet.scrollIntoViewIfNeeded()
+      expect(await snippet.evaluate((n) => n.scrollWidth - n.clientWidth)).toBeLessThan(2)
+      await page.screenshot({
+        path: info.outputPath('search' + width + '.png'),
+        animations: 'disabled',
+      })
+    }
+    await snippet.getByText('Klareren Einstieg vorschlagen').click()
+    await expect(panel.locator('.proposal')).toContainText('Mond')
+    await expect(panel.locator('[name=story]')).toHaveValue(
+      'In Chania spielt sie. Zweiter Satz bleibt.',
+    )
+    await panel.getByText('Vorschlag übernehmen', { exact: true }).click()
+    await expect(panel.locator('[name=story]')).toHaveValue(
+      'Mond spielt in Chania. Zweiter Satz bleibt.',
+    )
+    expect(
+      await sql`select from published_stories where content->>'title'='Test Kai Mond'`,
+    ).toHaveLength(0)
     await open('sprachen')
     await work.locator('article').filter({ hasText: 'Test Kai Sonne' }).getByRole('link').click()
     await expect(panel.locator('.inlineEditor')).toContainText('Eine Testgeschichte')
@@ -240,6 +268,7 @@ test('Kai release widgets and protected transitions', async ({ page, browserName
     await work.getByRole('button', { name: 'Zurückziehen', exact: true }).click()
     await page.locator('dialog.decision button').last().click()
     await expect(panel.locator('[name=recipient]')).toHaveValue(person)
+    await expect(panel.locator('.snippet')).toHaveCount(0)
     await panel.locator('.inlineEditor textarea').first().fill('Test korrigiert')
     await panel.locator('.inlineEditor').getByText('Entwurf speichern und prüfen').click()
     const review = panel.locator('form[action="?/review"]')

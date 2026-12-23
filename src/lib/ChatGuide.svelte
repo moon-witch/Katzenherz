@@ -3,6 +3,9 @@
   import ProfilePicker from './ProfilePicker.svelte'
   import { findOption, type ProfileOptions } from './profileOptions'
   const options = getContext<ProfileOptions>('profileOptions')
+  import SearchPreview from './SearchPreview.svelte'
+  import { leadInput, leadResult, splitLead } from './searchCopy'
+  import { messages } from './i18n'
   import InlineFields from './InlineFields.svelte'
   import { receipt } from './workflow'
   import ChatLine from './ChatLine.svelte'
@@ -373,6 +376,89 @@
       waiting = false
     }
   }
+  let changes = $state(0)
+  onMount(() => {
+    const refresh = () => changes++
+    form.addEventListener('input', refresh)
+    return () => form.removeEventListener('input', refresh)
+  })
+  const snippetFields = $derived.by(() => {
+    void changes
+    if (kind === 'clarify' || targeted.length || path.startsWith('/seiten/arbeit')) return
+    const locale = list ? editLanguage : language
+    const prefix = locale === language ? '' : locale + '-'
+    const get = (key: string) => field(prefix + key)?.value.trim() ?? ''
+    const heading =
+      kind === 'profile' || kind === 'newCat'
+        ? [field('name')?.value || messages[locale].colony, field('location')?.value]
+            .filter(Boolean)
+            .join(' · ')
+        : get(kind === 'page' ? 'field0' : 'title')
+    const key = kind === 'page' ? 'field1' : kind === 'campaign' ? 'purpose' : 'story'
+    return { heading, body: get(key), key, locale } as const
+  })
+  async function improve() {
+    const source = snippetFields
+    if (!aiHere || !source || waiting || busy || source.locale !== language) return
+    const { opening, rest } = splitLead(source.body, language)
+    const input = leadInput.safeParse({
+      scope: kind,
+      language,
+      heading: source.heading,
+      opening,
+      consent: true,
+    })
+    if (!input.success) {
+      problem =
+        'Prüfe Titel und ersten Satz auf persönliche Angaben, Links und Länge. Der Entwurf bleibt unverändert.'
+      return
+    }
+    problem = failed = ''
+    lines.push({
+      role: 'user',
+      text: 'Schlage einen klareren Einstieg für die Suche vor.',
+      local: true,
+    })
+    waiting = true
+    dirty()
+    requestController = new AbortController()
+    try {
+      const res = await fetch('/api/admin/dialog', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify(input.data),
+        signal: requestController.signal,
+      })
+      if (!res.ok) throw Error()
+      const result = leadResult.parse(await res.json())
+      if (requestController.signal.aborted) return
+      if (result.opening === opening) {
+        lines.push(receipt('Einstieg geprüft', 'Der erste Satz kann so bleiben.'))
+        return
+      }
+      const value = result.opening + rest
+      const entry = field(source.key)
+      if (
+        !entry ||
+        entry.value.trim() !== source.body ||
+        entry instanceof HTMLSelectElement ||
+        (entry.maxLength > 0 && value.length > entry.maxLength)
+      )
+        throw Error()
+      offer = {
+        intent: kind,
+        subject: '',
+        section: '',
+        question: '',
+        edits: [{ field: source.key, value }],
+      }
+    } catch {
+      problem = 'Kein Vorschlag übernommen. Du kannst direkt weiterarbeiten.'
+    } finally {
+      waiting = false
+      dirty()
+    }
+  }
   function save() {
     if (waiting || busy || !navigator.onLine) {
       problem = 'Zum Speichern brauchst du eine Verbindung.'
@@ -439,6 +525,16 @@
   }
 </script>
 
+{#snippet preview()}
+  {#if snippetFields}
+    <SearchPreview
+      heading={snippetFields.heading}
+      body={snippetFields.body}
+      language={snippetFields.locale}
+      propose={aiHere && !busy && snippetFields.locale === language ? improve : undefined}
+    />
+  {/if}
+{/snippet}
 <div class="thread">
   <div class="messages" {@attach followChat}>
     <div class="bubble intro">
@@ -553,6 +649,7 @@
       {/key}
     {:else if list}
       <InlineFields
+        {preview}
         {fields}
         {targeted}
         {original}
@@ -587,6 +684,7 @@
           >
         {/each}
       </section>
+      {@render preview()}
       <button disabled={busy} onclick={save}
         >{path.startsWith('/posteingang')
           ? 'Antwort prüfen'

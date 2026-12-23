@@ -35,7 +35,7 @@ export const suggestion = z
     section: z.enum([...sections, '']),
     question: z.string().max(350),
     edits: z
-      .array(z.strictObject({ field: z.enum(keys), value: z.string().trim().min(1).max(8000) }))
+      .array(z.strictObject({ field: z.enum(keys), value: z.string().trim().min(1).max(10000) }))
       .max(8),
   })
   .refine(
@@ -43,7 +43,9 @@ export const suggestion = z
       r.edits.every(
         (e) =>
           allowed[r.intent].includes(e.field) &&
-          (e.value.length <= 2000 || (r.intent === 'profile' && e.field === 'story')),
+          (e.value.length <= 2000 ||
+            (e.field === 'story' && (r.intent === 'story' || e.value.length <= 8000)) ||
+            (e.field === 'purpose' && e.value.length <= 4000)),
       ) && new Set(r.edits.map((e) => e.field)).size === r.edits.length,
   )
 export type Suggestion = z.infer<typeof suggestion>

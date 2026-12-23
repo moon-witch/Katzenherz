@@ -23,7 +23,8 @@
       ? data.item.content.source === 'https://www.katzenherz.ch/blog/pirate'
         ? '2025-10-21'
         : null
-      : data.item.published,
+      : data.item.firstPublished,
+    modified: archived ? null : data.item.published,
   }}
 />
 

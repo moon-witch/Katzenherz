@@ -59,7 +59,10 @@
     alt={appeal(campaign, data.locale).alt}
   />
 {:else if !cat}
-  <SearchHead heading={t.donation} body={labels(data.locale).giving} />
+  <SearchHead
+    heading={t.donation}
+    body={data.campaigns.length ? labels(data.locale).giving : t.intro}
+  />
 {/if}
 
 {#if cat}<a class="back" href={base + '/katzen/' + cat.id}

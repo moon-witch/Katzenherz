@@ -10,6 +10,7 @@
     targeted,
     original,
     language = $bindable(),
+    preview,
     submit,
     busy,
   }: {
@@ -17,6 +18,7 @@
     targeted: string[]
     original: string[]
     language: Locale
+    preview: import('svelte').Snippet
     submit: () => void
     busy: boolean
   } = $props()
@@ -134,6 +136,7 @@
       {/if}
     </fieldset>
   {/key}
+  {@render preview()}
   <button type="button" disabled={busy} onclick={submit}>Entwurf speichern und prüfen</button>
 </section>
 

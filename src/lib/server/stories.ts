@@ -24,8 +24,8 @@ export async function workingStory(sql: Sql | TransactionSql, entry: string) {
 }
 export async function published(sql: Sql, entry?: string) {
   const [story] = await sql<
-    Story[]
-  >`select * from published_stories ${entry ? sql`where entry=${entry}` : sql``} order by published desc,entry limit 1`
+    (Story & { firstPublished: string })[]
+  >`select live.*,(select min(r.published) from story_revisions r where r.entry=live.entry) as "firstPublished" from published_stories live ${entry ? sql`where entry=${entry}` : sql``} order by published desc,entry limit 1`
   return story ?? null
 }
 function parse(fields: FormData, image: boolean) {

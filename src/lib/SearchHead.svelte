@@ -19,7 +19,13 @@
     photo?: string
     alt?: string | null
     type?: 'WebPage' | 'CollectionPage' | 'AboutPage' | 'ContactPage'
-    article?: { byline: string; published: string | null; location: string; source: string }
+    article?: {
+      byline: string
+      published: string | null
+      modified?: string | null
+      location: string
+      source: string
+    }
     questions?: readonly string[]
     items?: string[]
   } = $props()
@@ -73,20 +79,12 @@
           ...(photo ? { image } : {}),
           ...(questions.length
             ? {
-                hasPart: questions
-                  .slice(0, 2)
-                  .flatMap((q, i) =>
-                    i % 2
-                      ? []
-                      : [
-                          {
-                            '@type': 'Question',
-                            name: q,
-                            inLanguage: locale,
-                            acceptedAnswer: { '@type': 'Answer', text: questions[i + 1] },
-                          },
-                        ],
-                  ),
+                hasPart: {
+                  '@type': 'Question',
+                  name: questions[0],
+                  inLanguage: locale,
+                  acceptedAnswer: { '@type': 'Answer', text: questions[1] },
+                },
               }
             : {}),
           ...(items.length
@@ -123,6 +121,7 @@
                 ...(article.location
                   ? { contentLocation: { '@type': 'Place', name: article.location } }
                   : {}),
+                ...(article.modified ? { dateModified: article.modified } : {}),
                 ...(article.published ? { datePublished: article.published } : {}),
                 ...(/^https:\/\/www\.katzenherz\.ch\//.test(article.source)
                   ? { isBasedOn: article.source.split('#')[0] }
@@ -153,6 +152,8 @@
     <meta property="og:image" content={image} />
     <meta property="og:image:alt" content={photo ? alt || heading : 'KatzenHerz'} />
     <meta name="twitter:card" content={photo ? 'summary_large_image' : 'summary'} />
+    <!-- The wrapper is static. jsonLd escapes every angle bracket and ampersand in the data. -->
+    <!-- eslint-disable-next-line svelte/no-at-html-tags -->
     {@html '<script type="application/ld+json">' + jsonLd(graph) + '</scr' + 'ipt>'}
   {/if}
 </svelte:head>

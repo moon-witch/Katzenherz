@@ -756,6 +756,7 @@ test('workspace', async ({ page, browserName }) => {
       await capture('event')
     }
     await page.goBack()
+    await expect(recent.first()).toBeVisible()
   }
   expect((await reader.request.get(events[0][0])).status()).toBe(403)
   expect((await page.request.get('/de/admin/verlauf?event=' + crypto.randomUUID())).status()).toBe(

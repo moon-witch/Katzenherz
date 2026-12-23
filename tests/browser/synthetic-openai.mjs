@@ -6,6 +6,25 @@ globalThis.fetch = async (input, init) => {
   const url = new URL(input instanceof Request ? input.url : input)
   if (url.hostname !== 'api.openai.com') return network(input, init)
   const body = JSON.parse(String(init.body))
+  if (body.tool_choice.name === 'propose_public_lead') {
+    const source = JSON.parse(body.input)
+    if (
+      source.opening !== 'In Chania spielt sie.' ||
+      source.heading !== 'Test Kai Mond' ||
+      JSON.stringify(source).includes('Zweiter Satz')
+    )
+      return Response.json({}, { status: 400 })
+    return Response.json({
+      status: 'completed',
+      output: [
+        {
+          name: 'propose_public_lead',
+          type: 'function_call',
+          arguments: JSON.stringify({ opening: 'Mond spielt in Chania.' }),
+        },
+      ],
+    })
+  }
   if (body.tool_choice.name === 'draft_translation') {
     const { source } = JSON.parse(body.input)
     const copies = Object.fromEntries(

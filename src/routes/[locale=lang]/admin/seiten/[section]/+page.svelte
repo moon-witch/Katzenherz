@@ -174,7 +174,12 @@
         <form method="POST" action="?/review" class="paper">
           <h2>Prüfung</h2>
           <input type="hidden" name="version" value={data.head} />
-          <EditorialReview kind="page" content={copy} prior={data.live} />
+          <EditorialReview
+            standalone={data.section !== 'arbeit'}
+            kind="page"
+            content={copy}
+            prior={data.live}
+          />
           <button>Zur Vorschau</button>
         </form>
       {/if}

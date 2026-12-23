@@ -4,6 +4,12 @@
 
 Local development and isolated staging are active. Production remains out of scope. The first local demonstration starts with a supervised editor passkey and a manually entered profile. A supporter can filter the catalogue, choose a heart, sign in with a Mailpit code, see the favourite in another authenticated context and remove it. A different account sees its own records only.
 
+## Public search and sharing · 23 December 2026
+
+[Search and sharing](search-and-sharing.md) covers the public metadata audit, sitemap, crawler policy, multilingual search previews and Kai’s internal `propose_public_lead` tool. Public metadata follows the published revision. The explicit approval workflow is unchanged. No migration or retroactive content edits. Local tests use isolated records and synthetic model responses. Production indexing and AI citations require measurement after launch.
+
+Local verification passed with 37 unit tests, 38 integration tests, 59 browser tests, type checking, lint, build and the design baseline. The Kai test captures search previews at 390, 768 and 1440 pixels. This pass did not deploy or change staging content.
+
 ## Kai · Association routines · 23 December 2026
 
 Migration 0035 adds opt-in Instagram connection state, revision-based homepage selections, a profile option history and a view of public photo placements. Apply before web and worker startup. Existing editorial records and the default homepage need no conversion. The [workflow inventory](assistant-workflows.md#depending-on-the-associations-routine) describes the three new Werkstatt widgets (`startseite`, `auswahl` and `medien`) and the extended Instagram widget. Each uses Kai’s step confirmations and verified editor actions.

@@ -65,6 +65,10 @@ When adding a workflow, use the [shared task card](../src/lib/TaskCard.svelte) a
 
 **Example · publishing a story.** Choose **Geschichte schreiben**, supply the facts and attribution, then refine the wording. Select **Entwurf speichern und prüfen**. Check each language, confirm the review and select **Zur Vorschau**. Only **Geschichte veröffentlichen** makes the article public.
 
+### Search and sharing in existing workflows
+
+Kai derives the preview from the public wording in profiles, stories, campaigns and standalone pages. Open **Vorschau für Suche & Teilen** to check the result. **Klareren Einstieg vorschlagen** offers a first-sentence edit for review. The [search and sharing guide](search-and-sharing.md) describes the language fallback, MCP input boundaries and publication checks.
+
 ### First customer release
 
 Open the following widgets in **Kai → Start → Alle Aufgabenbereiche**. The protected lists run locally in the application. Opening a writing step can enable the usual editorial tools. The [server actions](../src/lib/server/kaiWork.ts) check the editor and current revision again before a change.
@@ -97,7 +101,6 @@ Open the following widgets in **Kai → Start → Alle Aufgabenbereiche**. The p
 - Schedule an approved publication and allow the editor to cancel it before release.
 - Apply changes to multiple records after previewing the affected items.
 - Build custom page layouts beyond the existing templates.
-- Manage search metadata and social sharing previews.
 - Delegate editorial permissions across multiple teams.
 
 ---
