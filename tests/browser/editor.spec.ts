@@ -1641,7 +1641,7 @@ async function storyJourney(
     story: 'Erster Entwurf',
     byline: 'Team Chania',
     location: 'Kreta',
-    source: 'Feldbericht',
+    source: '',
     alt: 'Häuser im Hof',
     caption: 'In Chania',
   }))
@@ -1684,6 +1684,7 @@ async function storyJourney(
   await editor.locator('.final button').click()
   await outcome(editor)
   await expect(editor).toHaveURL(new RegExp(story + '$'))
+  await expect(editor.locator('main')).not.toContainText('Quelle ·')
   await capture('story')
   await editor.goto('/de/aktuelles')
   await capture('news')
@@ -1705,6 +1706,7 @@ async function storyJourney(
   await expect(payer).toHaveURL(new RegExp(story + '$'))
   await openTask(editor, path)
   await editor.locator('[name=story]').fill('Unveröffentlichte Änderung')
+  await editor.locator('[name=source]').fill('Feldbericht')
   await editor.locator('[name=rights]').check()
   await editor.getByText('Entwurf speichern und prüfen').click()
   await expect(editor.getByRole('heading', { name: 'Prüfung', exact: true })).toBeVisible()
@@ -1716,11 +1718,12 @@ async function storyJourney(
   await row.click()
   const view = reader.locator('.reader')
   await expect(view.locator('.text')).toHaveText('Unveröffentlichte Änderung')
+  await expect(view).toContainText('Feldbericht')
   await expect(view.locator('img')).toHaveAttribute('src', /preview=1/)
   await expect(view.locator('form')).toHaveCount(0)
   await view.getByRole('button', { name: 'Veröffentlicht' }).click()
   await expect(view.locator('.text')).toHaveText('Unser Team besucht die Kolonie.')
-  await expect(view).toContainText('Feldbericht')
+  await expect(view.locator('dt').filter({ hasText: 'Quelle' })).toHaveCount(0)
   await expect(view).toContainText('Warme Plätze für kalte Nächte')
   await expect(view.locator('figcaption')).toHaveText('In Chania')
   await inspectLayout(reader, 'admin-story')
@@ -1746,6 +1749,7 @@ async function storyJourney(
   await expect(view.getByRole('status')).toContainText('deutschen Text')
   await view.getByRole('button', { name: 'Mein Entwurf' }).click()
   await expect(view.locator('.text')).toHaveText('Unveröffentlichte Änderung')
+  await expect(view).toContainText('Feldbericht')
   await reader.close()
   await visitor.goto(story)
   await expect(visitor.getByText('Unser Team besucht die Kolonie.')).toBeVisible()
@@ -1852,7 +1856,9 @@ async function campaignJourney(
       confirm: 'publish',
     }
   }
+  await editor.locator('[name=source]').fill('')
   await save()
+  await expect(editor.locator('.taskcard')).not.toContainText('Quelle für die Redaktion')
   expect((await guest.request.get(live)).status()).toBe(404)
   const old = await approve()
   await editor.getByText('Helfen · Aktionskarte').click()
@@ -1861,6 +1867,7 @@ async function campaignJourney(
     404,
   )
   await openTask(editor, path)
+  await editor.locator('[name=source]').fill(terms.source)
   await editor.locator('[name=title]').fill('Schlafhäuser in Chania')
   await editor.locator('[name=featured]').check()
   await capture('fundraiser')

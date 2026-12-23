@@ -12,17 +12,8 @@
     page: ['public'],
     campaign: ['terms', 'changes', 'media', 'public'],
     update: ['target', 'source', 'media', 'changes'],
-    story: ['target', 'source', 'media', 'changes', 'public'],
+    story: ['target', 'media', 'changes', 'public'],
     memorial: ['target', 'source', 'media', 'changes', 'public'],
-  }
-  const scope = {
-    profile: 'Tier, Standort, Quelle, Änderungen, Bilder, Rechte und Sichtbarkeit',
-    story: 'Geschichte, Ort, Quelle, Autor, Bilder, Rechte und öffentliche Sichtbarkeit',
-    campaign: 'Zweck, Ziel, Frist, Änderungen, Quelle, Bilder, Rechte und öffentliche Sichtbarkeit',
-    page: 'Quelle, Rechte und öffentliche Sichtbarkeit',
-    update: 'Tier, Standort, Quelle, Nachricht, Medien, Rechte und Empfängerkreis',
-    memorial:
-      'Tier, Ort, Quelle, Foto, Rechte, Gedenktext, persönliche Kontakte und öffentliche Sichtbarkeit ohne private Angaben',
   }
   let {
     kind,
@@ -42,6 +33,21 @@
   const previous = getContext<() => unknown>('previousCopy')
   let before = $derived(versions(prior ?? previous?.(), kind === 'page'))
   let after = $derived(versions(content, kind === 'page'))
+  const scope = $derived({
+    profile: 'Tier, Standort, Quelle, Änderungen, Bilder, Rechte und Sichtbarkeit',
+    story:
+      'Geschichte, Ort, Autor, ' +
+      (after.de?.source ? 'Quelle, ' : '') +
+      'Bilder, Rechte und öffentliche Sichtbarkeit',
+    campaign:
+      'Zweck, Ziel, Frist, Änderungen, ' +
+      (after.de?.source ? 'Quelle, ' : '') +
+      'Bilder, Rechte und öffentliche Sichtbarkeit',
+    page: 'Quelle, Rechte und öffentliche Sichtbarkeit',
+    update: 'Tier, Standort, Quelle, Nachricht, Medien, Rechte und Empfängerkreis',
+    memorial:
+      'Tier, Ort, Quelle, Foto, Rechte, Gedenktext, persönliche Kontakte und öffentliche Sichtbarkeit ohne private Angaben',
+  })
   let lang = $state<Locale>('de')
   let rows = $derived(compare(before, after, lang))
   let changed = $derived(locales.filter((l) => compare(before, after, l).some((r) => r.changed)))
@@ -93,6 +99,7 @@
     />
   {/each}
   {#if audience}<input type="hidden" name="audience" value={audience} />{/if}
+  {#if kind === 'story' && after.de?.source}<input type="hidden" name="source" value="yes" />{/if}
   {#each checks[kind].slice(1) as name (name)}<input type="hidden" {name} value="yes" />{/each}
   <label class="approval">
     <input

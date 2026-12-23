@@ -29,7 +29,7 @@ const copy = z.object({
 })
 export const article = copy.extend({
   byline: short,
-  source: short,
+  source: z.string().trim().max(160).default(''),
   location: short,
   translations: z.partialRecord(z.enum(alternatives), copy),
 })

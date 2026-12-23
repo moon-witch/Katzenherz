@@ -137,9 +137,8 @@
             enabled={data.canSuggest}
           />
           <label
-            >Quelle für die Redaktion<input
+            >Quelle für die Redaktion (optional)<input
               name="source"
-              required
               maxlength="200"
               value={p?.source ?? ''}
             /></label
@@ -160,8 +159,8 @@
           >
           <label>Alternativtext<input name="alt" maxlength="300" value={p?.alt ?? ''} /></label>
           <label class="choice"
-            ><input name="rights" required type="checkbox" value="yes" />Quelle und Bildrechte
-            bestätigt</label
+            ><input name="rights" required type="checkbox" value="yes" />Nutzungsrechte für Text und
+            Bilder bestätigt</label
           >
           <FieldTranslations
             >{#snippet fields(lang)}
@@ -191,7 +190,10 @@
       </div>
     </form>
   {:else if data.step !== 'closed' && d && p && preview}
-    <p>Öffentlich · 0 E-Mails · Quelle für die Redaktion · {p.source}</p>
+    <p>
+      Öffentlich · 0 E-Mails{#if p.source}
+        · Quelle für die Redaktion · {p.source}{/if}
+    </p>
     {#if live}<details>
         <summary>Veröffentlichte Fassung vergleichen</summary><Campaign
           campaign={live}

@@ -80,13 +80,13 @@
       <section>
         <h2>Redaktion</h2>
         <dl>
-          <div>
-            <dt>Quelle</dt>
-            <dd>
-              {#if /^https:\/\//i.test(source)}<a href={source} rel="noreferrer">{source}</a
-                >{:else}{source}{/if}
-            </dd>
-          </div>
+          {#if source}<div>
+              <dt>Quelle</dt>
+              <dd>
+                {#if /^https:\/\//i.test(source)}<a href={source} rel="noreferrer">{source}</a
+                  >{:else}{source}{/if}
+              </dd>
+            </div>{/if}
           {#if meta?.appeal}<div>
               <dt>Spendenaufruf</dt>
               <dd>Historischer Aufruf im Archiv</dd>

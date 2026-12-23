@@ -55,14 +55,14 @@
 {#if !card}
   <div class="body">
     <p lang={copy.language}>{copy.story}</p>
-    <small
-      >{locale === 'el' ? 'Πηγή' : locale === 'en' ? 'Source' : 'Quelle'} ·
-      {#if /^https:\/\/www\.katzenherz\.ch\//.test(item.content.source)}
-        <a href={item.content.source.split('#')[0]} rel="noreferrer"
-          >KatzenHerz · {item.content.location}</a
-        >
-      {:else}{item.content.source}{/if}</small
-    >
+    {#if item.content.source}<small
+        >{locale === 'el' ? 'Πηγή' : locale === 'en' ? 'Source' : 'Quelle'} ·
+        {#if /^https:\/\/www\.katzenherz\.ch\//.test(item.content.source)}
+          <a href={item.content.source.split('#')[0]} rel="noreferrer"
+            >KatzenHerz · {item.content.location}</a
+          >
+        {:else}{item.content.source}{/if}</small
+      >{/if}
 
     <p>
       <a

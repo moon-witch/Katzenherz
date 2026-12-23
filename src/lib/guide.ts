@@ -32,10 +32,11 @@ const questions: Record<string, string> = {
   target: 'Wie hoch ist das Spendenziel in CHF?',
   day: 'Bis zu welchem Tag läuft die Aktion?',
   byline: 'Wessen Name darf als Autor erscheinen?',
-  source: 'Welche Quelle dürfen wir nennen?',
+  source:
+    'Möchtest du eine Quelle angeben? Bei eigenen Inhalten kannst du diesen Schritt überspringen.',
   alt: 'Was ist auf dem Bild zu sehen?',
   caption: 'Welche Bildunterschrift möchtest du?',
-  rights: 'Sind die Nutzungsrechte und die Quelle geklärt?',
+  rights: 'Sind die Nutzungsrechte geklärt?',
   photo: 'Möchtest du ein Foto hinzufügen?',
   recipient: 'Wer soll die Nachricht sehen?',
   message: 'Was möchtest du persönlich antworten?',

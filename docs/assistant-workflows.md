@@ -25,8 +25,8 @@ Open **Kai (介) → Start → Alle Aufgabenbereiche** to browse 25 entries by t
 | Kai entry | What the editor can do | Limits and next steps |
 | --- | --- | --- |
 | Webseite ändern | Revise and translate predefined sections of Verein, Arbeit, Helfen, Aktuelles and Kontakt. Compare, preview, discard or approve. | Page structure and homepage composition are constrained by templates. |
-| Geschichte schreiben | Write, revise, preview and publish a news or impact story. Include attribution, a source and optionally a photo or campaign link. | Use Artikel oder Aktion suchen to edit an existing article. |
-| Spendenaktion anlegen | Set the purpose, goal, deadline, photo and featured placement. Review language versions and publish. | Historic promotions must remain archival. |
+| Geschichte schreiben | Write, revise, preview and publish a news or impact story. Include the author and location. A public source, photo and campaign link are optional. | Use Artikel oder Aktion suchen to edit an existing article. |
+| Spendenaktion anlegen | Set the purpose, goal, deadline, photo and featured placement. An internal source is optional. Review language versions and publish. | Historic promotions must remain archival. |
 | Aktion prüfen | Open a project, inspect contributions, refunds and net progress, edit eligible projects or close one and link a report. | Closed results remain readable. Closing a campaign does not refund payments. |
 | Instagram prüfen | Match an imported item to animals or region, split or ignore it, prepare a protected update or an eligible public story. | Manual upload works without a connection. Reels stay private. The live connector has fixture coverage only. |
 

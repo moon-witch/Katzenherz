@@ -95,7 +95,8 @@ export async function changeStory(
         const languages = languageDecision.safeParse(Object.fromEntries(fields))
         if (
           !languages.success ||
-          !['target', 'changes', 'source', 'media', 'public'].every((k) => fields.get(k) === 'yes')
+          (current.content.source && fields.get('source') !== 'yes') ||
+          !['target', 'changes', 'media', 'public'].every((k) => fields.get(k) === 'yes')
         )
           error(422)
         for (const lang of alternatives)

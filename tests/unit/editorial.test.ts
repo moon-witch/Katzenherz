@@ -2,6 +2,26 @@ import { test, expect } from 'vitest'
 import { versions, compare, fieldLanguage } from '../../src/lib/editorial'
 import { planTranslation } from '../../src/lib/translation'
 import { contextOf } from '../../src/lib/chat'
+import { article } from '../../src/lib/story'
+import { campaignCopy } from '../../src/lib/fundraiser'
+
+test('original stories and campaigns need no citation and supplied sources stay bounded', () => {
+  const base = { title: 'Chania', alt: '', translations: {} }
+  for (const [schema, content, limit] of [
+    [
+      article,
+      { ...base, story: 'Unser Bericht', byline: 'Team', location: 'Chania', caption: '' },
+      160,
+    ],
+    [campaignCopy, { ...base, purpose: 'Hilfe' }, 200],
+  ] as const) {
+    expect(schema.parse(content).source).toBe('')
+    expect(schema.parse({ ...content, source: '   ' }).source).toBe('')
+    expect(schema.parse({ ...content, source: '  Bericht  ' }).source).toBe('Bericht')
+    expect(schema.safeParse({ ...content, source: 'a'.repeat(limit + 1) }).success).toBe(false)
+  }
+})
+
 test('reviews isolate each language and include removed captions, translated photos and video', () => {
   expect(fieldLanguage('de-CH-story')).toBe('de-CH')
   expect(fieldLanguage('de-videoAlt')).toBe('de')

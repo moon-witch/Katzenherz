@@ -77,7 +77,13 @@
           <label
             >Öffentlicher Autorenname<input name="byline" required value={p?.byline ?? ''} /></label
           >
-          <label>Öffentliche Quelle<input name="source" required value={p?.source ?? ''} /></label>
+          <label
+            >Öffentliche Quelle (optional)<input
+              name="source"
+              maxlength="160"
+              value={p?.source ?? ''}
+            /></label
+          >
         </section>
         <section class="paper">
           <h2>Foto und Bildrechte</h2>
@@ -95,8 +101,8 @@
           <label>Alternativtext<input name="alt" value={p?.alt ?? ''} /></label>
           <label>Bildunterschrift<input name="caption" value={p?.caption ?? ''} /></label>
           <label class="choice"
-            ><input name="rights" required type="checkbox" value="yes" />Bildrechte und Quelle
-            bestätigt</label
+            ><input name="rights" required type="checkbox" value="yes" />Nutzungsrechte für Text und
+            Bilder bestätigt</label
           >
           <FieldTranslations
             >{#snippet fields(lang)}

@@ -8,7 +8,7 @@ const copy = z.object({
 })
 export const campaignCopy = copy.extend({
   featured: z.boolean().optional(),
-  source: z.string().trim().min(1).max(200),
+  source: z.string().trim().max(200).default(''),
   translations: z.partialRecord(z.enum(alternatives), copy),
 })
 export type CampaignCopy = z.infer<typeof campaignCopy>

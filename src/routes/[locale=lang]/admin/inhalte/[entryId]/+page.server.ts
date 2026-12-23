@@ -59,7 +59,7 @@ function action(step: 'save' | 'review' | 'publish'): Actions[string] {
           problem:
             e.status === 409
               ? 'Die Geschichte hat sich geändert. Bitte erneut prüfen.'
-              : 'Text, Quelle, Rechte, Foto und Sprachfassungen prüfen.',
+              : 'Text, Rechte, Foto und Sprachfassungen prüfen.',
         })
       throw e
     }
