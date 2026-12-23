@@ -4,6 +4,12 @@
 
 Local development and isolated staging are active. Production remains out of scope. The first local demonstration starts with a supervised editor passkey and a manually entered profile. A supporter can filter the catalogue, choose a heart, sign in with a Mailpit code, see the favourite in another authenticated context and remove it. A different account sees its own records only.
 
+## Adding to profile stories · 23 December 2026
+
+[Release ba7f2cc](https://github.com/moon-witch/Katzenherz/actions/runs/51207100178) is on staging. For a profile story addition the assistant proposes a new paragraph. Acceptance appends it locally to the existing story. Sharing the current wording with the model remains optional. A saved follow-up with a previous addition request offers Ergänzung vorschlagen. Draft preview, translation review and publication remain separate.
+
+One real OpenAI request with synthetic context produced the requested fish sentence. Local build, type checks, lint, 24 unit and six workspace tests passed. Browser checks use simulated generation and cover saved chat recovery, proposal revision after reload, private preview and mobile entry directly from the profile chat. Isolated staging checked both widths using a simulated response in the browser after the network interception timed out on WebKit. Both widths preserved the old story and appended the sentence once. The test passkey was revoked. Shared staging health, public navigation and the public content comparison passed. No shared editorial writes were made.
+
 ## Cat selection · 23 December 2026
 
 [Release 70040c5](https://github.com/moon-witch/Katzenherz/actions/runs/51202981991) is live on staging. “Katze Miau updaten” opens profile selection. Update für Paten keeps the audience restriction and offers Profil bearbeiten for cats without eligible sponsors. Earlier sponsor instructions stay out of public AI context. The build, type checks, lint, 23 unit tests and six workspace checks passed locally. Isolated Chromium and WebKit checks on the release image exercised both paths with a synthetic Miau. Shared staging web and worker health, desktop and mobile public browsing and the public content comparison passed. No editorial change or notification was made.

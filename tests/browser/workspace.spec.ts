@@ -407,6 +407,17 @@ test('workspace', async ({ page, browserName }) => {
     await expect(catPreview.locator('form[action="?/publish"]')).toHaveCount(0)
     await catPreview.close()
     await expect(card.locator('form[action="?/publish"]')).toHaveCount(0)
+    await mobilePanel.getByRole('button', { name: 'Start', exact: true }).click()
+    await request.fill('ich möchte die katze nino updaten')
+    await request.press('Enter')
+    await mobilePanel.getByRole('button', { name: /Nino · Patras/ }).tap()
+    await reply.fill('füge hinzu, dass nino es liebt fisch zu essen')
+    await mobilePanel.getByLabel('Antwort übernehmen').tap()
+    await expect(mobilePanel.getByText('Ergänzung zur Geschichte')).toBeVisible()
+    await mobilePanel.getByText('Vorschlag übernehmen').tap()
+    await expect(mobilePanel.locator('.summary')).toContainText('Nino isst besonders gerne Fisch.')
+    await expect(mobilePanel.locator('.summary')).toContainText('Synthetisches Testprofil')
+    await expect(saved).toHaveText('Gespeichert')
   } finally {
     await safari.close()
   }
