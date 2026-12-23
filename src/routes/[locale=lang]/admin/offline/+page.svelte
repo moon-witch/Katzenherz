@@ -1,7 +1,7 @@
 <script lang="ts">
   import { partSize } from '$lib/offline/transfer'
   import { transfer, progress } from '$lib/offline/sync'
-  import { onMount } from 'svelte'
+  import { getContext, onMount } from 'svelte'
   import {
     enrol,
     capture,
@@ -12,6 +12,7 @@
     type LocalDraft,
     type Scope,
   } from '$lib/offline/drafts'
+  const openUploads = getContext<() => void>('openOfflineUploads')
   let { data } = $props()
   let scope = $state<Scope>(),
     ids = $state<string[]>([]),
@@ -52,7 +53,8 @@
       if (answer.status === 'ready') {
         await discard(scope.editor, scope.device, draft.id)
         await refresh('')
-        message = 'Entwurf gespeichert · Nicht veröffentlicht'
+        message =
+          'Entwurf gespeichert · Nicht veröffentlicht. Öffne den Entwurf zur Prüfung und Freigabe.'
       } else
         message =
           answer.status === 'processing'
@@ -62,7 +64,7 @@
     } catch (e) {
       message =
         controller.signal.aborted || e instanceof TypeError
-          ? 'Unterbrochen'
+          ? 'Unterbrochen · Sobald du online bist, kannst du fortsetzen.'
           : e instanceof Error
             ? e.message
             : 'Übertragung unterbrochen.'
@@ -84,10 +86,10 @@
     animal = entry?.transfer?.animal ?? ''
     text = entry?.text ?? ''
     message = entry?.transfer
-      ? 'Unterbrochen'
+      ? 'Unterbrochen · Sobald du online bist, kannst du fortsetzen.'
       : entry
-        ? 'Nur auf diesem Gerät'
-        : 'Bereit · Nur auf diesem Gerät'
+        ? 'Lokal gespeichert. Wähle die Katze für das Paten-Update.'
+        : 'Bereit · Neue Notizen werden nur auf diesem Gerät gespeichert.'
   }
   async function choose(id: string) {
     if (busy || !scope) return
@@ -143,7 +145,8 @@
       scope = await enrol(data.owner)
       await refresh()
     } catch {
-      message = 'Zugang und Gerätespeicher prüfen.'
+      message =
+        'Öffne Offline-Uploads mit Internetverbindung erneut. Prüfe bei Bedarf deine Anmeldung und den Gerätespeicher.'
     }
   }
   async function save(event: SubmitEvent & { currentTarget: HTMLFormElement }) {
@@ -178,7 +181,9 @@
       try {
         ids = await localIds(scope)
         if (navigator.onLine) await refresh(id)
-        message = 'Auf diesem Gerät gespeichert'
+        message = navigator.onLine
+          ? 'Auf diesem Gerät gespeichert. Wähle jetzt die Katze.'
+          : 'Auf diesem Gerät gespeichert. Öffne die Notiz wieder, sobald du online bist.'
       } catch {
         message = 'Auf diesem Gerät gespeichert · Zugang erneut prüfen.'
       }
@@ -209,24 +214,78 @@
     if (document.hidden) pause()
   }}
 />
-<svelte:head><title>Offline · KatzenHerz</title></svelte:head>
-{#if !data.assistant}<h1>Offline erfassen</h1>
-  <p>Gerät und Warteschlange im geschützten Chat öffnen.</p>{:else}
+<svelte:head><title>Offline-Uploads · KatzenHerz Redaktion</title></svelte:head>
+{#if !data.assistant}
+  <div class="guide">
+    <h1>Offline-Uploads</h1>
+    <div class="lead">
+      <h2>Paten-Updates für <em>unterwegs</em></h2>
+      <p>
+        Schlechter Empfang an der Futterstelle? Halte Neuigkeiten für die Paten einer Katze fest und
+        übertrage sie später als privaten Entwurf.
+      </p>
+      <button onclick={openUploads}>Offline-Uploads öffnen</button>
+      <small>Im geschützten Chat kannst du eine Notiz anlegen oder einen Upload fortsetzen.</small>
+    </div>
+    <ol>
+      <li>
+        <div>
+          <h3>Vor dem Ausflug</h3>
+          <p>
+            Öffne die Funktion auf deinem Gerät, solange du online bist. Warte, bis „Bereit“ oder
+            eine gespeicherte Notiz erscheint.
+          </p>
+        </div>
+      </li>
+      <li>
+        <div>
+          <h3>Ohne Empfang</h3>
+          <p>
+            Lass die Eingabe offen oder starte die installierte App über ihr Symbol. Schreib eine
+            Notiz, füge bei Bedarf ein Foto und ein Video hinzu (je bis 8 MiB) und tippe auf „Auf
+            diesem Gerät speichern“.
+          </p>
+        </div>
+      </li>
+      <li>
+        <div>
+          <h3>Wieder online</h3>
+          <p>
+            Öffne Offline-Uploads im selben Browser oder in derselben App mit deinem Konto. Wähle
+            die Notiz und die Katze aus. Tippe auf „Als Entwurf übertragen“ oder bei einem
+            unterbrochenen Upload auf „Fortsetzen“.
+          </p>
+        </div>
+      </li>
+    </ol>
+    <div class="review">
+      <h3>Wer sieht das Update?</h3>
+      <p>
+        Bis zur Übertragung bleibt die Notiz auf diesem Gerät. Bewahre die Originale auf, denn beim
+        Löschen der Browserdaten gehen lokale Notizen verloren.
+      </p>
+      <p>
+        Nach der Übertragung findest du das Update unter <a
+          href={'/' + data.locale + '/admin/entwuerfe'}>Entwürfe</a
+        >. Erst nach deiner Prüfung und Freigabe sehen die Paten das Update.
+      </p>
+    </div>
+  </div>
+{:else}
   <div class="offline">
-    <h1>Arbeiten ohne <em>Verbindung</em></h1>
-    <p>
-      {#if selected}{ids.length} ausstehend · Originale bis zur Bestätigung behalten. Browserdaten können
-        gelöscht werden.
-      {:else}Offline über das App-Symbol öffnen. Browserdaten können gelöscht werden. Originale bis
-        zur Bestätigung behalten.{/if}
-    </p>
+    <h1>Offline-Uploads</h1>
+    {#if ids.length}<p>{ids.length} ausstehend · Originale bis zur Bestätigung behalten.</p>
+    {:else if !receipt}<p>
+        Notiere ein Paten-Update. Du kannst es später online einer Katze zuordnen und als privaten
+        Entwurf übertragen.
+      </p>{/if}
     <section class="paper">
       {#if ids.length}
         <div class="queue">
           <strong
             >{target
               ? (target.name ?? 'Mitfutter-Katze') + ' · ' + target.location
-              : 'Nur auf diesem Gerät'} · {selected?.id.slice(-8)}</strong
+              : 'Nur auf diesem Gerät'}{selected ? ' · ' + selected.id.slice(-8) : ''}</strong
           >
           {#if ids.length > 1}<select
               disabled={busy}
@@ -281,8 +340,8 @@
           >
           {#if !selected || replacement || text !== selected.text}
             <small
-              >Je ein Foto und Video bis 8 MiB. Eine neue Datei ersetzt die bisherige desselben
-              Typs.</small
+              >Optional je ein Foto und Video bis 8 MiB. Eine neue Datei ersetzt die bisherige
+              desselben Typs.</small
             >
             <button disabled={busy || !scope}>Auf diesem Gerät speichern</button>
           {/if}
@@ -307,7 +366,7 @@
                 ? 'Status prüfen'
                 : selected.transfer
                   ? 'Fortsetzen'
-                  : 'Verbindung wiederherstellen'}</button
+                  : 'Als Entwurf übertragen'}</button
             >{/if}
         {/if}
         <button class="link" disabled={busy} onclick={() => choose('')}>Neue Notiz</button>
@@ -322,6 +381,86 @@
 {/if}
 
 <style>
+  .guide {
+    max-width: 860px;
+    container-type: inline-size;
+    overflow-wrap: anywhere;
+  }
+  .lead,
+  .review {
+    padding: clamp(18px, 4cqi, 32px);
+    border-radius: 22px;
+  }
+  .lead {
+    background: var(--kh-palette-cream);
+    margin-top: 20px;
+  }
+  .guide h2 {
+    font-size: clamp(28px, 5cqi, 40px);
+    margin: 0;
+    line-height: 1.2;
+  }
+  .guide h3 {
+    font: inherit;
+    font-weight: 850;
+    font-size: 19px;
+    margin: 0;
+  }
+  .guide p {
+    max-width: 65ch;
+    line-height: 1.6;
+    margin: 6px 0 0;
+  }
+  .lead button {
+    margin: 20px 0 8px;
+    max-width: 100%;
+  }
+  .lead small {
+    display: block;
+    line-height: 1.5;
+    font-size: 15px;
+  }
+  ol {
+    padding: 0;
+    margin: 6px 0;
+    list-style: none;
+    counter-reset: steps;
+  }
+  li {
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+    padding: 20px 0;
+    counter-increment: steps;
+  }
+  li + li {
+    border-top: 1px solid var(--kh-border-divider);
+  }
+  li::before {
+    content: counter(steps);
+    display: grid;
+    place-items: center;
+    flex: 0 0 36px;
+    height: 36px;
+    border-radius: 50%;
+    background: #edf1e8;
+    font-weight: 850;
+  }
+  .review {
+    background: #edf1e8;
+  }
+  .review a {
+    display: inline;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .offline h1 {
+    font-size: 30px;
+  }
+  .offline section {
+    margin-top: 12px;
+    padding: 16px;
+  }
   progress {
     width: 100%;
     accent-color: var(--kh-text-accent);
@@ -381,6 +520,28 @@
     font-weight: 750;
   }
   @media (max-width: 760px) {
+    .guide {
+      margin-right: 44px;
+    }
+    .guide h1 {
+      font-size: clamp(26px, 9cqi, 36px);
+    }
+    .lead button {
+      padding-inline: 10px;
+    }
+    .guide li {
+      display: block;
+      position: relative;
+    }
+    .guide li::before {
+      position: absolute;
+      width: 28px;
+      height: 28px;
+    }
+    .guide li h3 {
+      padding-left: 36px;
+      min-height: 28px;
+    }
     h1 {
       font-size: var(--kh-size-page-phone);
     }

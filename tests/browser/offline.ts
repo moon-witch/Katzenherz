@@ -12,7 +12,21 @@ export async function offlineJourney(
   const path = '/de/admin/offline?assistant=1'
   const note = 'Heute an der Futterstelle in Chania.'
   const tab = await context.newPage()
-  await tab.goto(path)
+  await tab.goto('/de/admin/offline')
+  await expect(tab.locator('.guide li')).toHaveCount(3)
+  await expect(tab.locator('.guide a')).toHaveAttribute('href', '/de/admin/entwuerfe')
+  for (const width of [1440, 390, 320]) {
+    await tab.setViewportSize({ width, height: width === 1440 ? 960 : 844 })
+    await tab.evaluate(() => document.fonts.ready)
+    expect(await tab.evaluate(() => document.documentElement.scrollWidth)).toBe(width)
+    if (process.env.KH_UPLOAD_CAPTURE)
+      await tab.screenshot({
+        path: '.local/upload' + width + '.png',
+        fullPage: true,
+        animations: 'disabled',
+      })
+  }
+  await tab.getByRole('button', { name: 'Offline-Uploads öffnen' }).click()
   await expect(tab.getByRole('status')).toContainText('Bereit')
   const clip = execFileSync('ffmpeg', [
     '-v',
@@ -67,7 +81,7 @@ export async function offlineJourney(
   })
   const api = '/api/admin/transfers'
   const first = editor.waitForRequest((req) => req.url().endsWith(api))
-  await editor.getByText('Verbindung wiederherstellen', { exact: true }).click()
+  await editor.getByText('Als Entwurf übertragen', { exact: true }).click()
   const payload = (await first).postDataJSON()
   const headers = { Origin: new URL(editor.url()).origin }
   await expect(editor.getByRole('status')).toContainText('Unterbrochen', { timeout: 15000 })

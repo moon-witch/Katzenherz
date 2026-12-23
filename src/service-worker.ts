@@ -46,12 +46,12 @@ async function offline() {
     return new Response(
       `<!doctype html><html lang="de"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
  <title>Offline · KatzenHerz</title><style>body{background:#fffbf5;color:#17382e;font:16px/1.5 system-ui;margin:4vh auto;width:min(92%,710px)}h1{font:normal clamp(36px,6vw,52px)/1 Georgia;letter-spacing:-.04em}em,a{color:#aa304c}form{background:white;border:1px solid #e8dfd3;border-radius:22px;padding:5%;box-shadow:0 5px 16px #674d3110}input,textarea,button{box-sizing:border-box;font:inherit;width:100%;margin:8px 0 18px;border:1px solid #bba994;border-radius:14px;padding:12px}button{background:#a3344c;color:white;border:0;border-radius:30px;font-weight:bold}label{font-weight:bold}</style>
- <main><h1>Arbeiten ohne <em>Verbindung</em></h1><p role="status">${count} ausstehend · Gespeicherte Inhalte sind gesperrt.</p>
+ <main><h1>Paten-Update <em>offline</em></h1><p role="status">${count} ausstehend · Vorhandene Notizen sind offline gesperrt. Neue Notizen bleiben auf diesem Gerät.</p>
  <form data-token="${scope.token}" autocomplete="off"><label>Notiz<textarea rows="4" name="note" required maxlength="8000"></textarea></label>
  <label>Foto oder Video hinzufügen<input name="media" type="file" multiple accept="image/jpeg,image/png,image/webp,video/mp4,video/webm,video/quicktime"></label>
  <button>Auf diesem Gerät speichern</button>
- <small>Je ein Foto und Video bis 8 MiB. Browserdaten können gelöscht werden. Originale behalten.</small></form>
- <p><a href="/de/admin/offline">Verbindung wiederherstellen →</a></p></main><script nonce="${nonce}">${script}</script></html>`,
+ <small>Optional je ein Foto und Video bis 8 MiB. Originale behalten.</small></form>
+ <p>Wieder online? Öffne deine Notiz, wähle die Katze und übertrage das Update als privaten Entwurf. Es wird erst nach deiner Freigabe veröffentlicht.</p><p><a href="/de/admin/offline?assistant=1">Offline-Uploads öffnen →</a></p></main><script nonce="${nonce}">${script}</script></html>`,
       {
         headers: {
           'content-type': 'text/html;charset=utf-8',

@@ -44,7 +44,7 @@
               : segment === 'instagram'
                 ? 'Instagram'
                 : segment === 'offline'
-                  ? 'Offline'
+                  ? 'Offline-Uploads'
                   : heading,
   )
   let narrow = $state(false),
@@ -420,6 +420,10 @@
       message = 'Welche Aufgabe meinst du? Bitte wähle einen Bereich.'
     }
   }
+  setContext('openOfflineUploads', () => {
+    open()
+    start(actual.split('?')[0] === '/offline' ? actual : '/offline')
+  })
   function open() {
     if (shown) return
     shown = true
@@ -576,7 +580,7 @@
   <div class="surface">
     {#if category === 'inhalte'}
       <div class="sub" data-tabs="pill" data-sveltekit-keepfocus {@attach tabStrip}>
-        {#each [['inhalte', 'Geschichten'], ['seiten/verein', 'Webseiten'], ['entwuerfe', 'Entwürfe'], ['instagram', 'Instagram'], ['aktionen', 'Aktionen'], ['offline', 'Uploads']] as [path, label] (path)}
+        {#each [['inhalte', 'Geschichten'], ['seiten/verein', 'Webseiten'], ['entwuerfe', 'Entwürfe'], ['instagram', 'Instagram'], ['aktionen', 'Aktionen'], ['offline', 'Offline-Uploads']] as [path, label] (path)}
           <a
             href={base + '/' + path}
             aria-current={path.split('/')[0] === segment ? 'page' : undefined}>{label}</a
@@ -590,12 +594,13 @@
 </div>
 <button
   bind:this={button}
-  class="launcher"
+  class={{ launcher: true, compact: segment === 'offline' }}
   hidden={shown}
   aria-expanded={shown}
   aria-controls="assistant"
   onclick={open}
-  ><Icon name="chat" />Chat{#if data.queue.length}<b>{data.queue.length}</b>{/if}</button
+  ><Icon name="chat" /><span>Chat</span>{#if data.queue.length}<b>{data.queue.length}</b
+    >{/if}</button
 >
 <dialog
   id="assistant"
@@ -1377,6 +1382,26 @@
     .launcher {
       right: 16px;
       bottom: calc(16px + env(safe-area-inset-bottom));
+    }
+    .launcher.compact {
+      right: max(8px, env(safe-area-inset-right));
+      width: 48px;
+      min-height: 48px;
+      padding: 0;
+    }
+    .launcher.compact span {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+    .launcher.compact b {
+      position: absolute;
+      right: 0;
+      top: -10px;
+      font-size: 12px;
+      padding: 2px 6px;
     }
     :global(html:has(#assistant:modal)) {
       overflow: hidden;
