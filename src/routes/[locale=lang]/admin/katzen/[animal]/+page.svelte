@@ -1,4 +1,5 @@
 <script lang="ts">
+  import CatDetails from './CatDetails.svelte'
   import ProfilePicker from '$lib/ProfilePicker.svelte'
   let place = $state<HTMLInputElement>(),
     trait = $state<HTMLInputElement>()
@@ -14,7 +15,6 @@
   import Card from '$lib/Card.svelte'
   let { data, form } = $props()
   let p = $derived(data.content)
-  let livePhoto = $derived(data.roster.find((c) => c.id === data.id)?.photo)
   let base = $derived('/' + data.locale + '/admin/katzen')
   let path = $derived(base + '/' + data.id)
   let name = $state('')
@@ -47,19 +47,9 @@
       />{:else}<h1>{p.name}</h1>
       <p>{p.story}</p>
       <small>Foto fehlt</small>{/if}</PreviewFrame
-  >{:else if !data.assistant}<h1>{p.name || 'Profil'} · {p.location}</h1>
-  <div class="record">
-    {#if !data.version && livePhoto}<img src={mediaURL(livePhoto)} alt={p.alt} />
-    {:else if data.asset}<img src={mediaURL(data.asset, true)} alt={p.alt} />{:else}<p>
-        Kein Foto hinterlegt
-      </p>{/if}
-    <div>
-      <b>{data.version ? 'Entwurf' : p.listed ? 'Öffentlich' : 'Ausgeblendet'}</b>
-      <p>{p.available ? 'Patenschaft möglich' : 'Keine neue Patenschaft'}</p>
-      <p>{p.story}</p>
-      <a href={'/' + data.locale + '/admin/verlauf?entity=' + data.id}>Versionsverlauf</a>
-    </div>
-  </div>{:else}
+  >{:else if !data.assistant}
+  {#key data.id}<CatDetails {data} />{/key}
+{:else}
   <a href={base}>← Unsere Katzen</a>
   {#if form?.message}<p role="alert">
       {form.message} <a href={path} data-sveltekit-reload>Neu laden</a>

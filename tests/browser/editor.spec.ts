@@ -435,6 +435,9 @@ test('W1 D2 V4 D8 D3 D7 S1 S3 profile → favourite → sponsorship → private 
   await page.locator('[name=name]').fill('Elio')
   await page.getByRole('button', { name: 'Standort', exact: true }).click()
   await page.getByRole('button', { name: 'Patras', exact: true }).click()
+  await page.getByRole('button', { name: 'Persönlichkeit', exact: true }).click()
+  await page.getByRole('button', { name: 'Neugierig', exact: true }).click()
+  await page.locator('[name=caregiver]').fill('Testteam Patras')
   await page.locator('[name=story]').fill('Elio schläft gerne am Fenster.')
   await page.locator('[name=alt]').fill('Synthetische Farbfläche')
   await page.locator('[name=rights]').check()
@@ -450,7 +453,7 @@ test('W1 D2 V4 D8 D3 D7 S1 S3 profile → favourite → sponsorship → private 
   await page.getByText('Entwurf speichern und prüfen').click()
   await expect(page.getByRole('alert')).toContainText('Foto prüfen')
   const sample =
-    process.env.KH_VISUAL === '1'
+    process.env.KH_VISUAL === '1' || process.env.KH_CAT_CAPTURE
       ? sharp('static/photos/pirate.webp')
       : sharp({ create: { width: 1250, height: 800, channels: 3, background: '#edb992' } })
   const photo = await sample.resize(1250).withMetadata().jpeg().toBuffer()
@@ -536,12 +539,38 @@ test('W1 D2 V4 D8 D3 D7 S1 S3 profile → favourite → sponsorship → private 
   await expect(page).toHaveURL(new RegExp(live + '$'))
   await expect(page.locator('article')).toContainText('Elio spielt am Fenster.')
   await capture('profile')
-  await page.goto(edit)
+  await page.goto('/de/admin/katzen')
+  await page.locator('.animal').filter({ hasText: 'Elio' }).click()
+  await expect(page).toHaveURL(new RegExp(edit + '$'))
+  const details = page.locator('.dossier')
+  await expect(details).toContainText('Testteam Patras')
+  await expect(details).toContainText('Neugierig')
+  await expect(details.locator('.rail button')).toHaveCount(3)
+  await expect(details.locator('form')).toHaveCount(0)
   const detailPhoto = page.locator('.surface .record img')
   await expect(detailPhoto).toHaveAttribute('src', /^\/api\/media\/[^?]+\?w=1200$/)
   await expect
     .poll(() => detailPhoto.evaluate((img) => (img as HTMLImageElement).naturalWidth))
     .toBeGreaterThan(0)
+  for (const width of [1440, 390, 320]) {
+    await page.setViewportSize({ width, height: width === 1440 ? 960 : 844 })
+    await page.evaluate(() => document.fonts.ready)
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width)
+    if (process.env.KH_CAT_CAPTURE)
+      await page.screenshot({
+        path: '.local/record' + width + '.png',
+        fullPage: true,
+        animations: 'disabled',
+      })
+  }
+  await details.getByRole('button', { name: 'Foto 2' }).click()
+  await expect(detailPhoto).toHaveAttribute('alt', 'Elio · 2')
+  await detailPhoto.evaluate((img) => (img as HTMLImageElement).decode())
+  await details.getByLabel('Sprache').selectOption('en')
+  await expect(details).toContainText('Elio plays by the window.')
+  await details.getByLabel('Sprache').selectOption('el')
+  await expect(details).toContainText('deutsche Fassung')
+  await page.setViewportSize({ width: 1440, height: 960 })
   await page.goto(live)
   const again = await page.request.post(edit + '?/publish', {
     form: { version, approval, confirm: 'publish' },

@@ -37,8 +37,33 @@ export const load: PageServerLoad = async ({ locals, params, url }) => {
         ? 'review'
         : 'edit'
   const lang = url.searchParams.get('lang') ?? 'de'
+  const [detail] =
+    url.searchParams.has('_card') || url.searchParams.has('vorschau') || params.animal === 'neu'
+      ? []
+      : await locals.db.$client<
+          {
+            readers: number
+            favourites: number
+            updates: number
+            questions: number
+            aliases: string[]
+            published: string | null
+            updated: string | null
+            today: string
+          }[]
+        >`select
+    (select count(distinct person)::int from supporters s where s.animal=${model.id} and has_access(s.person,s.animal,null,now())) readers,
+    (select count(*)::int from favourites where "animalId"=${model.id}) favourites,
+    (select count(*)::int from supporter_updates where animal=${model.id} and published is not null) updates,
+    (select count(*)::int from questions where animal=${model.id} and closed is null) questions,
+    array(select alias from instagram_aliases where animal=${model.id} order by alias) aliases,
+    (select "publishedAt"::text from profiles where "animalId"=${model.id} and current) published,
+    (select updated::text from profile_drafts where animal=${model.id} and author=${locals.editor}) updated,
+    (now() at time zone 'Europe/Zurich')::date::text today`
   return {
     ...model,
+    detail: detail ?? null,
+    reviewed: !!model.approval,
     options: step === 'edit' ? await profileOptions(locals.db.$client) : null,
     step,
     lang: isLocale(lang) ? lang : ('de' as const),
