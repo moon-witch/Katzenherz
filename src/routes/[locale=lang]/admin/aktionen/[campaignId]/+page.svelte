@@ -119,9 +119,9 @@
         <section class="paper">
           <h2>Ziel und Laufzeit</h2>
           <label class="choice"
-            ><input name="featured" type="checkbox" checked={p?.featured} />Auf der Startseite
-            hervorheben</label
-          ><label
+            ><input name="featured" type="checkbox" checked={p?.featured} />Bei automatischer
+            Auswahl bevorzugen</label
+          ><small>Eine feste Hauptaktion unter „Startseite gestalten“ hat Vorrang.</small><label
             >Titel oder Name<input
               name="title"
               maxlength="160"

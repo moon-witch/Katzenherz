@@ -8,14 +8,20 @@ import { profile } from '../profile'
 import { createHash } from 'node:crypto'
 
 const pick = z.uuid().nullable()
-export const selection = z.object({ story: pick, chania: pick, peristeri: pick })
+export const selection = z.object({
+  campaign: pick.optional(),
+  story: pick,
+  chania: pick,
+  peristeri: pick,
+})
 export type Selection = z.infer<typeof selection>
 export type Highlight = { id: string; version: string; name: string; alt: string }
 export async function composition(sql: Sql | TransactionSql, chosen?: Selection) {
   const [head] = await sql<
     { id: string; selection: Selection }[]
   >`select id,selection from kai_compositions where published is not null order by published desc limit 1`
-  const choice = chosen ?? head?.selection ?? { story: null, chania: null, peristeri: null }
+  const choice: Selection = chosen ??
+    head?.selection ?? { story: null, chania: null, peristeri: null }
   const [story] = choice.story
     ? await sql<Story[]>`select * from published_stories where version=${choice.story}`
     : []
@@ -25,17 +31,30 @@ export async function composition(sql: Sql | TransactionSql, chosen?: Selection)
   const region = (key: 'chania' | 'peristeri') =>
     photos.find((p) => p.location === key && p.version === choice[key]) ?? null
   const highlights = { chania: region('chania'), peristeri: region('peristeri') }
+  const [campaign] = choice.campaign
+    ? await sql<
+        { id: string; title: string; slug: string }[]
+      >`select id,title,slug from campaigns where id=${choice.campaign} and released is not null and open and closes>now()`
+    : []
   const valid =
+    (!choice.campaign || !!campaign) &&
     (!choice.story || !!story) &&
     (!choice.chania || !!highlights.chania) &&
     (!choice.peristeri || !!highlights.peristeri)
-  return { base: head?.id ?? null, choice, story: story ?? null, highlights, valid }
+  return {
+    base: head?.id ?? null,
+    choice,
+    campaign: campaign ?? null,
+    story: story ?? null,
+    highlights,
+    valid,
+  }
 }
 export async function prepareHome(tx: TransactionSql, actor: string, fields: FormData) {
   const choice =
     selection.safeParse(
       Object.fromEntries(
-        ['story', 'chania', 'peristeri'].map((key) => [key, fields.get(key) || null]),
+        ['campaign', 'story', 'chania', 'peristeri'].map((key) => [key, fields.get(key) || null]),
       ),
     ).data ?? error(422)
   const state = await composition(tx, choice)
@@ -228,6 +247,7 @@ export async function routine(
     const choices = await sql<
       { version: string; title: string; kind: string }[]
     >`select version,content->>'title' title,'story' kind from published_stories
+ union all select id,title || ' · ' || slug,'campaign' from campaigns where released is not null and open and closes>now()
  union all select version,title,lower(location) from kai_photos where kind='profile' and slot=0 and lower(location) in ('chania','peristeri') order by title`
     return { tool, home, choices: Array.from(choices) } as const
   }

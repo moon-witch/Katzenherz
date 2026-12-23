@@ -11,7 +11,7 @@ export const load: LayoutServerLoad = async ({ locals, url, cookies }) => {
   const open = campaigns?.filter((c) => c.open) ?? []
   return {
     pages,
-    appeals: open.slice(0, 3),
+    appeals: path === '' || path === '/' ? open : [],
     count: open.length,
     results: campaigns?.some((c) => !c.open),
     unavailable: !campaigns,

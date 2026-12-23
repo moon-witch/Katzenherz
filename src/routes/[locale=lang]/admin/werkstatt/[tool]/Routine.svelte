@@ -69,12 +69,21 @@
 {#if info.tool === 'startseite' && home}
   {#if entity}
     <h3>{home.published ? 'Freigegebene Auswahl' : 'Vorschau'}</h3>
+    <p>
+      <strong>Hauptaktion</strong> · {home.campaign
+        ? home.campaign.title + ' · ' + home.campaign.slug
+        : home.choice.campaign
+          ? 'Nicht mehr aktiv'
+          : 'Automatische Auswahl'}
+    </p>
     <HomeSelection {home} {locale} />
     {#if !home.story && !home.highlights.chania && !home.highlights.peristeri}<p>
-        Nur die regulären Inhalte der Startseite.
+        Keine zusätzlichen Beiträge im Mittelpunkt.
       </p>{/if}
-    <a href={'/' + locale + '?homePreview=' + entity + '#arbeit'} target="_blank" rel="noopener"
-      >Ganze Startseite ansehen ↗</a
+    <a
+      href={'/' + locale + '?homePreview=' + entity + (home.campaign ? '#hauptaktion' : '#arbeit')}
+      target="_blank"
+      rel="noopener">Ganze Startseite ansehen ↗</a
     >
     {#if !home.published && home.valid}
       <form method="POST" action="?/releaseHome">
@@ -87,12 +96,30 @@
       </form>
     {:else if !home.published}<p>Die Auswahl hat sich geändert. Bitte neu zusammenstellen.</p>{/if}
   {:else}
-    <p>
-      Ergänze „Unsere Arbeit“ mit einer veröffentlichten Geschichte und je einer Katze aus beiden
-      Regionen. Ein leeres Feld entfernt den jeweiligen Schwerpunkt.
-    </p>
     <form method="POST" action="?/compose">
       <input type="hidden" name="base" value={home.base ?? ''} />
+      <h3>Hauptaktion</h3>
+      {#if info.choices.some((c) => c.kind === 'campaign')}
+        <label
+          >Spendenaktion auf der Startseite
+          <select name="campaign" value={home.campaign?.id ?? ''}>
+            <option value="">Automatisch auswählen</option>
+            {#each info.choices.filter((c) => c.kind === 'campaign') as c (c.version)}
+              <option value={c.version}>{c.title}</option>
+            {/each}
+          </select>
+        </label>
+        <small
+          >Deine Auswahl steht auf dem Handy und am Computer an erster Stelle. Nach Aktionsende
+          übernimmt automatisch die nächste aktive Aktion.</small
+        >
+      {:else}
+        <p>Derzeit ist keine Spendenaktion aktiv.</p>
+      {/if}
+      <h3>Im Mittelpunkt</h3>
+      <p>
+        Wähle eine Geschichte und bis zu zwei Katzen. Leere Felder entfernen den jeweiligen Beitrag.
+      </p>
       {#each fields as key (key)}
         <label
           >{names[key]}<select name={key} value={home.choice[key] ?? ''}>

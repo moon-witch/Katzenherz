@@ -317,6 +317,7 @@ export function classify(input: string): Intent | 'queue' | null {
     [/wochenplan|erste[s]? update|ohne (update|neuigkeit)|überfällige updates/, 'planner'],
     [/übersetzung|sprachfassungen/, 'translationQueue'],
     [/seite.*(version|wiederherstell|zurücksetz)|wiederherstell.*seite/, 'recover'],
+    [/startseite|homepage|hauptaktion|spotlight/, 'homepage'],
     [/entwürfe/, 'backlog'],
     [
       /(?=.*\b(artikel|geschichte|aktion|kampagne|spendenaktion)\b)(?=.*(bearbeit|such|find|änder|aktualisier))/,
@@ -328,7 +329,6 @@ export function classify(input: string): Intent | 'queue' | null {
     [/offline|erfassen/, 'capture'],
     [/passkey|schlüssel|gerät/, 'device'],
     [/aufgaben|noch offen|zu tun/, 'queue'],
-    [/startseite|homepage/, 'homepage'],
     [
       /profiloption|auswahlliste|(?:ort|standort|persönlichkeit).*(zusammenführ|umbenenn|stillleg|korrigier)/,
       'options',

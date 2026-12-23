@@ -5,7 +5,8 @@ export const load: PageServerLoad = async ({ locals, url }) => ({
   home:
     locals.editor && /^[a-f0-9-]{36}$/.test(url.searchParams.get('homePreview') ?? '')
       ? await preview(locals.db.$client, locals.editor, url.searchParams.get('homePreview')!)
-      : await composition(locals.db.$client).then(({ story, highlights }) => ({
+      : await composition(locals.db.$client).then(({ story, highlights, campaign }) => ({
+          campaign,
           story,
           highlights,
         })),

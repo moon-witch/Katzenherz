@@ -2,6 +2,8 @@ import { test, expect } from 'vitest'
 import { pending } from '../../src/lib/kaiWork'
 import { removalTarget, lookupTitle, classify, taskTopics, intents } from '../../src/lib/workspace'
 test('campaign follow-ups never default to donations', () => {
+  expect(classify('Spendenaktion auf der Startseite ändern')).toBe('homepage')
+  expect(classify('Hauptaktion wechseln')).toBe('homepage')
   expect(classify('Bitte lösche die Aktion Winter')).toBe('campaigns')
   expect(classify('Kampagne abschliessen')).toBe('campaigns')
   expect(removalTarget('den ganzen beitrag', 'Kannst du die Aktion Winter löschen?')).toBe(

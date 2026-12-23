@@ -13,6 +13,12 @@
     home: { story: Story | null; highlights: Record<'chania' | 'peristeri', Highlight | null> }
     locale: Locale
   } = $props()
+  const headings = {
+    de: 'Im Mittelpunkt',
+    'de-CH': 'Im Mittelpunkt',
+    en: 'In the spotlight',
+    el: 'Στο προσκήνιο',
+  }
   const regions = ['chania', 'peristeri'] as const
   const picks = $derived(
     regions.map((region) => ({ region, cat: home.highlights[region] })).filter(({ cat }) => cat),
@@ -21,7 +27,8 @@
 </script>
 
 {#if home.story || picks.length}
-  <section class="highlights">
+  <section class="highlights" aria-labelledby="spotlight-title">
+    <h2 id="spotlight-title"><span><Icon name="heart" size={24} />{headings[locale]}</span></h2>
     <div class={['picks', { trio: home.story && picks.length === 2 }]}>
       {#if home.story && copy}
         <a class="report" href={'/' + locale + '/aktuelles/' + home.story.entry}>
@@ -59,7 +66,44 @@
   .highlights {
     container-type: inline-size;
     min-width: 0;
-    margin-top: 32px;
+    margin-top: clamp(32px, 4vw, 56px);
+    padding: clamp(16px, 3%, 40px);
+    border-radius: 26px;
+    background: var(--kh-palette-petal);
+  }
+  h2 {
+    display: flex;
+    align-items: center;
+    gap: 4%;
+    color: var(--kh-text-accent);
+    margin: 0 0 clamp(10px, 2cqi, 24px);
+    text-align: center;
+    font: 600 clamp(32px, 5cqi, 52px)/1.1 var(--kh-family-hand);
+    letter-spacing: normal;
+  }
+  h2::before,
+  h2::after {
+    content: '';
+    flex: 1;
+    border-top: 1px solid var(--kh-palette-blush);
+  }
+  h2 span {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  h2 :global(svg) {
+    flex: none;
+    transform: rotate(-12deg);
+  }
+  .cat:last-child {
+    --kh-photo-tilt: 2deg;
+  }
+  .trio .cat:nth-child(2) {
+    --kh-photo-tilt: 0.6deg;
+  }
+  a {
+    color: var(--kh-text-primary);
   }
   .picks {
     display: grid;
@@ -94,14 +138,14 @@
   a:focus-visible h3 {
     text-decoration: underline;
   }
-  @container (680px < width < 1000px) {
+  @container (640px < width < 1000px) {
     .trio :global(figcaption) {
       font-size: clamp(20px, 2.85cqi, 28px);
       padding-inline: 0;
       gap: 4px;
     }
   }
-  @container (max-width:680px) {
+  @container (max-width:640px) {
     .picks {
       grid-auto-flow: row;
       grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -125,7 +169,7 @@
       font-size: 21px;
     }
   }
-  @container (max-width:320px) {
+  @container (max-width:290px) {
     .picks {
       grid-template-columns: minmax(0, 1fr);
     }

@@ -26,9 +26,14 @@
       selected = id
     },
   }
-  let c = $derived(data.appeals[0]),
+  let c = $derived(data.appeals.find((a) => a.id === data.home.campaign?.id) ?? data.appeals[0]),
     item = $derived(c && appeal(c, l)),
-    other = $derived(data.appeals.slice(1).map((a) => appeal(a, l)))
+    other = $derived(
+      data.appeals
+        .filter((a) => a.id !== c?.id)
+        .slice(0, 2)
+        .map((a) => appeal(a, l)),
+    )
   const icons = ['bowl', 'care', 'mail'] as const
   let all = $derived(base + '/katzen')
 </script>
@@ -62,7 +67,7 @@
     <a href={base + '#arbeit'}>{site.nav.arbeit}</a>
   </section>{/if}
 {#if item}
-  <article class="current">
+  <article class="current" id="hauptaktion">
     {#if item.src}<figure><img src={item.src} alt={item.alt ?? ''} lang={item.lang} /></figure>{/if}
     <div>
       <small><b>{j.project}</b>{item.lang !== l ? ' · ' + t.fallback : ''}</small>

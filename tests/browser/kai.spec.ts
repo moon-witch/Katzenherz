@@ -308,7 +308,15 @@ test('Kai release widgets and protected transitions', async ({ page, browserName
       await sql`insert into profile_publications(operation,revision,asset,content,review,request)values(gen_random_uuid(),${rev},${asset.id},${sql.json({ ...blank, name, location: place, story: 'Test', alt: 'Testbild', rights: true, sex: 'w' })},'{}',gen_random_uuid())`
       await media.release(asset.id, rev)
     }
+    const lead = crypto.randomUUID()
+    await sql`insert into campaigns(id,slug,title,purpose,target,closes,open,released)
+      values(${lead},'spotlight','Fixture Hauptaktion','Test',10000,now()+interval '3 years',true,now()),
+      (gen_random_uuid(),'extra-one','Fixture A','Test',10000,now()+interval '1 month',true,now()),
+      (gen_random_uuid(),'extra-two','Fixture B','Test',10000,now()+interval '2 months',true,now()),
+      (gen_random_uuid(),'expired','Fixture expired','Test',10000,now()-interval '1 day',true,now())`
     await open('startseite')
+    await expect(work.locator('select[name=campaign]')).not.toContainText('Fixture expired')
+    await work.locator('select[name=campaign]').selectOption(lead)
     await work.locator('select[name=chania]').selectOption({ label: 'Eros · Chania' })
     await work.locator('select[name=peristeri]').selectOption({ label: 'Lumi · Peristeri' })
     await work.locator('select[name=story]').selectOption(pic.version)
@@ -337,6 +345,12 @@ test('Kai release widgets and protected transitions', async ({ page, browserName
       ).toBe(true)
     }
     await checkCards()
+    const previewPage = await page.context().newPage()
+    await previewPage.goto((await work.getByText('Ganze Startseite ansehen').getAttribute('href'))!)
+    await expect(previewPage.locator('.current h2')).toHaveText('Fixture Hauptaktion')
+    await previewPage.goto('/de')
+    await expect(previewPage.locator('.current h2')).not.toHaveText('Fixture Hauptaktion')
+    await previewPage.close()
     expect(await sql`select from kai_compositions where published is not null`).toHaveLength(0)
     await work.getByText('Startseite freigeben').click()
     await page.locator('dialog.decision button').last().click()
@@ -346,6 +360,11 @@ test('Kai release widgets and protected transitions', async ({ page, browserName
     for (const width of [320, 390, 768, 1440]) {
       await page.setViewportSize({ width, height: 960 })
       await checkCards()
+      await expect(page.locator('.current h2')).toHaveText('Fixture Hauptaktion')
+      await expect(page.locator('.current .action, a.rapid')).toHaveCount(2)
+      for (const link of await page.locator('.current .action, a.rapid').all())
+        await expect(link).toHaveAttribute('href', '/de/aktionen/spotlight')
+      await expect(page.locator('.more a[href$="/spotlight"]')).toHaveCount(0)
       if (width === 768) {
         const lines = await highlights
           .locator('h3')
@@ -359,6 +378,13 @@ test('Kai release widgets and protected transitions', async ({ page, browserName
       })
     }
     await page.setViewportSize(original)
+    await sql`update campaigns set open=false where id=${lead}`
+    await page.reload()
+    await expect(page.locator('.current h2')).not.toHaveText('Fixture Hauptaktion')
+    await open('startseite')
+    await expect(work.locator('select[name=campaign]')).toHaveValue('')
+    await expect(work.locator('select[name=story]')).toHaveValue(pic.version)
+    await page.goto('/de')
     const profilePath = await highlights.locator('.cat').first().getAttribute('href')
     await page.goto('/de/admin?assistant=1')
     const request = panel.getByLabel('Aufgabe', { exact: true })
