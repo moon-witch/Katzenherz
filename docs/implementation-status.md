@@ -4,6 +4,12 @@
 
 Local development and isolated staging are active. Production remains out of scope. The first local demonstration starts with a supervised editor passkey and a manually entered profile. A supporter can filter the catalogue, choose a heart, sign in with a Mailpit code, see the favourite in another authenticated context and remove it. A different account sees its own records only.
 
+## Campaign overview and results · 23 December 2026
+
+[Release b35ca3c](https://github.com/moon-witch/Katzenherz/actions/runs/51316098621) expands Inhalte → Aktionen with campaign purposes, images, targets, dates, status and progress. Details include translations, source for the author, publication history, related public reports and confirmed CHF contributions less refunds. The live goal remains attached to actual results when switching to a draft. Editors see released campaigns and their own unpublished work. This release also includes the removal of the extra Redaktion link from Entwürfe in 3a026aa.
+
+Build, type checks, lint, 28 unit tests and both editor browser tests passed. The checkout fixture verified closure and partial refunds. KH_CAT_CAPTURE=1 with the editor suite writes .local/action{width}.png at 320, 390 and 1440 px. Isolated staging verified desktop Chromium and mobile WebKit, member access denial and exclusion of another author's draft. The temporary passkey was revoked and test service removed. Shared staging health and navigation passed with twelve public samples unchanged. No live payments, content writes or migrations were needed.
+
 ## Story list and full editorial view · 23 December 2026
 
 [Release 1f96eee](https://github.com/moon-witch/Katzenherz/actions/runs/51312361244) adds thumbnails, dates, bylines, places and excerpts to Inhalte → Geschichten. Opening a story shows its complete text, photo and image descriptions, source, campaign, archive context, dates, available translations and links to history and the published article. The editor can switch between a saved draft and the published revision. Existing author permissions and approval steps are unchanged.
