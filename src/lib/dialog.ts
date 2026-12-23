@@ -35,13 +35,16 @@ export const suggestion = z
     section: z.enum([...sections, '']),
     question: z.string().max(350),
     edits: z
-      .array(z.strictObject({ field: z.enum(keys), value: z.string().trim().min(1).max(2000) }))
+      .array(z.strictObject({ field: z.enum(keys), value: z.string().trim().min(1).max(8000) }))
       .max(8),
   })
   .refine(
     (r) =>
-      r.edits.every((e) => allowed[r.intent].includes(e.field)) &&
-      new Set(r.edits.map((e) => e.field)).size === r.edits.length,
+      r.edits.every(
+        (e) =>
+          allowed[r.intent].includes(e.field) &&
+          (e.value.length <= 2000 || (r.intent === 'profile' && e.field === 'story')),
+      ) && new Set(r.edits.map((e) => e.field)).size === r.edits.length,
   )
 export type Suggestion = z.infer<typeof suggestion>
 export function sensitive(text: string) {
@@ -49,7 +52,19 @@ export function sensitive(text: string) {
     text,
   )
 }
-// Keep the existing story in the editor unless its author opts into sharing it.
+// Only the selected cat's public copy. Never serialize the entire editorial form.
+export const profileContext = z
+  .strictObject({
+    name: z.string().max(80),
+    location: z.string().max(100),
+    sex: z.enum(['w', 'm', 'unknown']),
+    headline: z.string().max(55),
+    personality: z.string().max(200),
+    story: z.string().max(8000),
+    caption: z.string().max(180),
+  })
+  .refine((p) => !Object.values(p).some(sensitive))
+
 export function requestsAddition(text: string) {
   return /(?:\b(?:f(?:ü|ue)ge?)\b.*\b(?:hinzu|an|ein)\b|\b(?:erg(?:ä|ae)nze?n?|hinzuf(?:ü|ue)gen|anhängen|append|add)\b)/i.test(
     text,
@@ -70,12 +85,14 @@ export const turn = z
     history: z.array(line).max(120).default([]),
     focus: z.enum([...keys, '']).default(''),
     previous: z.string().max(8000).default(''),
-    appendStory: z.literal(true).optional(),
+    profile: profileContext.optional(),
   })
   .refine(
     (t) =>
-      (!t.appendStory || (t.scope === 'profile' && t.focus === 'story')) &&
-      (t.previous.length <= 2000 || (t.scope === 'profile' && t.focus === 'story')) &&
+      (t.scope === 'profile') === !!t.profile &&
+      (t.scope === 'profile'
+        ? !t.previous
+        : t.previous.length <= 2000 || (t.scope === 'newCat' && t.focus === 'story')) &&
       (!t.focus || allowed[t.scope].includes(t.focus)) &&
       t.history.reduce((sum, l) => sum + l.text.length, 0) <= 32000 &&
       !t.history.some((l) => sensitive(l.text)) &&

@@ -1,9 +1,17 @@
 <script lang="ts">
-  import { onDestroy, untrack } from 'svelte'
+  import { onDestroy, onMount, untrack } from 'svelte'
   import type { Progress } from './chatRecord'
   import Thinking from './Thinking.svelte'
   import { enter, contextOf, followChat, type Message } from './chat'
-  import { askOpenAI, allowed, requestsAddition, sensitive, keys, type Suggestion } from './dialog'
+  import {
+    askOpenAI,
+    allowed,
+    profileContext,
+    requestsAddition,
+    sensitive,
+    keys,
+    type Suggestion,
+  } from './dialog'
   import { inputs, label, valueOf, question, assign, scopeFor, steps, type Entry } from './guide'
   import type { Locale } from './i18n'
   import Icon from './Icon.svelte'
@@ -62,7 +70,11 @@
     list = $state(editing),
     advanced = $state(false)
   let offer = $state<Suggestion | undefined>(
-    untrack(() => (proposal?.intent === kind && proposal.edits.length ? proposal : undefined)),
+    untrack(() =>
+      kind !== 'profile' && proposal?.intent === kind && proposal.edits.length
+        ? proposal
+        : undefined,
+    ),
   )
 
   let completed = $state<string[]>(
@@ -79,13 +91,31 @@
     return aiHere
   }
   let previous = $state(false)
-  let appendStory = $state(false)
   const story = field('story')
-  const canAppend = $derived(kind === 'profile' && !!story && (!current || current === story))
+  const canEditStory = $derived(kind === 'profile' && !!story && (!current || current === story))
+  const integrate = 'Soll ich den Vorschlag in die bestehende Geschichte einarbeiten?'
   const retryAddition = $derived.by(() => {
-    if (!followup || !canAppend || appendStory || answer) return ''
+    if (!followup || !canEditStory || answer) return ''
+    if (followup === integrate)
+      return 'Arbeite den letzten Vorschlag natürlich in die Geschichte ein.'
     const last = lines.findLast((line) => line.role === 'user' && !line.local)
     return last && requestsAddition(last.text) ? last.text : ''
+  })
+
+  // A routing proposal was generated before the editor confirmed which cat to edit.
+  onMount(() => {
+    if (
+      resume ||
+      kind !== 'profile' ||
+      proposal?.intent !== kind ||
+      !proposal.edits.length ||
+      !aiHere
+    )
+      return
+    const request = lines.findLast((line) => line.role === 'user' && !line.local)
+    if (!request || sensitive(request.text)) return
+    answer = request.text
+    submitAnswer(true)
   })
 
   let requestController: AbortController | undefined
@@ -97,7 +127,6 @@
   })
   function select(next?: Entry) {
     followup = failed = ''
-    appendStory = false
     current = next
     answer = problem = ''
     previous = false
@@ -164,10 +193,7 @@
     if (!offer) return
     const edits = offer.edits.map((e) => ({
       input: field(e.field),
-      value:
-        appendStory && e.field === 'story' && story?.value
-          ? story.value + '\n\n' + e.value
-          : e.value,
+      value: e.value,
     }))
     for (const { input, value } of edits) {
       if (
@@ -211,9 +237,16 @@
     list = resume.list
     advanced = resume.advanced
     offer = resume.offer
-    appendStory = !!resume.appendStory
     failed = resume.failed
     followup = resume.followup
+    // Older chats stored a stand-alone sentence, never a full replacement.
+    if (kind === 'profile' && resume.appendStory && offer) {
+      archiveOffer()
+      offer = undefined
+      current = story
+      followup = integrate
+      lines.push({ role: 'assistant', text: followup, local: true })
+    }
     const attached = fields.find((f) => f instanceof HTMLInputElement && f.files?.length)
     const file = attached instanceof HTMLInputElement && attached.files?.[0]
     if (file) {
@@ -231,7 +264,6 @@
       list,
       advanced,
       offer,
-      appendStory,
       followup,
       failed,
     }
@@ -246,9 +278,26 @@
         ? offer.edits[0].field
         : ''
       : (keys.find((k) => k === current?.name && allowed[kind].includes(k)) ?? '')
-    const source = previous && current && focus ? current.value : ''
+    const source = (previous || kind === 'newCat') && current && focus ? current.value : ''
+    const profile =
+      kind === 'profile'
+        ? profileContext.safeParse({
+            name: field('name')?.value ?? '',
+            location: field('location')?.value ?? '',
+            sex: field('sex')?.value ?? 'unknown',
+            headline: field('headline')?.value ?? '',
+            personality: field('personality')?.value ?? '',
+            story: story?.value ?? '',
+            caption: field('caption')?.value ?? '',
+          })
+        : undefined
+    if (profile && !profile.success) {
+      problem =
+        'Bitte prüfe die Profiltexte auf persönliche Angaben oder Links. Du kannst sie unter „Felder im Detail“ bearbeiten.'
+      return
+    }
     if (offer && !followup) archiveOffer()
-    else if (current && focus && !followup && !appendStory)
+    else if (current && focus && !followup && kind !== 'profile')
       lines.push({ role: 'assistant', text: label(current) + ' · ' + question(current) })
     const history = contextOf(lines)
     if (!retry) lines.push({ role: 'user', text: instruction })
@@ -266,7 +315,7 @@
           focus,
           previous: source,
           consent: true,
-          ...(appendStory ? { appendStory: true as const } : {}),
+          profile: profile?.data,
         },
         requestController.signal,
       )
@@ -307,14 +356,17 @@
   function submitAnswer(retry = false) {
     if (!answer.trim() || waiting || busy) return
     const input = answer.trim()
-    if (canAppend && !offer && requestsAddition(input)) {
+    if (canEditStory && !offer && requestsAddition(input)) {
       current = story
-      appendStory = true
       list = false
     }
-    if (appendStory && (!aiHere || !navigator.onLine || sensitive(input))) {
+    if (
+      kind === 'profile' &&
+      (offer || (current === story && (aiHere || requestsAddition(input)))) &&
+      (!aiHere || !navigator.onLine || sensitive(input))
+    ) {
       problem =
-        'Die Ergänzung konnte nicht erstellt werden. Prüfe Verbindung und persönliche Angaben. Die Geschichte bleibt unverändert.'
+        'Der Vorschlag konnte nicht erstellt werden. Prüfe Verbindung und persönliche Angaben. Die Geschichte bleibt unverändert.'
       return
     }
     if (!offer && current && ['name', 'location'].includes(current.name)) {
@@ -378,13 +430,14 @@
       <button class="pill" onclick={() => requestController?.abort()}>Abbrechen</button>
     {:else if offer}
       <div class="bubble">
-        <strong
-          >{appendStory ? 'Ergänzung zur Geschichte' : 'Vorschlag · noch nicht übernommen'}</strong
-        >
-        {#if appendStory}<p>
-            Der bisherige Text bleibt erhalten. Diesen Absatz füge ich am Ende hinzu:
-          </p>{/if}
+        <strong>Vorschlag · noch nicht übernommen</strong>
         {#each offer.edits as edit (edit.field)}
+          {#if kind === 'profile' && edit.field === 'story' && story?.value}
+            <details>
+              <summary>Bisherige Geschichte anzeigen</summary>
+              <p>{story.value}</p>
+            </details>
+          {/if}
           <p><b>{labelFor(edit.field)}</b><br />{edit.value}</p>
         {/each}
         <p>Übernehmen oder im Chat weiter verfeinern?</p>
@@ -396,7 +449,6 @@
           archiveOffer()
           lines.push({ role: 'user', text: 'Vorschlag verworfen' })
           offer = undefined
-          appendStory = false
           problem = ''
         }}>Verwerfen</button
       >
@@ -406,7 +458,8 @@
           onclick={() => {
             answer = retryAddition
             submitAnswer(true)
-          }}>Ergänzung vorschlagen</button
+          }}
+          >{followup === integrate ? 'In Geschichte einarbeiten' : 'Ergänzung vorschlagen'}</button
         >
       {/if}
       <button class="pill" onclick={() => select(current)}>Zurück zur Eingabe</button>
@@ -496,7 +549,6 @@
           onclick={() => {
             list = true
             current = undefined
-            appendStory = false
             answer = ''
             problem = ''
           }}>Angabe ändern</button
@@ -514,13 +566,13 @@
           failed = problem = ''
         }}>Nachricht bearbeiten</button
       >
-      {#if current && !offer && !appendStory && allowed[kind].includes(current.name)}<button
+      {#if current && !offer && kind !== 'profile' && allowed[kind].includes(current.name)}<button
           class="pill"
           onclick={() => current && set(current, failed)}>Text direkt übernehmen</button
         >{/if}{/if}
   </div>
   <div class="foot">
-    {#if aiHere && !offer && current && !['name', 'location'].includes(current.name) && allowed[kind].includes(current.name) && current.value}<label
+    {#if aiHere && kind !== 'profile' && kind !== 'newCat' && !offer && current && !['name', 'location'].includes(current.name) && allowed[kind].includes(current.name) && current.value}<label
         class="choice"
         ><input type="checkbox" bind:checked={previous} />Aktuellen Wortlaut an OpenAI mitsenden</label
       >{/if}
@@ -610,6 +662,12 @@
     min-height: 0;
     height: 100%;
     font-size: 16px;
+  }
+  summary {
+    cursor: pointer;
+    color: var(--kh-palette-berry);
+    font-weight: 750;
+    padding-block: 10px;
   }
   .messages {
     flex: 1;

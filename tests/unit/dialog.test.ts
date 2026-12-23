@@ -88,18 +88,45 @@ test('profile additions stay scoped to the story and echoed commands are never o
     instruction,
     scope: 'profile',
     focus: 'story',
-    appendStory: true,
+    profile: {
+      name: 'Miau',
+      location: 'Chania',
+      sex: 'w',
+      headline: '',
+      personality: 'Neugierig',
+      story: 'Miau lebt in Chania.',
+      caption: '',
+    },
   })
-  expect(turn.safeParse({ ...edit, focus: 'headline' }).success).toBe(false)
+  const profile = edit.profile!
+  for (const extra of [
+    { caregiver: 'Test' },
+    { story: 'test@example.test' },
+    { recipient: 'shared' },
+    { story: 'a'.repeat(8001) },
+  ])
+    expect(turn.safeParse({ ...edit, profile: { ...profile, ...extra } }).success).toBe(false)
+  expect(turn.safeParse({ ...edit, profile: undefined }).success).toBe(false)
+  expect(turn.safeParse({ ...edit, previous: 'Unrelated story' }).success).toBe(false)
   expect(turn.safeParse({ ...edit, scope: 'newCat' }).success).toBe(false)
-  expect(turn.safeParse({ ...edit, previous: 'x '.repeat(3500) }).success).toBe(true)
+  const long = 'x '.repeat(3500)
+  expect(turn.safeParse({ ...edit, profile: { ...profile, story: long } }).success).toBe(true)
+  expect(
+    suggestion.safeParse({ ...reply, intent: 'profile', edits: [{ field: 'story', value: long }] })
+      .success,
+  ).toBe(true)
   const result = await planTurn(
     edit,
     'synthetic',
     'test',
     { input: null, output: null },
-    async () =>
-      Response.json({
+    async (_, init) => {
+      const body = JSON.parse(String(init?.body))
+      expect(JSON.parse(body.input).profile).toEqual(profile)
+      expect(body.tools[0].parameters.properties.edits.items.properties.field.enum).toEqual([
+        'story',
+      ])
+      return Response.json({
         status: 'completed',
         output: [
           {
@@ -113,7 +140,8 @@ test('profile additions stay scoped to the story and echoed commands are never o
             }),
           },
         ],
-      }),
+      })
+    },
   )
   expect(result.edits).toEqual([])
   expect(result.question).not.toContain(instruction)

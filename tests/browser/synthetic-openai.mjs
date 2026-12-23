@@ -33,14 +33,20 @@ globalThis.fetch = async (input, init) => {
     const { instruction, scope, history, focus } = JSON.parse(body.input)
     const chat = history.map((m) => m.text).join('\n')
     if (scope === 'profile' && focus === 'story') {
+      const { profile } = JSON.parse(body.input)
       if (
-        JSON.parse(body.input).previous ||
-        chat.includes('Synthetisches Testprofil') ||
-        !body.instructions.includes('ONLY the new finished sentence')
+        profile?.name !== 'Nino' ||
+        profile.location !== 'Patras' ||
+        !profile.story.startsWith('Synthetisches Testprofil') ||
+        !body.instructions.includes('entire revised story') ||
+        (instruction === 'Kürzer bitte' && !chat.includes('besonders gerne Fisch'))
       )
         return Response.json({}, { status: 400 })
-      const value =
+      const detail =
         instruction === 'Kürzer bitte' ? 'Nino liebt Fisch.' : 'Nino isst besonders gerne Fisch.'
+      const value = profile.story.includes('Am Abend')
+        ? profile.story.replace('Am Abend', detail + ' Am Abend')
+        : profile.story + ' · ' + detail
       return Response.json({
         status: 'completed',
         output: [
