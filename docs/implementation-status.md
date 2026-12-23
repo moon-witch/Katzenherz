@@ -4,6 +4,12 @@
 
 Local development and isolated staging are active. Production remains out of scope. The first local demonstration starts with a supervised editor passkey and a manually entered profile. A supporter can filter the catalogue, choose a heart, sign in with a Mailpit code, see the favourite in another authenticated context and remove it. A different account sees its own records only.
 
+## Offline uploads guide · 23 December 2026
+
+[Release 1470bcb](https://github.com/moon-witch/Katzenherz/actions/runs/51318675507) renames Uploads to Offline-Uploads. The three-step guide opens protected capture and explains device preparation, saving a note with optional media and transferring it to a private sponsor update draft. The offline shell links to recovery. Publication still needs separate review and approval.
+
+Local type checks, lint, build, 28 unit tests and both editor browser tests passed. Offline recovery resumed an interrupted multipart video and created one unpublished draft. KH_UPLOAD_CAPTURE=1 with the editor suite writes .local/upload{width}.png at 320, 390 and 1440 px. Isolated staging verified the guide, assistant entry and member denial in desktop Chromium and mobile WebKit. The synthetic credential was revoked and test service removed. Shared staging health, navigation and twelve public samples passed. Physical device installation was not tested.
+
 ## Campaign overview and results · 23 December 2026
 
 [Release b35ca3c](https://github.com/moon-witch/Katzenherz/actions/runs/51316098621) expands Inhalte → Aktionen with campaign purposes, images, targets, dates, status and progress. Details include translations, source for the author, publication history, related public reports and confirmed CHF contributions less refunds. The live goal remains attached to actual results when switching to a draft. Editors see released campaigns and their own unpublished work. This release also includes the removal of the extra Redaktion link from Entwürfe in 3a026aa.
