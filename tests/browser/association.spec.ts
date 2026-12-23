@@ -1,3 +1,4 @@
+import { inspectLayout } from './responsive'
 import { test, expect } from '@playwright/test'
 import { locales } from '../../src/lib/i18n'
 import { association } from '../../src/lib/association'
@@ -82,6 +83,12 @@ test('W1 public screens fit the dock and help routes stay separate', async ({ pa
   test.setTimeout(90000)
   const routes = {
     home: '',
+    catalogue: '/katzen',
+    profile: '/katzen/00000000-0000-4000-8000-000000000010',
+    signup: '/anmelden',
+    gift: '/schenken',
+    campaign: '/aktionen/winter',
+    install: '/installieren',
     about: '/verein',
     work: '/arbeit',
     crete: '/arbeit/chania',
@@ -100,6 +107,7 @@ test('W1 public screens fit the dock and help routes stay separate', async ({ pa
         await expect(page.locator('main a[href="/' + lang + '/katzen"]')).toBeVisible()
         await expect(page.locator('main a[href="/' + lang + '/kontakt"]')).toBeVisible()
       }
+      if (lang === 'de') await inspectLayout(page, screen)
       await page.evaluate(() => document.fonts.ready)
       for (const width of [320, 390, 768, 1024, 1440]) {
         await page.setViewportSize({ width, height: width === 1440 ? 960 : 844 })
@@ -107,6 +115,12 @@ test('W1 public screens fit the dock and help routes stay separate', async ({ pa
           await page.evaluate(() => document.documentElement.scrollWidth),
           screen + lang + width,
         ).toBeLessThanOrEqual(width)
+        if (screen === 'news' && width === 768)
+          expect(
+            await page
+              .locator('main .grid')
+              .evaluate((n) => getComputedStyle(n).gridTemplateColumns.split(' ').length),
+          ).toBe(2)
         if (info.project.name === 'chromium' && lang === 'de' && [390, 1440].includes(width))
           await page.screenshot({ path: info.outputPath(screen + width + '.png') })
       }

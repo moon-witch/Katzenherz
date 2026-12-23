@@ -1,3 +1,4 @@
+import { inspectLayout } from './responsive'
 import { onlyReminder, queueReminder, verifySuppression } from './renewals'
 import postgres from 'postgres'
 import { test, expect, type Page, type TestInfo } from '@playwright/test'
@@ -22,6 +23,7 @@ test('D3 D4 checkout, owner-only pending return and independent cancellation', a
   await login(page, email)
   await expect(page).toHaveURL(new RegExp('/de/patenschaft/' + cat + '$'))
   await expect(page.getByText('CHF 15 pro Monat')).toBeVisible()
+  await inspectLayout(page, 'checkout')
   for (const width of [1440, 320, 768, 1024, 390]) {
     await page.setViewportSize({ width, height: width === 1440 ? 960 : 844 })
     await page.evaluate(() => document.fonts.ready)
@@ -43,6 +45,7 @@ test('D3 D4 checkout, owner-only pending return and independent cancellation', a
   await page.getByText('Weiter →').click()
   await expect(page.getByText('Bestätigung ausstehend')).toBeVisible()
   const url = page.url()
+  await inspectLayout(page, 'receipt')
   const id = await page.locator('code').innerText()
   await page.goto(url + '?status=paid')
   await expect(page.getByText('Bestätigung ausstehend')).toBeVisible()
@@ -150,6 +153,7 @@ test('D3 D4 checkout, owner-only pending return and independent cancellation', a
     await page.reload()
     await page.locator('section .action').click()
     await expect(page.getByText(/Weitere Versuche/)).toBeVisible()
+    await inspectLayout(page, 'recovery')
     for (const width of [1440, 320, 768, 1024, 390]) {
       await page.setViewportSize({ width, height: width === 1440 ? 960 : 844 })
       await page.evaluate(() => document.fonts.ready)
@@ -235,6 +239,7 @@ test('D5 D6 guest campaign settlement and refund', async ({ page, browser }) => 
   await page.getByText('Weiter →').click()
   await page.locator('#donation button').click()
   await expect(page.getByText('Bestätigung ausstehend')).toBeVisible()
+  await inspectLayout(page, 'donation-receipt')
   const id = await page.locator('code').innerText()
   const outsider = await browser.newPage()
   expect((await outsider.request.get(page.url())).status()).toBe(404)
@@ -300,6 +305,7 @@ async function giftJourney(buyer: Page, recipient: Page, method: string, info: T
   await buyer.reload()
   await buyer.getByText('Meine Geschenke →').click()
   await expect(buyer.getByText('Für dich und Luna.')).toBeVisible()
+  await inspectLayout(buyer, 'gifts')
   await capture(buyer, 'gifts')
   const file = buyer.waitForEvent('download')
   await buyer.getByText('Karte herunterladen').click()
@@ -323,6 +329,7 @@ async function giftJourney(buyer: Page, recipient: Page, method: string, info: T
   await recipient.goto('/de')
   await recipient.goto(fresh)
   await expect(recipient.locator('main')).toContainText('Für dich und Luna.')
+  await inspectLayout(recipient, 'claim')
   await capture(recipient, 'claim')
   await recipient.locator('main a.action').click()
   await login(recipient, crypto.randomUUID() + '@example.test')

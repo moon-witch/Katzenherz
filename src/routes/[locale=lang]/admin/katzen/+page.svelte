@@ -54,6 +54,10 @@
     align-items: center;
     gap: 14px;
   }
+  .paper {
+    margin-top: 16px;
+    container-type: inline-size;
+  }
   .row {
     padding-block: 14px;
     min-height: 62px;
@@ -69,6 +73,33 @@
   }
   .animal span {
     color: var(--kh-text-primary);
+  }
+  @container (max-width:530px) {
+    .row {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr);
+      gap: 0 12px;
+      padding-block: 8px;
+    }
+    .row img {
+      grid-column: 1;
+      align-self: start;
+    }
+    .row a {
+      grid-column: 1/-1;
+    }
+    .row:has(img) a {
+      grid-column: 2;
+    }
+    .row a:not(.animal) {
+      font-size: 14px;
+    }
+    .row:last-child {
+      border-bottom: none;
+    }
+    .animal {
+      gap: 6px;
+    }
   }
   small {
     font-weight: 500;

@@ -104,6 +104,7 @@
   span {
     font-size: 1rem;
     line-height: 1.55;
+    font-weight: var(--kh-weight-body);
     color: var(--kh-text-primary);
   }
   strong {
@@ -111,7 +112,13 @@
     color: var(--kh-text-accent);
     grid-row: 2;
   }
-  @media (max-width: 760px) {
+  @media (min-width: 600px) and (max-width: 980px) {
+    .grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 22px;
+    }
+  }
+  @media (max-width: 599px) {
     .grid {
       grid-template-columns: 100%;
       gap: 24px;

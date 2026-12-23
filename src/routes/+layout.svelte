@@ -685,6 +685,16 @@
       color: inherit;
     }
   }
+  @media (min-width: 600px) and (max-width: 1150px) and (max-height: 480px) {
+    header nav {
+      padding-block: 2px calc(2px + env(safe-area-inset-bottom));
+    }
+    header nav a {
+      flex-direction: row;
+      gap: 6px;
+      min-height: 44px;
+    }
+  }
   @media (min-width: 1151px) {
     header nav {
       gap: clamp(10px, 1.6vw, 26px);

@@ -94,6 +94,7 @@ test('Approved journey · source publication, stack, catalogue, login and benefi
     await page.goto('/de')
     for (const [width, height] of [
       [320, 740],
+      [667, 375],
       [768, 1024],
       [844, 390],
       [1024, 768],
@@ -118,6 +119,16 @@ test('Approved journey · source publication, stack, catalogue, login and benefi
           )
         expect(clearance).toBeGreaterThanOrEqual(16)
         await expect(page.locator('.current .action')).toBeInViewport({ ratio: 1 })
+      }
+      if (width === 667) {
+        const image = (await page.locator('.front .printLink').boundingBox())!
+        const title = (await page.locator('.front h1').boundingBox())!
+        expect(title.x).toBeGreaterThan(image.x + image.width)
+        expect(title.y + title.height).toBeLessThan(
+          (await page.locator('header nav').boundingBox())!.y,
+        )
+        if (process.env.KH_RESPONSIVE)
+          await page.screenshot({ path: '.local/landscape.png', animations: 'disabled' })
       }
       if (width === 390) {
         const b = await page.locator('.front .copy small').last().boundingBox()

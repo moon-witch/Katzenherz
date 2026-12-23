@@ -105,7 +105,10 @@
   .index a {
     display: flex;
     align-items: center;
-    padding: 20px 4px;
+    width: 100%;
+    margin-top: 0;
+    min-height: 56px;
+    padding: 12px 4px;
     gap: 18px;
     border-bottom: 1px solid var(--kh-palette-sage);
     font-weight: 800;

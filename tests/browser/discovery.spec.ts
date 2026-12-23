@@ -17,6 +17,16 @@ test('Catalogue uses one stable result set for direct and legacy links, facets a
       await expect(page.locator('.post,.count a')).toHaveCount(0)
       await expect(page.locator('.grid article')).toHaveCount(24)
     }
+    await page.setViewportSize({ width: 667, height: 375 })
+    await page.goto('/de/katzen')
+    await page.locator('html[data-hydrated=true]').waitFor()
+    await page.evaluate(() => document.fonts.ready)
+    const firstCard = (await page.locator('.grid article').first().boundingBox())!
+    const dock = (await page.locator('header nav').boundingBox())!
+    expect(dock.y - firstCard.y).toBeGreaterThan(100)
+    await page.locator('[aria-controls=facets]').click()
+    await page.locator('#facets .cancel').click()
+    await expect(page.locator('[aria-controls=facets]')).toBeFocused()
     for (const [width, height] of [
       [390, 844],
       [1440, 960],

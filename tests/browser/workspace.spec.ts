@@ -1,3 +1,4 @@
+import { inspectLayout, inspectRoutes } from './responsive'
 import { test, expect, type Page, webkit } from '@playwright/test'
 import { execFileSync } from 'node:child_process'
 import { login } from './login'
@@ -156,7 +157,7 @@ test('profile navigation and Back transition without moving focus or replaying f
 })
 
 test('workspace', async ({ page, browserName }) => {
-  test.setTimeout(90000)
+  test.setTimeout(process.env.KH_RESPONSIVE ? 210000 : 90000)
   async function capture(name: string, target: Page = page) {
     for (const width of [1440, 390]) {
       await target.setViewportSize({ width, height: width === 390 ? 844 : 960 })
@@ -278,6 +279,7 @@ test('workspace', async ({ page, browserName }) => {
   await page.goto('/de')
   await page.getByRole('link', { name: 'Mein Bereich, angemeldet' }).click()
   await expect(page).toHaveURL(/\/de\/admin$/)
+  await inspectLayout(page, 'admin')
   await capture('admin')
   await recordTabs(page, true)
   const safari = await webkit.launch()
@@ -307,7 +309,16 @@ test('workspace', async ({ page, browserName }) => {
     await expect(mobile.locator('#assistant .cap')).toContainText('Kai (介)')
     if (process.env.KH_KAI_CAPTURE)
       await mobile.screenshot({ path: '.local/kai390.png', animations: 'disabled' })
-    await expect(mobile.locator('#assistant .greeting')).toContainText('Hoi, ich bin Kai!')
+    await expect(mobile.locator('#assistant .greeting')).toHaveText(
+      'Meow! Ich bin Kai, dein KatzenHerz-Assistent. Was machen wir heute?',
+    )
+    const kai = mobile.getByRole('button', { name: 'Kai (介)', exact: true })
+    await kai.tap()
+    await expect(mobile.getByRole('tooltip')).toContainText('Hilfe, Unterstützung und Vermittlung')
+    await expect(mobile.getByRole('tooltip')).toBeInViewport({ ratio: 1 })
+    if (process.env.KH_KAI_CAPTURE)
+      await mobile.screenshot({ path: '.local/kai-tip.png', animations: 'disabled' })
+    await mobile.locator('#assistant .greeting').tap()
     const help = mobile.getByRole('button', { name: 'Hinweise zu OpenAI' })
     const tip = mobile.getByRole('tooltip')
     await expect(tip).toBeHidden()
@@ -375,27 +386,27 @@ test('workspace', async ({ page, browserName }) => {
     await mobile.getByRole('button', { name: 'Start', exact: true }).click()
     await mobile.getByRole('button', { name: 'Katze anlegen', exact: true }).click()
     await mobile.getByText('Im Verlauf behalten und wechseln').click()
-    await reply.fill('Milo')
+    await reply.fill('Milotto')
     await reply.press('Enter')
     await expect(saved).toHaveText('Gespeichert')
     await mobile.getByRole('button', { name: 'Chats', exact: true }).click()
-    await expect(mobile.locator('.journal')).toContainText('Milo')
-    await expect(mobile.getByRole('list', { name: 'Offene Chats' })).toContainText('Milo')
+    await expect(mobile.locator('.journal')).toContainText('Milotto')
+    await expect(mobile.getByRole('list', { name: 'Offene Chats' })).toContainText('Milotto')
     await mobile.getByRole('button', { name: /^Abgeschlossen/ }).click()
-    await expect(mobile.locator('.journal')).not.toContainText('Milo')
+    await expect(mobile.locator('.journal')).not.toContainText('Milotto')
     await mobile.getByRole('button', { name: /^Fortsetzen/ }).click()
     for (const width of [320, 390, 1440]) {
       await mobile.setViewportSize({ width, height: width === 1440 ? 960 : 844 })
       const journal = mobile.locator('.journal')
       expect(await journal.evaluate((n) => n.scrollWidth - n.clientWidth)).toBeLessThanOrEqual(1)
-      const row = journal.locator('li').filter({ hasText: 'Milo' })
+      const row = journal.locator('li').filter({ hasText: 'Milotto' })
       expect((await row.boundingBox())!.height).toBeLessThan(60)
       expect((await row.locator('.remove').boundingBox())!.height).toBeGreaterThanOrEqual(44)
       if (process.env.KH_DETAIL_CAPTURE)
         await mobile.screenshot({ path: '.local/ongoing' + width + '.png' })
     }
     await capture('chats', mobile)
-    const remove = mobile.getByRole('button', { name: /Chat löschen · .*Milo/ })
+    const remove = mobile.getByRole('button', { name: /Chat löschen · .*Milotto/ })
     const decision = mobile.locator('dialog.decision')
     const nativeDialogs: string[] = []
     mobile.on('dialog', async (dialog) => {
@@ -405,7 +416,7 @@ test('workspace', async ({ page, browserName }) => {
     for (const width of [1440, 390]) {
       await mobile.setViewportSize({ width, height: width === 390 ? 844 : 960 })
       await remove.click()
-      await expect(decision).toContainText('Milo')
+      await expect(decision).toContainText('Milotto')
       await expect(decision.getByText('Abbrechen')).toBeFocused()
       const anchor = (await remove.boundingBox())!
       const box = (await decision.boundingBox())!
@@ -425,7 +436,7 @@ test('workspace', async ({ page, browserName }) => {
     await expect(remove).toHaveCount(0)
     expect(nativeDialogs).toEqual([])
     await mobile.setViewportSize({ width: 390, height: 844 })
-    await mobile.locator('.journal .line').filter({ hasText: 'Luna · Chania' }).click()
+    await mobile.locator('.journal .line').filter({ hasText: 'Luna · Chania' }).first().click()
     await expect(mobile.getByText('Möchtest du ein Foto hinzufügen?')).toBeVisible()
     await expect(mobile.locator('#assistant [name=story]')).toHaveValue('Luna spielt.')
     await mobile.getByText('Felder im Detail').click()
@@ -512,6 +523,17 @@ test('workspace', async ({ page, browserName }) => {
   const helpButton = panel.getByRole('button', { name: 'Hinweise zu OpenAI' })
   const tooltip = panel.getByRole('tooltip')
   await page.setViewportSize({ width: 1440, height: 960 })
+  const nameButton = panel.getByRole('button', { name: 'Kai (介)', exact: true })
+  await nameButton.hover()
+  await expect(tooltip).toContainText('KatzenHerz und AI')
+  await page.mouse.move(0, 0)
+  await expect(tooltip).toBeHidden()
+  await helpButton.focus()
+  await helpButton.press('Shift+Tab')
+  await expect(nameButton).toBeFocused()
+  await expect(tooltip).toContainText('KatzenHerz und AI')
+  await nameButton.press('Escape')
+  await expect(tooltip).toBeHidden()
   await helpButton.hover()
   await expect(tooltip).toBeVisible()
   await page.mouse.move(0, 0)
@@ -640,6 +662,7 @@ test('workspace', async ({ page, browserName }) => {
   for (const box of await checks.all()) await box.check()
   await panel.getByText('Zur Vorschau').click()
   await expect(panel.getByText('Empfänger prüfen')).toBeVisible()
+  await inspectLayout(page, 'admin-update')
   await capture('preview')
   await panel.getByText('Empfänger prüfen').click()
   await capture('confirm')
@@ -659,6 +682,21 @@ test('workspace', async ({ page, browserName }) => {
   await finishedRows.first().click()
   await panel.getByText('Alle Chats', { exact: true }).click()
   await expect(finishedRows.first()).toBeVisible()
+  await inspectRoutes(reader, {
+    member: '/de/mein-bereich',
+    favorites: '/de/mein-bereich/favoriten',
+    plans: '/de/mein-bereich/patenschaften',
+    notifications: '/de/mein-bereich/benachrichtigungen',
+    account: '/de/mein-bereich/konto',
+    settings: '/de/mein-bereich/konto?profile=1',
+    billing: '/de/mein-bereich/zahlungen',
+    impact: '/de/mein-bereich/wirkung',
+    inbox: '/de/mein-bereich/fragen',
+    timeline: '/de/mein-bereich/katzen/' + animal,
+    ask: '/de/mein-bereich/fragen/' + animal,
+    greekAccount: '/el/mein-bereich/konto',
+    greekPlans: '/el/mein-bereich/patenschaften',
+  })
   await capture('returning', reader)
   await reader.locator('a.cat').first().click()
   await reader.waitForURL('**/mein-bereich/katzen/*')
@@ -679,6 +717,7 @@ test('workspace', async ({ page, browserName }) => {
   if ((await panel.locator('.taskcard').getAttribute('data-path')) !== thread)
     await page.goto(thread + '?assistant=1')
   await expect(panel.locator('blockquote')).toContainText('Wie geht es Luna heute?')
+  await inspectRoutes(page, { adminThread: thread })
   await panel.getByLabel('Deine Antwort im Chat').fill('Luna ist heute sehr verspielt.')
   await panel.getByLabel('Antwort übernehmen').click()
   await panel.getByRole('button', { name: 'Antwort prüfen' }).click()
@@ -756,6 +795,10 @@ test('workspace', async ({ page, browserName }) => {
     expect(res?.status(), path).toBe(200)
     await expect(page.locator('[data-tab-content] a[href="/de/admin"]')).toHaveCount(0)
     await expect(page.locator('nav[aria-label="Redaktion"] a[href="/de/admin"]')).toHaveCount(1)
+    await inspectLayout(
+      page,
+      'admin-' + path.split('/')[0] + (path.startsWith('katzen/') ? '-detail' : ''),
+    )
     const surface = page.locator('[data-tab-content]')
     await expect
       .poll(

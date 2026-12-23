@@ -71,6 +71,7 @@
     if (shown && mode !== lastMode) {
       revealTab(panel.querySelector<HTMLElement>(':scope > .body, :scope > .work:not([hidden])'))
     }
+    if (!shown || mode !== lastMode) meaning = null
     if (!shown || mode !== lastMode || !showHelp) help = null
     lastMode = mode
   })
@@ -166,8 +167,13 @@
       : data.canSuggest && !['select', 'pages', 'history'].includes(mode),
   )
   let help = $state<'hover' | 'open' | null>(null)
+  let meaning = $state<'hover' | 'open' | null>(null)
+  let meaningArea = $state<HTMLSpanElement>()
+  let keyboardFocus = false
   let helpArea = $state<HTMLSpanElement>()
   function dismissHelp(event: Event) {
+    if (event.type === 'pointerdown') keyboardFocus = false
+    if (meaning && meaningArea && !event.composedPath().includes(meaningArea)) meaning = null
     if (help && helpArea && !event.composedPath().includes(helpArea)) help = null
   }
   let writer: Recorder | undefined
@@ -546,11 +552,13 @@
     ]
     if (shown) {
       const focused = document.activeElement
-      const keepFocus = panel.open && focused instanceof HTMLElement && panel.contains(focused)
+      const resizing = panel.open
+      const keepFocus = resizing && focused instanceof HTMLElement && panel.contains(focused)
       if (panel.open) panel.close()
       if (modal) panel.showModal()
       else panel.show()
       if (keepFocus) focused.focus({ preventScroll: true })
+      if (resizing) return
     } else if (!panel.open) return
     if (reduce) {
       if (!shown) panel.close()
@@ -588,6 +596,7 @@
   }}
   onoffline={() => (offline = true)}
   onkeydown={(e) => {
+    keyboardFocus = e.key === 'Tab'
     if (
       e.key === 'Escape' &&
       shown &&
@@ -595,7 +604,8 @@
       !panel.querySelector('dialog[open]')
     ) {
       e.preventDefault()
-      if (help) help = null
+      if (meaning) meaning = null
+      else if (help) help = null
       else minimise()
     }
   }}
@@ -650,7 +660,35 @@
   <div class="cap">
     <Icon name="catChat" size={24} />
     <div>
-      {assistantLabel}<small
+      <span
+        class="meaning"
+        role="group"
+        bind:this={meaningArea}
+        onpointerenter={(event) => {
+          if (event.pointerType === 'mouse' && !meaning) {
+            help = null
+            meaning = 'hover'
+          }
+        }}
+        onpointerleave={() => {
+          if (meaning === 'hover') meaning = null
+        }}
+      >
+        <button
+          class="kai"
+          aria-describedby="kai-meaning"
+          aria-controls="kai-meaning"
+          aria-expanded={!!meaning}
+          onfocus={() => {
+            if (keyboardFocus) meaning = 'open'
+          }}
+          onclick={() => (meaning = meaning === 'open' ? null : 'open')}>{assistantLabel}</button
+        >
+        <span id="kai-meaning" role="tooltip" hidden={!meaning}>
+          Kai verbindet KatzenHerz und AI. Das japanische Zeichen <span lang="ja">介</span> (Kai) steht
+          für Hilfe, Unterstützung und Vermittlung.
+        </span>
+      </span><small
         >{protectedMode && mode === 'work'
           ? 'Geschützt · ohne KI'
           : mode === 'work' && subject
@@ -666,7 +704,10 @@
         role="group"
         bind:this={helpArea}
         onpointerenter={(event) => {
-          if (event.pointerType === 'mouse' && !help) help = 'hover'
+          if (event.pointerType === 'mouse' && !help) {
+            meaning = null
+            help = 'hover'
+          }
         }}
         onpointerleave={() => {
           if (help === 'hover') help = null
@@ -711,8 +752,13 @@
     >
     <button aria-pressed={mode === 'history'} onclick={historyList}>Chats</button>
   </div>
-  {#if saved && mode !== 'history'}<button class="sync" onclick={() => void flush()}>{saved}</button
-    >{/if}
+  {#if saved && mode !== 'history'}
+    {#if saved === 'Gespeichert' || saved === 'Speichert …'}
+      <span class="sync" role="status">{saved}</span>
+    {:else}
+      <button class="sync" onclick={() => void flush()}>{saved}</button>
+    {/if}
+  {/if}
   {#if offline}<small>Offline · Stand möglicherweise veraltet</small>{/if}
   {#if mode === 'history'}
     <div class="body journal">
@@ -805,7 +851,9 @@
       {#if mode === 'start' || mode === 'queue'}
         {#if mode === 'start'}
           <div class="prompt greeting">
-            <strong>Hoi, ich bin {assistantName}! Was machen wir heute?</strong>
+            <strong
+              >Meow! Ich bin {assistantName}, dein KatzenHerz-Assistent. Was machen wir heute?</strong
+            >
           </div>
         {:else}
           <h2>Offene <em>Aufgaben</em></h2>
@@ -1034,6 +1082,10 @@
     color: var(--kh-palette-berry);
     background: var(--kh-palette-mist);
   }
+  button.sync {
+    min-height: 44px;
+    color: var(--kh-palette-berry);
+  }
   .sync {
     display: block;
     color: var(--kh-palette-pine);
@@ -1172,10 +1224,41 @@
     padding: 10px;
     border-radius: 12px;
   }
+  .surface {
+    container-type: inline-size;
+    min-width: 0;
+  }
   .sub {
     display: flex;
     flex-wrap: wrap;
     margin-bottom: 16px;
+  }
+  @container (max-width:740px) {
+    .sub {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 2px;
+      border-top: 1px solid var(--kh-border-divider);
+      padding-top: 6px;
+      margin-bottom: 12px;
+    }
+    .sub a {
+      font-size: 14px;
+      padding: 4px 2px;
+      justify-content: center;
+      text-align: center;
+    }
+  }
+  @container (max-width:340px) {
+    .sub a {
+      line-height: 1.2;
+      font-size: 13px;
+    }
+  }
+  @container (min-width:660px) and (max-width:740px) {
+    .sub {
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+    }
   }
   a[aria-current],
   .tabs [aria-pressed='true'] {
@@ -1284,6 +1367,23 @@
   .help[aria-expanded='true'] span:first-child {
     color: var(--kh-palette-berry);
   }
+  .cap .kai {
+    padding: 0;
+    min-height: 44px;
+    margin-block: -10px;
+    height: auto;
+    width: auto;
+    font: inherit;
+    border-radius: 4px;
+    text-decoration: underline dotted;
+    text-underline-offset: 4px;
+    text-decoration-color: var(--kh-palette-fern);
+  }
+  .cap .kai:hover,
+  .cap .kai[aria-expanded='true'] {
+    color: var(--kh-palette-berry);
+  }
+  #kai-meaning,
   #assistant-help {
     position: absolute;
     top: calc(100% - 9px);
@@ -1298,6 +1398,19 @@
     line-height: 1.5;
     text-align: left;
     box-shadow: 0 5px 16px #16342524;
+  }
+  #kai-meaning {
+    left: 12px;
+    right: auto;
+    top: calc(100% - 6px);
+  }
+  #kai-meaning::before {
+    content: '';
+    position: absolute;
+    bottom: 100%;
+    left: 32px;
+    width: 90px;
+    height: 28px;
   }
   .cap div {
     min-width: 0;
@@ -1502,12 +1615,17 @@
       border: 0;
       gap: 2px;
       padding: 0;
-      margin-bottom: 18px;
+      margin-bottom: 8px;
     }
     nav a {
       font-size: 14px;
       justify-content: center;
       padding: 4px;
+    }
+    @media (min-width: 670px) {
+      nav {
+        grid-template-columns: repeat(6, minmax(0, 1fr));
+      }
     }
     nav a :global(svg) {
       display: none;

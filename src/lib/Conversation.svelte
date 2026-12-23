@@ -90,6 +90,23 @@
     color: inherit;
     resize: vertical;
   }
+  aside :global(.seal) {
+    right: 0;
+  }
+  @media (max-width: 760px) {
+    aside {
+      max-width: 420px;
+      margin-inline: auto;
+    }
+    .paper,
+    section :global(form.paper) {
+      padding: 14px;
+    }
+    .speech,
+    .answer {
+      padding: 12px;
+    }
+  }
   aside :global(a) {
     display: flex;
     color: var(--kh-palette-rose);

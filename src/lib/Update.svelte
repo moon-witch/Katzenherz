@@ -150,7 +150,7 @@
     padding: 12px;
     box-shadow: 0 6px 20px #4524081a;
     transform: rotate(-3deg);
-    margin: 10px;
+    margin: max(10px, 3%);
   }
   .letter figcaption {
     text-align: center;
@@ -166,7 +166,7 @@
   .letter .metadata {
     grid-row: auto;
   }
-  @media (min-width: 800px) {
+  @media (min-width: 761px) {
     .letter {
       grid-template-columns: 46% minmax(0, 1fr);
       grid-template-rows: auto 1fr;

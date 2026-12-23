@@ -1,3 +1,4 @@
+import { inspectLayout } from './responsive'
 import { test, expect, type Page, type TestInfo } from '@playwright/test'
 import { execFileSync } from 'node:child_process'
 import { association, sections } from '../../src/lib/association'
@@ -963,6 +964,7 @@ async function journey(
   await first.getByText('Privat senden →').click()
   await expect(first.getByText(text)).toBeVisible()
   const thread = first.url()
+  await inspectLayout(first, 'thread')
   const denied = await second.request.get(thread)
   expect(denied.status()).toBe(404)
   expect(await denied.text()).not.toContain(text)
@@ -981,6 +983,7 @@ async function journey(
     reply(editor, first, second, thread, email, info))
   const direct = area + 'nachrichten/' + personal
   await first.goto(direct)
+  await inspectLayout(first, 'private-message')
   await expect(first.getByText('Ein persönlicher Gruss')).toBeVisible()
   expect((await second.request.get(direct)).status()).toBe(404)
   for (const query of ['', '?preview=1', '?w=480']) {
@@ -1140,6 +1143,7 @@ async function farewell(
     expect((await sponsor.request.get(detail)).status()).toBe(403)
     await openTask(editor, detail)
     await expect(editor.locator('.taskcard').getByText('Vorgemerkt')).toBeVisible()
+    await inspectLayout(editor, 'admin-case')
     await capture('renewalCase')
   } finally {
     await db.end()
@@ -1275,10 +1279,12 @@ async function farewell(
   await expect(tasks).toHaveCount(0)
   expect((await publish(stale)).status()).toBe(409)
   await editor.goto(draft + '?step=review')
+  await inspectLayout(editor, 'admin-memorial')
   await review(editor)
   const approval = await editor.locator('[name=approval]').inputValue()
   await editor.locator('.final button').click()
   await expect(editor).toHaveURL(new RegExp(memorial + '$'))
+  await inspectLayout(editor, 'memorial')
   await capture('memorial')
   expect((await publish(approval)).status()).toBe(303)
   await visitor.goto('/de/aktuelles')
@@ -1587,6 +1593,7 @@ async function videoJourney(
       .poll(() => player.evaluate((v: HTMLVideoElement) => v.textTracks[0].cues?.length))
       .toBe(2)
     if (personal) {
+      await inspectLayout(first, 'video')
       await first.route('**/api/updates/*?part=video', (r) => r.abort())
       await first.reload()
       await expect(first.getByRole('alert')).toContainText('nicht verfügbar')
@@ -1679,6 +1686,7 @@ async function storyJourney(
   await editor.goto(story)
   expect((await send(ready)).status()).toBe(303)
   await visitor.goto('/el/aktuelles/' + entry)
+  await inspectLayout(visitor, 'story')
   await expect(visitor.getByText('Στα γερμανικά')).toBeVisible()
   await expect(visitor.getByText('Unser Team besucht die Kolonie.')).toBeVisible()
   expect((await visitor.request.get('/api/stories/' + ready.version)).status()).toBe(200)
@@ -1711,6 +1719,7 @@ async function storyJourney(
   await expect(view).toContainText('Feldbericht')
   await expect(view).toContainText('Warme Plätze für kalte Nächte')
   await expect(view.locator('figcaption')).toHaveText('In Chania')
+  await inspectLayout(reader, 'admin-story')
   await expect
     .poll(() => view.locator('img').evaluate((i) => (i as HTMLImageElement).naturalWidth))
     .toBeGreaterThan(0)
@@ -1910,6 +1919,7 @@ async function campaignJourney(
   await expect(view.locator('.facts')).toContainText(terms.source)
   await view.locator('select').selectOption('en')
   await expect(view.locator('.purpose')).toHaveText('Shelters for cats')
+  await inspectLayout(reader, 'admin-campaign')
   await view.locator('select').selectOption('el')
   await expect(view.getByRole('status')).toContainText('deutschen Text')
   const revised = await approve()

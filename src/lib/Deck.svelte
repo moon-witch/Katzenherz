@@ -700,4 +700,37 @@
       margin-inline: 44px;
     }
   }
+  /* Keep photo, controls and story together on short landscape phones. */
+  @media (min-width: 600px) and (max-width: 760px) and (max-height: 480px) {
+    section.home {
+      max-width: none;
+    }
+    .home .stack {
+      grid-template-columns: 46% minmax(0, 1fr);
+      grid-template-rows: auto auto auto 1fr;
+      gap: 0 5%;
+      padding: 0 3% 0 2%;
+    }
+    .home .copy {
+      grid-area: 1/2/5/3;
+      justify-content: flex-start;
+      padding-block: 14px;
+    }
+    .home .stack::before {
+      aspect-ratio: 1.28;
+    }
+    .home .picker span {
+      display: none;
+    }
+    .home .picker {
+      margin: 0 44px;
+    }
+    .home .printLink {
+      font-size: 16px;
+    }
+    .home h1,
+    .home h2 {
+      font-size: 28px;
+    }
+  }
 </style>

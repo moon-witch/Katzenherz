@@ -61,6 +61,9 @@
     margin: auto;
     container-type: inline-size;
   }
+  .member :global([data-tab-content] > .finance) {
+    margin-inline: 0;
+  }
   nav {
     display: flex;
     gap: 28px;

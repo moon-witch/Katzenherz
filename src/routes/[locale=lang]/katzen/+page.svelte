@@ -335,7 +335,7 @@
       grid-template-columns: repeat(3, minmax(0, 1fr));
     }
   }
-  @media (max-width: 760px) {
+  @media (max-width: 599px) {
     .grid {
       grid-template-columns: repeat(2, minmax(0, 1fr));
       gap: 17px 12px;
@@ -358,6 +358,31 @@
       order: 4;
       max-height: none;
       overflow: visible;
+    }
+  }
+  @media (min-width: 600px) and (max-width: 760px) {
+    #facets {
+      position: static;
+      grid-column: 1/-1;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      order: 4;
+      max-height: none;
+      overflow: visible;
+    }
+  }
+  @media (max-height: 480px) and (max-width: 1150px) {
+    .grid {
+      margin-top: 6px;
+      gap: 16px 12px;
+    }
+    .count {
+      min-height: 32px;
+    }
+    .filters {
+      padding-block: 4px;
+    }
+    :global(main:has(.filters)) {
+      padding-top: 8px;
     }
   }
 </style>
