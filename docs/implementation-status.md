@@ -4,6 +4,12 @@
 
 Local development and isolated staging are active. Production remains out of scope. The first local demonstration starts with a supervised editor passkey and a manually entered profile. A supporter can filter the catalogue, choose a heart, sign in with a Mailpit code, see the favourite in another authenticated context and remove it. A different account sees its own records only.
 
+## Read-only cat details · 23 December 2026
+
+[Release 71e2d49](https://github.com/moon-witch/Katzenherz/actions/runs/51310400384) expands Katzen → Details with an image gallery, identity and care information, translated stories and image descriptions, visibility, editorial metadata and version history. Editors can switch between their own saved draft and the current profile. Activity counts keep supporter identities and private correspondence out of this view. No migration or publication was required.
+
+The build, type checks, lint, 28 unit tests and eight browser tests passed. Local screenshots at 320, 390 and 1440 px used a synthetic profile. Run the editor browser suite with KH_CAT_CAPTURE=1 to regenerate .local/record{width}.png. Desktop Chromium and mobile WebKit on isolated staging verified the editor view, language fallback and denial of member access. The temporary passkey was revoked and the isolated service removed. Shared staging health and navigation passed and twelve sampled public pages matched the previous release.
+
 ## Shared profile choices and account navigation · 23 December 2026
 
 [Release f919a62](https://github.com/moon-witch/Katzenherz/actions/runs/51307992835) includes 537182a. The account link opens the locale’s admin area for passkey-verified editors and the member area for supporters. The passkey requirement and sign-out controls remain in place.
