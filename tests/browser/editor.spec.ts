@@ -139,6 +139,9 @@ async function pageJourney(page: Page, visitor: Page) {
   await expect(decision.getByText('Abbrechen')).toBeFocused()
   if (process.env.KH_DETAIL_CAPTURE)
     await page.screenshot({ path: '.local/confirm.png', animations: 'disabled' })
+  await decision.evaluate(async (panel) => {
+    await Promise.allSettled(panel.getAnimations().map((animation) => animation.finished))
+  })
   const anchor = (await discard.boundingBox())!
   const overlay = (await decision.boundingBox())!
   expect(

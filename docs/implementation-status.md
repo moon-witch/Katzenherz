@@ -4,6 +4,12 @@
 
 Local development and isolated staging are active. Production remains out of scope. The first local demonstration starts with a supervised editor passkey and a manually entered profile. A supporter can filter the catalogue, choose a heart, sign in with a Mailpit code, see the favourite in another authenticated context and remove it. A different account sees its own records only.
 
+## Anchored confirmations · 23 December 2026
+
+[Release 49ac9bb](https://github.com/moon-witch/Katzenherz/actions/runs/51329509349) names the chat in its delete overlay and uses the same decision panel for closing private threads and campaigns, cancelling sponsorships, revoking debit permission and replacing gift links. ESLint rejects browser prompts in application code. Keep explicit editorial reviews, consent and authentication steps separate.
+
+Build, check, lint, 28 unit tests and 14 workspace, giving and editor browser tests passed. The discard position assertion waits for the entry animation. KH_DETAIL_CAPTURE=1 with the workspace suite records .local/delete-chat1440.png and .local/delete-chat390.png. Isolated staging Chromium and WebKit verified chat cancellation and focus restoration. The synthetic passkey was revoked and test service removed. Shared staging web and worker health, access and navigation passed with twelve public samples unchanged.
+
 ## Assistant editing and workflow inventory · 23 December 2026
 
 [Release 3ff02e5](https://github.com/moon-witch/Katzenherz/actions/runs/51327402073) includes af47742 for a shared left edge in admin and 09de42e for anchored discard decisions. Felder im Detail groups related fields, adds section navigation to longer forms and folds optional translations by language. The [assistant workflow inventory](assistant-workflows.md) covers the 15 registered entries, CMS comparison, launch recommendations and provider limits.
