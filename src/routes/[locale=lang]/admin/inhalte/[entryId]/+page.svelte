@@ -1,4 +1,5 @@
 <script lang="ts">
+  import MediaRights from '$lib/MediaRights.svelte'
   import { assistantName } from '$lib/workspace'
   import StoryDetails from './StoryDetails.svelte'
   import EditorialReview from '$lib/EditorialReview.svelte'
@@ -38,7 +39,7 @@
       >Versionsverlauf →</a
     >{/if}
   {#if d?.restoredFrom && !d.published}<p role="status">
-      Wiederhergestellter Entwurf · Rechte, Texte und Sprachen erneut prüfen.
+      Wiederhergestellter Entwurf · Texte und Sprachen erneut prüfen.
     </p>{/if}
   {#if form?.problem}<p role="alert">{form.problem}</p>{/if}
   {#if data.step === 'edit'}
@@ -86,7 +87,7 @@
           >
         </section>
         <section class="paper">
-          <h2>Foto und Bildrechte</h2>
+          <h2>Foto</h2>
           {#if d?.image}<img
               src={'/api/stories/' + d.version + '?preview=1'}
               alt={p?.alt ?? ''}
@@ -100,10 +101,7 @@
           >
           <label>Alternativtext<input name="alt" value={p?.alt ?? ''} /></label>
           <label>Bildunterschrift<input name="caption" value={p?.caption ?? ''} /></label>
-          <label class="choice"
-            ><input name="rights" required type="checkbox" value="yes" />Nutzungsrechte für Text und
-            Bilder bestätigt</label
-          >
+          <MediaRights mandatory photo={!!d?.image} confirmed={!d?.importedPhoto} />
           <FieldTranslations
             >{#snippet fields(lang)}
               <label
@@ -150,7 +148,7 @@
     {#if data.step === 'review'}
       <form class="paper" action="?/review" method="POST">
         <input name="version" type="hidden" value={d.version} />
-        <EditorialReview kind="story" content={p} prior={data.live?.content} />
+        <EditorialReview kind="story" media={d.image} content={p} prior={data.live?.content} />
         <button disabled={offline}>Zur Vorschau</button>
       </form>
     {:else}

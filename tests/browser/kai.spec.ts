@@ -206,7 +206,7 @@ test('Kai release widgets and protected transitions', async ({ page, browserName
     const inline = panel.locator('.inlineEditor')
     await inline.locator('textarea').fill('A test story')
     await inline.locator('input[type=text]').fill('Test sunshine')
-    await inline.getByRole('checkbox').check()
+    await expect(inline.getByRole('checkbox')).toHaveCount(0)
     await inline.getByText('Entwurf speichern und prüfen').click()
     await expect(panel.locator('form[action="?/review"]')).toBeVisible()
     expect(

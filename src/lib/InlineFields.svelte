@@ -30,8 +30,24 @@
     const name = f.name.replace(/^(en|el|de-CH)-/, '')
     return ['story', 'personality', 'headline'].includes(name) ? -1 : 0
   }
+  let revision = $state(0)
+  function checked(f: Entry) {
+    void revision
+    return f instanceof HTMLInputElement && f.checked
+  }
+  function show(f: Entry) {
+    void revision
+    return f.name !== 'rights' || !f.labels?.[0]?.hidden
+  }
+  $effect(() => {
+    const form = fields[0]?.form
+    const refresh = () => revision++
+    form?.addEventListener('change', refresh)
+    return () => form?.removeEventListener('change', refresh)
+  })
   let visible = $derived(
     fields
+      .filter(show)
       .filter((f) => !translated || fieldLanguage(f.name) === language)
       .filter((f) => !targeted.length || targeted.includes(f.name.replace(/^(de-CH|en|el)-/, '')))
       .sort((a, b) => priority(a) - priority(b)),
@@ -77,7 +93,7 @@
             {#if f instanceof HTMLInputElement && f.type === 'checkbox'}
               <input
                 type="checkbox"
-                checked={f.checked}
+                checked={checked(f)}
                 onchange={(e) => update(f, e.currentTarget)}
               />
             {/if}
@@ -129,11 +145,11 @@
         </details>
       {/if}
       {#if targeted.length}
-        {#each fields.filter((f) => f.name === 'rights' && f instanceof HTMLInputElement) as right (right.name)}
+        {#each fields.filter((f) => f.name === 'rights' && show(f) && f instanceof HTMLInputElement) as right (right.name)}
           <label class="check"
             ><input
               type="checkbox"
-              checked={right instanceof HTMLInputElement && right.checked}
+              checked={checked(right)}
               onchange={(e) => update(right, e.currentTarget)}
             />{label(right)}</label
           >

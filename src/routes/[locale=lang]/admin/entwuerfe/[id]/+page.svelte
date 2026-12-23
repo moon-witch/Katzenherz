@@ -1,4 +1,5 @@
 <script lang="ts">
+  import MediaRights from '$lib/MediaRights.svelte'
   import { getContext } from 'svelte'
   const step = getContext<(title: string, text: string) => void>('workflowStep')
   import EditorialReview from '$lib/EditorialReview.svelte'
@@ -120,9 +121,12 @@
         >
         <label>Alternativtext<input name="alt" value={p?.alt ?? ''} /></label>
         <label>Bildunterschrift<input name="caption" value={p?.caption ?? ''} /></label>
-        <label class="choice"
-          ><input name="rights" type="checkbox" />Nutzungsrechte für das Medium bestätigt</label
-        >
+        <MediaRights
+          photo={!!d?.image}
+          video={!!d?.video}
+          confirmed={!!p?.rights}
+          recipient={d?.recipient ?? 'shared'}
+        />
         <FieldTranslations
           >{#snippet fields(lang)}
             <label
@@ -192,7 +196,12 @@
         <a href={path}>Bearbeiten</a>
         <form action="?/review" method="POST" class="paper">
           <input type="hidden" name="version" value={d.version} />
-          <EditorialReview kind="update" content={p} audience={d.recipient ?? 'shared'} />
+          <EditorialReview
+            kind="update"
+            media={d.image || d.video}
+            content={p}
+            audience={d.recipient ?? 'shared'}
+          />
           <button disabled={offline || (d.video && !d.duration)}>Zur Vorschau</button>
         </form>
       {:else}

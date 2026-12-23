@@ -143,6 +143,7 @@ export async function saveDraft(
       gallery.push({ asset, alt, translations })
     }
     content.gallery = gallery
+    if (!upload && !extras.some((extra) => extra.photo) && previous?.rights) content.rights = true
     if (upload)
       await tx`insert into profile_assets(id,author,animal,checksum) values(${upload.id},${actor},${id},${upload.checksum})`
     const asset = upload?.id ?? draft?.asset ?? prior?.asset ?? null

@@ -37,7 +37,7 @@ export async function working(sql: Sql | TransactionSql, id: string) {
  where c.id=${id}`
   return row ?? null
 }
-function parse(fields: FormData, image: boolean) {
+function parse(fields: FormData, image: boolean, needsRights: boolean) {
   const translations: Record<string, Record<string, string>> = {}
   for (const lang of alternatives) {
     const copy = Object.fromEntries(
@@ -46,6 +46,7 @@ function parse(fields: FormData, image: boolean) {
     if (Object.values(copy).some(Boolean)) translations[lang] = copy
   }
   const result = campaignCopy.safeParse({
+    alt: '',
     ...Object.fromEntries(fields),
     featured: fields.has('featured'),
     translations,
@@ -57,7 +58,7 @@ function parse(fields: FormData, image: boolean) {
     !target ||
     !day ||
     day.startsWith('0000-') ||
-    fields.get('rights') !== 'yes' ||
+    (needsRights && fields.get('rights') !== 'yes') ||
     (image && [result.data, ...Object.values(result.data.translations)].some((c) => !c?.alt))
   )
     error(422)
@@ -103,7 +104,7 @@ export async function changeCampaign(
     } else if (step === 'save') {
       if (d?.released && !d.open) error(409)
       const photo = upload?.id ?? d?.photo ?? null
-      const { content, target, day } = parse(fields, !!photo)
+      const { content, target, day } = parse(fields, !!photo, !!upload)
       const [date] =
         await tx`select (${day}::date+1)::timestamp at time zone 'Europe/Zurich' as deadline where ${day}::date>=(clock_timestamp() at time zone 'Europe/Zurich')::date`
       if (!date) error(422)

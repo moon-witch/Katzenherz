@@ -40,11 +40,13 @@
       input.setCustomValidity('')
     }
     picture = undefined
+    photo.dispatchEvent(new Event('change', { bubbles: true }))
   }
   function clearVideo() {
     video.value = ''
     video.setCustomValidity('')
     clip = undefined
+    video.dispatchEvent(new Event('change', { bubbles: true }))
   }
 </script>
 

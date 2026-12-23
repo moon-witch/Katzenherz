@@ -54,7 +54,8 @@ export async function change(
         story: fields.get('story'),
         alt: photo ? fields.get('alt') : '',
         caption: '',
-        rights: fields.has('rights'),
+        rights:
+          !!photo && (fields.has('rights') || (draft?.photo === photo && draft.content.rights)),
         translations: translationsFrom(fields),
       })
       if (

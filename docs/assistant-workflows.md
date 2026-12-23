@@ -8,6 +8,8 @@ Updated on 23 December 2026. The German labels match the [task registry](../src/
 
 Open **Kai (介) → Start → Alle Aufgabenbereiche** to browse 25 entries by topic. Expand **Katzen & Profile**, **Patenschaften & Nachrichten**, **Website & Medien**, **Spenden & Zahlungen**, **Entwürfe & Freigaben** or **Geräte & Offline**. Some guide the editor through a conversation. Others open a record, a list or a protected action. Only a verified editor can complete these workflows.
 
+**Media rights** are requested when you add a photo or video, use an unverified import or change its audience. Text-only work skips this step. Previously confirmed media can stay in place during text edits.
+
 **Choosing the right audience** matters when asking Kai to update a cat. Use **Profil bearbeiten** to change the public profile and **Update für Paten** to send news to supporters. Check the name and location before editing. If the cat has no active sponsors, Kai offers profile editing instead.
 
 ### Cats and supporter updates

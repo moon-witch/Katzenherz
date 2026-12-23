@@ -463,7 +463,7 @@ test('W1 D2 V4 D8 D3 D7 S1 S3 profile → favourite → sponsorship → private 
   await page.locator('[name=caregiver]').fill('Testteam Patras')
   await page.locator('[name=story]').fill('Elio schläft gerne am Fenster.')
   await page.locator('[name=alt]').fill('Synthetische Farbfläche')
-  await page.locator('[name=rights]').check()
+  await expect(page.locator('[name=rights]')).toBeHidden()
   await page.locator('[name=available]').check()
   await page.locator('[name=featured]').fill('1')
   await capture('edit')
@@ -495,6 +495,7 @@ test('W1 D2 V4 D8 D3 D7 S1 S3 profile → favourite → sponsorship → private 
       .setInputFiles({ name: 'shot.jpg', mimeType: 'image/jpeg', buffer })
     await page.locator('[name=description' + i + ']').fill('Elio · ' + (i + 2))
   }
+  await page.locator('[name=rights]').check()
   await page.getByText('Entwurf speichern und prüfen').click()
   await expect(page.locator('.taskcard')).toHaveAttribute('data-path', /step=review/)
   const edit = (await current(page)).split('?')[0]
@@ -544,7 +545,7 @@ test('W1 D2 V4 D8 D3 D7 S1 S3 profile → favourite → sponsorship → private 
   await stale.locator('.taskcard .versions summary').filter({ hasText: 'English' }).click()
   await stale.locator('[name=en-story]').fill('Elio plays by the window.')
   await stale.locator('[name=en-alt]').fill('Synthetic colour sample')
-  await stale.locator('[name=rights]').check()
+  await expect(stale.locator('[name=rights]')).toBeHidden()
   await stale.getByText('Entwurf speichern und prüfen').click()
   await expect(stale.locator('.taskcard')).toHaveAttribute('data-path', /step=review/)
   await page.locator('.final button').click()
@@ -668,7 +669,7 @@ test('W1 D2 V4 D8 D3 D7 S1 S3 profile → favourite → sponsorship → private 
     await page.getByRole('button', { name: 'Athen', exact: true }).click()
     await page.locator('[name=story]').fill(name + ' liebt die Sonne.')
     await page.locator('[name=alt]').fill('Testbild ' + name)
-    await page.locator('[name=rights]').check()
+    await expect(page.locator('[name=rights]')).toBeHidden()
     await page.locator('[name=available]').check()
     await page.locator('[name=featured]').fill(String(rank + 2))
     const portrait =
@@ -678,6 +679,7 @@ test('W1 D2 V4 D8 D3 D7 S1 S3 profile → favourite → sponsorship → private 
             .toBuffer()
         : photo
     await upload.setInputFiles({ name: 'test.jpg', mimeType: 'image/jpeg', buffer: portrait })
+    await page.locator('[name=rights]').check()
     await page.getByText('Entwurf speichern und prüfen').click()
     await review(page)
     edits.push((await current(page)).split('?')[0])
@@ -721,7 +723,7 @@ test('W1 D2 V4 D8 D3 D7 S1 S3 profile → favourite → sponsorship → private 
     await openTask(page, path)
     await page.locator('[name=listed]').uncheck()
     await page.locator('[name=available]').uncheck()
-    await page.locator('[name=rights]').check()
+    await expect(page.locator('[name=rights]')).toBeHidden()
     await page.getByText('Entwurf speichern und prüfen').click()
     await review(page)
     await page.locator('.final button').click()
@@ -805,6 +807,7 @@ async function journey(
       await editor.goto('/de/admin/entwuerfe/neu?animal=' + animal)
       await editor.locator('[name=recipient]').selectOption({ label: 'Nur für ' + email })
       await editor.locator('[name=story]').fill('Zweiter Entwurf zum selben Tier')
+      await expect(editor.locator('[name=rights]')).toBeHidden()
       await editor.getByText('Entwurf speichern und prüfen').click()
       await expect(editor.locator('.taskcard')).toHaveAttribute('data-path', /step=review/)
     }
@@ -1254,6 +1257,7 @@ async function farewell(
   await editor
     .locator('[name=story]')
     .fill('Sein Lieblingsplatz am Fenster bleibt uns in Erinnerung.')
+  await expect(editor.locator('[name=rights]')).toBeHidden()
   await editor.locator('[name=photo]').check()
   await editor.locator('[name=rights]').check()
   await editor.locator('.taskcard .versions summary').filter({ hasText: 'English' }).click()
@@ -1673,7 +1677,7 @@ async function storyJourney(
     expect((await visitor.request.get('/api/stories/' + stale.version + suffix)).status()).toBe(404)
   await editor.getByText('Bearbeiten', { exact: true }).click()
   await editor.locator('[name=story]').fill('Unser Team besucht die Kolonie.')
-  await editor.locator('[name=rights]').check()
+  await expect(editor.locator('[name=rights]')).toBeHidden()
   await editor.getByText('Entwurf speichern und prüfen').click()
   await expect(editor.getByRole('heading', { name: 'Prüfung', exact: true })).toBeVisible()
   expect((await send(stale)).status()).toBe(409)
@@ -1707,7 +1711,7 @@ async function storyJourney(
   await openTask(editor, path)
   await editor.locator('[name=story]').fill('Unveröffentlichte Änderung')
   await editor.locator('[name=source]').fill('Feldbericht')
-  await editor.locator('[name=rights]').check()
+  await expect(editor.locator('[name=rights]')).toBeHidden()
   await editor.getByText('Entwurf speichern und prüfen').click()
   await expect(editor.getByRole('heading', { name: 'Prüfung', exact: true })).toBeVisible()
   const reader = await editor.context().newPage()
@@ -1766,7 +1770,7 @@ async function storyJourney(
   await visitor.reload()
   await expect(visitor.getByText('Unveröffentlichte Änderung')).toBeVisible()
   expect((await send(changed)).status()).toBe(409)
-  await editor.locator('[name=rights]').check()
+  await expect(editor.locator('[name=rights]')).toBeHidden()
   await editor.getByText('Entwurf speichern und prüfen').click()
   await review(editor)
   const restored = await approval()
@@ -1812,6 +1816,17 @@ async function campaignJourney(
     alt: 'Häuser',
     rights: 'yes',
   }
+  await expect(editor.locator('[name=rights]')).toBeHidden()
+  const textOnly = crypto.randomUUID()
+  const noPhoto = await post(editor, '/de/admin/aktionen/neu?/save', {
+    id: textOnly,
+    version: '',
+    title: 'Nur Text',
+    purpose: terms.purpose,
+    day: terms.day,
+    target: terms.target,
+  })
+  expect(noPhoto.status()).toBe(303)
   for (const invalid of [{ day: '2001-01-01' }, { target: '0' }, { purpose: '  ' }]) {
     expect(
       (
@@ -1837,7 +1852,13 @@ async function campaignJourney(
   }))
     await editor.locator('[name=en-' + name + ']').fill(value)
   const save = async () => {
-    await editor.locator('[name=rights]').check()
+    if (
+      await editor
+        .locator('[name=photo]')
+        .evaluate((input: HTMLInputElement) => input.files?.length)
+    )
+      await editor.locator('[name=rights]').check()
+    else await expect(editor.locator('[name=rights]')).toBeHidden()
     await editor.getByText('Entwurf speichern und prüfen').click()
     await expect(editor.locator('.taskcard')).toHaveAttribute(
       'data-path',
@@ -2068,7 +2089,8 @@ async function restoreJourney(
   const post = (page: Page, url: string, form: Record<string, string>) =>
     page.request.post(url, { headers, form, maxRedirects: 0 })
   const save = async () => {
-    await editor.locator('[name=rights]').check()
+    if (await editor.locator('[name=rights]').isVisible())
+      await editor.locator('[name=rights]').check()
     await editor.getByText('Entwurf speichern und prüfen').click()
     await review(editor)
     return editor.locator('[name=approval]').inputValue()

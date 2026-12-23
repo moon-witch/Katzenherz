@@ -8,6 +8,7 @@ import { requireEditor } from './editor'
 export const storyId = (raw: unknown) => z.uuid().safeParse(raw).data ?? error(404)
 type Draft = Story & {
   campaign: string | null
+  importedPhoto: boolean
   review: { campaign: string | null } | null
   author: string
   photo: string | null
@@ -19,7 +20,7 @@ type Draft = Story & {
 export async function workingStory(sql: Sql | TransactionSql, entry: string) {
   const [draft] = await sql<
     Draft[]
-  >`select r.*,photo is not null as image from kai_stories r where entry=${entry} and not exists(select from kai_stories n where n.previous=r.version and n.entry=r.entry)`
+  >`select r.*,photo is not null as image, (r.photo is not null and r.previous is null and exists(select from instagram_targets t where t.draft=r.entry)) as "importedPhoto" from kai_stories r where entry=${entry} and not exists(select from kai_stories n where n.previous=r.version and n.entry=r.entry)`
   return draft ?? null
 }
 export async function published(sql: Sql, entry?: string) {
@@ -28,7 +29,7 @@ export async function published(sql: Sql, entry?: string) {
   >`select live.*,(select min(r.published) from story_revisions r where r.entry=live.entry) as "firstPublished" from published_stories live ${entry ? sql`where entry=${entry}` : sql``} order by published desc,entry limit 1`
   return story ?? null
 }
-function parse(fields: FormData, image: boolean) {
+function parse(fields: FormData, image: boolean, needsRights: boolean) {
   const translations: Record<string, Record<string, string>> = {}
   for (const lang of alternatives) {
     const text = Object.fromEntries(
@@ -39,10 +40,15 @@ function parse(fields: FormData, image: boolean) {
     )
     if (Object.values(text).some(Boolean)) translations[lang] = text
   }
-  const result = article.safeParse({ ...Object.fromEntries(fields), translations })
+  const result = article.safeParse({
+    alt: '',
+    caption: '',
+    ...Object.fromEntries(fields),
+    translations,
+  })
   if (
     !result.success ||
-    fields.get('rights') !== 'yes' ||
+    (needsRights && fields.get('rights') !== 'yes') ||
     (image && [result.data, ...Object.values(result.data.translations)].some((c) => !c?.alt))
   )
     error(422)
@@ -81,7 +87,7 @@ export async function changeStory(
     let version = current?.version
     if (step === 'save') {
       const asset = upload?.id ?? current?.photo ?? null
-      const content = parse(fields, !!asset)
+      const content = parse(fields, !!asset, !!upload || !!current?.importedPhoto)
       const [saved] =
         await tx`insert into story_revisions(entry,previous,author,photo,checksum,content,campaign,created,"restoredFrom")
  values(${entry},${version ?? null},${actor},${asset},${upload?.checksum ?? current?.checksum ?? null},${JSON.stringify(content)}::jsonb,${campaign},clock_timestamp(),${current?.published ? null : (current?.restoredFrom ?? null)}) returning version`
@@ -91,7 +97,7 @@ export async function changeStory(
       if (step === 'review') {
         if (current.published) error(409)
         // Imported photos must go through the ordinary rights and alt text save.
-        if (current.photo && !current.content.alt) error(422)
+        if (current.importedPhoto || (current.photo && !current.content.alt)) error(422)
         const languages = languageDecision.safeParse(Object.fromEntries(fields))
         if (
           !languages.success ||

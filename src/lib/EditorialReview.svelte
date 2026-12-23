@@ -17,12 +17,14 @@
   }
   let {
     kind,
+    media = true,
     content,
     prior,
     audience,
     standalone = true,
     readonly = false,
   }: {
+    media?: boolean
     kind: keyof typeof checks
     content: unknown
     prior?: unknown
@@ -38,15 +40,19 @@
     story:
       'Geschichte, Ort, Autor, ' +
       (after.de?.source ? 'Quelle, ' : '') +
-      'Bilder, Rechte und öffentliche Sichtbarkeit',
+      (media ? 'Bilder, Rechte und öffentliche Sichtbarkeit' : 'öffentliche Sichtbarkeit'),
     campaign:
       'Zweck, Ziel, Frist, Änderungen, ' +
       (after.de?.source ? 'Quelle, ' : '') +
-      'Bilder, Rechte und öffentliche Sichtbarkeit',
-    page: 'Quelle, Rechte und öffentliche Sichtbarkeit',
-    update: 'Tier, Standort, Quelle, Nachricht, Medien, Rechte und Empfängerkreis',
+      (media ? 'Bilder, Rechte und öffentliche Sichtbarkeit' : 'öffentliche Sichtbarkeit'),
+    page: 'Inhalt und öffentliche Sichtbarkeit',
+    update: media
+      ? 'Tier, Standort, Quelle, Nachricht, Medien, Rechte und Empfängerkreis'
+      : 'Tier, Standort, Nachricht und Empfängerkreis',
     memorial:
-      'Tier, Ort, Quelle, Foto, Rechte, Gedenktext, persönliche Kontakte und öffentliche Sichtbarkeit ohne private Angaben',
+      'Tier, Ort, ' +
+      (media ? 'Foto, Rechte, ' : '') +
+      'Gedenktext, persönliche Kontakte und öffentliche Sichtbarkeit ohne private Angaben',
   })
   let lang = $state<Locale>('de')
   let rows = $derived(compare(before, after, lang))

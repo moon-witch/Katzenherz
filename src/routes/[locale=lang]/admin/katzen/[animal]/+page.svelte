@@ -1,4 +1,5 @@
 <script lang="ts">
+  import MediaRights from '$lib/MediaRights.svelte'
   import FieldTranslations from '$lib/FieldTranslations.svelte'
   import CatDetails from './CatDetails.svelte'
   import ProfilePicker from '$lib/ProfilePicker.svelte'
@@ -213,9 +214,7 @@
             >0 für keine Auswahl. Die ersten drei offenen Profile erscheinen nach aufsteigender
             Nummer.</small
           >
-          <label
-            ><input type="checkbox" name="rights" /> Ich darf dieses Foto veröffentlichen.</label
-          >
+          <MediaRights photo={!!data.asset || !!p.gallery?.length} confirmed={p.rights} />
           <label
             ><input type="checkbox" name="listed" checked={p.listed} /> Öffentlich sichtbar</label
           >
@@ -322,11 +321,11 @@
               <figcaption>{shot.alt}</figcaption>
             </figure>{/each}
         </div>
-        <small
-          >{data.priorAsset !== data.asset ? 'Neues Foto' : 'Foto beibehalten'} · {p.rights
-            ? 'Rechte bestätigt'
-            : 'Rechte offen'}</small
-        >
+        {#if data.asset}<small
+            >{data.priorAsset !== data.asset ? 'Neues Foto' : 'Foto beibehalten'} · {p.rights
+              ? 'Rechte bestätigt'
+              : 'Rechte offen'}</small
+          >{/if}
         <a href={path}>Profil bearbeiten</a>
         {#if data.asset && ready(p)}
           <form method="POST" action="?/review" {@attach fromAction(enhance, () => submit)}>
@@ -342,9 +341,10 @@
         {:else}
           <EditorialReview kind="profile" content={p} prior={data.prior} readonly />
           <p role="alert">
-            Bitte Name oder Mitfutter-Katze, Geschichte, Foto, Rechte und Alternativtext ergänzen.
-            Jede Übersetzung benötigt Geschichte und Alternativtext. Ausgeblendete Profile können
-            keine Patenschaften anbieten.
+            Bitte Name oder Mitfutter-Katze, Geschichte, Foto und Alternativtext ergänzen.
+            {#if data.asset && !p.rights}Bitte die Bildrechte bestätigen.{/if}
+            Jede Übersetzung benötigt Geschichte und Alternativtext. Ausgeblendete Profile können keine
+            Patenschaften anbieten.
           </p>{/if}
       {:else}
         <p>

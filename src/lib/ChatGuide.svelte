@@ -289,6 +289,8 @@
     offer = resume.offer
     failed = resume.failed
     followup = resume.followup
+    // Older chats can be paused at a rights question for a text-only draft.
+    if (current?.name === 'rights' && !initial.includes(current)) advance()
     // Older chats stored a stand-alone sentence, never a full replacement.
     if (kind === 'profile' && resume.appendStory && offer) {
       archiveOffer()

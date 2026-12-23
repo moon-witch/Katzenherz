@@ -70,7 +70,7 @@ export async function visible(
     newer: (backwards ? extra : cursor !== undefined) ? posts[0].id : null,
   }
 }
-export async function readDraft(sql: Sql, author: string, id: string) {
+export async function readDraft(sql: Sql | TransactionSql, author: string, id: string) {
   const [draft] = await sql<
     Draft[]
   >`select u."correctionOf",u.id,u.animal,u.content,u.photo is not null as image,u.video is not null as video,u.duration,u.published,u.recipient,u.recipient is not null as personal,
@@ -147,6 +147,14 @@ export async function saveUpdate(
       await insertUpdate(tx, author, id, animal, recipient, content, photo, video)
     } else {
       await audience(tx, animal, recipient)
+      if (!photo && !video && !content.rights) {
+        const prior = await readDraft(tx, author, id)
+        content.rights =
+          prior.version === version &&
+          prior.recipient === recipient &&
+          prior.content.rights &&
+          ((prior.image && !dropPhoto) || (prior.video && !dropVideo))
+      }
       const [changed] =
         await tx`update supporter_updates set baseline=coalesce(baseline,content),edited=now(),version=gen_random_uuid(),approval=null,review=null,
  recipient=${recipient},content=${JSON.stringify(content)}::jsonb,photo=case when ${!!photo || dropPhoto} then ${photo?.id ?? null} else photo end,

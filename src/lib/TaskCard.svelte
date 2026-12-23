@@ -903,7 +903,7 @@
     line-height: 1.4;
     margin: 0;
   }
-  .manual .original :global(form label:has(input[type='checkbox'])) {
+  .manual .original :global(form label:not([hidden]):has(input[type='checkbox'])) {
     display: flex;
     align-items: center;
     padding: 10px;

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import MediaRights from '$lib/MediaRights.svelte'
   import EditorialReview from '$lib/EditorialReview.svelte'
   import { page } from '$app/state'
   import PreviewFrame from '$lib/PreviewFrame.svelte'
@@ -67,9 +68,7 @@
             value={p?.alt ?? data.cat.alt ?? ''}
           /></label
         >
-        <label class="choice"
-          ><input name="rights" type="checkbox" />Nutzungsrechte für die Gedenkseite geprüft</label
-        >
+        <MediaRights mandatory memorial confirmed={!!d?.photo && !!p?.rights} />
       {/if}
       <FieldTranslations
         >{#snippet fields(lang)}
@@ -100,7 +99,7 @@
     <a href={path + '/seite'}>Bearbeiten</a>
     <form class="paper" method="POST" action="?/review">
       <input type="hidden" name="version" value={d.version} />
-      <EditorialReview kind="memorial" content={p} />
+      <EditorialReview kind="memorial" media={!!d.photo} content={p} />
       <button disabled={offline}>Zur Vorschau</button>
     </form>
   {:else if d && p && d.approval}

@@ -82,7 +82,11 @@ export function steps(fields: Entry[], kind: PublicKind, hasPhoto: boolean) {
   const selectedFile = (key: string) =>
     fields.find((f) => f.name === key && f instanceof HTMLInputElement && f.files?.length)
   const hasMedia =
-    hasPhoto || selectedFile('photo') || selectedFile('camera') || selectedFile('video')
+    hasPhoto ||
+    fields.some((f) => f.name === 'photo' && f instanceof HTMLInputElement && f.checked) ||
+    selectedFile('photo') ||
+    selectedFile('camera') ||
+    selectedFile('video')
   const important = [
     'recipient',
     'message',
@@ -104,7 +108,7 @@ export function steps(fields: Entry[], kind: PublicKind, hasPhoto: boolean) {
   return fields
     .filter((f) => {
       if (f.name === 'alt') return !!hasMedia
-      if (f.name === 'rights') return !!hasMedia || f.required
+      if (f.name === 'rights') return !f.labels?.[0]?.hidden
       if (f.name === 'transcript') return !!selectedFile('video')
       if (f.name === 'de-videoAlt')
         return !!(selectedFile('video') && (selectedFile('photo') || selectedFile('camera')))

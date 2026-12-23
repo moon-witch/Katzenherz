@@ -1,4 +1,5 @@
 <script lang="ts">
+  import MediaRights from '$lib/MediaRights.svelte'
   import ConfirmButton from '$lib/ConfirmButton.svelte'
   import CampaignDetails from './CampaignDetails.svelte'
   import EditorialReview from '$lib/EditorialReview.svelte'
@@ -68,7 +69,7 @@
       >Versionsverlauf →</a
     >{/if}
   {#if d?.restoredFrom && !d.published}<p role="status">
-      Wiederhergestellter Entwurf · Rechte, Texte und Sprachen erneut prüfen.
+      Wiederhergestellter Entwurf · Texte und Sprachen erneut prüfen.
     </p>{/if}
   {#if form?.problem}<p role="alert">{form.problem}</p>{/if}
   {#if offline}<p role="alert">
@@ -145,7 +146,7 @@
           >
         </section>
         <section>
-          <h2>Foto und Bildrechte</h2>
+          <h2>Foto</h2>
           {#if d?.photo}<img
               src={'/api/campaigns/' + d.version + '?preview=1'}
               alt={p?.alt ?? ''}
@@ -158,10 +159,7 @@
             /></label
           >
           <label>Alternativtext<input name="alt" maxlength="300" value={p?.alt ?? ''} /></label>
-          <label class="choice"
-            ><input name="rights" required type="checkbox" value="yes" />Nutzungsrechte für Text und
-            Bilder bestätigt</label
-          >
+          <MediaRights mandatory />
           <FieldTranslations
             >{#snippet fields(lang)}
               <label
@@ -243,6 +241,7 @@
         <input name="version" type="hidden" value={d.version} />
         <EditorialReview
           kind="campaign"
+          media={!!d.photo}
           content={{
             ...p,
             target: money(data.locale, d.target),

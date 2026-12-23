@@ -32,6 +32,7 @@
   function choose(node: HTMLInputElement) {
     target.files = node.files
     file = node.files?.[0]
+    confirmed = false
     target.dispatchEvent(new Event('input', { bubbles: true }))
     target.dispatchEvent(new Event('change', { bubbles: true }))
   }
