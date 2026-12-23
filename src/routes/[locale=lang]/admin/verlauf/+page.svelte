@@ -251,7 +251,6 @@
             (data.entity ? '&entity=' + data.entity : '') +
             (data.kind ? '&kind=' + data.kind : '')}>Ältere Einträge →</a
       >{/if}
-    {#if data.subject}<a class="inline" href={'/' + data.locale + '/admin'}>Zurück zu Heute</a>{/if}
   </div>
 </section>
 

@@ -630,6 +630,7 @@ test('workspace', async ({ page, browserName }) => {
     await expect(page.locator('.highlight')).toHaveAttribute('data-event', eventId!)
     if (path === events[0][0]) await expectEntry(page, 'panel')
     await expect(page.locator('.highlight h2')).toHaveText(label)
+    await expect(page.locator('[data-tab-content] a[href="/de/admin"]')).toHaveCount(0)
     if (label === 'Update veröffentlicht') {
       await expect(page.locator('.detail')).toContainText(story)
       await capture('event')
@@ -677,6 +678,8 @@ test('workspace', async ({ page, browserName }) => {
   ]) {
     const res = await page.goto('/de/admin/' + path)
     expect(res?.status(), path).toBe(200)
+    await expect(page.locator('[data-tab-content] a[href="/de/admin"]')).toHaveCount(0)
+    await expect(page.locator('nav[aria-label="Redaktion"] a[href="/de/admin"]')).toHaveCount(1)
     if (path === 'beitraege') {
       const chart = page.locator('.trend')
       const day = chart.getByLabel('Tag auswählen')

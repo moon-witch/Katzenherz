@@ -15,7 +15,6 @@
   }
 </script>
 
-<a href={root}>← Redaktion</a>
 <h1>{cat.died ? 'Abschied von' : 'Lebensstatus von'} <em>{cat.name || 'Mitfutter-Katze'}</em></h1>
 {#if !cat.died}
   <section class="paper">

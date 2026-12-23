@@ -65,10 +65,7 @@
     öffentlichen Text.
   </p>{:else}
   <div class="finance">
-    <div class="switch">
-      <a href={'/' + data.locale + '/admin'}>← Redaktion</a>
-      <a href={'/' + data.locale} data-sveltekit-reload>{install[data.locale].site} →</a>
-    </div>
+    <a href={'/' + data.locale} data-sveltekit-reload>{install[data.locale].site} →</a>
     <a class="action" href={'/' + data.locale + '/admin/entwuerfe'}>Foto oder Video für Paten →</a>
     <h1>Vereinsseiten im <em>Chat</em></h1>
     <nav aria-label="Vereinsseiten">
@@ -201,12 +198,6 @@
 {/if}
 
 <style>
-  .switch {
-    display: flex;
-    justify-content: space-between;
-    gap: 12px;
-    flex-wrap: wrap;
-  }
   nav {
     display: flex;
     gap: 6px 16px;
