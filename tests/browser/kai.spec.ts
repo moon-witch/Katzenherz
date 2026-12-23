@@ -111,7 +111,7 @@ test('Kai release widgets and protected transitions', async ({ page, browserName
       new File([readFileSync('static/photos/cali.webp')], 'fixture.webp'),
     )
     const [pic] =
-      await sql`insert into story_revisions(entry,author,content,photo,checksum,approval,review,published) values(gen_random_uuid(),${id},${sql.json({ ...story, title: 'Fixture Photo', alt: 'Test photo' })},${photo.id},${photo.checksum},gen_random_uuid(),'{}',now()) returning version`
+      await sql`insert into story_revisions(entry,author,content,photo,checksum,approval,review,published) values(gen_random_uuid(),${id},${sql.json({ ...story, title: 'Fixture Photo', caption: 'Chania · KatzenHerz', alt: 'Test photo' })},${photo.id},${photo.checksum},gen_random_uuid(),'{}',now()) returning version`
     await media.release(photo.id, pic.version)
     const [dest] =
       await sql`insert into story_revisions(entry,author,content,approval,review,published) values(gen_random_uuid(),${id},${sql.json({ ...story, title: 'Fixture Target' })},gen_random_uuid(),'{}',now()) returning version`
@@ -291,16 +291,62 @@ test('Kai release widgets and protected transitions', async ({ page, browserName
     expect(
       await sql`select from notices n join supporter_updates p on p.id=n.target where p."correctionOf"=${post.id}`,
     ).toHaveLength(0)
+    for (const [name, place, file] of [
+      ['Eros', 'Chania', 'pirate'],
+      ['Lumi', 'Peristeri', 'amber'],
+    ]) {
+      const cat = crypto.randomUUID(),
+        rev = crypto.randomUUID()
+      const asset = await media.prepare(
+        new File([readFileSync(`static/photos/${file}.webp`)], 'fixture.webp'),
+      )
+      await sql`insert into locations(name) values(${place}) on conflict do nothing`
+      await sql`insert into animals(id,name,sex,"locationId",listed) select ${cat},${name},'w',id,true from locations where name=${place}`
+      await sql`insert into profiles(id,"animalId",author,story,"publishedAt",current,rights,photo,alt) values(${rev},${cat},${id},'Test',now(),true,true,${rev},'Testbild')`
+      await sql`insert into profile_assets(id,author,animal,checksum)values(${asset.id},${id},${cat},${asset.checksum})`
+      await sql`insert into profile_publications(operation,revision,asset,content,review,request)values(gen_random_uuid(),${rev},${asset.id},'{}','{}',gen_random_uuid())`
+      await media.release(asset.id, rev)
+    }
     await open('startseite')
+    await work.locator('select[name=chania]').selectOption({ label: 'Eros · Chania' })
+    await work.locator('select[name=peristeri]').selectOption({ label: 'Lumi · Peristeri' })
     await work.locator('select[name=story]').selectOption(pic.version)
     await work.getByText('Vorschau erstellen').click()
-    await expect(work.getByText('Fixture Photo')).toBeVisible()
+    const highlights = page.locator('.highlights')
+    const checkCards = async () => {
+      await expect(highlights.locator('h3')).toHaveText(['Fixture Photo', 'Eros', 'Lumi'])
+      await highlights.scrollIntoViewIfNeeded()
+      expect(
+        await highlights.evaluate(async (n) => {
+          await document.fonts.ready
+          await Promise.all([...n.querySelectorAll('img')].map((img) => img.decode()))
+          return (
+            n.scrollWidth <= n.clientWidth + 1 &&
+            [...n.querySelectorAll('a')].every(
+              (a) =>
+                a.querySelector('h3')!.getBoundingClientRect().top >=
+                a.querySelector('img')!.getBoundingClientRect().bottom,
+            )
+          )
+        }),
+      ).toBe(true)
+    }
+    await checkCards()
     expect(await sql`select from kai_compositions where published is not null`).toHaveLength(0)
     await work.getByText('Startseite freigeben').click()
     await page.locator('dialog.decision button').last().click()
     await expect(work.getByText('Freigegebene Auswahl')).toBeVisible()
     await page.goto('/de')
-    await expect(page.locator('.highlights')).toContainText('Fixture Photo')
+    const original = page.viewportSize()!
+    for (const width of [320, 390, 768, 1440]) {
+      await page.setViewportSize({ width, height: 960 })
+      await checkCards()
+      await highlights.screenshot({
+        path: info.outputPath('selection' + width + '.png'),
+        animations: 'disabled',
+      })
+    }
+    await page.setViewportSize(original)
     await open('auswahl')
     await work.getByText('Persönlichkeit', { exact: true }).click()
     await work.locator('[name=prior]').selectOption({ label: 'Freundlich' })
