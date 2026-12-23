@@ -58,6 +58,27 @@ test('Kai release widgets and protected transitions', async ({ page, browserName
     await expect(work).toBeVisible()
   }
   try {
+    await page.goto('/de/admin?assistant=1')
+    await panel.getByText('Alle Aufgabenbereiche').click()
+    const topics = panel.getByRole('region', { name: 'Alle Aufgabenbereiche' })
+    const buttons = topics.locator('button[aria-expanded]')
+    await expect(buttons).toHaveCount(6)
+    for (const width of [390, 768, 1440]) {
+      await page.setViewportSize({ width, height: width === 390 ? 844 : 960 })
+      const first = buttons.first()
+      await first.press('Enter')
+      await expect(topics.getByText('Lebensstatus prüfen')).toBeInViewport({ ratio: 1 })
+      await expect.poll(() => topics.evaluate((n) => n.scrollWidth - n.clientWidth)).toBeLessThan(2)
+      await page.screenshot({
+        path: info.outputPath('topics' + width + '.png'),
+        animations: 'disabled',
+      })
+      await first.press('Space')
+      await expect(topics.getByText('Profil bearbeiten')).toBeHidden()
+    }
+    await buttons.nth(2).click()
+    await topics.getByText('Startseite gestalten').click()
+    await expect(work.locator('select[name=story]')).toBeVisible()
     const [{ id }] = await sql`select id from users where email='editor@example.test'`
     const person = crypto.randomUUID(),
       animal = '00000000-0000-4000-8000-000000000011'

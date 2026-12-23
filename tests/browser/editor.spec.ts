@@ -267,6 +267,7 @@ test('F4 admin two supervised passkeys, rotation, replay, revocation and backup'
   expect(replay.status()).toBe(403)
   await page.locator('.launcher').click()
   await page.getByText('Alle Aufgabenbereiche').click()
+  await page.getByRole('button', { name: 'Geräte & Offline' }).click()
   await page.getByText('Zweites Gerät einrichten').click()
   await page.locator('[name=session]').fill(session)
   await page.getByText('Registrierung erlauben').click()

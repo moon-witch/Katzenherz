@@ -1,6 +1,9 @@
 import { test, expect } from 'vitest'
 import { pending } from '../../src/lib/kaiWork'
-import { lookupTitle, classify } from '../../src/lib/workspace'
+import { lookupTitle, classify, taskTopics, intents } from '../../src/lib/workspace'
+test('Kai groups every registered task exactly once', () => {
+  expect(taskTopics.flatMap((topic) => [...topic.items]).sort()).toEqual([...intents].sort())
+})
 test('route editorial commands locally and disambiguate by human choice', () => {
   for (const [request, id] of [
     ['Bitte bearbeite den Artikel „Zwei Katzen“', 'lookup'],

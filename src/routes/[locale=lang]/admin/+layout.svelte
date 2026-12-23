@@ -1,4 +1,5 @@
 <script lang="ts">
+  import TaskTopics from '$lib/TaskTopics.svelte'
   import { confirmAction } from '$lib/confirmAction'
   import { tabStrip, revealTab } from '$lib/tabMotion'
   import { page } from '$app/state'
@@ -925,16 +926,17 @@
             >
           {:else}<p>Keine passende Katze.</p>{/each}
         </section>
+      {:else if mode === 'all'}
+        <TaskTopics {choose} />
       {:else if mode !== 'queue' && mode !== 'clarify'}
-        {#if mode === 'all'}<h3>Alle Aufgabenbereiche</h3>{/if}
         <div class="suggestions" role="group" aria-label="Vorschläge">
-          {#each mode === 'all' ? intents : starters as id (id)}
+          {#each starters as id (id)}
             <button class="chip" onclick={() => choose(id)}>{tasks[id].label}</button>
           {/each}
         </div>
-        {#if mode !== 'all'}<button class="more" onclick={() => (mode = 'all')}
-            >Alle Aufgabenbereiche <Icon name="arrow" size={16} /></button
-          >{/if}
+        <button class="more" onclick={() => (mode = 'all')}
+          >Alle Aufgabenbereiche <Icon name="arrow" size={16} /></button
+        >
       {/if}
     </div>
     <form class="ask" onsubmit={send}>

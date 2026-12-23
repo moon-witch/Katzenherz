@@ -228,6 +228,30 @@ export const tasks = {
 } as const satisfies Record<string, Task>
 export type Intent = keyof typeof tasks
 export const intents = Object.keys(tasks) as Intent[]
+export const taskTopics = [
+  { title: 'Katzen & Profile', icon: 'paw', items: ['newCat', 'profile', 'options', 'memorial'] },
+  {
+    title: 'Patenschaften & Nachrichten',
+    icon: 'chat',
+    items: ['update', 'drafts', 'planner', 'reply'],
+  },
+  {
+    title: 'Website & Medien',
+    icon: 'image',
+    items: ['story', 'lookup', 'homepage', 'page', 'media', 'instagram'],
+  },
+  {
+    title: 'Spenden & Zahlungen',
+    icon: 'heart',
+    items: ['campaign', 'campaigns', 'payment', 'exceptions'],
+  },
+  {
+    title: 'Entwürfe & Freigaben',
+    icon: 'check',
+    items: ['backlog', 'translationQueue', 'restore', 'recover', 'withdrawal'],
+  },
+  { title: 'Geräte & Offline', icon: 'settings', items: ['capture', 'device'] },
+] as const satisfies readonly { title: string; icon: string; items: readonly Intent[] }[]
 // Editing a cat and writing to its sponsors have separate audiences.
 export function editsCat(input: string) {
   return (
