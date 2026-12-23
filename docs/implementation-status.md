@@ -4,6 +4,12 @@
 
 Local development and isolated staging are active. Production remains out of scope. The first local demonstration starts with a supervised editor passkey and a manually entered profile. A supporter can filter the catalogue, choose a heart, sign in with a Mailpit code, see the favourite in another authenticated context and remove it. A different account sees its own records only.
 
+## Compact assistant chat history · 23 December 2026
+
+[Release 8016f97](https://github.com/moon-witch/Katzenherz/actions/runs/51331740919) separates Fortsetzen and Abgeschlossen with counts and newest-first ordering. Completed chats open read-only transcripts. Short rows take about 51 px with independent 44 px delete targets. The existing completion flag and stored records are unchanged.
+
+Build, check, lint, 28 unit tests and six workspace checks passed. KH_DETAIL_CAPTURE=1 with the workspace suite produces .local/ongoing{width}.png at 320, 390 and 1440 px and .local/completed.png. Isolated desktop Chromium and mobile WebKit verified the filters, row sizing and delete cancellation. The synthetic key was revoked and test service removed. Shared staging health, access and navigation passed with twelve public samples unchanged.
+
 ## Anchored confirmations · 23 December 2026
 
 [Release 49ac9bb](https://github.com/moon-witch/Katzenherz/actions/runs/51329509349) names the chat in its delete overlay and uses the same decision panel for closing private threads and campaigns, cancelling sponsorships, revoking debit permission and replacing gift links. ESLint rejects browser prompts in application code. Keep explicit editorial reviews, consent and authentication steps separate.
