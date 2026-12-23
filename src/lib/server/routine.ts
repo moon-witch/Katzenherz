@@ -176,6 +176,7 @@ export async function reuse(
   }
   let revision: string
   if (kind === 'profile') {
+    if (!position) delete content.placeholder
     content.rights = false
     await tx`insert into profile_assets(id,author,animal,checksum)values(${asset},${actor},${id},${photo.checksum})`
     const [draft] =

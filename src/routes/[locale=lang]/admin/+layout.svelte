@@ -33,7 +33,7 @@
   import Icon from '$lib/Icon.svelte'
   import TaskCard from '$lib/TaskCard.svelte'
   import { when } from '$lib/giving'
-  import { mediaURL } from '$lib/profile'
+  import { mediaURL, placeholderIcon } from '$lib/profile'
   setContext('resumeKai', (id: string) => resume(id))
   setContext('noteDrafts', new Map<string, string>())
   let { data, children } = $props()
@@ -878,7 +878,9 @@
   </div>
   {#if saved && mode !== 'history'}
     {#if saved === 'Gespeichert' || saved === 'Speichert …'}
-      <span class="sync" role="status">{saved}</span>
+      <span class="sync" role="status"
+        >{saved === 'Gespeichert' ? 'Chat gespeichert' : 'Chat wird gespeichert …'}</span
+      >
     {:else}
       <button class="sync" onclick={() => void flush()}>{saved}</button>
     {/if}
@@ -1053,7 +1055,7 @@
           <label>Katze oder Standort<input type="search" bind:value={query} /></label>
           {#each matches as c (c.id)}
             <button class="line" onclick={() => selectCat(c)}>
-              {#if c.photo}<img src={mediaURL(c.photo, false, 480)} alt="" />{/if}
+              <img src={c.photo ? mediaURL(c.photo, false, 480) : placeholderIcon} alt="" />
               <span>
                 {c.name} · {c.location}
                 {#if intent === 'update' && !c.active}

@@ -7,7 +7,7 @@
   import Icon from './Icon.svelte'
   import { discovery } from './discovery'
   import { giving } from './giving'
-  import { mediaURL } from './profile'
+  import { placeholderIcon, mediaURL } from './profile'
   import { gallery, messages, type Locale } from './i18n'
   let {
     cat,
@@ -80,7 +80,9 @@
             <Icon name="heart" size={17} />
           </div>
           <Stamp city={cat.location} />{/if}
-      {:else}<div class="photo">{t.photo}</div>{/if}
+      {:else}<div class="photo">
+          <img src={placeholderIcon} width="120" height="120" alt={t.photo} />
+        </div>{/if}
       <div class="heart"><Favourite {locale} {cat} {preview} /></div>
     </div>
     {#if photos.length > 1}
@@ -208,6 +210,14 @@
   }
   .photo {
     display: grid;
+    place-items: center;
+    background: var(--kh-palette-mist);
+  }
+  .picture .photo img {
+    width: 42%;
+    height: auto;
+    aspect-ratio: 1;
+    object-fit: contain;
   }
   article:not(.detail) {
     position: relative;

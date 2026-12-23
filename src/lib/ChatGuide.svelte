@@ -182,6 +182,10 @@
     select(next)
   }
   function record(f: Entry) {
+    if (f.name === 'listed' && valueOf(f) === 'Nein' && field('available')) {
+      assign(field('available')!, 'no')
+      completed.push('available')
+    }
     completed.push(f.name)
     const local = !allowed[kind].includes(f.name)
     lines.push(
@@ -735,9 +739,18 @@
                 >
               {/if}{/each}
           {/if}
-          {#if !current.required || valueOf(current)}
+          {#if current.name === 'name' && kind === 'newCat' && field('colony')}
+            <button
+              class="pill"
+              onclick={() => {
+                assign(field('colony')!, 'yes')
+                record(current!)
+              }}>Mitfutter-Katze ohne Namen</button
+            >
+          {/if}
+          {#if (!current.required && !['story', 'alt', 'transcript', 'de-videoAlt'].includes(current.name) && !(kind === 'newCat' && current.name === 'name')) || (current.value.trim() && current.checkValidity())}
             {#if current.type !== 'checkbox'}<button
-                class="pill"
+                class={valueOf(current) ? 'pill' : 'skipQuestion'}
                 onclick={() => current && record(current)}
                 >{valueOf(current) ? 'So lassen' : 'Überspringen'}</button
               >{/if}
@@ -776,17 +789,18 @@
       <section class="summary" aria-label="Zusammenfassung">
         <div class="intro">
           <h3>Deine Zusammenfassung</h3>
-          {#if ai && automatic && language === 'de' && (kind !== 'clarify' || (path.startsWith('/entwuerfe/') && field('recipient')?.value === 'shared') || path.endsWith('/seite'))}
-            <p>
-              Beim Speichern erstellt OpenAI die Fassungen für Deutsch (Schweiz), Englisch und
-              Griechisch. Bitte prüfe alle Sprachen vor der Freigabe.
-            </p>
+          {#if path.startsWith('/posteingang')}
+            <p>Nur für diese Unterhaltung. Prüfe deine Antwort vor dem Senden.</p>
+          {:else}
+            <p>Prüfe deine Angaben. Mit „Ändern“ kannst du sie anpassen.</p>
+            {#if ai && automatic && language === 'de' && (kind !== 'clarify' || (path.startsWith('/entwuerfe/') && field('recipient')?.value === 'shared') || path.endsWith('/seite'))}
+              <p class="translation">
+                <strong>Übersetzungen</strong>OpenAI bereitet beim Speichern Deutsch (Schweiz),
+                Englisch und Griechisch vor. Prüfe alle Fassungen vor der Freigabe.
+              </p>
+            {/if}
+            <p>Erst deine Freigabe veröffentlicht den Entwurf.</p>
           {/if}
-          <p>
-            {path.startsWith('/posteingang')
-              ? 'Nur für diese Unterhaltung. Vor dem Senden nochmals prüfen.'
-              : 'Bestätige den Entwurf für die Vorschau. Die Veröffentlichung gibst du danach separat frei.'}
-          </p>
         </div>
         {#each choices.filter((item) => item.type !== 'file' || valueOf(item)) as item (item.name)}
           <button
@@ -805,22 +819,6 @@
           ? 'Antwort prüfen'
           : 'Entwurf speichern und prüfen'}</button
       >{/if}
-    {#if !waiting && !offer && !followup}
-      {#if !list && current}
-        <button
-          class="pill"
-          onclick={() => {
-            list = true
-            current = undefined
-            answer = ''
-            problem = ''
-          }}>Angabe ändern</button
-        >
-        {#if current && !path.startsWith('/posteingang')}<button class="pill" onclick={save}
-            >Als Entwurf sichern</button
-          >{/if}
-      {/if}
-    {/if}
     {#if problem}<p role="alert">{problem}</p>{/if}
     {#if failed}<button
         class="pill"
@@ -895,6 +893,32 @@
   .summary .intro {
     background: var(--kh-palette-mist);
     padding: 16px;
+  }
+  .summary .intro p {
+    white-space: normal;
+    line-height: 1.5;
+    margin: 8px 0 0;
+  }
+  .translation {
+    border-block: 1px solid var(--kh-border-divider);
+    padding-block: 10px;
+  }
+  .translation strong {
+    display: block;
+    margin-bottom: 3px;
+  }
+  button.skipQuestion,
+  button.skipQuestion:hover {
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+    padding: 0 6px;
+    font-size: 14px;
+    color: var(--kh-text-accent);
+    width: auto;
+  }
+  button.skipQuestion:hover {
+    text-decoration: underline;
   }
   .summary h3 {
     margin: 0;

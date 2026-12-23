@@ -23,6 +23,7 @@ export function selection(path: string) {
   const [route, query] = path.split('?')
   const params = new URLSearchParams(query)
   const [, area, id, sub] = route.split('/')
+  if (area === 'werkstatt' && id === 'auswahl' && params.has('field')) return
   if (area === 'werkstatt' && params.has('entity'))
     return receipt('Eintrag ausgewählt', 'Prüfe die Angaben vor dem nächsten Schritt.')
   if (
@@ -57,6 +58,8 @@ export function confirmed(area: string, action: string, data: FormData): Message
       return receipt('Vorschau vorbereitet', 'Prüfe die Zusammenstellung vor der Freigabe.')
     case 'releaseHome':
       return receipt('Startseite freigegeben', 'Die Auswahl ist jetzt öffentlich.')
+    case 'addOption':
+      return receipt('Auswahl gespeichert', 'Die Option steht für alle Profile zur Verfügung.')
     case 'maintain':
       return receipt(
         'Auswahlliste aktualisiert',

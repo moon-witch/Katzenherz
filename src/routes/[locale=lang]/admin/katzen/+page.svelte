@@ -1,6 +1,11 @@
 <script lang="ts">
-  import { mediaURL } from '$lib/profile'
+  import { placeholderIcon, mediaURL } from '$lib/profile'
   let { data } = $props()
+  const photos = $derived(new Map(data.roster.map((c) => [c.id, c.photo])))
+  function thumbnail(id: string) {
+    const photo = photos.get(id)
+    return photo ? mediaURL(photo, false, 480) : placeholderIcon
+  }
   let query = $state('')
   let root = $derived('/' + data.locale + '/admin/katzen/')
 </script>
@@ -14,12 +19,7 @@
       .toLowerCase()
       .includes(query.trim().toLowerCase())) as item (item.id)}
     <div class="row">
-      {#each data.roster.filter((c) => c.id === item.id && c.photo) as cat (cat.id)}{#if cat.photo}<img
-            width="52"
-            height="52"
-            src={mediaURL(cat.photo, false, 480)}
-            alt=""
-          />{/if}{/each}
+      <img width="52" height="52" src={thumbnail(item.id)} alt="" />
       <a class="animal" href={root + item.id}
         ><span
           >{item.name || 'Mitfutter-Katze'} · {item.location}<br /><small

@@ -1,5 +1,12 @@
+import { error } from '@sveltejs/kit'
 import type { Sql, TransactionSql } from 'postgres'
-import { optionKey, type ProfileOptions, type OptionField } from '../profileOptions'
+import {
+  findOption,
+  cleanOption,
+  optionKey,
+  type ProfileOptions,
+  type OptionField,
+} from '../profileOptions'
 
 export async function profileOptions(sql: Sql | TransactionSql) {
   const options: ProfileOptions = {
@@ -43,4 +50,29 @@ export async function profileOptions(sql: Sql | TransactionSql) {
     options[field].sort((a, b) => a.localeCompare(b, 'de'))
   }
   return options
+}
+
+export async function addOption(
+  sql: TransactionSql,
+  actor: string,
+  field: OptionField,
+  raw: string,
+  requestId: string,
+) {
+  const value = cleanOption(raw)
+  if (!value || value.length > (field === 'location' ? 100 : 200) || /\p{Cc}/u.test(value))
+    error(400)
+  await sql`select pg_advisory_xact_lock(hashtextextended('kai-options',9))`
+  const existing = findOption((await profileOptions(sql))[field], value)
+  if (existing) return existing
+  const key = optionKey(value)
+  if ((await sql`select from kai_options where field=${field} and key=${key}`).length) error(409)
+  const [created] =
+    await sql`insert into profile_options(field,key,value) values(${field},${key},${value}) on conflict(field,key) do nothing returning id`
+  if (created) {
+    await sql`insert into audit(actor,action,target,request) values(${actor},'profile-option-added',${created.id},${requestId})`
+    return value
+  }
+  const [row] = await sql`select value from profile_options where field=${field} and key=${key}`
+  return row.value as string
 }

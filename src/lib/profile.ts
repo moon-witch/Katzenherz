@@ -27,7 +27,9 @@ export function translationsFrom(data: FormData) {
   return translations
 }
 export const extraPhotos = [0, 1, 2, 3] as const
+export const placeholderIcon = '/icons/app-512.png'
 export const profile = z.object({
+  placeholder: z.boolean().optional(),
   gallery: z
     .array(
       z.object({
@@ -77,10 +79,27 @@ export const blank: Profile = {
   available: false,
 }
 export function ready(p: Profile) {
-  return (
-    Object.values(p.translations ?? {}).every((t) => !!(t.story && t.alt)) &&
-    !!((p.name || p.colony) && p.story && p.alt && p.rights && (!p.available || p.listed))
-  )
+  return profileIssues(p).length === 0
+}
+export function profileIssues(p: Profile) {
+  const issues: string[] = []
+  if (!p.name && !p.colony) issues.push('Gib einen Namen an oder wähle „Mitfutter-Katze“.')
+  if (!p.location) issues.push('Wähle einen Standort.')
+  if (!p.story) issues.push('Ergänze die Geschichte auf Deutsch.')
+  if (!p.placeholder && !p.alt) issues.push('Ergänze den Alternativtext zum Titelbild.')
+  if ((!p.placeholder || p.gallery?.length) && !p.rights)
+    issues.push('Bestätige die Nutzungsrechte für die Fotos.')
+  if (!p.listed && p.available)
+    issues.push('Blende das Profil ein oder deaktiviere „Patenschaft möglich“.')
+  const names = { 'de-CH': 'Deutsch (Schweiz)', en: 'Englisch', el: 'Griechisch' }
+  for (const lang of alternatives) {
+    const t = p.translations[lang]
+    if (!t) continue
+    if (!t.story) issues.push(names[lang] + ' · Ergänze die Geschichte.')
+    if (!p.placeholder && !t.alt)
+      issues.push(names[lang] + ' · Ergänze den Alternativtext zum Titelbild.')
+  }
+  return issues
 }
 export const languageDecision = z.object({
   de: z.literal('approved'),

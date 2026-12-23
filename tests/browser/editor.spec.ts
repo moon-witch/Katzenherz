@@ -406,7 +406,11 @@ async function review(page: Page) {
     await expect(checks).toHaveAttribute('required', '')
   }
   for (const box of await checks.all()) await box.check()
-  await page.getByText('Zur Vorschau', { exact: true }).click()
+  await page
+    .getByText((await current(page)).includes('/katzen/') ? 'Zur Freigabe' : 'Zur Vorschau', {
+      exact: true,
+    })
+    .click()
   await expect(page.locator('.taskcard')).toHaveAttribute('data-path', /step=preview/)
   if ((await current(page)).includes('/entwuerfe/'))
     await expect(page.getByText('Empfänger prüfen')).toBeVisible()
@@ -502,7 +506,10 @@ test('W1 D2 V4 D8 D3 D7 S1 S3 profile → favourite → sponsorship → private 
   const animal = edit.split('/').pop()!
   const live = '/de/katzen/' + animal
   const visitor = await browser.newPage()
-  const previewImage = await page.locator('main img').first().getAttribute('src')
+  const previewImage = await page
+    .locator('.taskcard .shots img[src*="preview=1"]')
+    .first()
+    .getAttribute('src')
   const extras = page.locator('main figure img')
   await expect(extras).toHaveCount(2)
   for (const image of await extras.all()) {
@@ -534,9 +541,17 @@ test('W1 D2 V4 D8 D3 D7 S1 S3 profile → favourite → sponsorship → private 
     ).status(),
   ).toBe(400)
   await capture('review')
+  const greekPreview = await page.context().newPage()
+  await greekPreview.goto(
+    (await page.getByRole('link', { name: /Vorschau der Seite öffnen/ }).getAttribute('href'))!,
+  )
+  await greekPreview
+    .getByRole('navigation', { name: 'Vorschausprache' })
+    .locator('[href*="lang=el"]')
+    .click()
+  await expect(greekPreview.locator('article')).toContainText('Στα γερμανικά')
+  await greekPreview.close()
   await review(page)
-  await page.locator('.languages').getByText('el', { exact: true }).click()
-  await expect(page.locator('article')).toContainText('Στα γερμανικά')
   await capture('preview')
   const stale = await page.context().newPage()
   await preferDetailedFields(stale)
@@ -553,9 +568,17 @@ test('W1 D2 V4 D8 D3 D7 S1 S3 profile → favourite → sponsorship → private 
   expect((await visitor.request.get(live)).status()).toBe(404)
   await stale.close()
   await page.goto(edit + '?step=review')
+  const publicPreview = await page.context().newPage()
+  await publicPreview.goto(
+    (await page.getByRole('link', { name: /Vorschau der Seite öffnen/ }).getAttribute('href'))!,
+  )
+  await publicPreview
+    .getByRole('navigation', { name: 'Vorschausprache' })
+    .locator('[href*="lang=en"]')
+    .click()
+  await expect(publicPreview.locator('article')).toContainText('Elio plays by the window.')
+  await publicPreview.close()
   await review(page)
-  await page.locator('.languages').getByText('en', { exact: true }).click()
-  await expect(page.locator('article')).toContainText('Elio plays by the window.')
   const version = await page.locator('[name=version]').inputValue()
   const approval = await page.locator('[name=approval]').inputValue()
   await page.locator('.final button').click()
@@ -1161,6 +1184,15 @@ async function farewell(
   await editor.getByText('Todesfall prüfen').click()
   const date = editor.locator('[name=died]')
   await date.fill((await date.getAttribute('max'))!)
+  const place = editor.locator('[name=location]')
+  await place.fill('Falscher Standort')
+  await editor.locator('[name=identity]').fill(animal.slice(-8))
+  await editor.locator('[name=confirm]').check()
+  await editor.getByText('Todesfall verbindlich erfassen').click()
+  await expect(editor.getByRole('alert')).toContainText('Standort stimmt nicht')
+  expect((await visitor.request.get('/de/katzen/' + animal)).status()).toBe(200)
+  await date.fill((await date.getAttribute('max'))!)
+  await place.fill((await place.getAttribute('placeholder'))!)
   await editor.locator('[name=identity]').fill('00000000')
   await editor.locator('[name=confirm]').check()
   await editor.getByText('Todesfall verbindlich erfassen').click()
@@ -1168,6 +1200,7 @@ async function farewell(
   await expect(editor.locator('.receipt').filter({ hasText: 'Todesfall erfasst' })).toHaveCount(0)
   expect((await visitor.request.get('/de/katzen/' + animal)).status()).toBe(200)
   await date.fill((await date.getAttribute('max'))!)
+  await place.fill((await place.getAttribute('placeholder'))!)
   await editor.locator('[name=identity]').fill(animal.slice(-8))
   await editor.locator('[name=confirm]').check()
   await editor.getByText('Todesfall verbindlich erfassen').click()

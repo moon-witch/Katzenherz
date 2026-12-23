@@ -142,6 +142,22 @@
           href={path + '?field=' + key}>{names[key]}</a
         >{/each}
     </nav>
+    <details>
+      <summary
+        >{info.field === 'location' ? 'Standort hinzufügen' : 'Persönlichkeit hinzufügen'}</summary
+      >
+      <form method="POST" action="?/addOption">
+        <input type="hidden" name="field" value={info.field} />
+        <label
+          >Neue Option<input
+            name="value"
+            required
+            maxlength={info.field === 'location' ? 100 : 200}
+          /></label
+        >
+        <button name="confirm" value="addOption">Dauerhaft hinzufügen</button>
+      </form>
+    </details>
     <form method="GET">
       <input type="hidden" name="field" value={info.field} />
       <label
@@ -201,6 +217,7 @@
       >{:else}<small>Noch keine Änderungen.</small>{/each}
   {:else}
     {#each info.log.filter((l) => l.id === entity) as log (log.id)}
+      <a href={path + '?field=' + log.field}>Zurück zur Auswahlliste</a>
       <strong>{log.prior} → {log.replacement ?? 'Stillgelegt'}</strong>
       <p>
         Betroffene Fassungen zum Zeitpunkt der Änderung. Vorhandene Entwürfe werden nicht
@@ -208,7 +225,8 @@
       </p>
       {#each log.affected as row (row.version)}<article>
           <b>{row.name} · {row.place}</b>
-          {#if !log.replacement || row.draft}<a href={'/' + locale + '/admin/katzen/' + row.id}
+          {#if !log.replacement || row.draft}<a
+              href={'/' + locale + '/admin/katzen/' + row.id + '?optionsFrom=' + log.id}
               >Profil prüfen</a
             >
           {:else}<form method="POST" action="?/adjust">

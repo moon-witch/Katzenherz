@@ -36,7 +36,9 @@
   let before = $derived(versions(prior ?? previous?.(), kind === 'page'))
   let after = $derived(versions(content, kind === 'page'))
   const scope = $derived({
-    profile: 'Tier, Standort, Quelle, Änderungen, Bilder, Rechte und Sichtbarkeit',
+    profile: media
+      ? 'Tier, Standort, Änderungen, Bilder, Rechte und Sichtbarkeit'
+      : 'Tier, Standort, Änderungen und Sichtbarkeit',
     story:
       'Geschichte, Ort, Autor, ' +
       (after.de?.source ? 'Quelle, ' : '') +

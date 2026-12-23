@@ -72,16 +72,27 @@ export const actions = {
   record: async ({ locals, params, request, url }) => {
     const id = uuid(params.animalId)
     const fields = await request.formData()
+    const location = String(fields.get('location') ?? '').trim()
     const date = z.iso.date().safeParse(fields.get('died'))
     if (
+      !location ||
       !date.success ||
       fields.get('confirm') !== 'stop' ||
       fields.get('identity') !== id.slice(-8)
     )
-      return fail(400, { problem: 'Datum, Bestätigung und Kennung prüfen.' })
-    const changed = await locals.db.$client.begin(async (tx) =>
-      stop(tx, id, await requireEditor(tx, locals), date.data, locals.requestId),
-    )
+      return fail(400, { problem: 'Standort, Datum, Bestätigung und Kennung prüfen.' })
+    const changed = await locals.db.$client.begin(async (tx) => {
+      const actor = await requireEditor(tx, locals)
+      const [match] =
+        await tx`select a.id from animals a join locations l on a."locationId"=l.id where a.id=${id} and lower(l.name)=lower(${location}) for update of a`
+      if (!match) return null
+      return stop(tx, id, actor, date.data, locals.requestId)
+    })
+    if (changed === null)
+      return fail(409, {
+        problem:
+          'Der Standort stimmt nicht mit dem Profil überein. Bitte prüfe die Katze und ihren Standort.',
+      })
     if (!changed)
       return fail(409, {
         problem: 'Datum oder Status prüfen. Der Fall wurde nicht erneut erfasst.',

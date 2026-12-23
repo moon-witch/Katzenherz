@@ -13,8 +13,14 @@
   import WritingHelp from '$lib/WritingHelp.svelte'
   import { fromAction } from 'svelte/attachments'
   import { enhance } from '$app/forms'
-  import { locales } from '$lib/i18n'
-  import { mediaURL, extraPhotos, ready, decision, localCopy } from '$lib/profile'
+  import {
+    mediaURL,
+    extraPhotos,
+    ready,
+    profileIssues,
+    placeholderIcon,
+    localCopy,
+  } from '$lib/profile'
   import Card from '$lib/Card.svelte'
   let { data, form } = $props()
   let p = $derived(data.content)
@@ -43,14 +49,12 @@
 
 <svelte:window onoffline={() => (offline = true)} ononline={() => (offline = false)} />
 {#if !data.assistant && page.url.searchParams.has('vorschau')}<PreviewFrame version={data.version}
-    >{#if data.asset}<Card
-        detail
-        preview
-        locale={data.lang}
-        cat={{ ...localCopy(p, data.lang), id: data.id, photo: data.asset, saved: false }}
-      />{:else}<h1>{p.name}</h1>
-      <p>{p.story}</p>
-      <small>Foto fehlt</small>{/if}</PreviewFrame
+    ><Card
+      detail
+      preview
+      locale={data.lang}
+      cat={{ ...localCopy(p, data.lang), id: data.id, photo: data.asset, saved: false }}
+    /></PreviewFrame
   >{:else if !data.assistant}
   {#key data.id}<CatDetails {data} />{/key}
 {:else if data.deletion && data.prior}
@@ -88,7 +92,6 @@
     <a href={path}>Zurück zum Profil</a>
   </section>
 {:else}
-  {#if data.step !== 'edit'}<a href={base}>← Unsere Katzen</a>{/if}
   {#if form?.message}<p role="alert">
       {form.message} <a href={path} data-sveltekit-reload>Neu laden</a>
     </p>{/if}
@@ -192,7 +195,10 @@
         </section>
         <section class="paper">
           <h2>Fotos und Bildtexte</h2>
-          {#if data.asset}<img src={mediaURL(data.asset, true)} alt={p.alt} />{/if}
+          <img
+            src={data.asset ? mediaURL(data.asset, true) : placeholderIcon}
+            alt={p.placeholder ? 'KatzenHerz' : p.alt}
+          />
           <label
             >Foto · JPEG, PNG oder WebP bis 8 MiB<input
               name="photo"
@@ -250,7 +256,10 @@
             >0 für keine Auswahl. Die ersten drei offenen Profile erscheinen nach aufsteigender
             Nummer.</small
           >
-          <MediaRights photo={!!data.asset || !!p.gallery?.length} confirmed={p.rights} />
+          <MediaRights
+            photo={(!!data.asset && !p.placeholder) || !!p.gallery?.length}
+            confirmed={p.rights}
+          />
           <label
             ><input type="checkbox" name="listed" checked={p.listed} /> Öffentlich sichtbar</label
           >
@@ -327,70 +336,62 @@
         >{/if}
     </div>
   {:else}
-    <h1>{data.step === 'review' ? 'Prüfung' : 'Vorschau & Zusammenfassung'}</h1>
-    {#if data.step === 'preview' && data.asset}
-      <div class="languages">
-        {#each locales as lang (lang)}<a
-            aria-current={lang === data.lang ? 'page' : undefined}
-            href={path + '?step=preview&lang=' + lang}>{lang}</a
-          >{/each}
-      </div>
-      <Card
-        detail
-        preview
-        locale={data.lang}
-        cat={{ ...localCopy(p, data.lang), id: data.id, photo: data.asset, saved: false }}
-      />
-    {/if}
+    {#if data.step === 'review'}<h1>Prüfung</h1>{/if}
     <section class="paper">
-      <h2>{p.name || 'Mitfutter-Katze'} · {p.location}</h2>
-      <p>
-        {p.listed ? 'Öffentlich sichtbar' : 'Profil ausblenden'} · {p.available
-          ? 'Patenschaft möglich'
-          : 'Patenschaft geschlossen'}
-      </p>
       {#if data.step === 'review'}
+        <h2>{p.name || 'Mitfutter-Katze'} · {p.location}</h2>
+        <p>
+          {p.listed ? 'Öffentlich sichtbar' : 'Profil ausblenden'} · {p.available
+            ? 'Patenschaft möglich'
+            : 'Patenschaft geschlossen'}
+        </p>
         <div class="shots">
-          {#if data.asset}<img src={mediaURL(data.asset, true)} alt={p.alt} />{/if}
+          <img
+            src={data.asset ? mediaURL(data.asset, true) : placeholderIcon}
+            alt={p.placeholder ? 'KatzenHerz' : p.alt}
+          />
           {#each p.gallery ?? [] as shot (shot.asset)}<figure>
               <img src={mediaURL(shot.asset, true, 480)} alt={shot.alt} />
               <figcaption>{shot.alt}</figcaption>
             </figure>{/each}
         </div>
-        {#if data.asset}<small
+        {#if p.placeholder}<p>
+            Kein Titelbild hochgeladen. Das KatzenHerz-Symbol erscheint als Platzhalter.
+          </p>
+        {:else if data.asset}<small
             >{data.priorAsset !== data.asset ? 'Neues Foto' : 'Foto beibehalten'} · {p.rights
               ? 'Rechte bestätigt'
               : 'Rechte offen'}</small
           >{/if}
+        {#if !ready(p)}
+          <div class="missing" role="alert">
+            <strong>Entwurf gespeichert. Für die Freigabe fehlt noch</strong>
+            <ul>
+              {#each profileIssues(p) as issue (issue)}<li>{issue}</li>{/each}
+            </ul>
+          </div>
+        {/if}
         <a href={path}>Profil bearbeiten</a>
-        {#if data.asset && ready(p)}
+        {#if ready(p)}
           <form method="POST" action="?/review" {@attach fromAction(enhance, () => submit)}>
             <input type="hidden" name="version" value={data.version} />
             <EditorialReview
               kind="profile"
+              media={!p.placeholder || !!p.gallery?.length}
               content={p}
               prior={data.prior}
               audience={p.listed ? 'public' : 'withdrawn'}
             />
-            <button disabled={busy || offline}>Zur Vorschau</button>
+            <button disabled={busy || offline}>Zur Freigabe</button>
           </form>
         {:else}
           <EditorialReview kind="profile" content={p} prior={data.prior} readonly />
-          <p role="alert">
-            Bitte Name oder Mitfutter-Katze, Geschichte, Foto und Alternativtext ergänzen.
-            {#if data.asset && !p.rights}Bitte die Bildrechte bestätigen.{/if}
-            Jede Übersetzung benötigt Geschichte und Alternativtext. Ausgeblendete Profile können keine
-            Patenschaften anbieten.
-          </p>{/if}
+        {/if}
       {:else}
-        <p>
-          {#each locales as lang (lang)}{lang} · {decision(p, lang) === 'approved'
-              ? 'Geprüft'
-              : 'Deutsch mit Hinweis'}<br />{/each}
-        </p>
         <a href={path + '?step=review'}>Zurück zur Prüfung</a>
         <FinalReview
-          subject={p.name || 'Mitfutter-Katze'}
+          heading="Profil freigeben?"
+          subject={(p.name || 'Mitfutter-Katze') + ' · ' + p.location}
           placement={p.listed
             ? 'Öffentlich · Profil und Galerie' + (p.featured && p.available ? ' · Startseite' : '')
             : 'Profil ausblenden · Bestehende Patenschaften bleiben erhalten'}
@@ -408,6 +409,16 @@
 {/if}
 
 <style>
+  .missing {
+    padding: 14px;
+    background: var(--kh-palette-petal);
+    border-radius: 14px;
+    margin: 12px 0;
+  }
+  .missing ul {
+    margin: 6px 0 0;
+    padding-left: 1.2em;
+  }
   .erasure {
     display: grid;
     gap: 14px;
@@ -511,9 +522,6 @@
     display: flex;
     gap: 20px;
     margin-block: 1rem;
-  }
-  .languages a[aria-current] {
-    text-decoration: underline;
   }
   @media (max-width: 760px) {
     .columns {

@@ -397,7 +397,7 @@ test('Kai release widgets and protected transitions', async ({ page, browserName
     await expect(gallerySave).toBeDisabled()
     await gallery.getByLabel('Alternativtext').fill('Eros im Garten')
     await gallery.getByRole('checkbox').check()
-    await expect(panel.locator('.sync')).toHaveText('Gespeichert')
+    await expect(panel.locator('.sync')).toHaveText('Chat gespeichert')
     await page.reload()
     await expect(gallery.getByLabel('Alternativtext')).toHaveValue('Eros im Garten')
     await expect(gallerySave).toBeEnabled()
@@ -418,9 +418,16 @@ test('Kai release widgets and protected transitions', async ({ page, browserName
     const reader = await page.context().newPage()
     await reader.goto(profilePath!)
     await expect(reader.locator('.strip button')).toHaveCount(0)
+    const galleryPreview = await page.context().newPage()
+    await galleryPreview.goto(
+      (await panel.getByRole('link', { name: /Vorschau der Seite öffnen/ }).getAttribute('href'))!,
+    )
+    await expect(galleryPreview.locator('.strip button')).toHaveCount(2)
+    await galleryPreview.close()
     await panel.locator('form[action="?/review"] input[type=checkbox]').check()
-    await panel.getByText('Zur Vorschau', { exact: true }).click()
-    await expect(panel.locator('.strip button')).toHaveCount(2)
+    await panel.getByText('Zur Freigabe', { exact: true }).click()
+    await expect(panel.getByRole('link', { name: /Vorschau der Seite öffnen/ })).toHaveCount(0)
+    await expect(panel.locator('.strip button')).toHaveCount(0)
     await panel.getByText('Profil freigeben', { exact: true }).click()
     await expect
       .poll(async () => {
@@ -450,7 +457,7 @@ test('Kai release widgets and protected transitions', async ({ page, browserName
     await panel.getByRole('button', { name: /Eros · Chania/ }).click()
     const hide = panel.getByRole('region', { name: 'Profil ausblenden' })
     await expect(hide).toContainText('Bestehende Patenschaften')
-    await expect(panel.locator('.sync')).toHaveText('Gespeichert')
+    await expect(panel.locator('.sync')).toHaveText('Chat gespeichert')
     await page.reload()
     await hide.getByText('Ausblenden als Entwurf prüfen').click()
     await expect(panel.locator('.taskcard')).toHaveAttribute('data-path', /step=review/)
@@ -551,7 +558,7 @@ test('Kai release widgets and protected transitions', async ({ page, browserName
     await expect(panel).toContainText(first)
     await expect(panel).toContainText(question)
     await expect(panel).toContainText('den ganzen beitrag')
-    await expect(panel.locator('.sync')).toHaveText('Gespeichert')
+    await expect(panel.locator('.sync')).toHaveText('Chat gespeichert')
     await page.reload()
     for (const width of [1440, 768, 390]) {
       await page.setViewportSize({ width, height: width === 390 ? 844 : 960 })
@@ -605,13 +612,56 @@ test('Kai release widgets and protected transitions', async ({ page, browserName
     await expect(panel.getByText('✓ Entwurf verworfen')).toBeVisible()
     expect(await sql`select from kai_campaigns where campaign=${campaignId}`).toHaveLength(0)
     await page.setViewportSize(original)
+    const iconCat = crypto.randomUUID()
+    const savedIcon = await page.request.post('/de/admin/katzen/neu?/save', {
+      headers: { Origin: new URL(page.url()).origin, Accept: 'text/html' },
+      maxRedirects: 0,
+      form: {
+        id: iconCat,
+        name: 'Test Mauzi',
+        location: 'Chania',
+        sex: 'unknown',
+        birth: '',
+        personality: 'Freundlich',
+        story: 'Testprofil ohne Foto',
+        alt: '',
+        caption: '',
+        listed: 'on',
+        'en-story': 'Test profile',
+      },
+    })
+    expect(savedIcon.status()).toBe(303)
+    await page.goto('/de/admin/katzen/' + iconCat + '?step=review&assistant=1')
+    await expect(panel.getByText(/KatzenHerz-Symbol/)).toBeVisible()
+    await expect(panel.locator('.missing')).toHaveCount(0)
+    await panel.locator('form[action="?/review"] input[type=checkbox]').check()
+    await panel.getByText('Zur Freigabe', { exact: true }).click()
+    await panel.getByText('Profil freigeben', { exact: true }).click()
+    await expect
+      .poll(async () => (await sql`select from animals where id=${iconCat}`).length)
+      .toBe(1)
+    await page.goto('/de/katzen/' + iconCat)
+    await page.locator('article .picture img').evaluate((img: HTMLImageElement) => img.decode())
     await open('auswahl')
+    await work.getByText('Standort hinzufügen').click()
+    await work.locator('input[name=value]').fill('Testort')
+    await work.getByText('Dauerhaft hinzufügen').click()
+    await expect(work.locator('select[name=prior]')).toHaveValue('Testort')
     await work.getByText('Persönlichkeit', { exact: true }).click()
+    await expect(work.getByText('Persönlichkeit hinzufügen')).toBeVisible()
+    await expect(panel.getByText('Hier sind die passenden Einträge.')).toHaveCount(0)
     await work.locator('[name=prior]').selectOption({ label: 'Freundlich' })
     await work.getByText('Verwendung prüfen').click()
     await work.locator('[name=replacement]').fill('Freundlich und sanft')
     await work.getByText('Liste ändern').click()
     await page.locator('dialog.decision button').last().click()
+    await expect(work).toContainText('Freundlich → Freundlich und sanft')
+    await work
+      .locator('article')
+      .filter({ hasText: 'Test Mauzi' })
+      .getByText('Änderung entwerfen')
+      .click()
+    await panel.getByText('Zurück zu den betroffenen Profilen').click()
     await expect(work).toContainText('Freundlich → Freundlich und sanft')
     await open('medien')
     await work.locator('.libraryItem').filter({ hasText: 'Fixture Photo' }).click()

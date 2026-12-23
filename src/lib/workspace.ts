@@ -51,7 +51,7 @@ export function lookupTitle(input: string) {
 }
 export const tasks = {
   homepage: tool('startseite', 'Startseite gestalten', 'compose', 'releaseHome'),
-  options: tool('auswahl', 'Profiloptionen pflegen', 'maintain', 'adjust'),
+  options: tool('auswahl', 'Profiloptionen pflegen', 'addOption', 'maintain', 'adjust'),
   media: tool('medien', 'Öffentliche Fotos verwenden', 'reuse'),
   lookup: tool('suche', 'Artikel oder Aktion suchen', 'filter'),
   withdrawal: tool('ruecknahme', 'Veröffentlichung zurückziehen', 'withdraw'),

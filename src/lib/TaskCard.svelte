@@ -281,6 +281,9 @@
       )
     })
     if (!entry) throw Error()
+    const source = card?.url.searchParams.get('optionsFrom')
+    if (source && card?.url.pathname === url.pathname && !url.searchParams.has('optionsFrom'))
+      url.searchParams.set('optionsFrom', source)
     const fresh = new URL(url)
     fresh.searchParams.set('_card', crypto.randomUUID())
     const [component, response] = await Promise.all([entry[1](), preloadData(fresh.href)])
@@ -323,7 +326,10 @@
     const section = url.pathname.slice(base.length)
     baseVersion = JSON.stringify([version, info.head, info.base, info.row?.version, info.draft?.id])
     const pageDraft = section.startsWith('/seiten/') && !!info.draft
-    if (version && (pageDraft || info.step === 'preview' || info.step === 'review')) {
+    if (
+      version &&
+      (pageDraft || (info.step === 'preview' && parts[0] !== 'katzen') || info.step === 'review')
+    ) {
       const preview = new URL(url)
       preview.searchParams.delete('assistant')
       preview.searchParams.delete('step')
@@ -539,7 +545,10 @@
             label: languages[lang],
             value: body.get(lang) === 'fallback' ? 'Deutsch mit Hinweis' : 'Fassung geprüft',
           })),
-          text: 'Du hast alle Sprachfassungen und Angaben bestätigt. Prüfe jetzt die Vorschau.',
+          text:
+            area === 'katzen'
+              ? 'Alle Angaben und Sprachen geprüft. Du kannst das Profil jetzt freigeben.'
+              : 'Du hast alle Sprachfassungen und Angaben bestätigt. Prüfe jetzt die Vorschau.',
           local: true,
         })
       } else {
@@ -633,6 +642,15 @@
   onsubmitcapture={submit}
   data-sveltekit-preload-data="off"
 >
+  {#if card?.url.searchParams.get('optionsFrom') && card.url.pathname.startsWith(base + '/katzen/')}
+    <a
+      class="backchat"
+      href={base +
+        '/werkstatt/auswahl?entity=' +
+        encodeURIComponent(card.url.searchParams.get('optionsFrom')!)}
+      >Zurück zu den betroffenen Profilen</a
+    >
+  {/if}
   {#if !card && !problem && !done}
     {#each opening as line, i (i)}<ChatLine {line} />{/each}
     <Thinking />

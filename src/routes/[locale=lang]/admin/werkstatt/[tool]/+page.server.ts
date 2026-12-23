@@ -1,5 +1,6 @@
 import { error, fail, isHttpError, redirect } from '@sveltejs/kit'
 import { z } from 'zod'
+import { addOption } from '$lib/server/profileOptions'
 import { routine, releaseHome, prepareHome, adjust, reuse, maintain } from '$lib/server/routine'
 import { donationAmount } from '$lib/server/quote'
 import { requireEditor } from '$lib/server/editor'
@@ -145,6 +146,7 @@ function toolsKeys() {
 const commands = {
   compose: 'startseite',
   releaseHome: 'startseite',
+  addOption: 'auswahl',
   maintain: 'auswahl',
   adjust: 'auswahl',
   reuse: 'medien',
@@ -158,7 +160,7 @@ function command(action: keyof typeof commands): Actions[string] {
   return async ({ locals, request, params }) => {
     if (!locals.editor || commands[action] !== params.tool) error(403)
     const form = await request.formData()
-    const version = ['maintain', 'compose', 'reuse'].includes(action)
+    const version = ['addOption', 'maintain', 'compose', 'reuse'].includes(action)
       ? crypto.randomUUID()
       : z.uuid().safeParse(form.get('version')).data
     if (!version || form.get('confirm') !== action)
@@ -174,13 +176,24 @@ function command(action: keyof typeof commands): Actions[string] {
         } else if (action === 'releaseHome') {
           await releaseHome(tx, actor, version)
           next += '?entity=' + version
+        } else if (action === 'addOption') {
+          const field = z.enum(['location', 'personality']).parse(form.get('field'))
+          const value = await addOption(
+            tx,
+            actor,
+            field,
+            z.string().max(400).parse(form.get('value')),
+            locals.requestId,
+          )
+          next += '?field=' + field + '&prior=' + encodeURIComponent(value)
+          return
         } else if (action === 'maintain') {
           target = await maintain(tx, actor, form)
           next += '?entity=' + target
         } else if (action === 'adjust') {
           const id = z.uuid().safeParse(form.get('animal')).data ?? error(422)
           target = await adjust(tx, actor, version, id)
-          next = '/katzen/' + id
+          next = '/katzen/' + id + '?optionsFrom=' + version
         } else if (action === 'reuse') {
           const saved = await reuse(tx, actor, form, locals.media)
           next = saved.path
@@ -216,6 +229,7 @@ function command(action: keyof typeof commands): Actions[string] {
     } catch (e) {
       if (
         !(e instanceof z.ZodError) &&
+        !isHttpError(e, 400) &&
         !isHttpError(e, 409) &&
         !isHttpError(e, 422) &&
         !(e instanceof Error && 'code' in e && e.code === '23505')
@@ -234,6 +248,7 @@ function command(action: keyof typeof commands): Actions[string] {
 export const actions = {
   compose: command('compose'),
   releaseHome: command('releaseHome'),
+  addOption: command('addOption'),
   maintain: command('maintain'),
   adjust: command('adjust'),
   reuse: command('reuse'),

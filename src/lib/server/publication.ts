@@ -73,7 +73,10 @@ export async function workingCopy(locals: App.Locals, id: string) {
     prior,
     base: (draft ? draft.base : live.revision) as string | null,
     version: draft?.version ?? null,
-    content: draft?.content ?? prior ?? blank,
+    content:
+      draft && !draft.asset
+        ? { ...draft.content, placeholder: true }
+        : (draft?.content ?? prior ?? blank),
     asset: (draft ? draft.asset : live.asset) as string | null,
     approval: draft?.approval ?? null,
     review: draft?.review ?? null,
@@ -143,6 +146,10 @@ export async function saveDraft(
       gallery.push({ asset, alt, translations })
     }
     content.gallery = gallery
+    // Only the server can mark a cover as the association icon.
+    if (!upload && (previous?.placeholder || !(draft?.asset ?? prior?.asset)))
+      content.placeholder = true
+    else delete content.placeholder
     if (!upload && !extras.some((extra) => extra.photo) && previous?.rights) content.rights = true
     if (upload)
       await tx`insert into profile_assets(id,author,animal,checksum) values(${upload.id},${actor},${id},${upload.checksum})`
@@ -155,11 +162,18 @@ export async function saveDraft(
 
 export async function reviewDraft(locals: App.Locals, id: string, version: string, review: Review) {
   await locals.db.$client.begin(async (tx) => {
-    const { draft } = await lock(tx, locals, id)
-    check(draft && draft.version === version && draft.asset && ready(draft.content))
+    const { draft, actor } = await lock(tx, locals, id)
+    check(draft && draft.version === version)
+    if (!draft.asset) draft.content.placeholder = true
+    check(ready(draft.content))
     check(alternatives.every((l) => review.languages[l] === decision(draft.content, l)))
     check(review.audience === (draft.content.listed ? 'public' : 'withdrawn'))
     await current(tx, id, draft.base)
+    if (!draft.asset) {
+      const icon = await locals.media.placeholder()
+      await tx`insert into profile_assets(id,author,animal,checksum) values(${icon.id},${actor},${id},${icon.checksum})`
+      await tx`update profile_drafts set asset=${icon.id},content=jsonb_set(content,'{placeholder}','true') where animal=${id}`
+    }
     await tx`update profile_drafts set approval=gen_random_uuid(),review=${JSON.stringify(review)}::jsonb where animal=${id}`
   })
 }

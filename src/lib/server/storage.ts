@@ -4,6 +4,8 @@ import {
   GetObjectCommand,
   PutObjectCommand,
 } from '@aws-sdk/client-s3'
+import { readFile } from 'node:fs/promises'
+import { placeholderIcon } from '../profile'
 import { multipart } from './multipart'
 import { createHash } from 'node:crypto'
 import sharp from 'sharp'
@@ -71,6 +73,18 @@ export function storage(config: z.infer<typeof webConfig>) {
     },
     poster: (id: string) => stage.read(id + '/poster'),
     clip: (id: string, range?: string) => originals.stream(id + '/playback', range),
+    async placeholder() {
+      const icon = await readFile('build/client' + placeholderIcon).catch(() =>
+        readFile('static' + placeholderIcon),
+      )
+      const image = await sharp(icon)
+        .resize(300, 300)
+        .extend({ top: 210, bottom: 210, left: 210, right: 210, background: '#edf1e8' })
+        .flatten({ background: '#edf1e8' })
+        .png()
+        .toBuffer()
+      return this.prepare(new File([new Uint8Array(image)], 'katzenherz.png'))
+    },
     async prepare(file: File) {
       if (file.size > 8 * 1024 * 1024) error(413)
       const input = Buffer.from(await file.arrayBuffer())

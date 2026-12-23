@@ -35,7 +35,8 @@ export function versions(content: unknown, page = false): Versions {
     for (const key of Object.keys(fieldNames)) {
       const value = source[key]
       if (typeof value === 'string') fields[key] = value
-      if (typeof value === 'boolean' && key !== 'rights') fields[key] = value ? 'Ja' : 'Nein'
+      if (typeof value === 'boolean' && key !== 'rights' && key !== 'placeholder')
+        fields[key] = value ? 'Ja' : 'Nein'
       if (typeof value === 'number') fields[key] = String(value)
     }
     if (fields.sex)

@@ -1,11 +1,15 @@
 <script lang="ts">
   import type { Snippet } from 'svelte'
-  let { subject, placement, children }: { subject: string; placement: string; children: Snippet } =
-    $props()
+  let {
+    subject,
+    placement,
+    children,
+    heading = 'Letzte Prüfung',
+  }: { subject: string; placement: string; heading?: string; children: Snippet } = $props()
 </script>
 
 <section class="final">
-  <h2>Letzte Prüfung</h2>
+  <h2>{heading}</h2>
   <strong>{subject}</strong>
   <p>{placement}</p>
   <p>Vier Sprachfassungen inklusive bestätigter Rückfälle auf Deutsch. Keine Benachrichtigung.</p>

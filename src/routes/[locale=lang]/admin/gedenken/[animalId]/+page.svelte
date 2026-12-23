@@ -49,6 +49,19 @@
           href={path + '?step=confirm'}>Todesfall prüfen</a
         >
       {:else if data.assistant}<form method="POST" action="?/record">
+          <label
+            >Standort aus dem Profil bestätigen<input
+              name="location"
+              required
+              maxlength="100"
+              autocomplete="off"
+              placeholder={cat.location}
+            /></label
+          >
+          <small
+            >Gib „{cat.location}“ ein, um die richtige Katze zu bestätigen. Gemeint ist der Standort
+            im Profil, nicht der Sterbeort.</small
+          >
           <label>Todestag<input type="date" name="died" max={cat.today} required /></label>
           <label
             >Kennung {data.animal.slice(-8)} eingeben<input
@@ -58,8 +71,8 @@
             /></label
           >
           <label class="choice"
-            ><input name="confirm" type="checkbox" value="stop" required />Identität, Ort und
-            Todestag geprüft. Dieser Schritt kann hier nicht rückgängig gemacht werden.</label
+            ><input name="confirm" type="checkbox" value="stop" required />Identität, Profilstandort
+            und Todestag geprüft. Dieser Schritt kann hier nicht rückgängig gemacht werden.</label
           >
           <button>Todesfall verbindlich erfassen</button>
           <a href={path}>Abbrechen</a>
