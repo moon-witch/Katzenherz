@@ -10,6 +10,9 @@
     assistantLabel,
     classify,
     removalTarget,
+    profileRemoval,
+    unsupportedRequest,
+    hideProfile,
     lookupTitle,
     editsCat,
     galleryRequest,
@@ -19,7 +22,7 @@
     views,
     type Intent,
   } from '$lib/workspace'
-  import { askOpenAI, sensitive, type Suggestion } from '$lib/dialog'
+  import { askOpenAI, sensitive, unavailable, type Suggestion } from '$lib/dialog'
   import { sections, association } from '$lib/association'
   import { onDestroy } from 'svelte'
   import { ChatStorage, Recorder, forget, ticket, type Ticket } from '$lib/chatStorage'
@@ -449,7 +452,7 @@
     if (shared) return start('/entwuerfe/neu?animal=' + c.id)
     start((intent === 'memorial' ? '/gedenken/' : '/katzen/') + c.id)
   }
-  function chooseGallery() {
+  function chooseProfile() {
     // A resumed clarification can name the cat several messages before the upload request.
     const named = lines
       .filter((line) => line.role === 'user')
@@ -462,6 +465,8 @@
     query = message = ''
     mode = 'select'
   }
+  const deletionReply =
+    'Das dauerhafte Löschen eines Profils ist leider noch nicht verfügbar. Bitte frag Joshua, ob er diese Funktion ergänzen kann. Ich kann das Profil stattdessen auf der Website ausblenden. Bestehende Patenschaften bleiben erhalten.'
   const lastRequest = $derived(lines.findLast((line) => line.role === 'user')?.text ?? '')
   function openRemoval(kind: 'campaigns' | 'withdrawal') {
     cancel()
@@ -508,6 +513,20 @@
             .map((line) => line.text)
             .join(' ')
         : ''
+    const profileAction = profileRemoval(input, previous)
+    if (profileAction || unsupportedRequest(input)) {
+      const turn: Message = { role: 'user', text: input, local: true }
+      lines = mode === 'clarify' ? [...lines, turn] : [turn]
+      message = ''
+      if (profileAction === 'hide') return chooseProfile()
+      mode = 'clarify'
+      lines.push({
+        role: 'assistant',
+        local: true,
+        text: profileAction ? deletionReply : unavailable,
+      })
+      return
+    }
     const removal = removalTarget(input, previous)
     if (removal) {
       const turn: Message = { role: 'user', text: input, local: true }
@@ -522,7 +541,7 @@
       const line: Message = { role: 'user', text: input, local: true }
       if (mode === 'clarify') lines.push(line)
       else lines = [line]
-      return chooseGallery()
+      return chooseProfile()
     }
     const id = classify(input)
     const local =
@@ -546,9 +565,15 @@
       selected = named.map((c) => c.id)
       query = named.length ? '' : input
     } else {
-      lines = [{ role: 'user', text: input, local: true }]
-      mode = 'all'
-      message = 'Welche Aufgabe meinst du? Bitte wähle einen Bereich.'
+      const turn: Message = { role: 'user', text: input, local: true }
+      lines = mode === 'clarify' ? [...lines, turn] : [turn]
+      mode = 'clarify'
+      message = ''
+      lines.push({
+        role: 'assistant',
+        local: true,
+        text: offline ? 'Du bist offline. Versuche es mit Verbindung erneut.' : unavailable,
+      })
     }
   }
   setContext('openOfflineUploads', () => {
@@ -932,6 +957,14 @@
               {line.text}
             </p>{/each}
           {#if thinking}<Thinking /><button class="chip" onclick={cancel}>Abbrechen</button>
+          {:else if lines.at(-1)?.text === deletionReply || profileRemoval(lastRequest) === 'delete'}
+            <button
+              class="chip"
+              onclick={() => {
+                lines.push({ role: 'user', text: hideProfile, local: true })
+                chooseProfile()
+              }}>{hideProfile}</button
+            >
           {:else if removalTarget(lastRequest) === 'clarify'}
             <div class="kaiWidget choiceWidget">
               <p>Welchen Beitrag meinst du?</p>
@@ -941,7 +974,7 @@
               >
             </div>
           {:else if galleryRequest(lastRequest)}
-            <button class="chip" onclick={chooseGallery}>Galeriefoto hinzufügen</button>
+            <button class="chip" onclick={chooseProfile}>Galeriefoto hinzufügen</button>
           {/if}
         </div>
       {:else if mode !== 'queue'}{#each lines as line, i (i)}<p
@@ -996,7 +1029,13 @@
         </section>
       {:else if mode === 'select'}
         <section class="choiceWidget kaiWidget" aria-label="Katze auswählen">
-          <h2>{addingPhoto ? 'Galeriefoto hinzufügen' : tasks[intent].label}</h2>
+          <h2>
+            {addingPhoto
+              ? 'Galeriefoto hinzufügen'
+              : intent === 'profile' && profileRemoval(lastRequest) === 'hide'
+                ? hideProfile
+                : tasks[intent].label}
+          </h2>
           <p>Für welche Katze?</p>
           {#if selected.length}<button
               class="chip"

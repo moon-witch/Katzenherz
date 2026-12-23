@@ -282,6 +282,32 @@ const removeAction =
   /(?:lösch|loesch|entfern|verwerf|verwirf|zurückzieh|zurücknehm|beend|abschlie[ßs]|schlie[ßs]|deaktivier|stopp|ausblend)/i
 const moneyTopic =
   /zahlung|abgleich|paypal|twint|iban|rechnung|geldbetrag|spendenbeitrag|mitgliedsbeitrag|buchung|erstattung|transaktion/i
+// Check unsupported operations before a keyword such as "Startseite" opens another task.
+export function unsupportedRequest(input: string) {
+  return /newsletter.*(?:send|verschick|versand)|(?:send|verschick).*newsletter|(?:veröffentlichung|publikation).*(?:planen|terminieren)|(?:zeitgesteuert|automatisch um \d+).*veröffentlichen|(?:adminrechte|redakteursrechte).*(?:vergeben|erteilen|entziehen)/i.test(
+    input,
+  )
+}
+export const hideProfile = 'Profil ausblenden'
+export function profileRemoval(input: string, previous = '') {
+  const subject = /\b(?:(?:katzen)?profil(?:s|e)?|katze|kater)\b/i
+  const part =
+    /foto|bild|galerie|geschichte|text|absatz|wort|information|angabe|detail|entwurf|eintrag|aktion|kampagne|update|beitrag|konto|passkey|standort|persönlichkeit|name|überschrift|titel|beschreibung|video|startseite|profiloption/i
+  if (
+    part.test(input) ||
+    /\b(?:nicht|kein\w*)\s+(?:mehr\s+)?(?:lösch|entfern|ausblend)/i.test(input)
+  )
+    return
+  const whole = /\b(?:ganz\w*|komplett\w*|gesamt\w*|vollständig\w*|alles)\b/i.test(input)
+  const hide = /ausblend|blende?.*aus\b|verberg|nicht mehr (?:öffentlich|sichtbar|anzeigen)/i.test(
+    input,
+  )
+  const remove = /lösch|loesch|entfern/i.test(input)
+  const prior = subject.test(previous) && /lösch|loesch|entfern|ausblend/i.test(previous)
+  if (!subject.test(input) && !(prior && (whole || hide || remove))) return
+  if (hide) return 'hide'
+  if (remove || (prior && whole)) return 'delete'
+}
 export function removalTarget(input: string, previous = '') {
   if (moneyTopic.test(input) || /instagram|privat|passkey|konto/i.test(input)) return
   const post = /\b(?:beitrags?|beiträge)\b/i.test(input)

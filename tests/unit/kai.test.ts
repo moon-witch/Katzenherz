@@ -1,6 +1,25 @@
 import { test, expect } from 'vitest'
 import { pending } from '../../src/lib/kaiWork'
-import { removalTarget, lookupTitle, classify, taskTopics, intents } from '../../src/lib/workspace'
+import {
+  profileRemoval,
+  unsupportedRequest,
+  removalTarget,
+  lookupTitle,
+  classify,
+  taskTopics,
+  intents,
+} from '../../src/lib/workspace'
+test('unsupported requests and hiding profiles stay distinct from field edits', () => {
+  expect(unsupportedRequest('Versende einen Newsletter zur Startseite')).toBe(true)
+  expect(unsupportedRequest('Aktion auf der Startseite ändern')).toBe(false)
+  const request = 'ich möchte das profil von miau löschen'
+  expect(profileRemoval(request)).toBe('delete')
+  expect(profileRemoval('komplett löschen', request)).toBe('delete')
+  expect(profileRemoval('das gesamte profil löschen')).toBe('delete')
+  expect(profileRemoval('Profil von Miau ausblenden')).toBe('hide')
+  expect(profileRemoval('Foto aus dem Profil entfernen')).toBeUndefined()
+  expect(profileRemoval('Profil nicht löschen')).toBeUndefined()
+})
 test('campaign follow-ups never default to donations', () => {
   expect(classify('Spendenaktion auf der Startseite ändern')).toBe('homepage')
   expect(classify('Hauptaktion wechseln')).toBe('homepage')

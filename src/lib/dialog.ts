@@ -4,6 +4,8 @@ import { locales } from './i18n'
 
 // Only proposed public text and public subject names. No route, HTML, receipt,
 // recipient, permission, review, payment, identifier or executable action fields.
+export const unavailable =
+  'Diese Funktion ist leider noch nicht verfügbar. Bitte frag Joshua, ob er sie für dich ergänzen kann.'
 export const kinds = ['newCat', 'profile', 'story', 'campaign', 'page', 'clarify'] as const
 export const keys = [
   'name',

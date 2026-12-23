@@ -1,6 +1,6 @@
 import { test, expect } from 'vitest'
 import { planTurn } from '../../src/lib/server/assistant'
-import { suggestion, turn } from '../../src/lib/dialog'
+import { suggestion, turn, unavailable } from '../../src/lib/dialog'
 const input = turn.parse({
   instruction: 'Formuliere eine kurze Geschichte über Luna.',
   scope: 'story',
@@ -56,6 +56,32 @@ test('the model can propose a public draft without any action or permission tool
     expect(suggestion.safeParse({ ...reply, edits: [{ field, value: 'yes' }] }).success).toBe(false)
   }
   expect(suggestion.safeParse({ ...reply, url: '/admin' }).success).toBe(false)
+})
+test('unsupported operations return fixed guidance without proposed edits', async () => {
+  const result = await planTurn(
+    { ...input, scope: 'clarify', instruction: 'Erstelle einen Newsletter' },
+    'synthetic',
+    'test',
+    { input: null, output: null },
+    async () =>
+      Response.json({
+        status: 'completed',
+        output: [
+          {
+            type: 'function_call',
+            name: 'plan_editorial_turn',
+            arguments: JSON.stringify({ ...reply, intent: 'unsupported' }),
+          },
+        ],
+      }),
+  )
+  expect(result).toEqual({
+    intent: 'clarify',
+    subject: '',
+    section: '',
+    question: unavailable,
+    edits: [],
+  })
 })
 test('unapproved instructions, private context and secrets cannot enter the public model request', () => {
   for (const instruction of [

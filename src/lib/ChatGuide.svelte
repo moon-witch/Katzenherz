@@ -7,7 +7,7 @@
   import { leadInput, leadResult, splitLead } from './searchCopy'
   import { messages } from './i18n'
   import GalleryUpload from './GalleryUpload.svelte'
-  import { galleryRequest } from './workspace'
+  import { galleryRequest, profileRemoval, hideProfile, unsupportedRequest } from './workspace'
   import InlineFields from './InlineFields.svelte'
   import { receipt } from './workflow'
   import ChatLine from './ChatLine.svelte'
@@ -19,6 +19,7 @@
   import { enter, contextOf, followChat, type Message } from './chat'
   import {
     askOpenAI,
+    unavailable,
     allowed,
     profileContext,
     requestsAddition,
@@ -72,6 +73,17 @@
   const fields = untrack(() => inputs(form))
   const field = (name: string) => fields.find((f) => f.name === name)
   const supportsGallery = untrack(() => kind === 'profile' && !targeted.length && !!field('extra0'))
+  const visibility = untrack(
+    () => kind === 'profile' && !targeted.length && field('listed') && field('available'),
+  )
+  let hiding = $state(
+    untrack(
+      () =>
+        !!visibility &&
+        (resume?.hiding ??
+          profileRemoval(lines.findLast((l) => l.role === 'user')?.text ?? '') === 'hide'),
+    ),
+  )
   let gallery = $state(
     untrack(
       () =>
@@ -315,6 +327,7 @@
       completed: [...completed],
       list,
       gallery,
+      hiding,
       advanced,
       language: editLanguage,
       offer,
@@ -380,6 +393,11 @@
           offer?.edits.filter((old) => !result.edits.some((edit) => edit.field === old.field)) ?? []
         offer = { ...result, edits: [...unchanged, ...result.edits] }
       } else {
+        if (result.question === unavailable) {
+          followup = ''
+          lines.push({ role: 'assistant', local: true, text: unavailable })
+          return
+        }
         followup = result.question || 'Was soll ich am Text ändern?'
         lines.push({ role: 'assistant', text: followup })
       }
@@ -495,6 +513,31 @@
   function submitAnswer(retry = false) {
     if (!answer.trim() || waiting || busy) return
     const input = answer.trim()
+    if (unsupportedRequest(input)) {
+      lines.push(
+        { role: 'user', text: input, local: true },
+        { role: 'assistant', text: unavailable, local: true },
+      )
+      answer = ''
+      dirty()
+      return
+    }
+    const removal = visibility && profileRemoval(input)
+    if (removal) {
+      lines.push({ role: 'user', text: input, local: true })
+      answer = ''
+      if (removal === 'delete')
+        lines.push({
+          role: 'assistant',
+          text:
+            'Dauerhaft löschen? ' + unavailable + ' Du kannst das Profil stattdessen ausblenden.',
+          local: true,
+        })
+      hiding = true
+      dirty()
+      return
+    }
+    hiding = false
     if (supportsGallery && !offer && galleryRequest(input)) {
       lines.push({ role: 'user', text: input, local: true })
       answer = problem = followup = ''
@@ -587,6 +630,34 @@
     {#if notice}<p role="alert">{notice}</p>{/if}
     {#if waiting}<Thinking />
       <button class="pill" onclick={() => requestController?.abort()}>Abbrechen</button>
+    {:else if hiding}
+      <section class="summary kaiWidget" aria-label="Profil ausblenden">
+        <h3>{hideProfile}</h3>
+        <p>
+          Nach deiner Freigabe ist das Profil nicht mehr öffentlich sichtbar. Neue Patenschaften
+          sind dann nicht mehr möglich. Bestehende Patenschaften und die Profildaten bleiben
+          erhalten.
+        </p>
+        <button
+          disabled={busy}
+          onclick={() => {
+            assign(field('listed')!, 'no')
+            assign(field('available')!, 'no')
+            hiding = false
+            lines.push(receipt('Sichtbarkeit', 'Ausblenden zur Prüfung vorbereitet.'))
+            dirty()
+            save()
+          }}>Ausblenden als Entwurf prüfen</button
+        >
+        <button
+          class="pill"
+          disabled={busy}
+          onclick={() => {
+            hiding = false
+            dirty()
+          }}>Abbrechen</button
+        >
+      </section>
     {:else if offer}
       <div class="bubble proposal">
         <strong>Vorschlag · noch nicht übernommen</strong>

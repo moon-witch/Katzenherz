@@ -438,6 +438,28 @@ test('Kai release widgets and protected transitions', async ({ page, browserName
       await request.fill(message)
       await request.press('Enter')
     }
+    await askKai('Versende einen Newsletter zur Startseite')
+    await expect(
+      panel.getByText(/Diese Funktion ist leider noch nicht verfügbar.*Joshua/),
+    ).toBeVisible()
+    await askKai('ich möchte das profil von eros löschen')
+    await expect(panel.getByText(/dauerhafte Löschen.*Joshua/)).toBeVisible()
+    await askKai('komplett löschen')
+    await askKai('das gesamte profil löschen')
+    await panel.getByRole('button', { name: 'Profil ausblenden', exact: true }).click()
+    await panel.getByRole('button', { name: /Eros · Chania/ }).click()
+    const hide = panel.getByRole('region', { name: 'Profil ausblenden' })
+    await expect(hide).toContainText('Bestehende Patenschaften')
+    await expect(panel.locator('.sync')).toHaveText('Gespeichert')
+    await page.reload()
+    await hide.getByText('Ausblenden als Entwurf prüfen').click()
+    await expect(panel.locator('.taskcard')).toHaveAttribute('data-path', /step=review/)
+    expect(
+      (
+        await sql`select a.listed,d.content->>'listed' visibility,d.content->>'available' sponsorship from animals a join profile_drafts d on d.animal=a.id where a.name='Eros'`
+      )[0],
+    ).toMatchObject({ listed: true, visibility: 'false', sponsorship: 'false' })
+    await page.goto('/de/admin?assistant=1')
     const first = 'Ich möchte die Aktion Winter nicht mehr auf der Website'
     const question = 'Meinst du die komplette Aktion?'
     await page.route(

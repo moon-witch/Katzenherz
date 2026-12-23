@@ -10,6 +10,8 @@ Open **Kai (介) → Start → Alle Aufgabenbereiche** to browse 25 entries by t
 
 **Media rights** are requested when you add a photo or video, use an unverified import or change its audience. Text-only work skips this step. Previously confirmed media can stay in place during text edits.
 
+Kai offers **Profil ausblenden** when asked to permanently delete a cat profile. Select the cat, review the draft and approve separately to hide the profile and stop new sponsorships. Existing sponsorships and records remain. Permanent deletion is unavailable. For unsupported operations Kai directs editors to Joshua.
+
 **Choosing the right audience** matters when asking Kai to update a cat. Use **Profil bearbeiten** to change the public profile and **Update für Paten** to send news to supporters. Check the name and location before editing. If the cat has no active sponsors, Kai offers profile editing instead.
 
 ### Cats and supporter updates
