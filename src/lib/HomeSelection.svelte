@@ -35,7 +35,7 @@
             />
           {/if}
           {#if copy.language !== locale}<small>{messages[locale].fallback}</small>{/if}
-          <h3 lang={copy.language}>{copy.title}<Icon name="arrow" /></h3>
+          <h3 lang={copy.language}><Icon name="arrow" />{copy.title}</h3>
         </a>
       {/if}
       {#each picks as { region, cat } (region)}
@@ -48,7 +48,7 @@
               city=""
               src={mediaURL(cat.version, false, 480)}
             />
-            <h3>{cat.name}<Icon name="arrow" /></h3>
+            <h3><Icon name="arrow" />{cat.name}</h3>
           </a>
         {/if}{/each}
     </div>
@@ -81,14 +81,13 @@
   }
   h3 {
     margin: 0;
-    display: flex;
-    justify-content: space-between;
-    align-items: baseline;
-    gap: 8px;
+    display: flow-root;
     font: 400 clamp(22px, 2.4cqi, 30px)/1.16 var(--kh-family-display);
     letter-spacing: -0.04em;
   }
   h3 :global(svg) {
+    float: right;
+    margin-left: 8px;
     color: var(--kh-text-accent);
   }
   a:hover h3,

@@ -111,7 +111,7 @@ test('Kai release widgets and protected transitions', async ({ page, browserName
       new File([readFileSync('static/photos/cali.webp')], 'fixture.webp'),
     )
     const [pic] =
-      await sql`insert into story_revisions(entry,author,content,photo,checksum,approval,review,published) values(gen_random_uuid(),${id},${sql.json({ ...story, title: 'Fixture Photo', caption: 'Chania · KatzenHerz', alt: 'Test photo' })},${photo.id},${photo.checksum},gen_random_uuid(),'{}',now()) returning version`
+      await sql`insert into story_revisions(entry,author,content,photo,checksum,approval,review,published) values(gen_random_uuid(),${id},${sql.json({ ...story, title: 'Fixture Photo Katzenkinderzimmer', caption: 'Chania · KatzenHerz', alt: 'Test photo' })},${photo.id},${photo.checksum},gen_random_uuid(),'{}',now()) returning version`
     await media.release(photo.id, pic.version)
     const [dest] =
       await sql`insert into story_revisions(entry,author,content,approval,review,published) values(gen_random_uuid(),${id},${sql.json({ ...story, title: 'Fixture Target' })},gen_random_uuid(),'{}',now()) returning version`
@@ -314,7 +314,11 @@ test('Kai release widgets and protected transitions', async ({ page, browserName
     await work.getByText('Vorschau erstellen').click()
     const highlights = page.locator('.highlights')
     const checkCards = async () => {
-      await expect(highlights.locator('h3')).toHaveText(['Fixture Photo', 'Eros', 'Lumi'])
+      await expect(highlights.locator('h3')).toHaveText([
+        'Fixture Photo Katzenkinderzimmer',
+        'Eros',
+        'Lumi',
+      ])
       await highlights.scrollIntoViewIfNeeded()
       expect(
         await highlights.evaluate(async (n) => {
@@ -341,6 +345,13 @@ test('Kai release widgets and protected transitions', async ({ page, browserName
     for (const width of [320, 390, 768, 1440]) {
       await page.setViewportSize({ width, height: 960 })
       await checkCards()
+      if (width === 768) {
+        const lines = await highlights
+          .locator('h3')
+          .first()
+          .evaluate((h) => h.clientHeight / parseFloat(getComputedStyle(h).lineHeight))
+        expect(lines).toBeLessThan(2.1)
+      }
       await highlights.screenshot({
         path: info.outputPath('selection' + width + '.png'),
         animations: 'disabled',
