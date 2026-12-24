@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { liveSearch } from '$lib/liveSearch'
   import SearchHead from '$lib/SearchHead.svelte'
   import { labels as searchLabels } from '$lib/search'
   import { tick } from 'svelte'
@@ -80,7 +81,7 @@
     if (open && target instanceof Node && !panel.contains(target) && !trigger.contains(target))
       close()
   }
-  function submit(apply = false) {
+  function submit(apply = false, typing = false) {
     const fields = new FormData(form)
     const values = {
       ...(apply ? draft : v),
@@ -89,7 +90,7 @@
       page: '',
     }
     close()
-    void goto(base + searchSuffix(values))
+    void goto(base + searchSuffix(values), { keepFocus: typing, noScroll: typing })
   }
   afterNavigate(({ type, from }) => {
     close()
@@ -119,7 +120,7 @@
 <div class="tools">
   <h1 id="catalogue" tabindex="-1">{t.cats}</h1>
   <div class="edge" {@attach track}></div>
-  {#key JSON.stringify(v)}
+  {#key JSON.stringify({ ...v, q: undefined })}
     <form
       bind:this={form}
       method="get"
@@ -135,7 +136,8 @@
         maxlength="160"
         placeholder={d.search}
         aria-label={t.search}
-        defaultValue={v.q ?? ''}
+        value={v.q ?? ''}
+        {@attach liveSearch(() => submit(false, true))}
       />
       <button
         type="button"

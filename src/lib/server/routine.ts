@@ -92,36 +92,55 @@ export async function maintain(tx: TransactionSql, actor: string, f: FormData) {
     z.enum(['correct', 'merge', 'retire']).safeParse(f.get('operation')).data ?? error(422)
   const options = (await profileOptions(tx))[field]
   const prior = String(f.get('prior'))
-  if (!options.includes(prior)) error(409)
+  if (!options.includes(prior))
+    error(
+      409,
+      'Diese Option ist nicht mehr verfügbar. Öffne die Auswahlliste erneut und wähle den aktuellen Eintrag.',
+    )
   const rows = await affected(tx, field, prior)
-  if (stamp(rows) !== f.get('stamp')) error(409)
+  if (stamp(rows) !== f.get('stamp'))
+    error(
+      409,
+      'Die betroffenen Profile haben sich geändert. Klicke erneut auf „Verwendung prüfen“ und prüfe die Liste.',
+    )
   const replacement =
     operation === 'retire' ? null : cleanOption(String(f.get('replacement') ?? ''))
   if (replacement !== null) {
-    if (
-      !replacement ||
-      replacement === prior ||
-      replacement.length > (field === 'location' ? 100 : 200) ||
-      /\p{Cc}/u.test(replacement)
-    )
-      error(422)
-    if (
-      operation === 'merge'
-        ? !options.includes(replacement)
-        : options.some((o) => o !== prior && findOption([o], replacement))
-    )
-      error(422)
+    const max = field === 'location' ? 100 : 200
+    if (!replacement || replacement.length > max || /\p{Cc}/u.test(replacement))
+      error(422, 'Gib eine Bezeichnung mit 1 bis ' + max + ' Zeichen ohne Steuerzeichen ein.')
+    if (replacement === prior)
+      error(422, 'Die Schreibweise ist unverändert. Gib eine neue Schreibweise ein.')
+    if (operation === 'merge' && !options.includes(replacement))
+      error(
+        409,
+        'Das Ziel ist nicht mehr verfügbar. Wähle einen anderen Eintrag zum Zusammenführen.',
+      )
     if (operation === 'correct') {
+      const match = findOption(options, replacement)
+      if (match && match !== prior)
+        error(
+          422,
+          '„' +
+            match +
+            '“ gibt es bereits. Wähle „Zusammenführen“ und dann „' +
+            match +
+            '“ als Ziel.',
+        )
       if (
+        optionKey(prior) !== optionKey(replacement) &&
         (await tx`select from kai_options where field=${field} and key=${optionKey(replacement)}`)
           .length
       )
-        error(409)
+        error(
+          409,
+          'Diese Bezeichnung wurde früher ersetzt oder stillgelegt. Prüfe „Bisherige Änderungen“ und wähle eine andere Schreibweise.',
+        )
       await tx`insert into profile_options(field,key,value)values(${field},${optionKey(replacement)},${replacement}) on conflict(field,key) do update set value=excluded.value`
     }
   }
   const [row] =
-    await tx`insert into kai_options(actor,field,key,prior,replacement,operation,affected)values(${actor},${field},${optionKey(prior)},${prior},${replacement},${operation},${JSON.stringify(rows)}::text::jsonb) returning id`
+    await tx`insert into kai_options(created,actor,field,key,prior,replacement,operation,affected)values(clock_timestamp(),${actor},${field},${optionKey(prior)},${prior},${replacement},${operation},${JSON.stringify(rows)}::text::jsonb) returning id`
   return row.id as string
 }
 
@@ -234,6 +253,14 @@ export async function preview(sql: Sql, actor: string, id: string) {
   const home = await composition(sql, row.selection)
   return { ...home, published: row.published, valid: home.valid && home.base === row.previous }
 }
+type PickerEntry = {
+  version: string
+  title: string
+  kind: string
+  published: string | null
+  excerpt: string | null
+  image: boolean
+}
 export async function routine(
   sql: Sql,
   tool: string,
@@ -246,10 +273,10 @@ export async function routine(
       ? await preview(sql, actor, entity)
       : { ...(await composition(sql)), published: null }
     const choices = await sql<
-      { version: string; title: string; kind: string }[]
-    >`select version,content->>'title' title,'story' kind from published_stories
- union all select id,title || ' · ' || slug,'campaign' from campaigns where released is not null and open and closes>now()
- union all select version,title,lower(location) from kai_photos where kind='profile' and slot=0 and lower(location) in ('chania','peristeri') order by title`
+      PickerEntry[]
+    >`select version,content->>'title' title,'story' kind,published,left(concat_ws(' · ',nullif(content->>'location',''),content->>'story'),105) excerpt,image from published_stories
+ union all select id,title || ' · ' || slug,'campaign',released,null,false from campaigns where released is not null and open and closes>now()
+ union all select version,title,lower(location),published,left(alt,105),true from kai_photos where kind='profile' and slot=0 and lower(location) in ('chania','peristeri') order by published desc,title,version`
     return { tool, home, choices: Array.from(choices) } as const
   }
   if (tool === 'auswahl') {
@@ -269,8 +296,9 @@ export async function routine(
     const selected = photos.find((p) => p.version === entity && p.slot === slot)
     const targets = selected
       ? await sql<
-          { title: string; version: string; kind: string }[]
-        >`select title,version,kind from kai_work where kind in ('story','campaign','profile') and published is not null and status is distinct from 'Geschlossen' and status is distinct from 'Zurückgezogen' and (kind<>'campaign' or id<>version::text) order by title,id`
+          PickerEntry[]
+        >`select title,version,kind,published,left(coalesce(content->>'story',content->>'purpose'),105) excerpt,
+ exists(select from kai_photos p where p.version=w.version and p.slot=0) image from kai_work w where kind in ('story','campaign','profile') and published is not null and status is distinct from 'Geschlossen' and status is distinct from 'Zurückgezogen' and (kind<>'campaign' or id<>version::text) order by title,id`
       : []
     const live = await composition(sql)
     const front = [

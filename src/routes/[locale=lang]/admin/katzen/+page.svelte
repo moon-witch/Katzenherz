@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { liveSearch } from '$lib/liveSearch'
   import { placeholderIcon, mediaURL } from '$lib/profile'
   let { data } = $props()
   const photos = $derived(new Map(data.roster.map((c) => [c.id, c.photo])))
@@ -10,10 +11,21 @@
   let root = $derived('/' + data.locale + '/admin/katzen/')
 </script>
 
-<h1>Unsere <em>Katzen</em></h1>
-<p>Profile, Sichtbarkeit und Patenschaften</p>
-{#if data.assistant}<a class="action" href={root + 'neu'}>Neue Katze anlegen →</a>{/if}
-<label>Katze oder Standort<input type="search" bind:value={query} /></label>
+<h1>{data.hidden ? 'Ausgeblendete' : 'Unsere'} <em>Katzen</em></h1>
+<p>
+  {data.hidden
+    ? 'Diese Profile sind nicht öffentlich sichtbar. Neue Entwürfe und Gedenkseiten sind hier nicht enthalten.'
+    : 'Profile, Sichtbarkeit und Patenschaften'}
+</p>
+{#if data.assistant && !data.hidden}<a class="action" href={root + 'neu'}>Neue Katze anlegen →</a
+  >{/if}
+<label
+  >Katze oder Standort<input
+    type="search"
+    value={query}
+    {@attach liveSearch((value) => (query = value))}
+  /></label
+>
 <div class="paper">
   {#each data.records.filter((c) => (c.name + ' ' + c.location)
       .toLowerCase()
@@ -23,11 +35,13 @@
       <a class="animal" href={root + item.id}
         ><span
           >{item.name || 'Mitfutter-Katze'} · {item.location}<br /><small
-            >{item.id.slice(-8)} · {item.draft
-              ? 'Entwurf'
-              : item.listed
-                ? 'Öffentlich'
-                : 'Ausgeblendet'}</small
+            >{item.id.slice(-8)} · {data.hidden && item.draft
+              ? 'Ausgeblendet · Entwurf'
+              : item.draft
+                ? 'Entwurf'
+                : item.listed
+                  ? 'Öffentlich'
+                  : 'Ausgeblendet'}</small
           ></span
         > Details</a
       >
@@ -35,7 +49,9 @@
           >Abschied & Nachsorge</a
         >{/if}
     </div>
-  {/each}
+  {:else}<p role="status">
+      {query ? 'Keine passenden Katzen.' : 'Keine ausgeblendeten Katzen.'}
+    </p>{/each}
 </div>
 
 <style>

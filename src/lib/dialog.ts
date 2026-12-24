@@ -127,5 +127,13 @@ export async function askOpenAI(input: Turn, signal: AbortSignal) {
         ? 'Zu viele Anfragen. Bitte in zehn Minuten erneut versuchen.'
         : 'Kein Vorschlag verfügbar. Du kannst im Chat selbst weiterschreiben.',
     )
-  return suggestion.parse(await r.json())
+  const answer = suggestion.parse(await r.json())
+  const normalize = (s: string) => s.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '')
+  if (
+    !answer.edits.length &&
+    answer.intent === 'clarify' &&
+    (!answer.question.trim() || normalize(answer.question) === normalize(input.instruction))
+  )
+    answer.question = unavailable
+  return answer
 }

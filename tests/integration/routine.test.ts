@@ -106,10 +106,16 @@ test('choice changes require a fresh usage check and retain the audit history', 
     return sql.begin((tx) => maintain(tx, actor, f))
   }
   await expect(change('Ruhig', 'retire', '', true)).rejects.toMatchObject({ status: 409 })
+  await change('Ruhig', 'correct', 'ruhig')
+  await change('ruhig', 'correct', 'Ruhig')
+  await expect(change('Ruhig', 'correct', 'Freundlich')).rejects.toMatchObject({
+    status: 422,
+    body: { message: expect.stringContaining('Zusammenführen') },
+  })
   await change('Ruhig', 'correct', 'Gelassen')
   await change('Gelassen', 'merge', 'Freundlich')
   await change('Freundlich', 'retire', '')
   const list = (await profileOptions(sql)).personality
   for (const value of ['Ruhig', 'Gelassen', 'Freundlich']) expect(list).not.toContain(value)
-  expect(await sql`select from kai_options where actor=${actor}`).toHaveLength(3)
+  expect(await sql`select from kai_options where actor=${actor}`).toHaveLength(5)
 })

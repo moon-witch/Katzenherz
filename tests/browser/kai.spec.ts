@@ -59,7 +59,27 @@ test('Kai release widgets and protected transitions', async ({ page, browserName
     await expect(work).toBeVisible()
   }
   try {
-    await page.goto('/de/admin?assistant=1')
+    await page.setViewportSize({ width: 1440, height: 960 })
+    await page.goto('/de/admin')
+    await page.locator('html[data-hydrated=true]').waitFor()
+    const widthBefore = await page.locator('.workspace .surface').evaluate((el) => el.clientWidth)
+    await page.locator('.launcher').click()
+    await expect(panel).toBeVisible()
+    await panel.getByLabel('Breite ändern').click()
+    expect(await page.locator('.workspace .surface').evaluate((el) => el.clientWidth)).toBe(
+      widthBefore,
+    )
+    const questionField = panel.getByLabel('Aufgabe', { exact: true })
+    await questionField.fill('welche katzen sind ausgeblendet')
+    await questionField.press('Enter')
+    await expect(panel.locator('.animal')).toHaveCount(1)
+    await expect(panel.locator('.animal')).toContainText('Theo')
+    await page.mouse.click(14, 330)
+    await expect(panel).toBeHidden()
+    await page.locator('.launcher').click()
+    await expect(panel.locator('.animal')).toContainText('Theo')
+    await panel.getByLabel('Breite ändern').click()
+    await panel.getByRole('button', { name: 'Start', exact: true }).click()
     await panel.getByText('Alle Aufgabenbereiche').click()
     const topics = panel.getByRole('region', { name: 'Alle Aufgabenbereiche' })
     const buttons = topics.locator('button[aria-expanded]')
@@ -79,7 +99,16 @@ test('Kai release widgets and protected transitions', async ({ page, browserName
     }
     await buttons.nth(2).click()
     await topics.getByText('Startseite gestalten').click()
-    await expect(work.locator('select[name=story]')).toBeVisible()
+    const pick = async (name: string, term: string) => {
+      const picker = work.locator('[data-choice-name="' + name + '"]')
+      await picker.getByRole('button').first().click()
+      await picker.getByRole('searchbox').fill(term)
+      await expect(picker.locator('button[aria-pressed]')).toHaveCount(1)
+      if (process.env.KH_PICKER_CAPTURE)
+        await picker.screenshot({ path: '.local/pick-' + name + '.png' })
+      await picker.locator('button[aria-pressed]').filter({ hasText: term }).first().click()
+    }
+    await expect(work.locator('[data-choice-name=story]')).toBeVisible()
     const [{ id }] = await sql`select id from users where email='editor@example.test'`
     const person = crypto.randomUUID(),
       animal = '00000000-0000-4000-8000-000000000011'
@@ -162,8 +191,12 @@ test('Kai release widgets and protected transitions', async ({ page, browserName
       }
     }
     await open('suche')
+    await expect(work.locator('article')).toHaveCount(3)
+    await work.getByText(/Mehr anzeigen/).click()
+    expect(await work.locator('article').count()).toBeGreaterThan(3)
     await work.getByLabel('Titel').fill('Test Kai')
-    await work.getByText('Suchen', { exact: true }).click()
+    await expect(work.locator('article')).toHaveCount(2)
+    await expect(work.getByLabel('Titel')).toBeFocused()
     await expect(work.locator('article').filter({ hasText: 'Test Kai' })).toHaveCount(2)
     await work
       .locator('article')
@@ -317,9 +350,9 @@ test('Kai release widgets and protected transitions', async ({ page, browserName
     await open('startseite')
     await expect(work.locator('select[name=campaign]')).not.toContainText('Fixture expired')
     await work.locator('select[name=campaign]').selectOption(lead)
-    await work.locator('select[name=chania]').selectOption({ label: 'Eros · Chania' })
-    await work.locator('select[name=peristeri]').selectOption({ label: 'Lumi · Peristeri' })
-    await work.locator('select[name=story]').selectOption(pic.version)
+    await pick('chania', 'Eros · Chania')
+    await pick('peristeri', 'Lumi · Peristeri')
+    await pick('story', 'Fixture Photo')
     await work.getByText('Vorschau erstellen').click()
     const highlights = page.locator('.highlights')
     const checkCards = async () => {
@@ -383,7 +416,7 @@ test('Kai release widgets and protected transitions', async ({ page, browserName
     await expect(page.locator('.current h2')).not.toHaveText('Fixture Hauptaktion')
     await open('startseite')
     await expect(work.locator('select[name=campaign]')).toHaveValue('')
-    await expect(work.locator('select[name=story]')).toHaveValue(pic.version)
+    await expect(work.locator('input[name=story]')).toHaveValue(pic.version)
     await page.goto('/de')
     const profilePath = await highlights.locator('.cat').first().getAttribute('href')
     await page.goto('/de/admin?assistant=1')
@@ -647,6 +680,15 @@ test('Kai release widgets and protected transitions', async ({ page, browserName
     await work.locator('input[name=value]').fill('Testort')
     await work.getByText('Dauerhaft hinzufügen').click()
     await expect(work.locator('select[name=prior]')).toHaveValue('Testort')
+    await work.getByLabel('Neue Schreibweise').fill('Chania')
+    await work.getByText('Liste ändern').click()
+    await page.locator('dialog.decision button').last().click()
+    await expect(work.getByRole('alert')).toContainText('Zusammenführen')
+    await work.getByLabel('Neue Schreibweise').fill('TestOrt')
+    await work.getByText('Liste ändern').click()
+    await page.locator('dialog.decision button').last().click()
+    await expect(work).toContainText('Testort → TestOrt')
+    await work.getByText('Zurück zur Auswahlliste').click()
     await work.getByText('Persönlichkeit', { exact: true }).click()
     await expect(work.getByText('Persönlichkeit hinzufügen')).toBeVisible()
     await expect(panel.getByText('Hier sind die passenden Einträge.')).toHaveCount(0)
@@ -665,7 +707,7 @@ test('Kai release widgets and protected transitions', async ({ page, browserName
     await expect(work).toContainText('Freundlich → Freundlich und sanft')
     await open('medien')
     await work.locator('.libraryItem').filter({ hasText: 'Fixture Photo' }).click()
-    await work.locator('[name=target]').selectOption(dest.version)
+    await pick('target', 'Fixture Target')
     await work.locator('[name=alt]').fill('Testbild')
     await work.getByRole('checkbox').check()
     await work.getByText('Foto im Entwurf verwenden').click()

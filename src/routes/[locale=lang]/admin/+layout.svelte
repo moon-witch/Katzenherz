@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { liveSearch } from '$lib/liveSearch'
   import { tools } from '$lib/kaiWork'
   import TaskTopics from '$lib/TaskTopics.svelte'
   import { confirmAction } from '$lib/confirmAction'
@@ -199,7 +200,17 @@
   let keyboardFocus = false
   let helpArea = $state<HTMLSpanElement>()
   function dismissHelp(event: Event) {
-    if (event.type === 'pointerdown') keyboardFocus = false
+    if (event.type === 'pointerdown') {
+      keyboardFocus = false
+      if (
+        shown &&
+        !narrow &&
+        event.target instanceof Element &&
+        !event.target.closest('dialog,[popover]') &&
+        !button.contains(event.target)
+      )
+        minimise()
+    }
     if (meaning && meaningArea && !event.composedPath().includes(meaningArea)) meaning = null
     if (help && helpArea && !event.composedPath().includes(helpArea)) help = null
   }
@@ -803,7 +814,7 @@
 <svelte:head>
   {#if tabTitle && !page.error}<title>{tabTitle} · KatzenHerz Redaktion</title>{/if}
 </svelte:head>
-<div class={['workspace', { 'workspace-open': shown, wide: wide && shown }]}>
+<div class="workspace">
   <nav aria-label="Redaktion" data-tabs="pill" data-sveltekit-keepfocus {@attach tabStrip}>
     {#each views as [path, label, icon] (path)}<a
         href={base + (path ? '/' + path : '')}
@@ -1134,7 +1145,13 @@
                 query = ''
               }}>Alle Katzen</button
             >{/if}
-          <label>Katze oder Standort<input type="search" bind:value={query} /></label>
+          <label
+            >Katze oder Standort<input
+              type="search"
+              value={query}
+              {@attach liveSearch((value) => (query = value))}
+            /></label
+          >
           {#each matches as c (c.id)}
             <button class="line" onclick={() => selectCat(c)}>
               <img src={c.photo ? mediaURL(c.photo, false, 480) : placeholderIcon} alt="" />
@@ -1382,9 +1399,6 @@
     min-height: 0;
   }
   @media (prefers-reduced-motion: no-preference) {
-    .workspace {
-      transition: margin-right 0.26s cubic-bezier(0.16, 1, 0.3, 1);
-    }
     dialog
       :global(
         :is(.bubble, .me, .summary, .userline, .prompt, .next, .journal ul, [role='status'])
@@ -1668,6 +1682,11 @@
     text-underline-offset: 4px;
     text-decoration-color: var(--kh-palette-fern);
   }
+  .cap .kai:focus-visible {
+    outline: none;
+    text-decoration: underline solid 2px var(--kh-palette-berry);
+    color: var(--kh-palette-berry);
+  }
   .cap .kai:hover,
   .cap .kai[aria-expanded='true'] {
     color: var(--kh-palette-berry);
@@ -1873,25 +1892,8 @@
     min-height: 44px;
   }
   @media (min-width: 1000px) {
-    .workspace-open {
-      margin-right: 440px;
-    }
-    .workspace-open.wide {
-      margin-right: 60vw;
-    }
     dialog.wide {
       width: 60vw;
-    }
-  }
-  @media (max-width: 1350px) {
-    .workspace-open {
-      display: block;
-    }
-    .workspace-open nav {
-      flex-direction: row;
-      flex-wrap: wrap;
-      border: none;
-      margin-bottom: 16px;
     }
   }
   @media (max-width: 999px) {

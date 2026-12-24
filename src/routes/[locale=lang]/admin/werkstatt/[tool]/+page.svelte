@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { liveSearch } from '$lib/liveSearch'
   import Routine from './Routine.svelte'
   import { getContext } from 'svelte'
   import { languages } from '$lib/association'
@@ -9,6 +10,11 @@
   import StoryChanges from '$lib/StoryChanges.svelte'
   import type { PageProps } from './$types'
   let { data, form }: PageProps = $props()
+  let limit = $state(3)
+  $effect(() => {
+    void data.q
+    limit = 3
+  })
   const resume = getContext<(id: string) => void>('resumeKai')
   let base = $derived('/' + data.locale + '/admin')
   let path = $derived(base + '/werkstatt/' + data.tool)
@@ -67,6 +73,7 @@
           <label
             >{data.tool === 'suche' ? 'Titel' : 'Titel oder Katze'}<input
               type="search"
+              {@attach liveSearch()}
               name="q"
               maxlength="80"
               value={data.q}
@@ -77,7 +84,10 @@
       </form>
     {/if}
     {#if data.tool === 'suche' || data.tool === 'entwuerfe'}
-      {#each data.work as r (r.version)}
+      {#if data.tool === 'suche'}<small role="status"
+          >{data.work.length === 1 ? '1 Eintrag' : data.work.length + ' Einträge'}</small
+        >{/if}
+      {#each data.tool === 'suche' ? data.work.slice(0, limit) : data.work as r (r.version)}
         <article>
           <small
             >{kinds[r.kind]} · {r.kind !== 'page' && r.status
@@ -113,6 +123,11 @@
           {/if}
         </article>
       {:else}<p>Keine passenden Einträge.</p>{/each}
+      {#if data.tool === 'suche' && data.work.length > limit}<button
+          type="button"
+          class="chip"
+          onclick={() => (limit += 3)}>Mehr anzeigen ({data.work.length - limit})</button
+        >{/if}
       {#if data.tool === 'entwuerfe'}
         <h3>Auf diesem Gerät</h3>
         <a href={base + '/offline'}>Lokale Notizen und Uploads öffnen</a>

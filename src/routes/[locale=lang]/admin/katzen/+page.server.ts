@@ -1,5 +1,5 @@
 import type { PageServerLoad } from './$types'
-export const load: PageServerLoad = async ({ locals }) => {
+export const load: PageServerLoad = async ({ locals, url }) => {
   const rows = await locals.db.$client<
     {
       id: string
@@ -15,5 +15,6 @@ export const load: PageServerLoad = async ({ locals }) => {
  from animals a full join (select * from profile_drafts where author=${locals.editor}) d on a.id=d.animal
  left join locations l on l.id=a."locationId" where not coalesce(a.memorial,false)
  order by d.updated desc nulls last,a.name,a.id`
-  return { records: Array.from(rows) }
+  const hidden = url.searchParams.get('hidden') === '1'
+  return { hidden, records: Array.from(rows).filter((r) => !hidden || (r.live && !r.listed)) }
 }

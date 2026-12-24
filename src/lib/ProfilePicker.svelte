@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { liveSearch } from './liveSearch'
   import { getContext, tick } from 'svelte'
   import { page } from '$app/state'
   import { assign, type Entry } from './guide'
@@ -14,9 +15,10 @@
   let active = $state(false),
     busy = $state(false),
     query = $state(''),
+    term = $state(''),
     problem = $state(''),
     value = $state('')
-  let filtered = $derived(options[kind].filter((v) => optionKey(v).includes(optionKey(query))))
+  let filtered = $derived(options[kind].filter((v) => optionKey(v).includes(optionKey(term))))
   let match = $derived(findOption(options[kind], query))
   let adding = $state(false)
   const id = $props.id()
@@ -30,7 +32,7 @@
   function close(focus = false) {
     if (busy) return
     active = adding = false
-    query = problem = ''
+    query = term = problem = ''
     if (focus) trigger.focus({ preventScroll: true })
   }
   function choose(text: string) {
@@ -107,6 +109,7 @@
         placeholder="Suchen oder neu eingeben"
         bind:this={search}
         bind:value={query}
+        {@attach liveSearch((v) => (term = v))}
         disabled={busy}
         maxlength={kind === 'location' ? 100 : 200}
         onkeydown={(e) => {

@@ -228,6 +228,8 @@ function command(action: keyof typeof commands): Actions[string] {
         await tx`insert into audit(actor,action,target,request)values(${actor},${'kai-' + action},${target},${locals.requestId})`
       })
     } catch (e) {
+      if (action === 'maintain' && (isHttpError(e, 409) || isHttpError(e, 422)))
+        return fail(e.status, { problem: e.body.message })
       if (
         !(e instanceof z.ZodError) &&
         !isHttpError(e, 400) &&

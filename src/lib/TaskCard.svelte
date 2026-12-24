@@ -48,6 +48,7 @@
   // Use the same typed route components, loaders and protected POST actions as direct requests.
   const modules = import.meta.glob<{ default: Component }>('/src/routes/*/admin/**/+page.svelte')
   let card = $state.raw<{ View: Component; data: Record<string, unknown>; url: URL }>()
+  let filtered = $state.raw<Record<string, unknown>>()
   let guide = $state.raw<HTMLFormElement>()
   let detail = $state(false)
   let reviewingPage = $state(false)
@@ -299,6 +300,7 @@
     )
       throw Error()
     ready = false
+    filtered = undefined
     savedGuide = undefined
     rememberedFiles = {}
     first = !started
@@ -355,7 +357,7 @@
       image = !!(info.asset || info.draft?.photo || info.draft?.image || info.draft?.video)
       label = subject || region.querySelector('.original h1')?.textContent?.trim() || 'Entwurf'
       if (section === '/katzen/neu') label = 'Katze anlegen'
-      if (section === '/inhalte/neu') label = 'Geschichte schreiben'
+      if (section === '/inhalte/neu') label = 'Blogeintrag schreiben'
       if (section === '/aktionen/neu') label = 'Spendenaktion anlegen'
       if (info.section) label = info.section + ' · ' + language
       conversation = info.row ? (info.entries?.at(-1)?.body ?? '') : ''
@@ -472,6 +474,31 @@
     if (form.method.toLowerCase() === 'get') {
       action.search = ''
       body.forEach((v, k) => action.searchParams.append(k, String(v)))
+      const search = form.querySelector<HTMLInputElement>('input[type=search][name=q]')
+      if (search) {
+        // Keep this widget mounted so the next keystroke and caret stay in the input.
+        const view = card
+        const value = search.value
+        const fresh = new URL(action)
+        fresh.searchParams.set('_card', crypto.randomUUID())
+        try {
+          const response = await preloadData(fresh.href)
+          if (card !== view || search.value !== value || !search.isConnected) return
+          if (
+            response.type !== 'loaded' ||
+            response.status !== 200 ||
+            !response.data?.editor ||
+            response.data.stamp !== stamp
+          )
+            throw Error()
+          filtered = { ...response.data, assistant: true }
+          problem = ''
+        } catch {
+          if (card === view && search.value === value)
+            problem = 'Suche fehlgeschlagen. Bitte erneut versuchen.'
+        }
+        return
+      }
       dirty = false
       await follow(action)
       return
@@ -675,7 +702,9 @@
   {#if done}
     {#each lines as line, i (i)}<ChatLine {line} />{/each}
     <div class="activeStep kaiWidget" role="status">
-      {#if outcome}<a class="action" href={outcome}>Ergebnis ansehen</a>{:else}{done}{/if}
+      {#if outcome}<a class="action" href={outcome} target="_blank" rel="noopener"
+          >Ergebnis ansehen</a
+        >{:else}{done}{/if}
     </div>
   {/if}
   {#if stale}
@@ -736,7 +765,7 @@
           inert={translating}
           hidden={!!guide && !detail && !reviewingPage}
         >
-          <card.View data={card.data} form={result} />
+          <card.View data={filtered ?? card.data} form={result} />
         </div>
       </div>
       {#if guide && !detail && !reviewingPage}

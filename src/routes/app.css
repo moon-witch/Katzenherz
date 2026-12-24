@@ -53,8 +53,17 @@ body {
   overflow-wrap: anywhere;
 }
 :focus-visible {
-  outline: 3px solid var(--kh-border-focus);
-  outline-offset: 3px;
+  outline: 2px solid var(--kh-palette-berry);
+  outline-offset: 2px;
+}
+:where(input, textarea, select):focus-visible {
+  outline-color: var(--kh-palette-pine);
+  outline-offset: 1px;
+}
+@media (forced-colors: active) {
+  :focus-visible {
+    outline-color: Highlight;
+  }
 }
 a,
 summary {

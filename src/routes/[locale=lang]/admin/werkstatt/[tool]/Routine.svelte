@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { liveSearch } from '$lib/liveSearch'
+  import EntryPicker from '$lib/EntryPicker.svelte'
   import ConfirmButton from '$lib/ConfirmButton.svelte'
   import HomeSelection from '$lib/HomeSelection.svelte'
   import { kinds } from '$lib/kaiWork'
@@ -15,6 +17,7 @@
     path: string
     locale: Locale
   } = $props()
+  let reviewing = $state(true)
   let operation = $state('correct'),
     search = $state(''),
     target = $state(''),
@@ -121,14 +124,12 @@
         Wähle eine Geschichte und bis zu zwei Katzen. Leere Felder entfernen den jeweiligen Beitrag.
       </p>
       {#each fields as key (key)}
-        <label
-          >{names[key]}<select name={key} value={home.choice[key] ?? ''}>
-            <option value="">Keine Auswahl</option>
-            {#each info.choices.filter((c) => c.kind === key) as c (c.version)}<option
-                value={c.version}>{c.title}</option
-              >{/each}
-          </select></label
-        >
+        <EntryPicker
+          label={names[key]}
+          name={key}
+          initial={home.choice[key] ?? ''}
+          choices={info.choices.filter((c) => c.kind === key)}
+        />
       {/each}
       <button name="confirm" value="compose">Vorschau erstellen</button>
     </form>
@@ -161,13 +162,17 @@
     <form method="GET">
       <input type="hidden" name="field" value={info.field} />
       <label
-        >{names[info.field]}<select name="prior" required value={info.prior}
+        >{names[info.field]}<select
+          name="prior"
+          required
+          value={info.prior}
+          onchange={(e) => (reviewing = e.currentTarget.value === info.prior)}
           ><option value="">Bitte wählen</option>
           {#each info.choices as option (option)}<option>{option}</option>{/each}</select
         ></label
       ><button>Verwendung prüfen</button>
     </form>
-    {#if info.choices.includes(info.prior)}
+    {#if reviewing && info.choices.includes(info.prior)}
       <article>
         <strong>{info.prior} · {info.rows.length} Fassungen</strong>
         {#each info.rows as row (row.version)}<small
@@ -252,18 +257,15 @@
         name="slot"
         value={selected.slot}
       />
-      <label
-        >Ziel ohne offenen Entwurf<select
-          name="target"
-          required
-          bind:value={target}
-          onchange={() => (position = 0)}
-          ><option value="">Ziel wählen</option>
-          {#each info.targets as dest (dest.version)}<option value={dest.version}
-              >{kinds[dest.kind as keyof typeof kinds]} · {dest.title}</option
-            >{/each}</select
-        ></label
-      >
+      <EntryPicker
+        label="Ziel ohne offenen Entwurf"
+        name="target"
+        choices={info.targets}
+        onchoose={(value) => {
+          target = value
+          position = 0
+        }}
+      />
       <label
         >Platzierung<select name="position" bind:value={position}
           ><option value={0}>Hauptfoto</option
@@ -292,8 +294,18 @@
     <p>
       Freigegebene Fotos aus Profilen, Geschichten und Aktionen. Private Anhänge bleiben getrennt.
     </p>
-    <label>Foto suchen<input type="search" bind:value={search} /></label>
-    <small aria-live="polite">{results.length} Platzierungen</small>
+    <label
+      >Foto suchen<input
+        type="search"
+        {@attach liveSearch((value) => {
+          search = value
+          limit = 12
+        })}
+      /></label
+    >
+    <small aria-live="polite"
+      >{results.length === 1 ? '1 Eintrag' : results.length + ' Einträge'}</small
+    >
     {#each results.slice(0, limit) as p (p.version + p.slot)}
       <a class="libraryItem" href={path + '?entity=' + p.version + '&slot=' + p.slot}
         ><img src={src(p)} width="80" height="80" loading="lazy" alt={p.alt} /><span

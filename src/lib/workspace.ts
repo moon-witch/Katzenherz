@@ -51,8 +51,12 @@ export function lookupTitle(input: string) {
 }
 export const tasks = {
   homepage: tool('startseite', 'Startseite gestalten', 'compose', 'releaseHome'),
+  hiddenCats: {
+    ...tool('katzen', 'Ausgeblendete Katzen anzeigen', 'filter'),
+    path: '/katzen?hidden=1',
+  },
   options: tool('auswahl', 'Profiloptionen pflegen', 'addOption', 'maintain', 'adjust'),
-  media: tool('medien', 'Öffentliche Fotos verwenden', 'reuse'),
+  media: tool('medien', 'Fotos wiederverwenden', 'reuse'),
   lookup: tool('suche', 'Artikel oder Aktion suchen', 'filter'),
   withdrawal: tool('ruecknahme', 'Veröffentlichung zurückziehen', 'withdraw'),
   backlog: tool('entwuerfe', 'Alle Entwürfe verwalten', 'archive'),
@@ -127,7 +131,7 @@ export const tasks = {
     outcome: 'page',
   },
   story: {
-    label: 'Geschichte schreiben',
+    label: 'Blogeintrag schreiben',
     path: '/inhalte/neu',
     requires: 'Text und Rechte',
     gate: 'review',
@@ -248,7 +252,7 @@ export const taskTopics = [
   {
     title: 'Katzen & Profile',
     icon: 'paw',
-    items: ['newCat', 'profile', 'options', 'memorial', 'eraseProfile'],
+    items: ['newCat', 'profile', 'hiddenCats', 'options', 'memorial', 'eraseProfile'],
   },
   {
     title: 'Patenschaften & Nachrichten',
@@ -361,6 +365,11 @@ export function classify(input: string): Intent | 'queue' | null {
   )
     return 'timeline'
   if (/paten.*entw[uü]rf|entw[uü]rf.*paten/.test(text)) return 'drafts'
+  if (
+    /katz|kater|profile/.test(text) &&
+    /ausgeblendet|versteckt|nicht (öffentlich|sichtbar)|verborgen/.test(text)
+  )
+    return 'hiddenCats'
   if (galleryRequest(text)) return 'profile'
   const rules: [RegExp, Intent | 'queue'][] = [
     [/rückerstatt|erstattung|zahlungsf[aä]ll|anbieterfall|rückzahlung/, 'exceptions'],
@@ -390,7 +399,10 @@ export function classify(input: string): Intent | 'queue' | null {
       /profiloption|auswahlliste|(?:ort|standort|persönlichkeit).*(zusammenführ|umbenenn|stillleg|korrigier)/,
       'options',
     ],
-    [/mediathek|fotothek|öffentliche fotos|(?:bild|foto).*(wiederverwend|ersetzen)/, 'media'],
+    [
+      /mediathek|fotothek|öffentliche fotos|fotos? wiederverwenden|(?:bild|foto).*(wiederverwend|ersetzen)/,
+      'media',
+    ],
     [/instagram|import/, 'instagram'],
     [/aktuelles|geschichte|artikel|blog/, 'story'],
     [/^(?:zeige? (?:mir )?(?:die )?)?beiträge(?: anzeigen| prüfen)?[.!?]?$/i, 'payment'],

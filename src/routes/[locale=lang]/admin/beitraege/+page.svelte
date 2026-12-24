@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { liveSearch } from '$lib/liveSearch'
   import { money, when } from '$lib/giving'
   import Trend from '$lib/Trend.svelte'
   import type { PageProps } from './$types'
@@ -48,10 +49,15 @@
         <a href={'/' + data.locale + '/admin/beitraege/' + gift.id}>{gift.id.slice(-8)} →</a> · {gift.delivery}
         · bis {gift.expires}
       </p>{/each}{/if}
-  <form method="get">
-    <label>Referenz suchen<input type="search" name="q" value={data.query} /></label><button
-      >Suchen</button
-    >
+  <form method="get" data-sveltekit-keepfocus data-sveltekit-noscroll>
+    <label
+      >Referenz suchen<input
+        type="search"
+        {@attach liveSearch()}
+        name="q"
+        value={data.query}
+      /></label
+    ><button>Suchen</button>
   </form>
   {#each data.unmatched as item (item)}<p role="alert">Nicht zugeordnet · {item.intent}</p>{/each}
   {#each data.items as item (item)}<p class="paper">

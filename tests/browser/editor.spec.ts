@@ -60,7 +60,16 @@ async function current(page: Page) {
   return (await page.locator('.taskcard').getAttribute('data-path'))!
 }
 async function outcome(page: Page) {
-  await page.getByText('Ergebnis ansehen').click()
+  const original = page.url()
+  const [result] = await Promise.all([
+    page.waitForEvent('popup'),
+    page.getByText('Ergebnis ansehen').click(),
+  ])
+  await result.waitForLoadState()
+  expect(page.url()).toBe(original)
+  const destination = result.url()
+  await result.close()
+  await page.goto(destination)
 }
 async function pageJourney(page: Page, visitor: Page) {
   const base = '/de/admin/seiten/'

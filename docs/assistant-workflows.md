@@ -18,6 +18,7 @@ Open **Kai (介) → Start → Alle Aufgabenbereiche** to browse 25 entries by t
 
 | Kai entry | What the editor can do | Limits and next steps |
 | --- | --- | --- |
+| Ausgeblendete Katzen anzeigen | Ask „Welche Katzen sind ausgeblendet?“ to see hidden profiles and open their details. | Read-only list. New drafts and memorials are excluded. |
 | Katze anlegen | Check similar names, enter identity, location, personality, care and availability, add photos, write and translate the profile, preview and approve. | The chat saves progress independently of the editorial draft. A cat without a cover photo uses the KatzenHerz icon. Uploaded photos require rights and alternative text. Editors can add permanent location and personality choices. Verify identity before creating a duplicate profile. |
 | Profil bearbeiten | Select by name and location, revise several fields, integrate an instruction into the current story, manage up to five photos, descriptions, rights and listing settings. | Inspect highlighted changes and the preview. Use Lebensstatus for a death. |
 | Galeriefoto hinzufügen | Ask “Ich möchte ein weiteres Foto für Miau hinzufügen” or select **Galeriefoto hinzufügen** in the profile editor. Confirm the cat and location, select a photo, describe it and confirm image rights. | The first image is the cover. Up to four more photos appear as thumbnails after review and publication. Use **Alle Profilfelder** to replace or remove existing photos. |
@@ -29,7 +30,7 @@ Open **Kai (介) → Start → Alle Aufgabenbereiche** to browse 25 entries by t
 | Kai entry | What the editor can do | Limits and next steps |
 | --- | --- | --- |
 | Webseite ändern | Revise and translate predefined sections of Verein, Arbeit, Helfen, Aktuelles and Kontakt. Compare, preview, discard or approve. | Page structure and homepage composition are constrained by templates. |
-| Geschichte schreiben | Write, revise, preview and publish a news or impact story. Include the author and location. A public source, photo and campaign link are optional. | Use Artikel oder Aktion suchen to edit an existing article. |
+| Blogeintrag schreiben | Write, revise, preview and publish a news or impact story. Include the author and location. A public source, photo and campaign link are optional. | Use Artikel oder Aktion suchen to edit an existing article. |
 | Spendenaktion anlegen | Set the purpose, goal, deadline, photo and featured placement. An internal source is optional. Review language versions and publish. | Historic promotions must remain archival. |
 | Aktion prüfen | Ask “Bitte lösche die Aktion Winter” and select the campaign. Discard a draft or close an active campaign with separate confirmation. **Zurück zum Gespräch** returns to Kai. You can also inspect contributions, refunds and net progress, edit eligible projects and link a report. | Closed results remain readable. Closing a campaign does not refund payments. |
 | Instagram prüfen | Match an imported item to animals or region, split or ignore it, prepare a protected update or an eligible public story. | Manual upload works without a connection. Reels stay private. The live connector has fixture coverage only. |
@@ -70,7 +71,7 @@ When adding a workflow, use the [shared task card](../src/lib/TaskCard.svelte) a
 | Translate and compare | From a German original, review proposed Swiss Standard German, English and Greek versions using the language picker. [Translation support](../src/lib/translation.ts) covers profiles, fixed pages, stories, campaigns, shared sponsor updates and public memorial copy. An unavailable translation can use a reviewed German fallback. |
 | Approve publication | Save a draft, check the changes and language versions, confirm the review, then inspect the preview. Publishing requires a separate explicit action. Editing a reviewed draft requires fresh approval. Private replies and financial actions follow their own checks. |
 
-**Example · publishing a story.** Choose **Geschichte schreiben**, supply the facts and attribution, then refine the wording. Select **Entwurf speichern und prüfen**. Check each language, confirm the review and select **Zur Vorschau**. Only **Geschichte veröffentlichen** makes the article public.
+**Example · publishing a story.** Choose **Blogeintrag schreiben**, supply the facts and attribution, then refine the wording. Select **Entwurf speichern und prüfen**. Check each language, confirm the review and select **Zur Vorschau**. Only **Geschichte veröffentlichen** makes the article public.
 
 ### Search and sharing in existing workflows
 
@@ -99,7 +100,7 @@ Open the following widgets in **Kai → Start → Alle Aufgabenbereiche**. The p
 | Instagram prüfen | With a configured account, connect or reconnect after the operator replaces an expired token. Use **Manuell hochladen** for a photo or clip up to 8 MiB and supply a description and source. | New items enter a private review queue. Check identity, rights, destination and preview before approval. Unsupported files need manual capture. Live Instagram access remains disabled on staging. |
 | Startseite gestalten | Choose the lead donation campaign from all active appeals or use automatic ordering. For “Im Mittelpunkt”, choose a published story and photographed profiles from Chania and Peristeri. Create the preview, open the full homepage, then explicitly confirm publication. | The lead campaign takes precedence over automatic ranking on mobile and desktop until it closes or expires. Empty slots remove highlights. If an item changes or is withdrawn, its pinned version stops appearing. Review the new version before featuring it again. |
 | Profiloptionen pflegen | Add a permanent location or personality, or select an existing one to correct, merge or retire. Return to the affected profiles from each edit. Open the history to review each affected profile. | The picker changes immediately. Published profiles and existing drafts keep their original wording. Prepare individual drafts for eligible replacements and approve them separately. |
-| Öffentliche Fotos verwenden | Search approved public images, inspect uses of the selected and outgoing photos, choose a record and placement, and confirm the new description and rights. | Reuses the published image sizes for a single draft. The library covers current public profiles, galleries, stories and campaigns. Private files, static design assets and original uploads are excluded. Review translations before release. |
+| Fotos wiederverwenden | Search approved public images, inspect uses of the selected and outgoing photos, choose a record and placement, and confirm the new description and rights. | Reuses the published image sizes for a single draft. The library covers current public profiles, galleries, stories and campaigns. Private files, static design assets and original uploads are excluded. Review translations before release. |
 
 ## Proposed workflows
 

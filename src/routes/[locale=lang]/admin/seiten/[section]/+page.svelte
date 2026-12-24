@@ -57,7 +57,10 @@
     {#if language !== lang}<p>Deutscher Originaltext · Übersetzung fehlt</p>{/if}
     <h2 lang={language}>{fields[0]}</h2>
     {#each fields.slice(1) as field, i (i)}<p lang={language}>{field}</p>{/each}
-    <a href={'/' + lang + (data.section === 'arbeit' ? '#arbeit' : '/' + data.section)}
+    <a
+      target="_blank"
+      rel="noopener"
+      href={'/' + lang + (data.section === 'arbeit' ? '#arbeit' : '/' + data.section)}
       >Veröffentlichte Seite ansehen</a
     >
   </section>
@@ -79,7 +82,10 @@
       </nav>
     </details>
     <p>
-      Quelle · <a href={'/' + lang + (data.section === 'arbeit' ? '#arbeit' : '/' + data.section)}
+      Quelle · <a
+        target="_blank"
+        rel="noopener"
+        href={'/' + lang + (data.section === 'arbeit' ? '#arbeit' : '/' + data.section)}
         >/{lang}{data.section === 'arbeit' ? '#arbeit' : '/' + data.section}</a
       >
     </p>

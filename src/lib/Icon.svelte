@@ -1,5 +1,6 @@
 <script lang="ts">
   const paths = {
+    search: 'M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0M15 15l6 6',
     home: 'M3 11 12 3 21 11V21H14V14H10V21H3Z',
     person: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8M4 21a8 7 0 0 1 16 0',
     settings: 'M3 7h5m4 0h9M3 17h10m4 0h4M8 5h4v4H8zM13 15h4v4h-4z',

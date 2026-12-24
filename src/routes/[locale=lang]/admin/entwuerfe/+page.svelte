@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { liveSearch } from '$lib/liveSearch'
   import { when } from '$lib/giving'
   let { data } = $props()
   let base = $derived('/' + data.locale + '/admin/entwuerfe/')
@@ -29,7 +30,13 @@
     </p>
   {/if}
   {#if data.drafts.length}
-    <label>Katze, Ort oder Text<input type="search" bind:value={query} /></label>
+    <label
+      >Katze, Ort oder Text<input
+        type="search"
+        value={query}
+        {@attach liveSearch((value) => (query = value))}
+      /></label
+    >
     <p role="status">{matches.length} Treffer</p>
     <section class="paper">
       {#each matches as item (item.id)}
