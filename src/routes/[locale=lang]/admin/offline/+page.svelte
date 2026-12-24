@@ -334,6 +334,29 @@
       {/if}
       <p role="status">{message}{selected?.transfer ? ' · ' + percent + ' %' : ''}</p>
       {#if receipt}<a href={data.prefix + '/admin/entwuerfe/' + receipt}>Entwurf öffnen →</a>{/if}
+      {#if selected}
+        {#if !replacement && text === selected.text}
+          {#if !selected.transfer}<label
+              >Ziel für den privaten Entwurf
+              <select bind:value={animal} disabled={busy || !!selected.transfer}>
+                <option value="">Katze auswählen</option>
+                {#each data.animals as cat (cat.id)}
+                  <option value={cat.id}>{cat.name ?? 'Mitfutter-Katze'} · {cat.location}</option>
+                {/each}
+              </select></label
+            >
+          {/if}
+          {#if animal}<IdHint label="Katze" value={animal} />{/if}
+          {#if controller}<button class="send" onclick={pause}>Pausieren</button>
+          {:else}<button class="send" disabled={busy || !animal} onclick={sync}
+              >{receipt
+                ? 'Status prüfen'
+                : selected.transfer
+                  ? 'Fortsetzen'
+                  : 'Als Entwurf übertragen'}</button
+            >{/if}
+        {/if}
+      {/if}
       {#key selected?.id}<form onsubmit={save} autocomplete="off" method="POST">
           <label
             >Notiz<textarea
@@ -364,27 +387,6 @@
           {/if}
         </form>{/key}
       {#if selected}
-        {#if !replacement && text === selected.text}
-          {#if !selected.transfer}<label
-              >Ziel für den privaten Entwurf
-              <select bind:value={animal} disabled={busy || !!selected.transfer}>
-                <option value="">Katze auswählen</option>
-                {#each data.animals as cat (cat.id)}
-                  <option value={cat.id}>{cat.name ?? 'Mitfutter-Katze'} · {cat.location}</option>
-                {/each}
-              </select></label
-            >
-          {/if}
-          {#if animal}<IdHint label="Katze" value={animal} />{/if}
-          {#if controller}<button class="send" onclick={pause}>Pausieren</button>
-          {:else}<button class="send" disabled={busy || !animal} onclick={sync}
-              >{receipt
-                ? 'Status prüfen'
-                : selected.transfer
-                  ? 'Fortsetzen'
-                  : 'Als Entwurf übertragen'}</button
-            >{/if}
-        {/if}
         <button class="link" disabled={busy} onclick={(e) => choose('', e.currentTarget)}
           >Neue Notiz</button
         >
