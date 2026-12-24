@@ -1,6 +1,6 @@
 <script lang="ts">
   import ProfilePicker from './ProfilePicker.svelte'
-  import { assign, label, valueOf, type Entry } from './guide'
+  import { fieldHelp, assign, label, valueOf, type Entry } from './guide'
   import { fieldLanguage } from './editorial'
   import { revealTab } from './tabMotion'
   import LanguagePicker from './LanguagePicker.svelte'
@@ -24,7 +24,37 @@
     submit: () => void
     busy: boolean
   } = $props()
+  const uid = $props.id()
+  function accessible(f: Entry) {
+    return {
+      'aria-labelledby': uid + '-label-' + f.name,
+      'aria-describedby': fieldHelp(f.name) ? uid + '-help-' + f.name : undefined,
+    }
+  }
   let translated = $derived(fields.some((f) => fieldLanguage(f.name) !== 'de'))
+  const groupNames = [
+    'Inhalt',
+    'Angaben zum Beitrag',
+    'Profil',
+    'Spendenziel und Laufzeit',
+    'Foto und Bildtexte',
+    'Video und Untertitel',
+    'Sichtbarkeit',
+  ]
+  function group(f: Entry) {
+    const key = f.name.replace(/^(de|en|el|de-CH)-/, '')
+    if (['photo', 'camera', 'caption', 'alt', 'rights', 'removePhoto'].includes(key)) return 4
+    if (['video', 'transcript', 'videoAlt', 'removeVideo'].includes(key)) return 5
+    if (['listed', 'available', 'featured'].includes(key)) return 6
+    if (['target', 'day'].includes(key)) return 3
+    if (
+      ['campaign', 'byline', 'source'].includes(key) ||
+      (key === 'location' && fields.some((x) => x.name === 'byline'))
+    )
+      return 1
+    if (['name', 'location', 'sex', 'birth', 'colony', 'care', 'caregiver'].includes(key)) return 2
+    return 0
+  }
   function priority(f: Entry) {
     if (!fields.some((entry) => entry.name === 'personality')) return 0
     const name = f.name.replace(/^(en|el|de-CH)-/, '')
@@ -67,6 +97,12 @@
       .filter((f) => !translated || fieldLanguage(f.name) === language)
       .filter((f) => !targeted.length || targeted.includes(f.name.replace(/^(de-CH|en|el)-/, '')))
       .sort((a, b) => priority(a) - priority(b)),
+  )
+  const groups = $derived(
+    groupNames.map((heading, n) => ({
+      heading,
+      members: visible.filter((f) => !secondary(f) && group(f) === n),
+    })),
   )
   const secondary = (f: Entry) =>
     /^(extra|description|remove)\d+$/.test(f.name.replace(/^(en|el|de-CH)-/, ''))
@@ -112,23 +148,35 @@
         {:else}<label class={{ check: f.type === 'checkbox' }}>
             {#if f instanceof HTMLInputElement && f.type === 'checkbox'}
               <input
+                {...accessible(f)}
                 type="checkbox"
                 checked={checked(f)}
                 onchange={(e) => update(f, e.currentTarget)}
               />
             {/if}
-            <span>{label(f).replace(/^(de-CH|en|el) · /, '')}</span>
+            <span
+              ><span id={uid + '-label-' + f.name}>{label(f).replace(/^(de-CH|en|el) · /, '')}</span
+              >
+              {#if fieldHelp(f.name)}<small class="help" id={uid + '-help-' + f.name}
+                  >{fieldHelp(f.name)}</small
+                >{/if}
+            </span>
             {#if f instanceof HTMLTextAreaElement}
               <textarea
+                {...accessible(f)}
                 lang={language}
                 data-mirror={f.name}
                 value={f.value}
-                rows={Math.min(f.rows, 6)}
+                rows={Math.min(f.rows, 4)}
                 maxlength={f.maxLength > 0 ? f.maxLength : undefined}
                 oninput={(e) => update(f, e.currentTarget)}
               ></textarea>
             {:else if f instanceof HTMLSelectElement}
-              <select value={f.value} onchange={(e) => update(f, e.currentTarget)}>
+              <select
+                {...accessible(f)}
+                value={f.value}
+                onchange={(e) => update(f, e.currentTarget)}
+              >
                 {#each [...f.options] as opt, i (i)}<option
                     value={opt.value}
                     disabled={opt.disabled}>{opt.text}</option
@@ -136,6 +184,7 @@
               </select>
             {:else if f.type === 'file'}
               <input
+                {...accessible(f)}
                 type="file"
                 accept={f.accept}
                 capture={f.capture === 'environment' ? 'environment' : undefined}
@@ -144,6 +193,7 @@
               {#if valueOf(f)}<small>{valueOf(f)}</small>{/if}
             {:else if f.type !== 'checkbox'}
               <input
+                {...accessible(f)}
                 lang={language}
                 data-mirror={f.name}
                 type={f.type}
@@ -157,9 +207,14 @@
             {/if}
           </label>{/if}
       {/snippet}
-      {#each visible.filter((f) => !secondary(f)) as field (field.name)}{@render control(
-          field,
-        )}{/each}
+      {#each groups as { heading, members } (heading)}
+        {#if members.length}
+          <section class="group">
+            <h4>{heading}</h4>
+            {#each members as field (field.name)}{@render control(field)}{/each}
+          </section>
+        {/if}
+      {/each}
       {#if visible.some(secondary)}
         <details>
           <summary>Weitere Fotos und Bildtexte</summary>
@@ -184,6 +239,31 @@
 </section>
 
 <style>
+  .group {
+    gap: 9px;
+  }
+  h4 {
+    margin: 0;
+    font: 800 15px/1.35 var(--kh-family-body, sans-serif);
+    color: var(--kh-palette-fern);
+    border-bottom: 1px solid var(--kh-border-divider);
+    padding-bottom: 5px;
+  }
+  .help {
+    display: block;
+    font: 500 13px/1.4 var(--kh-family-body, sans-serif);
+    color: var(--kh-palette-fern);
+    margin: 2px 0;
+  }
+  .inlineEditor label {
+    margin: 0;
+    gap: 3px;
+  }
+  .inlineEditor :is(input:not([type='checkbox']), textarea, select) {
+    margin: 0;
+    padding-block: 8px;
+    line-height: 1.4;
+  }
   summary {
     cursor: pointer;
     font-weight: 750;

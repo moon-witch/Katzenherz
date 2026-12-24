@@ -106,32 +106,34 @@
         entity={data.entity}
       />{/if}
     {#if data.tool === 'suche' || data.tool === 'entwuerfe' || (data.tool === 'ruecknahme' && !data.entity)}
-      <form method="GET">
-        {#if data.tool === 'entwuerfe'}
-          <label
-            >Gespeicherte Entwürfe<select
-              onchange={(e) => e.currentTarget.form?.requestSubmit()}
-              name="kind"
-              ><option value="">Alle Arten</option
-              >{#each Object.entries(kinds) as [key, title] (key)}<option
-                  value={key}
-                  selected={data.kind === key}>{title}</option
-                >{/each}</select
-            ></label
-          >
-        {:else}
-          <label
-            >{data.tool === 'suche' ? 'Titel' : 'Titel oder Katze'}<input
-              type="search"
-              {@attach liveSearch()}
-              name="q"
-              maxlength="80"
-              value={data.q}
-            /></label
-          >
-        {/if}
-        {#if data.tool !== 'entwuerfe'}<button class="chip">Suchen</button>{/if}
-      </form>
+      {#if data.entity}<p>
+          Nur der ausgewählte Entwurf wird verworfen. Die veröffentlichte Fassung bleibt bestehen.
+        </p>{:else}<form method="GET">
+          {#if data.tool === 'entwuerfe'}
+            <label
+              >Gespeicherte Entwürfe<select
+                onchange={(e) => e.currentTarget.form?.requestSubmit()}
+                name="kind"
+                ><option value="">Alle Arten</option
+                >{#each Object.entries(kinds) as [key, title] (key)}<option
+                    value={key}
+                    selected={data.kind === key}>{title}</option
+                  >{/each}</select
+              ></label
+            >
+          {:else}
+            <label
+              >{data.tool === 'suche' ? 'Titel' : 'Titel oder Katze'}<input
+                type="search"
+                {@attach liveSearch()}
+                name="q"
+                maxlength="80"
+                value={data.q}
+              /></label
+            >
+          {/if}
+          {#if data.tool !== 'entwuerfe'}<button class="chip">Suchen</button>{/if}
+        </form>{/if}
     {/if}
     {#if data.tool === 'suche' || data.tool === 'entwuerfe'}
       {#if data.tool === 'suche'}<small role="status"
@@ -178,7 +180,7 @@
       {#if data.work.length > limit}<button type="button" class="chip" onclick={() => (limit += 3)}
           >Mehr anzeigen ({data.work.length - limit})</button
         >{/if}
-      {#if data.tool === 'entwuerfe'}
+      {#if data.tool === 'entwuerfe' && !data.entity}
         <details>
           <summary>Auf diesem Gerät</summary>
           <p>Lokale Notizen für Paten-Updates erstellen oder die Übertragung fortsetzen.</p>
@@ -205,8 +207,9 @@
           {:else}
             <p>{r.body}</p>
             {#if r.kind === 'story'}<p>
-                Öffentlich lesbar. Keine E-Mail-Benachrichtigung für Artikel. Bereits erstellte
-                Kopien bleiben bestehen.
+                Beim Zurückziehen verschwindet die Geschichte von der Website. Die Version bleibt im
+                Verlauf erhalten. Es wird keine E-Mail verschickt. Bereits erstellte Kopien bleiben
+                bestehen.
               </p>
             {:else}
               <p>

@@ -8,7 +8,7 @@ export type Activity = {
   title: string | null
   section: Section | null
   editor: string
-  details: string[]
+  details: { label: string; value: string }[]
   published: string | null
 }
 
@@ -21,7 +21,7 @@ export async function readActivity(
 ) {
   if (!locals.editor) error(403)
   return Array.from(
-    await locals.db.$client<Activity[]>`
+    await locals.db.$client<(Omit<Activity, 'details'> & { details: (string | null)[] })[]>`
       with recent as (
         select id,action,at,actor,target,summary from audit
         where actor=${locals.editor} and (${event}::uuid is null or id=${event})
@@ -38,18 +38,18 @@ export async function readActivity(
        case when h.id is not null then 'Startseite · '||(select count(*) from jsonb_each_text(h.selection) where value is not null)||' ausgewählte Beiträge' end,
        d.content->>'name',a.summary) title,p.section,
        coalesce(story.published,post.published,p.published,campaign.published) published,
-       case when ${event}::uuid is null then array[]::text[] else array_remove(array[
+       case when ${event}::uuid is null then array[]::text[] else array[
         case when w.kind='story' then 'Blogeintrag · Öffentlich' when w.kind='update' then case when post.recipient is null then 'Private Timeline · Alle Paten' else 'Private Timeline · Persönliche Nachricht' end end,
-        case when w.reason is not null then 'Interner Grund · '||w.reason end,
+        case when w.reason is not null then w.reason end,
         case when w.kind is not null then a.summary end,
         case when ex.source is not null then ex.reason end,
-        case when w.kind='update' then 'Leseberechtigte bei Freigabe · '||coalesce(jsonb_array_length(post.review->'snapshot'->'readers'),0) end,
+        case when w.kind='update' then coalesce(jsonb_array_length(post.review->'snapshot'->'readers'),0)::text end,
         case when opt.id is not null then jsonb_array_length(opt.affected)||' betroffene Fassungen' end,
         case when option.id is not null then case option.field when 'location' then 'Standort' else 'Persönlichkeit' end end,
-        case when p.section is not null then 'Sprache · '||p.language end,
+        case when p.section is not null then p.language end,
         case when h.id is not null then (select string_agg(coalesce(s.content->>'title',k.title,an.name), ' · ' order by x.key) from jsonb_each_text(h.selection) x left join story_revisions s on s.version::text=x.value left join campaigns k on k.id::text=x.value left join profiles pr on pr.id::text=x.value left join animals an on an.id=pr."animalId") end,
         case when a.action in ('story-save','story-review','story-restored','story-publish','kai-withdraw','campaign-save','campaign-review','campaign-restored') and r.revision is null then coalesce(story.content->>'story',campaign.content->>'purpose') end
-       ],null) end details
+       ] end details
       from recent a join users u on u.id=a.actor
       left join kai_withdrawals w on a.action='kai-withdraw' and w.actor=a.actor and w.version::text=a.target
       left join supporter_updates post on post.author=a.actor and ((w.kind='update' and post.version=w.version) or (a.action in ('offline-draft','instagram-draft') and post.id::text=a.target))
@@ -76,5 +76,28 @@ export async function readActivity(
       left join campaign_revisions campaign on campaign.author=a.actor and campaign.version::text=a.target
         and a.action in ('campaign-save','campaign-review','campaign-restored','kai-archive')
       order by a.at desc,a.id desc`,
-  )
+  ).map((row) => ({
+    ...row,
+    details: row.details.flatMap((value, i) =>
+      value
+        ? [
+            {
+              label: [
+                'Veröffentlichung',
+                'Interner Grund',
+                'Ergebnis',
+                'Grund',
+                'Leseberechtigte bei Freigabe',
+                'Auswirkung',
+                'Profiloption',
+                'Sprache',
+                'Startseitenauswahl',
+                'Inhalt',
+              ][i],
+              value,
+            },
+          ]
+        : [],
+    ),
+  }))
 }

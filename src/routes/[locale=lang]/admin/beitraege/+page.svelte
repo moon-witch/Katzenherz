@@ -5,12 +5,76 @@
   import Trend from '$lib/Trend.svelte'
   import type { PageProps } from './$types'
   let { data, form }: PageProps = $props()
+  let chosen = $derived(data.trend.at(-1)?.day ?? '')
 </script>
 
 <div class="finance">
   <h1>Beiträge &amp; <em>Zahlungen</em></h1>
   <p>Lokale Simulation · Nur Redaktion</p>
-  {#if !data.assistant}<Trend days={data.trend} locale={data.locale} />{/if}
+  {#snippet daily(day: string, choose: (date: string) => void)}
+    <section class="reconciliation" aria-label="Tagesabgleich">
+      <h3>Tagesabgleich</h3>
+      {#each data.reports.filter((r) => r.day === day) as report (report.day)}
+        <small>{report.open ? 'Vorläufig · ' : ''}Stand {when(data.locale, report.checked)}</small>
+        <dl>
+          {#each [['Anbieter', Number(report.provider)], ['Gebucht beim Abgleich', Number(report.booked)], ['Differenz', Number(report.provider) - Number(report.booked)]] as metric (metric[0])}
+            <div>
+              <dt>{metric[0]}</dt>
+              <dd>{money(data.locale, Number(metric[1]))}</dd>
+            </div>
+          {/each}
+        </dl>
+        {#each report.issues as issue, i (i)}
+          <p role="alert">
+            <a href={'?q=' + encodeURIComponent(issue.reference)}>Fall prüfen</a>
+            <IdHint value={issue.reference} label="Referenz" /> · {issue.reason} · {money(
+              data.locale,
+              issue.amount,
+            )}
+          </p>
+        {:else}{#if report.booked === report.provider}<small>Keine Abweichungen</small>{/if}{/each}
+      {:else}<p>Für diesen Tag liegt noch kein Abgleich vor.</p>{/each}
+      {#if data.reports.some((r) => r.issues.length)}
+        <label
+          >Tage mit Klärungsbedarf
+          <select
+            value={day}
+            onchange={(e) => {
+              if (e.currentTarget.value) choose(e.currentTarget.value)
+            }}
+          >
+            <option value="">Tag wählen</option>
+            {#each data.reports.filter((r) => r.issues.length) as r (r.day)}
+              <option value={r.day}
+                >{r.day.split('-').reverse().join('.')} · {r.issues.length} offen</option
+              >
+            {/each}
+          </select></label
+        >
+      {/if}
+    </section>
+  {/snippet}
+  {#if !data.assistant}<Trend
+      days={data.trend}
+      locale={data.locale}
+      {daily}
+      earliest={data.reports.at(-1)?.day}
+    />
+  {:else}
+    <label
+      >Tag auswählen<input type="date" bind:value={chosen} max={data.trend.at(-1)?.day} /></label
+    >
+    {@render daily(chosen, (v) => (chosen = v))}
+  {/if}
+  <div class="sync">
+    <small
+      >Letzter Lauf · {data.sync.last ? when(data.locale, data.sync.last) : 'Ausstehend'}<br
+      />Nächste Prüfung · {when(data.locale, data.sync.next)}</small
+    >
+    {#if data.sync.failed}<p role="alert">{data.sync.failed} Prüfungen fehlgeschlagen</p>{/if}
+    {#if data.assistant}<form method="POST"><button>Jetzt abgleichen</button></form>{/if}
+    {#if form?.checked}<p role="status">Abgleich abgeschlossen</p>{/if}
+  </div>
   {#if data.stops.length}<h2>Offene Bestätigungen</h2>
     {#each data.stops as stop (stop.id)}
       <p>
@@ -20,32 +84,6 @@
         {stop.failed ? 'Prüfung erforderlich' : 'Ausstehend'} · Versuche {stop.attempts}
       </p>
     {/each}{/if}
-  <section class="paper">
-    <h2>Tagesabgleich</h2>
-    <p>
-      Letzter Lauf · {data.sync.last ? when(data.locale, data.sync.last) : 'Ausstehend'}<br
-      />Nächste Prüfung · {when(data.locale, data.sync.next)} (Worker)
-    </p>
-    {#if data.sync.failed}<p role="alert">{data.sync.failed} Prüfungen fehlgeschlagen</p>{/if}
-    {#if data.assistant}<form method="POST"><button>Jetzt abgleichen</button></form>{/if}
-    {#if form?.checked}<p role="status">Abgleich abgeschlossen</p>{/if}
-    {#each data.reports as day (day.day)}
-      <h3>{day.day} {day.open ? '· Vorläufig' : ''}</h3>
-      <p>
-        Anbieter · {money(data.locale, Number(day.provider))}<br />Gebucht · {money(
-          data.locale,
-          Number(day.booked),
-        )}<br />Stand · {when(data.locale, day.checked)}
-      </p>
-      {#each day.issues as issue (issue)}<p role="alert">
-          <a href={'?q=' + encodeURIComponent(issue.reference)}>Fall prüfen</a><IdHint
-            value={issue.reference}
-            label="Referenz"
-          /> · {issue.reason}
-          · {money(data.locale, issue.amount)}
-        </p>{/each}
-    {/each}
-  </section>
   {#if data.gifts.length}<h2>Offene Geschenke</h2>
     {#each data.gifts as gift (gift.id)}<p>
         <a href={'/' + data.locale + '/admin/beitraege/' + gift.id}>Geschenk ansehen →</a><IdHint
@@ -75,3 +113,41 @@
       {item.method} · {money(data.locale, item.rappen)} · {item.status} · {item.result}
     </p>{/each}
 </div>
+
+<style>
+  .reconciliation {
+    border-top: 1px solid var(--kh-border-divider);
+    margin-top: 16px;
+    padding-top: 12px;
+    text-align: center;
+  }
+  .reconciliation h3,
+  .reconciliation p,
+  dd {
+    margin: 0;
+  }
+  dl {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(126px, 100%), 1fr));
+    gap: 10px;
+    margin: 12px 0;
+  }
+  dt,
+  small {
+    font-size: 0.875rem;
+  }
+  dd {
+    font-weight: 800;
+    overflow-wrap: anywhere;
+  }
+  .reconciliation label {
+    display: grid;
+    justify-content: center;
+    text-align: left;
+    margin-top: 8px;
+    font-size: 0.9rem;
+  }
+  .sync {
+    margin-bottom: 20px;
+  }
+</style>

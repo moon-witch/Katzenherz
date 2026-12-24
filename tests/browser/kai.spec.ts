@@ -125,6 +125,17 @@ test('Kai release widgets and protected transitions', async ({ page, browserName
     const payment = crypto.randomUUID()
     await sql`insert into local_provider_events(id,reference,intent,method,account,currency,amount,kind,period,occurred)values(${payment},${payment},${order},'TWINT','kh-local','CHF',1500,'paid',0,now())`
     expect(await reconcile(sql, payment)).toBe('paid')
+    await sql`insert into settlement_reports(day,checked,provider,booked,issues)
+      values((now() at time zone 'Europe/Zurich')::date-2,now(),'3400','3400','[]')
+      on conflict(day) do update set provider='3400',booked='3400',issues='[]'`
+    await page.goto('/de/admin/beitraege')
+    const trend = page.locator('.trend')
+    await page.locator('html[data-hydrated=true]').waitFor()
+    await trend.getByLabel('Tag auswählen').selectOption({ index: 27 })
+    await expect(trend.locator('.reconciliation')).toContainText('Keine Abweichungen')
+    await expect(trend.locator('.reconciliation dd').first()).toContainText('34')
+    await trend.getByLabel('Nächster Tag').click()
+    await expect(trend.locator('.reconciliation')).not.toContainText('34.00')
     const entry = crypto.randomUUID()
     const story = {
       title: 'Test Kai Sonne',
@@ -147,6 +158,22 @@ test('Kai release widgets and protected transitions', async ({ page, browserName
       await sql`insert into story_revisions(entry,author,content,approval,review,published) values(gen_random_uuid(),${id},${sql.json({ ...story, title: 'Fixture Target' })},gen_random_uuid(),'{}',now()) returning version`
     const [live] =
       await sql`insert into story_revisions(entry,author,content,approval,review,published) values(${entry},${id},${sql.json(story)},gen_random_uuid(),'{}',now()) returning version`
+    await page.goto('/de/admin/inhalte/' + entry)
+    await page.locator('html[data-hydrated=true]').waitFor()
+    await page.locator('.launcher').click()
+    await panel.getByRole('button', { name: 'Start', exact: true }).click()
+    const resumeEntry = panel.getByRole('button', { name: /Hier weiterarbeiten/ })
+    await expect(resumeEntry).toContainText('Inhalte → Geschichten → Test Kai Sonne')
+    await resumeEntry.click()
+    await expect(panel.locator('.inlineEditor')).toContainText('Ohne Aktion')
+    await expect(panel.locator('.group').filter({ hasText: 'Bildunterschrift' })).toContainText(
+      'Alternativtext',
+    )
+    await panel.getByText('Eintrag verwalten', { exact: true }).click()
+    await panel.getByText('Geschichte archivieren').click()
+    await expect(work.getByLabel('Interner Grund')).toBeVisible()
+    await expect(work).toContainText('Test Kai Sonne')
+    expect(await sql`select from published_stories where entry=${entry}`).toHaveLength(1)
     await sql`insert into story_revisions(entry,previous,author,content) values(${entry},${live.version},${id},${sql.json(story)}),(gen_random_uuid(),null,${id},${sql.json({ ...story, title: 'Test Kai Mond' })})`
     const section = 'kontakt'
     const copy = { de: [...association.de[section]] }
@@ -315,6 +342,8 @@ test('Kai release widgets and protected transitions', async ({ page, browserName
       await sql`select id from audit where action='kai-withdraw' and actor=${id} order by at desc limit 1`
     await page.goto('/de/admin/verlauf?event=' + withdrawal.id)
     const eventCard = page.locator('.highlight')
+    await expect(eventCard.locator('dt')).toContainText(['Ausgeführt von', 'Interner Grund'])
+    await eventCard.screenshot({ path: info.outputPath('event.png') })
     for (const text of ['Test Kai Sonne', 'Nur ein Test', 'Korrektur geöffnet', 'Blogeintrag'])
       await expect(eventCard).toContainText(text)
     await page.setViewportSize({ width: 390, height: 844 })

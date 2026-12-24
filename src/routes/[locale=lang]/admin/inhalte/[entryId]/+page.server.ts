@@ -27,6 +27,14 @@ export const load: PageServerLoad = async ({ locals, params, url }) => {
   where r.entry=${entry} and r.version in (${draft.version},${live?.version ?? draft.version})`
     : []
   return {
+    withdrawVersion:
+      live &&
+      (
+        await locals.db
+          .$client`select version from kai_stories where version=${live.version} and author=${locals.editor}`
+      ).length
+        ? live.version
+        : null,
     editions: Array.from(editions),
     campaigns: Array.from(
       await locals.db.$client<

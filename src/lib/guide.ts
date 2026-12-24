@@ -25,6 +25,8 @@ const questions: Record<string, string> = {
   name: 'Wie heisst die Katze?',
   location: 'Welchen Ort soll ich angeben?',
   personality: 'Was macht die Katze besonders?',
+  campaign:
+    'Gehört die Geschichte zu einer Spendenaktion? Als Bericht erscheint sie auch bei dieser Aktion. Sonst wähle „Ohne Aktion“.',
   title: 'Wie soll die Überschrift lauten?',
   headline: 'Welche kurze Zeile soll vor dem Namen stehen?',
   story: 'Was möchtest du erzählen?',
@@ -117,4 +119,24 @@ export function steps(fields: Entry[], kind: PublicKind, hasPhoto: boolean) {
       return f.required || important.includes(f.name)
     })
     .sort((a, b) => important.indexOf(a.name) - important.indexOf(b.name))
+}
+
+export function fieldHelp(name: string) {
+  const key = name.replace(/^(de|en|el|de-CH)-/, '')
+  const help: Record<string, string> = {
+    campaign:
+      'Verknüpft die Geschichte mit einer Spendenaktion. Sie erscheint dort als Bericht. Für einen normalen Beitrag wähle „Ohne Aktion“.',
+    byline: 'Dieser Name steht öffentlich beim Beitrag.',
+    source: 'Optionaler Link zur Originalquelle. Bei eigenen Texten leer lassen.',
+    alt: 'Beschreibe kurz das Bild für Menschen, die es nicht sehen können.',
+    caption: 'Dieser Text erscheint sichtbar unter dem Foto.',
+    headline: 'Kurze Einleitung vor dem Namen der Katze.',
+    available: 'Erlaubt neue Patenschaften für diese Katze.',
+    listed: 'Zeigt das Profil im öffentlichen Katzenverzeichnis.',
+    featured: 'Bevorzugt diesen Eintrag bei der automatischen Auswahl für die Startseite.',
+    target: 'Spendenziel in CHF für die Fortschrittsanzeige.',
+    purpose: 'Erkläre, wofür die Spenden eingesetzt werden.',
+    transcript: 'Untertitel mit Zeitmarken, beginnend bei 00:00.',
+  }
+  return help[key]
 }

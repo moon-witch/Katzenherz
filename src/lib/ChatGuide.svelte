@@ -51,7 +51,9 @@
     notice,
     conversation,
     duplicates,
+    manage,
   }: {
+    manage: { path: string; label: string }[]
     resume?: Progress
     form: HTMLFormElement
     path: string
@@ -789,6 +791,20 @@
         }}
       />
     {:else if list}
+      {#if manage.length || supportsGallery}
+        <details class="manage">
+          <summary>Eintrag verwalten</summary>
+          {#if supportsGallery && field('listed') instanceof HTMLInputElement && (field('listed') as HTMLInputElement).checked}
+            <button type="button" class="pill" onclick={() => (hiding = true)}
+              >Profil ausblenden</button
+            >
+          {/if}
+          {#each manage as action (action.path)}
+            <a href={action.path}>{action.label}</a>
+          {/each}
+          <small>Du prüfst die Folgen und bestätigst den Schritt separat.</small>
+        </details>
+      {/if}
       <InlineFields
         addPhoto={supportsGallery
           ? () => {
@@ -887,6 +903,30 @@
 </div>
 
 <style>
+  .manage {
+    border: 1px solid var(--kh-border-divider);
+    border-radius: 14px;
+    padding: 0 12px;
+    background: white;
+    font-size: 15px;
+  }
+  .manage summary,
+  .manage a {
+    cursor: pointer;
+    font-weight: 800;
+    line-height: 1.4;
+    padding-block: 12px;
+  }
+  .manage a {
+    display: block;
+    text-decoration: underline;
+    color: var(--kh-palette-berry);
+  }
+  .manage small {
+    display: block;
+    padding-bottom: 10px;
+  }
+
   .questionWidget .bubble {
     max-width: 100%;
     border: none;

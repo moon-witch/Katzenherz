@@ -162,7 +162,7 @@
         <div class="heading">
           <h2>Geschichte</h2>
           <label
-            >Sprache
+            ><span>Sprache</span>
             <select bind:value={language}>
               {#each locales as lang (lang)}<option value={lang}
                   >{languages[lang]}{lang !== 'de' && !p.translations[lang]
@@ -434,20 +434,44 @@
     font-size: 15px;
     margin-bottom: 12px;
   }
-  label {
+  .heading label {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+    margin: 0;
+    color: var(--kh-palette-fern);
     font-size: 14px;
     font-weight: 800;
     max-width: 100%;
   }
-  select {
+  .heading select {
+    background-color: var(--kh-palette-paper);
+    border: 1px solid var(--kh-border-divider);
+    border-radius: 14px;
+    min-width: 0;
+    width: auto;
+    max-width: 100%;
+    min-height: 44px;
+    color: var(--kh-palette-pine);
     font-size: 16px;
     font-weight: 500;
     display: block;
     padding-block: 9px;
   }
+  @container (max-width:540px) {
+    .heading label {
+      width: 100%;
+      display: grid;
+      gap: 4px;
+    }
+    .heading select {
+      width: 100%;
+    }
+  }
   @container (min-width:670px) {
     .heading {
-      justify-content: flex-start;
+      justify-content: space-between;
       gap: var(--pad);
     }
     .overview {

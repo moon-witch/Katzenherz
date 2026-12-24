@@ -50,7 +50,10 @@
         <section class="paper">
           <h2>Beitrag</h2>
           <label
-            >Aktionsbericht<select name="campaign" value={d?.campaign ?? ''}
+            >Aktionsbericht<small
+              >Verknüpft die Geschichte mit einer Spendenaktion und zeigt sie dort als Bericht.
+              Sonst „Ohne Aktion“ wählen.</small
+            ><select name="campaign" value={d?.campaign ?? ''}
               ><option value="">Ohne Aktion</option>
               {#each data.campaigns as campaign (campaign.id)}<option value={campaign.id}
                   >{campaign.title}</option

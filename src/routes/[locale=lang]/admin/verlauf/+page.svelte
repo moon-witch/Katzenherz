@@ -103,16 +103,34 @@
   {#if offline}<p role="status">Offline · Entwürfe können erst online geöffnet werden.</p>{/if}
   {#if event}
     <div class="highlight" data-event={event.id}>
-      <span class="symbol"><Icon name={activity(event.action).icon} size={26} /></span>
-      <div>
-        <time>{exact.format(new Date(event.at))} · Zürich</time>
+      <div class="heading">
+        <span class="symbol"><Icon name={activity(event.action).icon} size={26} /></span>
         <h2>{activity(event.action).label}</h2>
-        <small>Ausgeführt von {event.editor} <IdHint value={event.id} label="Vorgang" /></small>
-        {#if !event.revision && event.title}<p>{event.title}</p>{/if}
-        {#if !event.revision && event.published}<p>
-            Veröffentlicht am {exact.format(new Date(event.published))}
-          </p>{/if}
-        {#each event.details as detail, i (i)}<p class="eventDetail">{detail}</p>{/each}
+        <IdHint value={event.id} label="Vorgang" />
+      </div>
+      <div>
+        <dl class="facts">
+          <div>
+            <dt>Zeitpunkt · Zürich</dt>
+            <dd><time>{exact.format(new Date(event.at))}</time></dd>
+          </div>
+          <div>
+            <dt>Ausgeführt von</dt>
+            <dd>{event.editor}</dd>
+          </div>
+          {#if !event.revision && event.title}<div>
+              <dt>Eintrag</dt>
+              <dd>{event.title}</dd>
+            </div>{/if}
+          {#if !event.revision && event.published}<div>
+              <dt>Veröffentlicht am</dt>
+              <dd>{exact.format(new Date(event.published))}</dd>
+            </div>{/if}
+          {#each event.details as detail, i (i)}<div class={{ full: detail.value.length > 80 }}>
+              <dt>{detail.label}</dt>
+              <dd class="eventDetail">{detail.value}</dd>
+            </div>{/each}
+        </dl>
         {#if descriptions[event.action]}<p>{descriptions[event.action]}</p>{/if}
         {#if event.section}<a
             class="inline"
@@ -178,13 +196,29 @@
             <div>
               <small>{labels[item.kind]} · {item.audience}</small>
               <h2>{item.heading}</h2>
-              <small>{when(data.locale, item.published)} · {item.actor}</small>
             </div>
           </div>
-          {#if item.body}<p class="copy">{item.body}</p>{/if}
-          {#if item.alt}<p class="alt">Alternativtext · {item.alt}</p>{/if}
+          <dl class="facts">
+            <div>
+              <dt>Veröffentlicht am</dt>
+              <dd>{when(data.locale, item.published)}</dd>
+            </div>
+            <div>
+              <dt>Redaktion</dt>
+              <dd>{item.actor}</dd>
+            </div>
+          </dl>
+          {#if item.body}<h3>
+              {item.kind === 'campaign'
+                ? 'Spendenzweck'
+                : item.kind === 'answer'
+                  ? 'Antwort'
+                  : 'Inhalt'}
+            </h3>
+            <p class="copy">{item.body}</p>{/if}
+          {#if item.alt}<p class="alt"><b>Alternativtext</b><br />{item.alt}</p>{/if}
           {#if data.changes}<p class="changes">
-              Änderungen · {data.changes.map((k) => revisionFields[k] ?? k).join(', ') ||
+              <b>Änderungen</b> · {data.changes.map((k) => revisionFields[k] ?? k).join(', ') ||
                 'Inhalt unverändert'}
             </p>{/if}
           {#if item.kind === 'answer'}<a
@@ -277,6 +311,32 @@
 </section>
 
 <style>
+  .facts {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 290px), 1fr));
+    gap: 10px 24px;
+    margin: 16px 0;
+  }
+  .facts div {
+    min-width: 0;
+    padding: 10px 0;
+    border-top: 1px solid var(--kh-border-divider);
+  }
+  .facts dt {
+    font-size: 14px;
+    font-weight: 800;
+    color: var(--kh-palette-fern);
+  }
+  .facts dd {
+    margin: 3px 0 0;
+    line-height: 1.55;
+  }
+  .facts .full {
+    grid-column: 1/-1;
+  }
+  .detail h3 {
+    margin-bottom: 4px;
+  }
   .eventDetail {
     white-space: pre-line;
     overflow-wrap: anywhere;
@@ -296,7 +356,6 @@
   .links,
   .foot,
   .heading,
-  .highlight,
   .mail {
     display: flex;
     align-items: center;
@@ -471,7 +530,7 @@
     white-space: pre-wrap;
     line-height: 1.65;
     max-width: 70ch;
-    margin: 22px 0 16px;
+    margin: 4px 0 16px;
   }
   .alt {
     font-size: 15px;

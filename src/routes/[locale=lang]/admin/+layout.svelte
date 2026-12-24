@@ -1,6 +1,8 @@
 <script lang="ts">
   import IdHint from '$lib/IdHint.svelte'
   import { liveSearch } from '$lib/liveSearch'
+  import { activity } from '$lib/activity'
+  import { money } from '$lib/giving'
   import { tools } from '$lib/kaiWork'
   import TaskTopics from '$lib/TaskTopics.svelte'
   import { confirmAction } from '$lib/confirmAction'
@@ -70,6 +72,80 @@
                   ? 'Offline-Uploads'
                   : heading,
   )
+  const trail = $derived.by(() => {
+    const d = page.data as {
+      draft?: { content?: { title?: string } }
+      live?: { title?: string }
+      content?: { name: string; location: string }
+      row?: { name: string; location: string }
+      cat?: { name: string; location: string }
+      item?: { method: string; rappen: number }
+      subject?: { action: string; title: string }
+      items?: { title: string; number: number }[]
+      detail?: boolean
+      entity?: string
+    }
+    const animal =
+      segment === 'posteingang' ? d.row : segment === 'katzen' ? (cat ?? d.content) : d.cat
+    const name =
+      animal && [animal.name || 'Mitfutter-Katze', animal.location].filter(Boolean).join(' · ')
+    const item = data.path.split('/')[3]
+    const latest = d.items?.[0]
+    const parts: (string | undefined | null)[] = (() => {
+      switch (segment) {
+        case 'inhalte':
+          return [
+            'Inhalte',
+            'Geschichten',
+            d.draft?.content?.title || (item === 'neu' ? 'Neue Geschichte' : undefined),
+          ]
+        case 'aktionen':
+          return [
+            'Inhalte',
+            'Aktionen',
+            d.live?.title ||
+              d.draft?.content?.title ||
+              (item === 'neu' ? 'Neue Aktion' : undefined),
+          ]
+        case 'entwuerfe':
+          return ['Inhalte', 'Entwürfe', name]
+        case 'offline':
+          return ['Inhalte', 'Uploads']
+        case 'instagram':
+          return ['Inhalte', 'Instagram']
+        case 'seiten':
+          return ['Inhalte', 'Webseiten', section && association.de.nav[section]]
+        case 'katzen':
+          return ['Katzen', name || (item === 'neu' ? 'Neues Profil' : undefined)]
+        case 'gedenken':
+          return ['Katzen', data.path.endsWith('/seite') ? 'Gedenkseite' : 'Lebensstatus', name]
+        case 'posteingang':
+          return ['Posteingang', name]
+        case 'beitraege':
+          return ['Beiträge', d.item && d.item.method + ' · ' + money(data.locale, d.item.rappen)]
+        case 'verlauf':
+          return [
+            'Verlauf',
+            d.subject
+              ? activity(d.subject.action).label
+              : page.url.searchParams.get('view') === 'activity'
+                ? 'Meine Aktivitäten'
+                : d.entity
+                  ? 'Alle Versionen'
+                  : 'Freigaben',
+            d.subject?.title ||
+              ((d.detail || d.entity) && latest
+                ? latest.title + (d.detail && latest.number ? ' · Version ' + latest.number : '')
+                : undefined),
+          ]
+        case 'werkstatt':
+          return ['Kai', tools[item as keyof typeof tools]]
+        default:
+          return [destination]
+      }
+    })()
+    return parts.filter(Boolean).join(' → ')
+  })
   // Detail views own their localized titles. An embedded Kai task must never
   // replace the title of the route behind it.
   const tabTitle = $derived.by(() => {
@@ -1055,7 +1131,7 @@
               width="50"
               height="50"
             />{/if}
-          <span><strong>Hier weiterarbeiten</strong><small>{destination}</small></span>
+          <span><strong>Hier weiterarbeiten</strong><small>{trail}</small></span>
           <span class="go"><Icon name="arrow" size={22} /></span>
         </button>
       {/if}
@@ -1276,9 +1352,9 @@
     background: white;
     min-width: 0;
     border: 1px solid var(--kh-border-divider);
-    border-radius: 20px;
-    padding: 14px;
-    margin-block: 12px;
+    border-radius: 16px;
+    padding: 12px;
+    margin-block: 8px;
     overflow-wrap: anywhere;
   }
   .choiceWidget h2 {
@@ -1850,6 +1926,8 @@
     font-weight: 900;
   }
   .context small {
+    display: block;
+    line-height: 1.35;
     margin-top: 3px;
     color: inherit;
     font-weight: 700;

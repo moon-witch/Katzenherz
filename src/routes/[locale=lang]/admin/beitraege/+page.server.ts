@@ -53,7 +53,7 @@ export const load: PageServerLoad = async ({ locals, url }) => {
       issues: { reference: string; reason: string; amount: number }[]
       open: boolean
     }[]
-  >`select *, day=(now() at time zone 'Europe/Zurich')::date as open from settlement_reports order by day desc`
+  >`select day::text,checked,provider,booked,issues, day=(now() at time zone 'Europe/Zurich')::date as open from settlement_reports order by day desc`
   const [sync] = await locals.db.$client<
     { last: string | null; next: string; failed: number }[]
   >`select max(done) as last,coalesce(min(due) filter(where done is null and attempts<5),to_timestamp((floor(extract(epoch from now())/300)+1)*300)) as next,count(*) filter(where attempts>=5 and done is null)::int as failed from jobs where kind in ('sync','settle')`

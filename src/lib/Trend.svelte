@@ -11,14 +11,36 @@
     paypal: number
     twint: number
   }
-  let { days, locale }: { days: Day[]; locale: Locale } = $props()
+  let {
+    days,
+    locale,
+    daily,
+    earliest,
+  }: {
+    days: Day[]
+    locale: Locale
+    earliest?: string
+    daily: import('svelte').Snippet<[string, (date: string) => void]>
+  } = $props()
   let range = $state(30),
     node: HTMLDivElement,
     details: HTMLDivElement,
     chart = $state.raw<ReturnType<typeof plot>>()
   let visible = $derived(days.slice(-range))
   let index = $state(29)
+  let picked = $state('')
   let selected = $derived(visible[index])
+  function choose(day: string) {
+    if (!day) return
+    const age = days.length - days.findIndex((d) => d.day === day)
+    if (age > days.length) {
+      picked = day
+      return
+    }
+    picked = ''
+    if (age > range) range = age <= 30 ? 30 : 90
+    index = range - age
+  }
   let net = $derived(visible.map((d) => d.paid - d.refunded))
   let failed = $state(false)
   const date = (day: string) => day.slice(8) + '.' + day.slice(5, 7) + '.'
@@ -29,6 +51,7 @@
         if (!gone)
           chart = plot(node, (i) => {
             if (visible[i]) {
+              picked = ''
               index = i
               details.scrollIntoView({
                 block: 'nearest',
@@ -69,6 +92,7 @@
       {#each [7, 30, 90] as n (n)}<button
           aria-pressed={range === n}
           onclick={() => {
+            picked = ''
             range = n
             index = n - 1
           }}>{n} Tage</button
@@ -80,31 +104,56 @@
   <div class="plot" hidden={failed} bind:this={node} aria-hidden="true"></div>
   <div class="detail" bind:this={details}>
     <div class="dates">
-      <button aria-label="Vorheriger Tag" disabled={!index} onclick={() => index--}>‹</button>
-      <select aria-label="Tag auswählen" bind:value={index}
-        >{#each visible as d, i (d.day)}<option value={i}>{date(d.day)}{d.day.slice(0, 4)}</option
+      <button aria-label="Vorheriger Tag" disabled={!index || !!picked} onclick={() => index--}
+        >‹</button
+      >
+      <select
+        aria-label="Tag auswählen"
+        value={picked ? -1 : index}
+        onchange={(e) => {
+          picked = ''
+          index = Number(e.currentTarget.value)
+        }}
+        >{#if picked}<option value={-1} disabled>{picked.split('-').reverse().join('.')}</option
+          >{/if}{#each visible as d, i (d.day)}<option value={i}
+            >{date(d.day)}{d.day.slice(0, 4)}</option
           >{/each}</select
       >
-      <button aria-label="Nächster Tag" disabled={index === range - 1} onclick={() => index++}
-        >›</button
+      <button
+        aria-label="Nächster Tag"
+        disabled={!!picked || index === range - 1}
+        onclick={() => index++}>›</button
       >
     </div>
     <div aria-live="polite" aria-atomic="true">
-      {#key selected.day}
-        <div class="metrics">
-          <h3>
-            {money(locale, net[index])} · {selected.count}
-            {selected.count === 1 ? 'Buchung' : 'Buchungen'}
-          </h3>
-          <dl>
-            {#each [['Eingänge', selected.paid], ['Erstattungen', selected.refunded], ['PayPal netto', selected.paypal], ['TWINT netto', selected.twint]] as pair (pair[0])}<div
-              >
-                <dt>{pair[0]}</dt>
-                <dd>{money(locale, Number(pair[1]))}</dd>
-              </div>{/each}
-          </dl>
-        </div>{/key}
+      {#key picked || selected.day}
+        {#if !picked}
+          <div class="metrics">
+            <h3>
+              {money(locale, net[index])} · {selected.count}
+              {selected.count === 1 ? 'Buchung' : 'Buchungen'}
+            </h3>
+            <dl>
+              {#each [['Eingänge', selected.paid], ['Erstattungen', selected.refunded], ['PayPal netto', selected.paypal], ['TWINT netto', selected.twint]] as pair (pair[0])}<div
+                >
+                  <dt>{pair[0]}</dt>
+                  <dd>{money(locale, Number(pair[1]))}</dd>
+                </div>{/each}
+            </dl>
+          </div>{:else}<p>Dieser Tag liegt außerhalb des Diagramms.</p>{/if}
+        {@render daily(picked || selected.day, choose)}{/key}
     </div>
+    {#if earliest && earliest < days[0].day}
+      <label
+        >Frühere Abgleiche <input
+          type="date"
+          min={earliest}
+          max={days.at(-1)?.day}
+          value={picked || selected.day}
+          onchange={(e) => choose(e.currentTarget.value)}
+        /></label
+      >
+    {/if}
   </div>
 </section>
 

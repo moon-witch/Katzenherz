@@ -705,6 +705,33 @@
       busy = false
     }
   }
+  function management(data: Record<string, unknown>, path: string) {
+    const d = data as {
+      draft?: { version?: string; published?: string }
+      version?: string
+      base?: string
+      live?: { open?: boolean }
+      withdrawVersion?: string
+    }
+    const actions: { path: string; label: string }[] = []
+    const draft = path.startsWith('/katzen/')
+      ? d.version
+      : !d.draft?.published
+        ? d.draft?.version
+        : null
+    if (draft && !path.startsWith('/posteingang/'))
+      actions.push({ path: '/werkstatt/entwuerfe?entity=' + draft, label: 'Entwurf verwerfen' })
+    if (d.withdrawVersion)
+      actions.push({
+        path: '/werkstatt/ruecknahme?entity=' + d.withdrawVersion,
+        label: 'Geschichte archivieren',
+      })
+    if (path.startsWith('/aktionen/') && d.live?.open)
+      actions.push({ path: path + '?manage=1', label: 'Aktion abschliessen' })
+    if (path.startsWith('/katzen/') && d.base)
+      actions.push({ path: path + '?step=delete', label: 'Profil löschen' })
+    return actions.map((a) => ({ ...a, path: base + a.path }))
+  }
   function keys(e: KeyboardEvent) {
     if (
       e.key === 'Enter' &&
@@ -857,6 +884,7 @@
       </div>
       {#if guide && !detail && !reviewingPage}
         <ChatGuide
+          manage={management(card.data, card.url.pathname.slice(base.length))}
           bind:this={assistant}
           resume={savedGuide}
           form={guide}
@@ -1020,7 +1048,7 @@
   .manual .original :global(form :is(.columns, .split, section)) {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
-    gap: 16px;
+    gap: 10px;
     width: 100%;
     margin: 0;
     min-width: 0;
@@ -1037,13 +1065,13 @@
     font: 850 18px/1.35 var(--kh-family-body, sans-serif);
     letter-spacing: normal;
     margin: 6px 0 0;
-    padding-top: 16px;
+    padding-top: 10px;
     border-top: 1px solid var(--kh-border-divider);
     scroll-margin-top: 12px;
   }
   .manual .original :global(form label:not([hidden], .pickers label)) {
     display: grid;
-    gap: 6px;
+    gap: 4px;
     grid-template-columns: minmax(0, 1fr);
     font-weight: 750;
     min-width: 0;
@@ -1058,7 +1086,7 @@
     border: 1px solid var(--kh-border-divider);
     border-radius: 12px;
     gap: 10px;
-    min-height: 46px;
+    min-height: 44px;
     cursor: pointer;
   }
   .manual
@@ -1070,8 +1098,8 @@
     font-size: 16px;
     color: inherit;
     width: 100%;
-    min-height: 46px;
-    padding: 10px 12px;
+    min-height: 44px;
+    padding: 8px 10px;
     border-radius: 12px;
     background-color: white;
   }
@@ -1106,7 +1134,7 @@
     font-weight: 800;
     cursor: pointer;
     padding-block: 12px;
-    min-height: 46px;
+    min-height: 44px;
     color: var(--kh-palette-berry);
   }
   .manual .original :global(details[open] > label) {
@@ -1134,7 +1162,7 @@
     position: static;
     display: flex;
     flex-wrap: wrap;
-    gap: 6px;
+    gap: 4px;
     padding: 0;
     margin: 10px 0;
   }

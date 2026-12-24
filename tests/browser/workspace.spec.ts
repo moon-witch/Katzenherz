@@ -885,6 +885,7 @@ test('workspace', async ({ page, browserName }) => {
       .toBe(0)
     if (path === 'beitraege') {
       const chart = page.locator('.trend')
+      await expect(chart.getByRole('heading', { name: 'Tagesabgleich' })).toHaveCount(1)
       const day = chart.getByLabel('Tag auswählen')
       for (const size of [90, 7, 30]) {
         await chart.getByText(size + ' Tage', { exact: true }).click()
@@ -897,6 +898,18 @@ test('workspace', async ({ page, browserName }) => {
         await chart.getByLabel('Vorheriger Tag').click()
       }
       await expect(chart.locator('.plot svg')).not.toContainText('1500')
+      await expect
+        .poll(() =>
+          chart.locator('.plot svg text').evaluateAll((nodes) => {
+            const labels = nodes
+              .filter((n) => n.textContent?.endsWith('.'))
+              .map((n) => n.getBoundingClientRect())
+              .sort((a, b) => a.left - b.left)
+            return labels.every((r, i) => !i || r.left >= labels[i - 1].right)
+          }),
+        )
+        .toBe(true)
+      await chart.screenshot({ path: '.local/merged-trend.png', animations: 'disabled' })
       await capture('trend')
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390)
     }
@@ -916,16 +929,21 @@ test('workspace', async ({ page, browserName }) => {
   await expect(page).toHaveTitle('Posteingang · KatzenHerz Redaktion')
   await adminNav.getByText('Inhalte', { exact: true }).click()
   await expect(page).toHaveTitle('Geschichten · KatzenHerz Redaktion')
-  await page.goBack()
+  // The protected shell reloads each history entry before allowing another navigation.
+  const backToAdmin = async () => {
+    await Promise.all([page.waitForEvent('domcontentloaded'), page.goBack()])
+    await page.locator('html[data-hydrated=true]').waitFor()
+  }
+  await backToAdmin()
   await expect(page).toHaveTitle('Posteingang · KatzenHerz Redaktion')
-  await page.goBack()
+  await backToAdmin()
   await expect(page).toHaveTitle('Katzen · KatzenHerz Redaktion')
-  await page.goBack()
+  await backToAdmin()
   await expect(page).toHaveTitle(/Luna · Patras/)
   await page.locator('.launcher').click()
   const resume = panel.getByRole('button', { name: /Hier weiterarbeiten/ })
   await expect(resume).toBeInViewport()
-  await expect(resume).toContainText('Patras')
+  await expect(resume).toContainText('Katzen → Luna · Patras')
   await capture('context')
   await resume.click()
   await expect(panel.locator('.taskcard')).toHaveAttribute(
@@ -1093,6 +1111,13 @@ test('workspace', async ({ page, browserName }) => {
   const details = await page.context().newPage()
   await details.goto('/de/admin/katzen/00000000-0000-4000-8000-000000000013')
   const view = details.locator('.dossier')
+  for (const width of [390, 768, 1440]) {
+    await details.setViewportSize({ width, height: 900 })
+    await expect(view.locator('.story').getByLabel('Sprache')).toBeVisible()
+    await view
+      .locator('.story .heading')
+      .screenshot({ path: '.local/language' + width + '.png', animations: 'disabled' })
+  }
   await expect(view).toContainText('Nino liebt Fisch.')
   await view.getByRole('button', { name: 'Aktuelles Profil' }).click()
   await expect(view).not.toContainText('Nino liebt Fisch.')
