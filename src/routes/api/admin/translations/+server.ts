@@ -1,3 +1,5 @@
+import { z } from 'zod'
+import { queueRequest } from '$lib/server/translationQueue'
 import { error, json } from '@sveltejs/kit'
 import { env } from '$env/dynamic/private'
 import { requireEditor, limit } from '$lib/server/editor'
@@ -9,8 +11,12 @@ export const POST: RequestHandler = async ({ request, locals, url }) => {
   if (request.headers.get('origin') !== url.origin) error(403)
   if (request.headers.get('content-type') !== 'application/json') error(415)
   const sql = locals.db.$client
-  const input =
-    translationRequest.safeParse(await request.json().catch(() => null)).data ?? error(400)
+  const body = await request.json().catch(() => null)
+  const version = z.strictObject({ queue: z.uuid() }).safeParse(body).data?.queue
+  const queue = version
+    ? await queueRequest(sql, await sql.begin((tx) => requireEditor(tx, locals)), version)
+    : null
+  const input = translationRequest.safeParse(queue?.input ?? body).data ?? error(400)
   const check = () =>
     sql.begin(async (tx) => {
       const actor = await requireEditor(tx, locals)
@@ -46,5 +52,8 @@ export const POST: RequestHandler = async ({ request, locals, url }) => {
     await sql`update editorial_suggestions set state=${copies ? 'generated' : 'failed'},"inputTokens"=${usage.input},"outputTokens"=${usage.output} where id=${record.id}`
   }
   await check()
-  return json(copies, { headers: { 'cache-control': 'private, no-store' } })
+  if (version) await queueRequest(sql, actor, version)
+  return json(queue ? queue.patch(copies) : copies, {
+    headers: { 'cache-control': 'private, no-store' },
+  })
 }

@@ -58,7 +58,7 @@
   let label = $state('')
   let language = $state<Locale>('de')
   let image = $state(false)
-  let alternatives = $state<string[]>([])
+  let alternatives = $state<{ id: string; location: string }[]>([])
   let conversation = $state('')
   let notice = $state('')
   let lines = $state<Message[]>([])
@@ -121,6 +121,28 @@
     lines.push(checkpoint(step, text))
     void tick().then(revealStep)
   })
+  let fromQueue = $state(false)
+  const queuePath = '/werkstatt/sprachen'
+  type Prepared = { version: string; patch: Record<string, string> }
+  setContext(
+    'reviewTranslation',
+    async (path: string, version: string, patch: Record<string, string>) => {
+      if (busy) return
+      busy = true
+      problem = ''
+      try {
+        await load(new URL(base + path + '?lang=de&queue=1', location.origin), null, true, {
+          version,
+          patch,
+        })
+      } catch {
+        problem =
+          'Diese Fassung ist nicht mehr verfügbar. Bitte öffne die Übersetzungsliste erneut.'
+      } finally {
+        busy = false
+      }
+    },
+  )
   let outcome = $state('')
   let result = $state.raw<unknown>(null),
     busy = $state(false),
@@ -277,7 +299,7 @@
       (url.pathname === base || url.pathname.startsWith(base + '/'))
     )
   }
-  async function load(url: URL, form: unknown = null, picked = false) {
+  async function load(url: URL, form: unknown = null, picked = false, prepared?: Prepared) {
     if (!local(url)) throw Error()
     const parts = url.pathname.slice(base.length).split('/').filter(Boolean)
     const entry = Object.entries(modules).find(([key]) => {
@@ -287,6 +309,8 @@
       )
     })
     if (!entry) throw Error()
+    if (fromQueue && card?.url.pathname === url.pathname && !url.pathname.endsWith(queuePath))
+      url.searchParams.set('queue', '1')
     const source = card?.url.searchParams.get('optionsFrom')
     if (source && card?.url.pathname === url.pathname && !url.searchParams.has('optionsFrom'))
       url.searchParams.set('optionsFrom', source)
@@ -300,6 +324,12 @@
       response.data.stamp !== stamp
     )
       throw Error()
+    if (prepared) {
+      const d = response.data
+      const current = d.version || d.draft?.version || d.base || d.live?.id
+      if (current !== prepared.version) throw Error('Stale')
+    }
+    fromQueue = url.searchParams.has('queue')
     ready = false
     filtered = undefined
     savedGuide = undefined
@@ -354,7 +384,7 @@
     if (input) {
       language = info.lang ?? 'de'
       targeted = language !== 'de' ? (url.searchParams.get('translate')?.split('-') ?? []) : []
-      if (first || picked) automatic = !targeted.length
+      if (first || picked) automatic = !fromQueue && !targeted.length
       image = !!(info.asset || info.draft?.photo || info.draft?.image || info.draft?.video)
       label = subject || region.querySelector('.original h1')?.textContent?.trim() || 'Entwurf'
       if (section === '/katzen/neu') label = 'Katze anlegen'
@@ -390,8 +420,37 @@
           dirty = !!restore.dirty
         }
       }
+      if (prepared) {
+        const entries = inputs(input)
+        const edits = Object.entries(prepared.patch).map(([name, value]) => ({
+          field: entries.find((f) => f.name === name),
+          value,
+        }))
+        if (!edits.length || edits.some((e) => !e.field || typeof e.value !== 'string'))
+          throw Error('Missing fields')
+        for (const edit of edits) assign(edit.field!, edit.value)
+        language =
+          locales.find(
+            (lang) =>
+              lang !== 'de' && edits.some((edit) => edit.field?.name.startsWith(lang + '-')),
+          ) ?? 'de'
+        automatic = false
+        dirty = true
+        lines.push(
+          checkpoint(
+            'Übersetzung vorbereitet',
+            'Prüfe die Sprachfassungen. Erst nach deiner Freigabe werden sie veröffentlicht.',
+          ),
+        )
+      }
       guide = input
-      if (pageDraft && !targeted.length && !detail && (!first || (!proposal && !savedGuide)))
+      if (
+        !prepared &&
+        pageDraft &&
+        !targeted.length &&
+        !detail &&
+        (!first || (!proposal && !savedGuide))
+      )
         reviewingPage = true
     }
     await tick()
@@ -592,9 +651,27 @@
       }
       dirty = false
       const terminal = ['erase', 'publish', 'send', 'discard', 'close', 'approve'].includes(command)
+      if (fromQueue && next.type === 'redirect') {
+        const dest = new URL(next.location, card.url)
+        if (local(dest) && !terminal) {
+          dest.searchParams.set('queue', '1')
+          next.location = dest.href
+        }
+      }
       if (terminal) {
         ready = false
         await finishChat(command === 'discard', JSON.parse(JSON.stringify(lines)))
+      }
+      if (fromQueue && command === 'publish') {
+        if (next.type === 'redirect') {
+          const dest = new URL(next.location, card.url)
+          if (dest.origin === location.origin) outcome = dest.href
+        }
+        guide = undefined
+        card = undefined
+        done = 'Veröffentlicht.'
+        await invalidateAll()
+        return
       }
       if (command === 'erase') {
         card = undefined
@@ -661,7 +738,7 @@
       alternatives =
         roster
           ?.filter((c) => c.id !== card?.data.id && c.name.toLowerCase() === name)
-          .map((c) => c.location + ' · ' + c.id.slice(-8)) ?? []
+          .map(({ id, location }) => ({ id, location })) ?? []
     }
     if (
       e.target instanceof Element &&
@@ -700,6 +777,14 @@
       >
     </div>{/if}
   {#if problem}<p role="alert">{problem}</p>{/if}
+  {#if fromQueue}
+    <button
+      type="button"
+      class="backchat"
+      onclick={() => follow(new URL(base + queuePath, location.origin))}
+      >Zurück zur Übersetzungsliste</button
+    >
+  {/if}
   {#if done}
     {#each lines as line, i (i)}<ChatLine {line} />{/each}
     <div class="activeStep kaiWidget" role="status">

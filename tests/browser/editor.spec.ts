@@ -1819,12 +1819,12 @@ async function storyJourney(
   await visitor.reload()
   await expect(visitor.getByText('Unser Team besucht die Kolonie.')).toBeVisible()
   await editor.goto('/de/admin/verlauf?revision=' + restored.version)
-  await expect(editor.locator('main')).toContainText(
-    'Wiederhergestellt aus · ' + ready.version.slice(-8),
-  )
-  await expect(editor.locator('main')).toContainText(
-    'Vorherige Version · ' + changed.version.slice(-8),
-  )
+  await editor.getByRole('button', { name: 'Wiederhergestellt aus anzeigen' }).click()
+  await expect(editor.locator('[popover]:popover-open code')).toHaveText(ready.version)
+  await editor.keyboard.press('Escape')
+  await editor.getByRole('button', { name: 'Vorherige Version anzeigen' }).click()
+  await expect(editor.locator('[popover]:popover-open code')).toHaveText(changed.version)
+  await editor.keyboard.press('Escape')
 }
 
 async function campaignJourney(
@@ -2043,7 +2043,7 @@ async function campaignJourney(
   ).toBe(400)
   await openTask(editor, history)
   await expect(editor.locator('.taskcard').getByText('Nur zur Ansicht')).toBeVisible()
-  await expect(editor.locator('.taskcard button')).toHaveCount(0)
+  await expect(editor.locator('.taskcard button:not(.hint)')).toHaveCount(0)
   expect(
     (
       await post(editor, '/de/admin/verlauf?/restore', {
@@ -2179,10 +2179,12 @@ async function restoreJourney(
   await editor.goto(history + '?entity=' + animal)
   await expect(editor.locator('.record')).toHaveCount(3)
   await editor.locator('.record').first().getByText('Ansehen →').click()
-  await expect(editor.locator('main')).toContainText(
-    'Wiederhergestellt aus · ' + revision.slice(-8),
-  )
-  await expect(editor.locator('main')).toContainText('Vorherige Version · ' + base.slice(-8))
+  await editor.getByRole('button', { name: 'Wiederhergestellt aus anzeigen' }).click()
+  await expect(editor.locator('[popover]:popover-open code')).toHaveText(revision)
+  await editor.keyboard.press('Escape')
+  await editor.getByRole('button', { name: 'Vorherige Version anzeigen' }).click()
+  await expect(editor.locator('[popover]:popover-open code')).toHaveText(base)
+  await editor.keyboard.press('Escape')
   await expect(editor.locator('main')).toContainText('Änderungen · Geschichte')
   await editor.goto(history + '?entity=' + animal + '&before=' + base)
   await expect(editor.locator('.record')).toHaveCount(1)

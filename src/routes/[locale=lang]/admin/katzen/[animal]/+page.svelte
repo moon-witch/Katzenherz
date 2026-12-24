@@ -1,4 +1,5 @@
 <script lang="ts">
+  import IdHint from '$lib/IdHint.svelte'
   import ConfirmButton from '$lib/ConfirmButton.svelte'
   import MediaRights from '$lib/MediaRights.svelte'
   import FieldTranslations from '$lib/FieldTranslations.svelte'
@@ -127,11 +128,7 @@
           {#if similar.length}<aside role="status">
               Bitte Identität prüfen. Diesen Namen gibt es bereits.
               {#each similar as c (c.id)}<div>
-                  {c.name} · {c.location}{similar.some(
-                    (other) => other.id !== c.id && other.location === c.location,
-                  )
-                    ? ' · ' + c.id.slice(-8)
-                    : ''}
+                  {c.name} · {c.location}<IdHint value={c.id} label="Katze" />
                 </div>{/each}
             </aside>{/if}
           <label hidden

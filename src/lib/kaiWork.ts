@@ -56,7 +56,7 @@ export type Copy = Record<string, unknown> & {
   gallery?: { alt: string; translations?: Record<string, string> }[]
   videoAlt?: Record<string, string>
 }
-function text(copy: Copy, kind: Kind, name: string, lang: string) {
+export function text(copy: Copy, kind: Kind, name: string, lang: string) {
   if (kind === 'page') return (copy[lang] as string[] | undefined)?.[Number(name.slice(5))]
   if (name.startsWith('description')) {
     const pic = copy.gallery?.[Number(name.slice(11))]

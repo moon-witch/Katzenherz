@@ -6,8 +6,8 @@ import { routine, releaseHome, prepareHome, adjust, reuse, maintain } from '$lib
 import { donationAmount } from '$lib/server/quote'
 import { requireEditor } from '$lib/server/editor'
 import { archive, recoverPage, withdraw, schedule, provider } from '$lib/server/kaiWork'
-import { pending, tools, type Work, type Copy } from '$lib/kaiWork'
-import { association, type Section } from '$lib/association'
+import { tools, type Work } from '$lib/kaiWork'
+import { queue } from '$lib/server/translationQueue'
 import { alternatives } from '$lib/profile'
 import type { Actions, PageServerLoad } from './$types'
 
@@ -39,23 +39,19 @@ export const load: PageServerLoad = async ({ locals, params, url }) => {
       : []
   const translations =
     tool === 'sprachen'
-      ? (
-          await sql<
-            (Work & { content: Copy; baseline: Copy | null })[]
-          >`select * from kai_work where (author=${actor} or (published is not null and status is distinct from 'Zurückgezogen')) and kind<>'reply' and status is distinct from 'Geschlossen' order by changed desc,version`
-        ).flatMap(({ content, baseline, ...r }) => {
-          const firstPage =
-            r.kind === 'page' && !baseline
-              ? Object.fromEntries(
-                  ['de', ...alternatives].map((l) => [
-                    l,
-                    association[l as keyof typeof association][r.id as Section],
-                  ]),
-                )
-              : null
-          const missing = pending(r.kind, content, baseline ?? firstPage, lang)
-          return missing.length ? [{ ...r, missing }] : []
-        })
+      ? (await queue(sql, actor)).map(
+          ({ id, kind, version, title, changed, published, status, approval, gaps }) => ({
+            id,
+            kind,
+            version,
+            title,
+            changed,
+            published,
+            status,
+            approval,
+            gaps,
+          }),
+        )
       : []
   const pages =
     tool === 'seiten'

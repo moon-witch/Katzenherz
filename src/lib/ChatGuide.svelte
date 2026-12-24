@@ -1,4 +1,5 @@
 <script lang="ts">
+  import IdHint from './IdHint.svelte'
   import Spelling from './Spelling.svelte'
   import { getContext } from 'svelte'
   import ProfilePicker from './ProfilePicker.svelte'
@@ -68,7 +69,7 @@
     dirty: () => void
     notice: string
     conversation: string
-    duplicates: string[]
+    duplicates: { id: string; location: string }[]
   } = $props()
   const kind = untrack(() => scopeFor(path))
   const fields = untrack(() => inputs(form))
@@ -643,7 +644,10 @@
     {#if media && !gallery}{#if video}<video src={media} muted controls playsinline
         ></video>{:else}<img src={media} alt="Ausgewähltes Foto" />{/if}{/if}
     {#if duplicates.length}<p role="status">
-        Bitte Identität prüfen. Gleicher Name im Bestand · {duplicates.join(', ')}
+        Bitte Identität prüfen. Gleicher Name im Bestand · {#each duplicates as c (c.id)}{c.location}<IdHint
+            value={c.id}
+            label="Katze"
+          />{/each}
       </p>{/if}
     {#if notice}<p role="alert">{notice}</p>{/if}
     {#if waiting}<Thinking />
@@ -823,8 +827,11 @@
               editLanguage = fieldLanguage(item.name)
               list = true
             }}
-            ><span><b>{label(item)}</b>{valueOf(item) || 'Ohne Angabe'}</span><em>Ändern</em
-            ></button
+            ><span
+              ><b>{label(item)}</b><span data-copy={item.name}
+                >{valueOf(item) || 'Ohne Angabe'}</span
+              ></span
+            ><em>Ändern</em></button
           >
         {/each}
       </section>

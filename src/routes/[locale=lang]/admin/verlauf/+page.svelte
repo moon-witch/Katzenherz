@@ -1,4 +1,5 @@
 <script lang="ts">
+  import IdHint from '$lib/IdHint.svelte'
   import { revisionFields } from '$lib/revisionFields'
   import { states } from '$lib/noticeStates'
   import { tabStrip } from '$lib/tabMotion'
@@ -106,7 +107,7 @@
       <div>
         <time>{exact.format(new Date(event.at))} · Zürich</time>
         <h2>{activity(event.action).label}</h2>
-        <small>Ausgeführt von {event.editor} · Vorgang {event.id.slice(-8)}</small>
+        <small>Ausgeführt von {event.editor} <IdHint value={event.id} label="Vorgang" /></small>
         {#if !event.revision && event.title}<p>{event.title}</p>{/if}
         {#if !event.revision && event.published}<p>
             Veröffentlicht am {exact.format(new Date(event.published))}
@@ -196,7 +197,9 @@
               <h3>Versandverlauf</h3>
               <p>{item.email}</p>
               {#each item.deliveries as mail (mail.id)}
-                <strong>E-Mail · {mail.id.slice(-8)} · {states[mail.state]}</strong>
+                <strong
+                  >E-Mail <IdHint value={mail.id} label="E-Mail" /> · {states[mail.state]}</strong
+                >
                 <ol>
                   {#each mail.events as event, index (index)}<li>
                       {event.at ? when(data.locale, event.at) : 'Zeitpunkt unbekannt'} · {states[
@@ -213,22 +216,25 @@
           {/if}
           <div class="links">
             {#if item.previous && !data.changes}<p>
-                Vorherige Version · {item.previous.slice(-8)} · Kein archivierter Inhalt
+                Vorherige Version <IdHint value={item.previous} label="Vorherige Version" /> · Kein archivierter
+                Inhalt
               </p>
             {:else if item.previous}<a class="inline" href={base + '?revision=' + item.previous}
-                >Vorherige Version · {item.previous.slice(-8)} →</a
-              >{/if}
+                >Vorherige Version →</a
+              ><IdHint value={item.previous} label="Vorherige Version" />{/if}
             {#if item.source}<a class="inline" href={base + '?revision=' + item.source}
-                >Wiederhergestellt aus · {item.source.slice(-8)} →</a
-              >{/if}
+                >Wiederhergestellt aus →</a
+              ><IdHint value={item.source} label="Wiederhergestellt aus" />{/if}
             {#if item.number}<a class="inline" href={base + '?entity=' + item.entity}
                 >Alle Versionen →</a
               >{/if}
           </div>
           <small
-            >{labels[item.kind]} · {item.revision.slice(-8)} · Freigabe {item.approval.slice(
-              -8,
-            )}</small
+            >{labels[item.kind]}
+            <IdHint value={item.revision} label="Version" /> · Freigabe <IdHint
+              value={item.approval}
+              label="Freigabe"
+            /></small
           >
           {#if item.blocked}<p>Nur zur Ansicht</p>
           {:else if item.busy}<p>Ein Entwurf ist bereits in Bearbeitung.</p>

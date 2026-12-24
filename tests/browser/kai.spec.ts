@@ -233,7 +233,12 @@ test('Kai release widgets and protected transitions', async ({ page, browserName
       await sql`select from published_stories where content->>'title'='Test Kai Mond'`,
     ).toHaveLength(0)
     await open('sprachen')
-    await work.locator('article').filter({ hasText: 'Test Kai Sonne' }).getByRole('link').click()
+    const sun = work.locator('article').filter({ hasText: 'Test Kai Sonne' })
+    await sun.getByText('Manuell bearbeiten').click()
+    await sun
+      .getByText('Auf English bearbeiten')
+      .or(sun.getByText('Auf Englisch bearbeiten'))
+      .click()
     await expect(panel.locator('.inlineEditor')).toContainText('Eine Testgeschichte')
     await expect(panel.locator('.inlineEditor textarea')).toHaveCount(1)
     const inline = panel.locator('.inlineEditor')
@@ -249,6 +254,12 @@ test('Kai release widgets and protected transitions', async ({ page, browserName
     await work.getByText('Auf diesem Gerät', { exact: true }).click()
     await work.getByText('Lokale Notizen und Uploads öffnen').click()
     await expect(panel.locator('.offline textarea')).toBeVisible()
+    const space = panel.getByText('Speicher prüfen', { exact: true })
+    await space.scrollIntoViewIfNeeded()
+    const pos = await space.boundingBox()
+    await space.click()
+    await expect(panel.locator('.space span')).not.toBeEmpty()
+    expect((await space.boundingBox())?.y).toBeCloseTo(pos!.y, 0)
     await expect(panel.getByText('Abmelden')).toHaveCount(0)
     await open('entwuerfe')
     const discard = work
@@ -267,7 +278,12 @@ test('Kai release widgets and protected transitions', async ({ page, browserName
     await expect(panel.getByText('✓ Seitenversion übernommen')).toBeVisible()
     await expect(panel.locator('form[action="?/review"]')).toBeVisible()
     await open('zahlungen')
-    await work.locator('article').filter({ hasText: ref }).getByRole('link').click()
+    await work
+      .locator('article')
+      .filter({ has: page.getByLabel('Referenz anzeigen') })
+      .first()
+      .getByRole('link')
+      .click()
     await work.locator('[name=ticket]').fill(ref)
     await work.getByText('Übergabe dokumentieren').click()
     await page.locator('dialog.decision button').last().click()
@@ -286,8 +302,14 @@ test('Kai release widgets and protected transitions', async ({ page, browserName
     await expect(panel.locator('[name=title]')).toHaveValue('Test Kai Sonne')
     expect(await sql`select from published_stories where entry=${entry}`).toHaveLength(0)
     const storyField = panel.locator('.inlineEditor textarea[data-mirror=story]')
+    const checked = page.waitForResponse(
+      (r) =>
+        r.url().endsWith('/api/admin/spelling') && !!r.request().postData()?.includes('Katzze'),
+    )
     await storyField.fill('Eine Katzze')
-    await panel.getByRole('button', { name: /Katzze.*Katze.*Übernehmen/ }).click()
+    expect((await checked).status()).toBe(200)
+    await panel.getByRole('button', { name: 'Vorschlag für Katzze' }).hover()
+    await panel.getByRole('button', { name: 'Katze übernehmen' }).click()
     await expect(storyField).toHaveValue('Eine Katze')
     const [withdrawal] =
       await sql`select id from audit where action='kai-withdraw' and actor=${id} order by at desc limit 1`
@@ -731,6 +753,34 @@ test('Kai release widgets and protected transitions', async ({ page, browserName
     expect(
       await sql`select from story_revisions where previous=${dest.version} and checksum=${photo.checksum} and published is null`,
     ).toHaveLength(1)
+    const example = crypto.randomUUID()
+    await sql`insert into story_revisions(entry,author,content)values(${example},${id},${sql.json({ ...story, title: 'Fixture Translation' })})`
+    await open('sprachen')
+    const row = work.locator('article').filter({ hasText: 'Fixture Translation' })
+    await row.getByLabel('Version anzeigen').click()
+    await expect(row.locator('[popover] code')).toHaveText(/^[0-9a-f-]{36}$/)
+    await page.context().grantPermissions(['clipboard-write', 'clipboard-read'])
+    const copied = await row.locator('[popover] code').textContent()
+    await row.getByText('Kopieren').click()
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(copied)
+    await page.keyboard.press('Escape')
+    await row.getByText('Übersetzen', { exact: true }).click()
+    await expect(row.locator('[aria-busy=true]')).toBeVisible()
+    await row.getByText('Prüfen und veröffentlichen').click()
+    await expect(panel.locator('[name=en-story]')).toHaveValue('en Eine Testgeschichte')
+    await panel.getByRole('button', { name: 'Entwurf speichern und prüfen' }).click()
+    await panel.locator('form[action="?/review"] input[type=checkbox]').check()
+    await panel.locator('form[action="?/review"] button').last().click()
+    expect(await sql`select from published_stories where entry=${example}`).toHaveLength(0)
+    await panel.getByText('Geschichte veröffentlichen').click()
+    await expect(panel.getByText('Ergebnis ansehen')).toBeVisible()
+    await panel.getByText('Zurück zur Übersetzungsliste').click()
+    await expect(work).toBeVisible()
+    await expect(work).not.toContainText('Fixture Translation')
+    expect(
+      (await sql`select content from published_stories where entry=${example}`)[0].content
+        .translations.en.story,
+    ).toBe('en Eine Testgeschichte')
     await page.goto('/de/admin/instagram?assistant=1')
     await panel.getByText('Manuell hochladen').click()
     await panel.locator('[name=file]').setInputFiles('static/photos/cali.webp')

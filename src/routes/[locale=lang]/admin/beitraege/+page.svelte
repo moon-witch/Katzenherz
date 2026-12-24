@@ -1,4 +1,5 @@
 <script lang="ts">
+  import IdHint from '$lib/IdHint.svelte'
   import { liveSearch } from '$lib/liveSearch'
   import { money, when } from '$lib/giving'
   import Trend from '$lib/Trend.svelte'
@@ -14,10 +15,8 @@
     {#each data.stops as stop (stop.id)}
       <p>
         <a href={'/' + data.locale + '/admin/beitraege/' + stop.id}
-          >{stop.stopKind === 'revoke' ? 'Widerruf' : 'Kündigung'} · {stop.method} · {stop.id.slice(
-            -8,
-          )} →</a
-        >
+          >{stop.stopKind === 'revoke' ? 'Widerruf' : 'Kündigung'} · {stop.method} →</a
+        ><IdHint value={stop.id} label="Vorgang" />
         {stop.failed ? 'Prüfung erforderlich' : 'Ausstehend'} · Versuche {stop.attempts}
       </p>
     {/each}{/if}
@@ -39,14 +38,20 @@
         )}<br />Stand · {when(data.locale, day.checked)}
       </p>
       {#each day.issues as issue (issue)}<p role="alert">
-          <a href={'?q=' + encodeURIComponent(issue.reference)}>{issue.reference}</a> · {issue.reason}
+          <a href={'?q=' + encodeURIComponent(issue.reference)}>Fall prüfen</a><IdHint
+            value={issue.reference}
+            label="Referenz"
+          /> · {issue.reason}
           · {money(data.locale, issue.amount)}
         </p>{/each}
     {/each}
   </section>
   {#if data.gifts.length}<h2>Offene Geschenke</h2>
     {#each data.gifts as gift (gift.id)}<p>
-        <a href={'/' + data.locale + '/admin/beitraege/' + gift.id}>{gift.id.slice(-8)} →</a> · {gift.delivery}
+        <a href={'/' + data.locale + '/admin/beitraege/' + gift.id}>Geschenk ansehen →</a><IdHint
+          value={gift.id}
+          label="Geschenk"
+        /> · {gift.delivery}
         · bis {gift.expires}
       </p>{/each}{/if}
   <form method="get" data-sveltekit-keepfocus data-sveltekit-noscroll>
@@ -59,10 +64,14 @@
       /></label
     ><button>Suchen</button>
   </form>
-  {#each data.unmatched as item (item)}<p role="alert">Nicht zugeordnet · {item.intent}</p>{/each}
+  {#each data.unmatched as item (item)}<p role="alert">
+      Nicht zugeordnet <IdHint value={item.intent} label="Referenz" />
+    </p>{/each}
   {#each data.items as item (item)}<p class="paper">
-      <a href={'/' + data.locale + '/admin/beitraege/' + item.id}>{item.reference ?? item.id} →</a
-      ><br />
+      <a href={'/' + data.locale + '/admin/beitraege/' + item.id}>Vorgang ansehen →</a><IdHint
+        value={item.id}
+        label="Vorgang"
+      />{#if item.reference}<IdHint value={item.reference} label="Referenz" />{/if}<br />
       {item.method} · {money(data.locale, item.rappen)} · {item.status} · {item.result}
     </p>{/each}
 </div>

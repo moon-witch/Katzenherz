@@ -1,4 +1,5 @@
 <script lang="ts">
+  import IdHint from '$lib/IdHint.svelte'
   import { when } from '$lib/giving'
   import Icon from '$lib/Icon.svelte'
   let { data } = $props()
@@ -9,37 +10,46 @@
 {#if data.assistant}<a class="action" href={base + 'neu'}>Neue Geschichte →</a>{/if}
 <div class="stories">
   {#each data.items as item (item.entry)}
-    <a class="story-row" href={base + item.entry} aria-label={item.title + ' · ' + item.location}>
-      {#if item.image}<img
-          src={'/api/stories/' + item.version + '?w=480' + (item.published ? '' : '&preview=1')}
-          alt=""
-          loading="lazy"
-          width="144"
-          height="144"
-        />{/if}
-      <div>
-        <div class="info">
-          <strong
-            >{item.published
-              ? 'Veröffentlicht'
-              : item.approved
-                ? 'Geprüfter Entwurf'
-                : 'Entwurf'}</strong
-          >
-          {when(data.locale, item.published ?? item.created)}
+    <div class="identifiable">
+      <a class="story-row" href={base + item.entry} aria-label={item.title + ' · ' + item.location}>
+        {#if item.image}<img
+            src={'/api/stories/' + item.version + '?w=480' + (item.published ? '' : '&preview=1')}
+            alt=""
+            loading="lazy"
+            width="144"
+            height="144"
+          />{/if}
+        <div>
+          <div class="info">
+            <strong
+              >{item.published
+                ? 'Veröffentlicht'
+                : item.approved
+                  ? 'Geprüfter Entwurf'
+                  : 'Entwurf'}</strong
+            >
+            {when(data.locale, item.published ?? item.created)}
+          </div>
+          <h2>{item.title}</h2>
+          <span>{item.byline} · {item.location}</span>
+          <p>{item.excerpt}</p>
         </div>
-        <h2>{item.title}</h2>
-        <span>{item.byline} · {item.location}</span>
-        <p>{item.excerpt}</p>
-      </div>
-      <Icon name="arrow" size={20} />
-    </a>
+        <Icon name="arrow" size={20} />
+      </a>
+      <IdHint label="Blogeintrag" value={item.entry} />
+    </div>
   {:else}
     <p>Noch keine eigenen Geschichten.</p>
   {/each}
 </div>
 
 <style>
+  .identifiable {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 4px;
+  }
   .stories {
     container-type: inline-size;
     margin-top: 20px;

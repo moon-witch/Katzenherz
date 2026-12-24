@@ -329,7 +329,7 @@ test('workspace', async ({ page, browserName }) => {
     await help.tap()
     await expect(tip).toBeInViewport({ ratio: 1 })
     await expect(tip).toHaveText(
-      'Öffentlicher Chat mit OpenAI · kostenpflichtig. Keine persönlichen Angaben.',
+      'OpenAI hilft beim Schreiben, Prüfen und Übersetzen · kostenpflichtig. Keine persönlichen Angaben.',
     )
     if (process.env.KH_BUBBLE_CAPTURE)
       await mobile.locator('#assistant').screenshot({ path: '.local/help390.png' })

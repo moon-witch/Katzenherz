@@ -1,4 +1,5 @@
 <script lang="ts">
+  import IdHint from '$lib/IdHint.svelte'
   import { assistantName } from '$lib/workspace'
   import type { PageData } from './$types'
   import type { Campaign } from '$lib/server/campaigns'
@@ -67,6 +68,7 @@
               Diese Fassung liegt noch nicht vor. Du liest den deutschen Text.
             </p>{/if}
           <h1 lang={copy.lang}>{copy.title}</h1>
+          <IdHint value={data.id} label="Aktion" />
           {#if copy.src}<img
               src={copy.src + (draft ? '?preview=1' : '')}
               alt={copy.alt ?? ''}

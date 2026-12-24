@@ -1,8 +1,18 @@
-import { test, expect } from 'vitest'
-import { spelling } from '../../src/lib/server/spelling'
-test('offers spelling corrections without replacing editorial names', async () => {
-  expect(await spelling('de', ['Chania', 'KatzenHerz', 'Katzze', 'freundlcih', 'Katze'])).toEqual([
-    { word: 'Katzze', replacement: 'Katze' },
-    { word: 'freundlcih', replacement: 'freundlich' },
-  ])
+import { expect, test } from 'vitest'
+import { proofRequest, validateEdits } from '../../src/lib/server/spelling'
+test('proofreading uses a unique literal context and rejects guessed edits', () => {
+  const text = 'Das ist gut. Das ist gut für die Katzze.'
+  const fix = { original: 'Katzze', replacement: 'Katze', context: 'für die Katzze.' }
+  expect(
+    validateEdits(text, {
+      fixes: [
+        fix,
+        fix,
+        { ...fix, original: 'Das', context: 'Das ist gut' },
+        { ...fix, context: 'falsch' },
+        { ...fix, replacement: 'Katze 50' },
+      ],
+    }),
+  ).toEqual([{ word: 'Katzze', index: text.indexOf('Katzze'), replacement: 'Katze' }])
+  expect(proofRequest.safeParse({ text: 'a@example.org', lang: 'de' }).success).toBe(false)
 })

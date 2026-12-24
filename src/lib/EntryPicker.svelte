@@ -1,4 +1,5 @@
 <script lang="ts">
+  import IdHint from './IdHint.svelte'
   import { tick, untrack } from 'svelte'
   import { liveSearch } from './liveSearch'
   import { kinds } from './kaiWork'
@@ -83,13 +84,16 @@
 {#snippet item(c: Choice)}
   {#if c.image}<img src={image(c)} alt="" width="50" height="50" loading="lazy" />{/if}
   <span
-    ><strong>{c.title}</strong><small>{type(c)} · {date(c)} · {c.version.slice(-6)}</small>
+    ><strong>{c.title}</strong><small>{type(c)} · {date(c)}</small>
     {#if c.excerpt}<small>{c.excerpt}</small>{/if}
   </span>
 {/snippet}
 <div class="entryPicker" data-choice-name={name}>
   <input type="hidden" {name} value={selected} />
-  <strong>{label}</strong>
+  <strong
+    >{label}
+    {#if active}<IdHint value={active.version} label="Version" />{/if}</strong
+  >
   <button
     type="button"
     class="pick"
@@ -126,13 +130,15 @@
         >{results.length === 1 ? '1 Eintrag' : results.length + ' Einträge'}</small
       >
       {#each results.slice(0, limit) as c (c.version)}
-        <button
-          type="button"
-          class="pick"
-          aria-pressed={selected === c.version}
-          onclick={() => choose(c.version)}>{@render item(c)}</button
-        >
-      {/each}
+        <div class="choice">
+          <button
+            type="button"
+            class="pick"
+            aria-pressed={selected === c.version}
+            onclick={() => choose(c.version)}>{@render item(c)}</button
+          >
+          <IdHint value={c.version} label="Version" />
+        </div>{/each}
       {#if results.length > limit}<button type="button" class="chip" onclick={() => (limit += 3)}
           >Mehr anzeigen ({results.length - limit})</button
         >{/if}
@@ -145,6 +151,11 @@
 </div>
 
 <style>
+  .choice {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+  }
   .entryPicker {
     min-width: 0;
     display: grid;

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import IdHint from '$lib/IdHint.svelte'
   import ConfirmButton from '$lib/ConfirmButton.svelte'
   import { getContext } from 'svelte'
   import StoryChanges from '$lib/StoryChanges.svelte'
@@ -13,6 +14,7 @@
 </script>
 
 {#if !data.assistant}<h1>Frage zu {row.name} · {row.location}</h1>
+  <IdHint value={data.thread} label="Gespräch" />
   <p>{row.closed ? 'Abgeschlossen' : 'Privates Gespräch'}</p>
   {#each data.entries as e (e.id)}<p class="paper">
       {e.answer ? 'Redaktion' : row.email} · {e.body}

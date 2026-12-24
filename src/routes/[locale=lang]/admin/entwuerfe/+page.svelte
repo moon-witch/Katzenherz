@@ -1,4 +1,5 @@
 <script lang="ts">
+  import IdHint from '$lib/IdHint.svelte'
   import { liveSearch } from '$lib/liveSearch'
   import { when } from '$lib/giving'
   let { data } = $props()
@@ -64,14 +65,14 @@
               >{item.published ? 'Veröffentlicht' : 'Entwurf'} · {when(
                 data.locale,
                 item.published ?? item.created,
-              )} · {item.media} Medien · {item.id.slice(-8)}</small
+              )} · {item.media} Medien</small
             >
           </div>
           <span
             >{!data.assistant ? 'Ansehen' : item.published ? 'Entfernung prüfen' : 'Fortsetzen'} →</span
           ></a
         >
-      {/each}
+        <IdHint value={item.id} label="Update" />{/each}
     </section>
   {:else}
     <p role="status">

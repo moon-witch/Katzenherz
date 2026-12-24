@@ -1,4 +1,5 @@
 <script lang="ts">
+  import IdHint from '$lib/IdHint.svelte'
   import { assistantName } from '$lib/workspace'
   import EditorialReview from '$lib/EditorialReview.svelte'
   import { page } from '$app/state'
@@ -104,7 +105,7 @@
             <strong
               >{item.author} · {languages[item.language]} · {item.published
                 ? when(data.locale, item.published)
-                : 'Entwurf'} · {item.version.slice(-8)}</strong
+                : 'Entwurf'}<IdHint value={item.version} label="Version" /></strong
             >
             {#each item.fields as value, i (i)}<p>{value}</p>{/each}
           </article>

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import IdHint from '$lib/IdHint.svelte'
   import { confirmAction } from '$lib/confirmAction'
   import { partSize } from '$lib/offline/transfer'
   import { transfer, progress } from '$lib/offline/sync'
@@ -210,14 +211,16 @@
       busy = false
     }
   }
+  let storage = $state('')
   async function checkSpace() {
+    storage = 'Prüfe …'
     try {
       const { usage, quota } = await navigator.storage.estimate()
-      message = quota
+      storage = quota
         ? 'Verfügbar · ca. ' + Math.floor((quota - (usage ?? 0)) / 1048576) + ' MiB'
         : 'Speicherplatz unbekannt.'
     } catch {
-      message = 'Speicherplatz unbekannt.'
+      storage = 'Speicherplatz unbekannt.'
     }
   }
 </script>
@@ -298,7 +301,10 @@
           <strong
             >{target
               ? (target.name ?? 'Mitfutter-Katze') + ' · ' + target.location
-              : 'Nur auf diesem Gerät'}{selected ? ' · ' + selected.id.slice(-8) : ''}</strong
+              : 'Nur auf diesem Gerät'}{#if selected}<IdHint
+                value={selected.id}
+                label="Lokaler Entwurf"
+              />{/if}</strong
           >
           {#if ids.length > 1}<select
               disabled={busy}
@@ -306,8 +312,7 @@
               value={selected?.id ?? ''}
               onchange={(event) => choose(event.currentTarget.value, event.currentTarget)}
               ><option value="">Neue Notiz</option>
-              {#each ids as id (id)}<option value={id}>Entwurf · {id.slice(-8)}</option
-                >{/each}</select
+              {#each ids as id, i (id)}<option value={id}>Entwurf {i + 1}</option>{/each}</select
             >{/if}
           {#if selected}
             <small>
@@ -366,13 +371,12 @@
               <select bind:value={animal} disabled={busy || !!selected.transfer}>
                 <option value="">Katze auswählen</option>
                 {#each data.animals as cat (cat.id)}
-                  <option value={cat.id}
-                    >{cat.name ?? 'Mitfutter-Katze'} · {cat.location} · {cat.id.slice(-8)}</option
-                  >
+                  <option value={cat.id}>{cat.name ?? 'Mitfutter-Katze'} · {cat.location}</option>
                 {/each}
               </select></label
             >
           {/if}
+          {#if animal}<IdHint label="Katze" value={animal} />{/if}
           {#if controller}<button class="send" onclick={pause}>Pausieren</button>
           {:else}<button class="send" disabled={busy || !animal} onclick={sync}
               >{receipt
@@ -392,12 +396,31 @@
         <button class="link" onclick={(e) => choose(ids[0], e.currentTarget)}>Entwurf öffnen</button
         >
       {/if}
-      <button class="link" onclick={checkSpace}>Speicher prüfen</button>
+      <div class="space">
+        <button type="button" class="link" onclick={checkSpace}>Speicher prüfen</button><span
+          aria-live="polite">{storage}</span
+        >
+      </div>
     </section>
   </div>
 {/if}
 
 <style>
+  .space {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 8px;
+    align-items: center;
+  }
+  .space span {
+    font-size: 14px;
+    line-height: 1.3;
+    block-size: 4lh;
+    overflow: auto;
+    align-content: center;
+    overflow-wrap: anywhere;
+  }
+
   .guide {
     max-width: 860px;
     container-type: inline-size;

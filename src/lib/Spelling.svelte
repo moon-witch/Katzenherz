@@ -1,6 +1,8 @@
 <script lang="ts">
-  import { assign, inputs, label, type Entry } from './guide'
+  import { assign, inputs, type Entry } from './guide'
   import { fieldLanguage } from './editorial'
+  import { wordBoxes } from './spellLayout'
+  import Hint from './Hint.svelte'
   import type { Locale } from './i18n'
   let {
     form,
@@ -8,61 +10,117 @@
     busy,
     onapply,
   }: { form: HTMLFormElement; language: Locale; busy: boolean; onapply?: () => void } = $props()
-  type Fix = { word: string; replacement: string; field: Entry; before: string; index: number }
-  let fixes = $state.raw<Fix[]>([]),
-    failed = $state(false),
-    revision = $state(0)
+  type Fix = { word: string; replacement: string; index: number }
+  let anchor: HTMLSpanElement
+  let marks = $state.raw<{ fix: Fix; style: string }[]>([])
+  let failure = $state('')
+  let selected = $state.raw<Entry>()
+  // A guided step is already complete by the time the summary mounts.
   $effect(() => {
-    const refresh = () => revision++
+    if (!selected && form.closest('.taskcard')?.querySelector('.summary [data-copy]'))
+      selected = inputs(form).find((f) => /^(story|purpose|field1)$/.test(f.name) && f.value)
+  })
+  let revision = $state(0)
+  $effect(() => {
+    const refresh = (e: Event) => {
+      const el = e.target
+      if (
+        el instanceof HTMLInputElement ||
+        el instanceof HTMLTextAreaElement ||
+        el instanceof HTMLSelectElement
+      ) {
+        selected = el
+        revision++
+      }
+    }
     form.addEventListener('input', refresh)
     return () => form.removeEventListener('input', refresh)
   })
   $effect(() => {
     void revision
     const lang = language
-    const entries = inputs(form).filter(
-      (f) =>
-        /^(?:(?:en|de-CH|de|el)-)?(?:story|purpose|title|headline|alt|caption|videoAlt|transcript|description\d+|field\d+)$/.test(
-          f.name,
-        ) &&
-        (/^field/.test(f.name) || fieldLanguage(f.name) === lang),
+    const task = form.closest('.taskcard')
+    const field = selected
+    marks = []
+    failure = ''
+    if (
+      !field ||
+      !task ||
+      !/^(?:(?:en|de-CH|de|el)-)?(?:story|purpose|title|headline|alt|caption|videoAlt|transcript|description\d+|field\d+)$/.test(
+        field.name,
+      ) ||
+      (!field.name.startsWith('field') && fieldLanguage(field.name) !== lang)
     )
-    // Snapshot for one request only. Typing invalidates the entire lookup.
-    // eslint-disable-next-line svelte/prefer-svelte-reactivity
-    const found = new Map<string, Omit<Fix, 'replacement'>>()
-    for (const field of entries)
-      for (const match of field.value.matchAll(/\p{L}+/gu)) {
-        const word = match[0]
-        if (word.length >= 4 && word.length <= 20 && !found.has(word))
-          found.set(word, { word, field, before: field.value, index: match.index })
-      }
-    fixes = []
-    failed = false
-    if (!found.size) return
+      return
+    const text = field.value
+    if (text.trim().length < 3 || text.length > 10000 || /@|https?:|www\./i.test(text)) return
+    const recipient = form.elements.namedItem('recipient')
+    if (recipient && new FormData(form).get('recipient') !== 'shared') return
+    const mirror =
+      task.querySelector<HTMLElement>(
+        '[data-mirror="' + field.name + '"],[data-copy="' + field.name + '"]',
+      ) ?? field
+    if (mirror === field && !mirror.getClientRects().length) return
     const controller = new AbortController()
+    const signal = controller.signal
+    const watcher = new ResizeObserver(() => layout())
+    let fixes: Fix[] = []
+    function layout() {
+      if (signal.aborted || !anchor) return
+      const origin = anchor.getBoundingClientRect()
+      marks = fixes.flatMap((fix) =>
+        wordBoxes(mirror, text, fix.index, fix.word.length).map((b) => ({
+          fix,
+          style:
+            'left:' +
+            (b.x - origin.left) +
+            'px;top:' +
+            (b.y - origin.top) +
+            'px;width:' +
+            b.width +
+            'px;height:' +
+            b.height +
+            'px',
+        })),
+      )
+    }
     const timer = setTimeout(async () => {
       try {
+        const data = new FormData(form)
         const r = await fetch('/api/admin/spelling', {
           method: 'POST',
           headers: { 'content-type': 'application/json' },
-          body: JSON.stringify({ lang, words: [...found.keys()].slice(0, 1000) }),
-          signal: controller.signal,
+          body: JSON.stringify({
+            lang,
+            text,
+            ...(recipient ? { task: data.get('id'), version: data.get('version') ?? '' } : {}),
+          }),
+          signal,
         })
+        if (r.status === 503 || r.status === 400) return
         if (!r.ok) throw Error()
-        const data: { word: string; replacement: string }[] = await r.json()
-        if (!controller.signal.aborted)
-          fixes = data.map(({ word, replacement }) => ({ ...found.get(word)!, replacement }))
+        fixes = await r.json()
+        if (signal.aborted || text !== field.value) return
+        watcher.observe(mirror)
+        watcher.observe(task)
+        mirror.addEventListener('scroll', layout, { signal })
+        layout()
       } catch {
-        if (!controller.signal.aborted) failed = true
+        if (!signal.aborted) failure = 'KI-Prüfung gerade nicht verfügbar.'
       }
-    }, 650)
+    }, 1600)
     return () => {
       clearTimeout(timer)
       controller.abort()
+      watcher.disconnect()
     }
   })
-  function apply({ field, word, index, before, replacement }: Fix) {
-    if (field.value !== before || busy) return
+  function apply(fix: Fix) {
+    const field = selected
+    if (!field || busy) return
+    const { index, word, replacement } = fix
+    const before = field.value
+    if (before.slice(index, index + word.length) !== word) return
     const text = before.slice(0, index) + replacement + before.slice(index + word.length)
     assign(field, text)
     const mirror = field
@@ -73,43 +131,30 @@
   }
 </script>
 
-{#if fixes.length}
-  <section aria-label="Rechtschreibvorschläge">
-    <strong>Rechtschreibung · Vorschau</strong>
-    {#each fixes as fix (fix.word)}
-      <button type="button" disabled={busy} onclick={() => apply(fix)}>
-        <small>{label(fix.field)}</small><span
-          ><del>{fix.word}</del> → <b>{fix.replacement}</b></span
-        >Übernehmen
-      </button>
-    {/each}
-  </section>
-{:else if failed}<small>Rechtschreibprüfung gerade nicht verfügbar.</small>{/if}
+<span class="marks" bind:this={anchor}>
+  {#each marks as mark, i (i)}
+    <Hint label={'Vorschlag für ' + mark.fix.word} mark style={mark.style}>
+      {#snippet children(close)}
+        <span>{mark.fix.word}</span><button
+          type="button"
+          disabled={busy}
+          onclick={() => {
+            close()
+            apply(mark.fix)
+          }}>{mark.fix.replacement} übernehmen</button
+        >
+      {/snippet}
+    </Hint>
+  {/each}
+</span>
+{#if failure}<small>{failure}</small>{/if}
 
 <style>
-  section {
-    display: grid;
-    gap: 8px;
-    min-width: 0;
-    background: var(--kh-palette-mist);
-    padding: 12px;
-    border-radius: 14px;
-  }
-  button {
-    display: grid;
-    gap: 4px;
-    background: white;
-    color: var(--kh-palette-berry);
-    text-align: left;
-    border: 1px solid var(--kh-border-divider);
-    border-radius: 12px;
-    white-space: normal;
-    overflow-wrap: anywhere;
-    padding: 10px;
-    box-shadow: none;
-  }
-  small,
-  span {
-    color: var(--kh-palette-pine);
+  .marks {
+    position: absolute;
+    width: 0;
+    height: 0;
+    pointer-events: none;
+    z-index: 4;
   }
 </style>

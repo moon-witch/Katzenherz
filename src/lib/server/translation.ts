@@ -4,7 +4,7 @@ import { alternatives } from '../profile'
 import { fields, type Scope, type Copies } from '../translation'
 import { validatedTool, type Usage } from './assistant'
 
-const unsafe =
+export const unsafe =
   /https?:|www\.|@|\b(?:iban|passwort|passkey|kontonummer|telefon|anmeldecode|privatnachricht|empfänger|Bearer|sk-)\b|\b[A-Z]{2}\d{2}\s?\d|\d[\d ()/-]{6,}\d|[\w-]{32,}|<\/?[a-z][^>]*>/i
 function max(scope: Scope, key: string) {
   if (scope === 'page') return Number(key.slice(5)) % 2 === 0 ? 120 : 2000

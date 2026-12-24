@@ -1,4 +1,5 @@
 <script lang="ts">
+  import IdHint from '$lib/IdHint.svelte'
   import { liveSearch } from '$lib/liveSearch'
   import { tools } from '$lib/kaiWork'
   import TaskTopics from '$lib/TaskTopics.svelte'
@@ -172,6 +173,7 @@
           .includes(query.trim().toLowerCase()),
     ),
   )
+  let translationList = $derived(actual.startsWith('/werkstatt/sprachen'))
   let protectedMode = $derived(
     /^\/(posteingang|beitraege|gedenken|offline|werkstatt)|^\?device/.test(actual),
   )
@@ -894,13 +896,15 @@
           für Hilfe, Unterstützung und Vermittlung.
         </span>
       </span><small
-        >{protectedMode && mode === 'work'
-          ? 'Geschützt · ohne KI'
-          : mode === 'work' && subject
-            ? subject + ' / ' + heading
-            : cat && mode !== 'work'
-              ? cat.name + ' · ' + cat.location
-              : heading}</small
+        >{translationList && mode === 'work'
+          ? 'Übersetzungen · OpenAI'
+          : protectedMode && mode === 'work'
+            ? 'Geschützt · ohne KI'
+            : mode === 'work' && subject
+              ? subject + ' / ' + heading
+              : cat && mode !== 'work'
+                ? cat.name + ' · ' + cat.location
+                : heading}</small
       >
     </div>
     {#if showHelp}
@@ -929,7 +933,8 @@
           <span aria-hidden="true">?</span></button
         >
         <span id="assistant-help" role="tooltip" hidden={!help}
-          >Öffentlicher Chat mit OpenAI · kostenpflichtig. Keine persönlichen Angaben.</span
+          >OpenAI hilft beim Schreiben, Prüfen und Übersetzen · kostenpflichtig. Keine persönlichen
+          Angaben.</span
         >
       </span>
     {/if}
@@ -1156,19 +1161,19 @@
             /></label
           >
           {#each matches as c (c.id)}
-            <button class="line" onclick={() => selectCat(c)}>
-              <img src={c.photo ? mediaURL(c.photo, false, 480) : placeholderIcon} alt="" />
-              <span>
-                {c.name} · {c.location}
-                {#if intent === 'update' && !c.active}
-                  <small>{c.id.slice(-8)} · Keine aktiven Paten</small>
-                  <strong class="timeline-label">Nur in der privaten Timeline</strong>
-                {:else}
-                  <small>{c.id.slice(-8)}</small>
-                {/if}
-              </span></button
-            >
-          {:else}<p>Keine passende Katze.</p>{/each}
+            <div class="catOption">
+              <button class="line" onclick={() => selectCat(c)}>
+                <img src={c.photo ? mediaURL(c.photo, false, 480) : placeholderIcon} alt="" />
+                <span>
+                  {c.name} · {c.location}
+                  {#if intent === 'update' && !c.active}
+                    <small>Keine aktiven Paten</small>
+                    <strong class="timeline-label">Nur in der privaten Timeline</strong>
+                  {/if}
+                </span></button
+              >
+              <IdHint value={c.id} label="Katze" />
+            </div>{:else}<p>Keine passende Katze.</p>{/each}
         </section>
       {:else if mode === 'all'}
         <TaskTopics {choose} />
@@ -1194,7 +1199,9 @@
         bind:value={text}
       ></textarea><button aria-label="Senden" disabled={thinking}><Icon name="up" /></button>
     </form>
-  {:else if protectedMode}<small>Geschützte Aufgabe · keine Weitergabe an KI</small>{/if}
+  {:else if protectedMode && !translationList}<small
+      >Geschützte Aufgabe · keine Weitergabe an KI</small
+    >{/if}
   {#if pendingPath && mode === 'work'}
     <div class="switching" inert={stopping} role="group" aria-label="Aufgabe wechseln">
       <strong>Wie möchtest du mit diesem Chat fortfahren?</strong>
@@ -1259,6 +1266,11 @@
 </dialog>
 
 <style>
+  .catOption {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+  }
   /* One surface for guided questions, inline fields and authorised route components. */
   #assistant :global(.kaiWidget) {
     background: white;

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import IdHint from '$lib/IdHint.svelte'
   import { liveSearch } from '$lib/liveSearch'
   import { placeholderIcon, mediaURL } from '$lib/profile'
   let { data } = $props()
@@ -35,7 +36,7 @@
       <a class="animal" href={root + item.id}
         ><span
           >{item.name || 'Mitfutter-Katze'} · {item.location}<br /><small
-            >{item.id.slice(-8)} · {data.hidden && item.draft
+            >{data.hidden && item.draft
               ? 'Ausgeblendet · Entwurf'
               : item.draft
                 ? 'Entwurf'
@@ -45,8 +46,8 @@
           ></span
         > Details</a
       >
-      {#if item.live}<a href={'/' + data.locale + '/admin/gedenken/' + item.id}
-          >Abschied & Nachsorge</a
+      <IdHint value={item.id} label="Katze" />{#if item.live}<a
+          href={'/' + data.locale + '/admin/gedenken/' + item.id}>Abschied & Nachsorge</a
         >{/if}
     </div>
   {:else}<p role="status">

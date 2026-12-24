@@ -1,4 +1,5 @@
 <script lang="ts">
+  import IdHint from '$lib/IdHint.svelte'
   import AreaSplit from '$lib/AreaSplit.svelte'
   import Postcard from '$lib/Postcard.svelte'
   import Icon from '$lib/Icon.svelte'
@@ -140,7 +141,9 @@
                   alt={'Profil ' + cat.name}
                 />{:else}<Icon name="paw" />{/if}
               <div>
-                <strong>{cat.name} · Nr. {cat.id.slice(-8)}</strong><small>{cat.location}</small>
+                <strong>{cat.name}<IdHint value={cat.id} label="Katze" /></strong><small
+                  >{cat.location}</small
+                >
               </div>
             </div>{/if}
           {#if post.media.length > 1}<label
@@ -160,8 +163,7 @@
               onchange={(e) => (selected = e.currentTarget.value)}
             >
               <option value="">Keine Zuordnung</option>
-              {#each data.cats as c (c.id)}<option value={c.id}
-                  >{c.name} · {c.location} · {c.id.slice(-8)}</option
+              {#each data.cats as c (c.id)}<option value={c.id}>{c.name} · {c.location}</option
                 >{/each}
             </select></label
           >
@@ -201,8 +203,8 @@
         </form>
         {#each data.drafts as d (d.draft)}<a
             href={base + (d.destination === 'private' ? '?task=' : '/inhalte/') + d.draft}
-            >Entwurf {d.draft.slice(-8)} →</a
-          >{/each}
+            >Entwurf öffnen →</a
+          ><IdHint value={d.draft} label="Entwurf" />{/each}
       </div>
     </AreaSplit>
   {:else if data.account}<p>Keine offenen Beiträge.</p>{/if}

@@ -1,3 +1,4 @@
+import { queueRequest } from '../../src/lib/server/translationQueue'
 import { afterAll, expect, test } from 'vitest'
 import postgres from 'postgres'
 import { local } from '../../ops/local'
@@ -177,4 +178,20 @@ test('gift handoff binds the agreed unused balance and consumes its refund recei
   expect(
     (await sql`select outcome,expected from kai_provider_cases where source=${gift.id}`)[0],
   ).toEqual({ outcome: 'refund', expected: 3000 })
+})
+
+test('translation queue preserves supplied text, omits private drafts and rejects stale versions', async () => {
+  const entry = uuid()
+  const [draft] =
+    await sql`insert into story_revisions(entry,author,content)values(${entry},${actor},'{"title":"Test","story":"Testgeschichte","translations":{"en":{"title":"My own title"}}}') returning version`
+  const plan = await queueRequest(sql, actor, draft.version)
+  const copy = { title: 'Test title', story: 'Test story' }
+  const patch = plan.patch({ en: copy, 'de-CH': copy, el: copy })
+  expect(patch['en-story']).toBe('Test story')
+  expect(patch['en-title']).toBeUndefined()
+  await sql.begin((tx) => archive(tx, actor, draft.version))
+  await expect(queueRequest(sql, actor, draft.version)).rejects.toMatchObject({ status: 409 })
+  const [post] =
+    await sql`insert into supporter_updates(author,animal,recipient,content) values(${actor},${animal},${actor},'{"story":"Privat"}') returning version`
+  await expect(queueRequest(sql, actor, post.version)).rejects.toMatchObject({ status: 409 })
 })

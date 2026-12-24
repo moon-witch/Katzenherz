@@ -1,4 +1,5 @@
 <script lang="ts">
+  import IdHint from '$lib/IdHint.svelte'
   import type { PageData } from './$types'
   import { localCopy, mediaURL } from '$lib/profile'
   import { when } from '$lib/giving'
@@ -104,7 +105,10 @@
             <span>{p.available && p.listed ? 'Patenschaft möglich' : 'Keine neue Patenschaft'}</span
             >
           </div>
-          <h1>{name} <em>· {p.location || 'Ort offen'}</em></h1>
+          <h1>
+            {name}
+            <IdHint value={data.id} label="Katze" /> <em>· {p.location || 'Ort offen'}</em>
+          </h1>
           {#if draft}<p class="notice">
               {data.restoredFrom ? 'Wiederhergestellter Entwurf. ' : ''}{data.reviewed
                 ? 'Geprüft, noch nicht veröffentlicht.'

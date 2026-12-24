@@ -6,6 +6,22 @@ globalThis.fetch = async (input, init) => {
   const url = new URL(input instanceof Request ? input.url : input)
   if (url.hostname !== 'api.openai.com') return network(input, init)
   const body = JSON.parse(String(init.body))
+  if (body.text?.format?.name === 'proofread') {
+    const { text } = JSON.parse(body.input)
+    const fixes =
+      text === 'Eine Katzze' ? [{ original: 'Katzze', context: text, replacement: 'Katze' }] : []
+    return Response.json({
+      object: 'response',
+      status: 'completed',
+      output: [
+        {
+          type: 'message',
+          role: 'assistant',
+          content: [{ type: 'output_text', text: JSON.stringify({ fixes }) }],
+        },
+      ],
+    })
+  }
   if (body.tool_choice.name === 'propose_public_lead') {
     const source = JSON.parse(body.input)
     if (
@@ -27,6 +43,8 @@ globalThis.fetch = async (input, init) => {
   }
   if (body.tool_choice.name === 'draft_translation') {
     const { source } = JSON.parse(body.input)
+    if (source.title === 'Fixture Translation')
+      await new Promise((resolve) => setTimeout(resolve, 400))
     const copies = Object.fromEntries(
       ['de-CH', 'en', 'el'].map((lang) => [
         lang,

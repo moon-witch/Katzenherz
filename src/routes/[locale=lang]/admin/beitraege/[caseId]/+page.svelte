@@ -1,11 +1,12 @@
 <script lang="ts">
+  import IdHint from '$lib/IdHint.svelte'
   import { states } from '$lib/noticeStates'
   import { money, when } from '$lib/giving'
   let { data, form } = $props()
 </script>
 
 <div class="finance">
-  <h1>Vorgang {data.item.id.slice(-8)}</h1>
+  <h1>Vorgang <IdHint value={data.item.id} label="Vorgang" /></h1>
   <p>{data.item.method} · {money(data.locale, data.item.rappen)} · {data.item.status}</p>
   <div class="paper">
     {#if data.item.state === 'cancelling'}
@@ -28,7 +29,7 @@
     {/if}
     {#each data.events as event (event)}
       <section>
-        <strong>{event.reference}</strong>
+        <IdHint value={event.reference} label="Referenz" />
         <p>
           {when(data.locale, event.occurred)} · {event.kind} · {event.amount / 100}
           {event.currency} · {event.result ?? 'Bestätigung ausstehend'}

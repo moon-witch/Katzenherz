@@ -1,4 +1,5 @@
 <script lang="ts">
+  import IdHint from '$lib/IdHint.svelte'
   import { liveSearch } from '$lib/liveSearch'
   import Routine from './Routine.svelte'
   import { getContext } from 'svelte'
@@ -15,6 +16,53 @@
     void data.q
     limit = 3
   })
+  type Row = PageProps['data']['translations'][number]
+  const review =
+    getContext<(path: string, version: string, patch: Record<string, string>) => void>(
+      'reviewTranslation',
+    )
+  let search = $state(''),
+    filter = $state(''),
+    visible = $state(8)
+  let results = $derived(
+    data.translations.filter(
+      (row) =>
+        (!filter || row.gaps.some((g) => g.lang === filter)) &&
+        row.title.toLowerCase().includes(search.trim().toLowerCase()),
+    ),
+  )
+  let requests = $state<
+    Record<string, { loading?: boolean; error?: string; patch?: Record<string, string> }>
+  >({})
+  async function generate(row: Row) {
+    const queue = row.version
+    if (requests[queue]?.loading) return
+    requests[queue] = { loading: true }
+    try {
+      const response = await fetch('/api/admin/translations', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ queue }),
+        redirect: 'error',
+      })
+      if (!response.ok) {
+        requests[queue] = {
+          error:
+            response.status === 409
+              ? 'Die Version wurde geändert. Bitte lade die Liste neu.'
+              : response.status === 400
+                ? 'Bitte prüfe das Original auf Links oder sensible Angaben.'
+                : response.status === 429
+                  ? 'Zu viele Anfragen. Bitte versuche es später erneut.'
+                  : 'Übersetzung nicht verfügbar. Bitte erneut versuchen.',
+        }
+        return
+      }
+      requests[queue] = { patch: await response.json() }
+    } catch {
+      requests[queue] = { error: 'Bitte prüfe deine Verbindung.' }
+    }
+  }
   const resume = getContext<(id: string) => void>('resumeKai')
   let base = $derived('/' + data.locale + '/admin')
   let path = $derived(base + '/werkstatt/' + data.tool)
@@ -100,7 +148,7 @@
                   ? 'Geprüft'
                   : 'Entwurf'} · {date(r.changed)}</small
           >
-          <strong>{r.title}</strong>
+          <strong>{r.title} <IdHint value={r.version} label="Version" /></strong>
           {#if data.tool === 'suche'}
             <a href={base + editPath(r)}>{r.status === 'Geschlossen' ? 'Ansehen' : 'Bearbeiten'}</a>
           {:else}
@@ -151,7 +199,7 @@
       {#each data.releases as r (r.version)}
         <article>
           <small>{kinds[r.kind]} · {date(r.published)}</small>
-          <strong>{r.title}</strong>
+          <strong>{r.title} <IdHint value={r.version} label="Version" /></strong>
           {#if !data.entity}<p>{r.body.slice(0, 100)}</p>
             <a href={path + '?entity=' + r.version}>Reichweite prüfen</a>
           {:else}
@@ -208,7 +256,9 @@
       </p>
       {#each data.pages as r (r.version)}
         <article>
-          <strong>{r.section} · {date(r.published)}</strong>
+          <strong
+            >{r.section} · {date(r.published)} <IdHint label="Version" value={r.version} /></strong
+          >
           {#if r.live && r.old}
             {#each locales as lang (lang)}
               <details>
@@ -236,35 +286,79 @@
         </article>
       {:else}<p>Noch keine frühere Seitenversion verfügbar.</p>{/each}
     {:else if data.tool === 'sprachen'}
-      <form method="GET">
-        <label
-          >Zielsprache<select name="lang"
-            >{#each alternatives as lang (lang)}<option value={lang} selected={lang === data.lang}
-                >{languages[lang]}</option
-              >{/each}</select
-          ></label
-        ><button class="chip">Anzeigen</button>
-      </form>
       <p>
-        Prüfe fehlende Texte und unveränderte Übersetzungen nach Änderungen am deutschen Original.
+        Fehlende Übersetzungen und geänderte Originale. Kai übersetzt die offenen Texte eines
+        Eintrags mit OpenAI. Erst deine Freigabe veröffentlicht sie.
       </p>
-      {#each data.translations as r (r.version)}
+      <label
+        >Titel oder Katze<input
+          type="search"
+          {@attach liveSearch((v) => {
+            search = v
+            visible = 8
+          })}
+        /></label
+      >
+      <label
+        >Zielsprache<select bind:value={filter} onchange={() => (visible = 8)}
+          ><option value="">Alle Sprachen</option>{#each alternatives as lang (lang)}<option
+              value={lang}>{languages[lang]}</option
+            >{/each}</select
+        ></label
+      >
+      <small role="status"
+        >{results.length === 1 ? '1 Eintrag' : results.length + ' Einträge'}</small
+      >
+      {#each results.slice(0, visible) as r (r.version)}
         <article>
-          <small>{kinds[r.kind]} · {date(r.changed)}</small><strong>{r.title}</strong>
-          {#each ['Fehlt', 'Original geändert'] as reason (reason)}
-            {#if r.missing.some((m) => m.reason === reason)}<small
-                >{reason} · {r.missing.filter((m) => m.reason === reason).length}</small
-              >{/if}{/each}
-          <a
-            href={base +
-              editPath(r) +
-              '?lang=' +
-              data.lang +
-              '&translate=' +
-              r.missing.map((m) => m.name).join('-')}>Auf {languages[data.lang]} bearbeiten</a
+          <small
+            >{kinds[r.kind]} · {r.published ? 'Veröffentlicht' : 'Entwurf'} · {date(
+              r.changed,
+            )}</small
           >
+          <strong>{r.title} <IdHint value={r.version} label="Version" /></strong>
+          {#each r.gaps as gap (gap.lang)}
+            <small
+              >{languages[gap.lang]} · {gap.missing.length} offen{gap.missing.some(
+                (m) => m.reason === 'Original geändert',
+              )
+                ? ' · Original geändert'
+                : ''}</small
+            >
+          {/each}
+          {#if requests[r.version]?.patch}
+            <button onclick={() => review(editPath(r), r.version, requests[r.version].patch!)}
+              >Prüfen und veröffentlichen</button
+            >
+          {:else}
+            <button
+              disabled={requests[r.version]?.loading}
+              aria-busy={!!requests[r.version]?.loading}
+              onclick={() => generate(r)}
+            >
+              {#if requests[r.version]?.loading}<span class="spinner"></span> Wird übersetzt …{:else}Übersetzen{/if}
+            </button>
+          {/if}
+          {#if requests[r.version]?.error}<small role="alert">{requests[r.version].error}</small
+            >{/if}
+          <details>
+            <summary>Manuell bearbeiten</summary>
+            {#each r.gaps as gap (gap.lang)}
+              <a
+                href={base +
+                  editPath(r) +
+                  '?queue=1&lang=' +
+                  gap.lang +
+                  '&translate=' +
+                  gap.missing.map((m) => m.name).join('-')}>Auf {languages[gap.lang]} bearbeiten</a
+              >
+            {/each}
+          </details>
         </article>
-      {:else}<p>Keine offenen Übersetzungen in dieser Sprache.</p>{/each}
+      {:else}<p>Keine offenen Übersetzungen für diese Auswahl.</p>{/each}
+      {#if visible < results.length}<button class="chip" onclick={() => (visible += 8)}
+          >Mehr anzeigen ({results.length - visible})</button
+        >{/if}
     {:else if data.tool === 'wochenplan'}
       <p>
         Hier fehlen gemeinsame Updates im gewählten Zeitraum oder Paten warten seit Beginn ihrer
@@ -293,7 +387,7 @@
       </p>
       {#each data.plan as cat (cat.id)}
         <article>
-          <strong>{cat.title}</strong><small
+          <strong>{cat.title} <IdHint value={cat.id} label="Katze" /></strong><small
             >{cat.total === 1 ? '1 Person' : cat.total + ' Personen'} mit Patenschaft · {cat.latest
               ? 'Letztes gemeinsames Update am ' + date(cat.latest)
               : 'Noch kein gemeinsames Update'}</small
@@ -321,19 +415,22 @@
                 : 'Offen'}</small
           >
           <strong>{reasons[c.reason] ?? c.reason}</strong>
-          <small>Referenz · {c.reference}</small>
+          <small>Referenz <IdHint value={c.reference} label="Referenz" /></small>
           {#if !data.entity}<a href={path + '?entity=' + c.source}>Fall öffnen</a>
           {:else}
             {#if c.linked}<a href={base + '/beitraege/' + c.intent}>Buchungen und Vertragsstatus</a
               >{/if}
             {#if c.expected}<p>Vereinbarte Erstattung · CHF {(c.expected / 100).toFixed(2)}</p>{/if}
-            {#if c.ticket}<p>Anbieterfall · {c.ticket}</p>{/if}
+            {#if c.ticket}<p>Anbieterfall <IdHint value={c.ticket} label="Anbieterfall" /></p>{/if}
             {#if c.settled}<p>
                 {c.outcome === 'refund'
                   ? 'Erstattung'
                   : c.outcome === 'cancelled'
                     ? 'Kündigung'
-                    : 'Zuordnung'} bestätigt · {date(c.settled)} · {c.proof}
+                    : 'Zuordnung'} bestätigt · {date(c.settled)}{#if c.proof}<IdHint
+                    label="Beleg"
+                    value={c.proof}
+                  />{/if}
               </p>
             {:else}
               <p>
@@ -381,6 +478,29 @@
 </section>
 
 <style>
+  .spinner {
+    display: inline-block;
+    width: 16px;
+    height: 16px;
+    border: 2px solid currentColor;
+    border-right-color: transparent;
+    border-radius: 50%;
+    animation: turn 0.8s linear infinite;
+  }
+  @keyframes turn {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .spinner {
+      animation: none;
+    }
+  }
+  details a {
+    display: block;
+  }
+
   .draftActions {
     display: flex;
     flex-wrap: wrap;

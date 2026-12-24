@@ -1,4 +1,5 @@
 <script lang="ts">
+  import IdHint from '$lib/IdHint.svelte'
   import { assistantName } from '$lib/workspace'
   import Postcard from '$lib/Postcard.svelte'
   import { money, when } from '$lib/giving'
@@ -31,7 +32,7 @@
       <a href={root + '/katzen/' + data.animal}>Zum Katzenprofil</a>{/if}
   </section>
 {/if}
-<p>{cat.location} · {data.animal.slice(-8)} · Nur für die Redaktion</p>
+<p>{cat.location} · <IdHint value={data.animal} label="Katze" /> · Nur für die Redaktion</p>
 {#if form?.problem}<p role="alert">{form.problem}</p>{/if}
 {#if !cat.died}
   <div class="split">
@@ -64,12 +65,13 @@
           >
           <label>Todestag<input type="date" name="died" max={cat.today} required /></label>
           <label
-            >Kennung {data.animal.slice(-8)} eingeben<input
+            >Letzte acht Zeichen der Kennung eingeben<input
               name="identity"
               required
               autocomplete="off"
             /></label
           >
+          <IdHint value={data.animal.slice(-8)} label="Bestätigungscode" />
           <label class="choice"
             ><input name="confirm" type="checkbox" value="stop" required />Identität, Profilstandort
             und Todestag geprüft. Dieser Schritt kann hier nicht rückgängig gemacht werden.</label
@@ -91,9 +93,10 @@
     <h2>Kündigungen</h2>
     {#each data.agreements as plan (plan.contract)}
       <div class="row">
-        <a href={root + '/beitraege/' + plan.contract}
-          >{plan.method} · {plan.contract.slice(-8)} →</a
-        >
+        <a href={root + '/beitraege/' + plan.contract}>{plan.method} →</a><IdHint
+          label="Patenschaft"
+          value={plan.contract}
+        />
         {#if plan.state === 'cancelled'}<strong>Kündigung bestätigt</strong>
         {:else}
           {#if plan.failure || plan.attempts >= 5}<p role="alert">
@@ -125,7 +128,9 @@
   <div class="grid">
     {#each data.tasks as task (task.id)}
       <section class="paper">
-        <h3>{labels[task.kind] ?? 'Zahlungsfall'} · {task.contract.slice(-8)}</h3>
+        <h3>
+          {labels[task.kind] ?? 'Zahlungsfall'}<IdHint label="Patenschaft" value={task.contract} />
+        </h3>
         {#if task.contact}<p>{task.contact}</p>{:else if task.kind === 'recipient'}<p>
             Über die schenkende Person klären.
           </p>{/if}

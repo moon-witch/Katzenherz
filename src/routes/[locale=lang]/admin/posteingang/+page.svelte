@@ -1,4 +1,5 @@
 <script lang="ts">
+  import IdHint from '$lib/IdHint.svelte'
   import { when } from '$lib/giving'
   let { data } = $props()
   let base = $derived('/' + data.locale + '/admin')
@@ -8,18 +9,27 @@
   <h1>Privater <em>Posteingang</em></h1>
   <p>Geschützte Fragen · Keine KI-Verarbeitung</p>
   {#each data.items as item (item.id)}
-    <a class="paper" href={base + '/posteingang/' + item.id}
-      ><span>{item.name ?? 'Mitfutter-Katze'} · {item.location}<br />{item.email}</span><small
-        >{item.closed ? 'Abgeschlossen' : item.answered ? 'Beantwortet' : 'Antwort offen'} · {when(
-          data.locale,
-          item.updated,
-        )} →</small
-      ></a
-    >
+    <div class="identifiable">
+      <a class="paper" href={base + '/posteingang/' + item.id}
+        ><span>{item.name ?? 'Mitfutter-Katze'} · {item.location}<br />{item.email}</span><small
+          >{item.closed ? 'Abgeschlossen' : item.answered ? 'Beantwortet' : 'Antwort offen'} · {when(
+            data.locale,
+            item.updated,
+          )} →</small
+        ></a
+      >
+      <IdHint label="Gespräch" value={item.id} />
+    </div>
   {:else}<p>Keine Fragen vorhanden.</p>{/each}
 </div>
 
 <style>
+  .identifiable {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 4px;
+  }
   .paper {
     display: flex;
     justify-content: space-between;
