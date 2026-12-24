@@ -1,1 +1,1 @@
-export { account as load } from '$lib/server/giving'
+export { account as load } from '$lib/server/payments/giving'

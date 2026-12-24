@@ -1,5 +1,5 @@
 import type { PageServerLoad } from './$types'
-import { uuid } from '$lib/server/updates'
+import { uuid } from '$lib/server/supporters/updates'
 export const load: PageServerLoad = async ({ locals, url }) => {
   const sql = locals.db.$client
   const animal = url.searchParams.has('animal') ? uuid(url.searchParams.get('animal')) : null

@@ -1,5 +1,5 @@
 import type { Sql } from 'postgres'
-import { multipart, type Upload } from '../src/lib/server/multipart'
+import { multipart, type Upload } from '../src/lib/server/media/multipart'
 import { webConfig } from '../src/lib/server/config'
 
 // Keep completed receipts for idempotent retries, but release the temporary objects.

@@ -9,7 +9,7 @@
   "scripts": {
     "dev": "vite dev",
     "content": "node --env-file-if-exists=.env build/prepare.mjs",
-    "icons": "tsx ops/icons.ts",
+    "icons": "tsx ops/assets/icons.ts",
     "build": "svelte-kit sync && vite build && esbuild worker/index.ts --bundle --platform=node --external:@aws-sdk/* --external:sharp --external:zod --external:nodemailer --external:postgres --outfile=build/worker.mjs --format=esm && esbuild ops/stage.ts --bundle --platform=node --packages=external --outfile=build/stage.mjs --format=esm && esbuild src/lib/server/prepare.ts --bundle --platform=node --external:@aws-sdk/* --external:sharp --external:zod --external:postgres --external:drizzle-orm/* --outfile=build/prepare.mjs --format=esm",
     "start": "BODY_SIZE_LIMIT=17M node --env-file-if-exists=.env build/index.js",
     "worker": "node --env-file-if-exists=.env build/worker.mjs",
@@ -19,11 +19,11 @@
     "test": "vitest run tests/unit",
     "integration": "tsx ops/e2e.ts integration",
     "e2e": "tsx ops/e2e.ts",
-    "editor": "tsx ops/editor.ts",
-    "provider": "tsx ops/provider.ts",
+    "editor": "tsx ops/local/editor.ts",
+    "provider": "tsx ops/local/provider.ts",
     "generate": "drizzle-kit generate",
     "migrate": "tsx ops/migrate.ts",
-    "seed": "tsx ops/seed.ts"
+    "seed": "tsx ops/local/seed.ts"
   },
   "pnpm": {
     "onlyBuiltDependencies": [

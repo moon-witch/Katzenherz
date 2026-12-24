@@ -1,5 +1,5 @@
 import { test, expect } from 'vitest'
-import { pending } from '../../src/lib/kaiWork'
+import { pending } from '../../src/lib/kai/kaiWork'
 import {
   profileRemoval,
   unsupportedRequest,
@@ -8,7 +8,7 @@ import {
   classify,
   taskTopics,
   intents,
-} from '../../src/lib/workspace'
+} from '../../src/lib/kai/workspace'
 test('unsupported requests and hiding profiles stay distinct from field edits', () => {
   expect(unsupportedRequest('Versende einen Newsletter zur Startseite')).toBe(true)
   expect(unsupportedRequest('Aktion auf der Startseite ändern')).toBe(false)

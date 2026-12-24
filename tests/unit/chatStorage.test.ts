@@ -1,5 +1,5 @@
 import { expect, test, vi } from 'vitest'
-import { ChatStorage, Recorder, ticket } from '../../src/lib/chatStorage'
+import { ChatStorage, Recorder, ticket } from '../../src/lib/kai/chatStorage'
 
 const state = {
   path: '/katzen/neu',

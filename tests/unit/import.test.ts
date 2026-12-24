@@ -1,5 +1,5 @@
 import { test, expect } from 'vitest'
-import { simulateImport } from '../../src/lib/server/import-proof'
+import { simulateImport } from '../../src/lib/server/imports/import-proof'
 test('V1 local import ignores old and duplicate items and discards authority fields', () => {
   const post = {
     publishedAt: '2026-01-02T00:00:00Z',

@@ -1,8 +1,8 @@
 import { error, json } from '@sveltejs/kit'
 import { env } from '$env/dynamic/private'
-import { selection, suggest, type Usage } from '$lib/server/assistant'
-import { limit, requireEditor } from '$lib/server/editor'
-import { workspace } from '$lib/server/pages'
+import { selection, suggest, type Usage } from '$lib/server/kai/assistant'
+import { limit, requireEditor } from '$lib/server/auth/editor'
+import { workspace } from '$lib/server/content/pages'
 import type { RequestHandler } from './$types'
 
 export const POST: RequestHandler = async ({ request, locals, url }) => {

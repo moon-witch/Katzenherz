@@ -1,5 +1,5 @@
 import { env } from '$env/dynamic/private'
-import { capture, connect, pull } from '$lib/server/instagramLive'
+import { capture, connect, pull } from '$lib/server/imports/instagramLive'
 import { readFile } from 'node:fs/promises'
 import { dev } from '$app/environment'
 import { error, fail, redirect } from '@sveltejs/kit'
@@ -11,11 +11,11 @@ import {
   sampleFeed,
   type Source,
   type Candidate,
-} from '$lib/server/instagram'
-import { requireEditor } from '$lib/server/editor'
-import { insertUpdate } from '$lib/server/updates'
-import { updateContent } from '$lib/updates'
-import { article } from '$lib/story'
+} from '$lib/server/imports/instagram'
+import { requireEditor } from '$lib/server/auth/editor'
+import { insertUpdate } from '$lib/server/supporters/updates'
+import { updateContent } from '$lib/account/updates'
+import { article } from '$lib/editorial/story'
 import type { Actions, PageServerLoad } from './$types'
 
 export const load: PageServerLoad = async ({ locals, url }) => {

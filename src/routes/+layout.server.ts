@@ -1,6 +1,6 @@
-import { results } from '$lib/server/campaigns'
-import { sessionStamp } from '$lib/server/launch'
-import { publishedPages } from '$lib/server/pages'
+import { results } from '$lib/server/content/campaigns'
+import { sessionStamp } from '$lib/server/auth/launch'
+import { publishedPages } from '$lib/server/content/pages'
 import type { LayoutServerLoad } from './$types'
 export const load: LayoutServerLoad = async ({ locals, url }) => {
   const path = url.pathname === '/' ? '' : url.pathname.slice(locals.prefix.length)

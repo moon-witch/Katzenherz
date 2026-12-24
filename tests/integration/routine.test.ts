@@ -1,12 +1,12 @@
 import { drizzle } from 'drizzle-orm/postgres-js'
 import { catalogue } from '../../src/lib/server/catalogue'
-import { workingCopy } from '../../src/lib/server/publication'
+import { workingCopy } from '../../src/lib/server/animals/publication'
 import { blank } from '../../src/lib/profile'
 import { afterAll, expect, test } from 'vitest'
 import postgres from 'postgres'
-import { local } from '../../ops/local'
-import { connect, pull } from '../../src/lib/server/instagramLive'
-import { profileOptions } from '../../src/lib/server/profileOptions'
+import { local } from '../../ops/local/config'
+import { connect, pull } from '../../src/lib/server/imports/instagramLive'
+import { profileOptions } from '../../src/lib/server/animals/profileOptions'
 import {
   affected,
   maintain,
@@ -14,7 +14,7 @@ import {
   prepareHome,
   releaseHome,
   composition,
-} from '../../src/lib/server/routine'
+} from '../../src/lib/server/kai/routine'
 if (!/\/kh_test_[a-f0-9]{32}$/.test(local.DATABASE_URL)) throw Error('Use pnpm integration')
 const sql = postgres(local.DATABASE_URL)
 afterAll(() => sql.end())

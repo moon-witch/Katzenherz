@@ -1,5 +1,5 @@
 import { error } from '@sveltejs/kit'
-import { storyId } from '$lib/server/stories'
+import { storyId } from '$lib/server/content/stories'
 import type { RequestHandler } from './$types'
 export const GET: RequestHandler = async ({ locals, url, params }) => {
   const version = storyId(params.version)

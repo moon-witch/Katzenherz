@@ -1,6 +1,6 @@
 import { error } from '@sveltejs/kit'
-import { animalId } from '$lib/server/memorial'
-import { copyFor, type Content } from '$lib/updates'
+import { animalId } from '$lib/server/animals/memorial'
+import { copyFor, type Content } from '$lib/account/updates'
 import type { PageServerLoad } from './$types'
 export const load: PageServerLoad = async ({ locals, params }) => {
   const id = animalId(params.slug)

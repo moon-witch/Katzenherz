@@ -1,10 +1,10 @@
-import { readActivity } from '$lib/server/activity'
+import { readActivity } from '$lib/server/kai/activity'
 import { env } from '$env/dynamic/private'
 import { error } from '@sveltejs/kit'
-import { addNote, reviseTask } from '$lib/server/tasks'
+import { addNote, reviseTask } from '$lib/server/kai/tasks'
 import { fail } from '@sveltejs/kit'
 import { z } from 'zod'
-import { permit, requireEditor, verified } from '$lib/server/editor'
+import { permit, requireEditor, verified } from '$lib/server/auth/editor'
 import type { Actions, PageServerLoad } from './$types'
 export const actions = {
   note: addNote,

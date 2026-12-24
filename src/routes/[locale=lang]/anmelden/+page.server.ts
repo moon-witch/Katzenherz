@@ -1,12 +1,12 @@
-import { rememberLanguage } from '$lib/server/language'
+import { rememberLanguage } from '$lib/server/auth/language'
 import { isLocale } from '$lib/i18n'
-import { searchSuffix, searchValues } from '$lib/browse'
+import { searchSuffix, searchValues } from '$lib/navigation/browse'
 import { fail, redirect, error } from '@sveltejs/kit'
 import { z } from 'zod'
-import { destination } from '$lib/server/giving'
+import { destination } from '$lib/server/payments/giving'
 import { catalogue, save } from '$lib/server/catalogue'
 import type { Actions } from './$types'
-import { limit } from '$lib/server/editor'
+import { limit } from '$lib/server/auth/editor'
 import type { PageServerLoad } from './$types'
 export const load: PageServerLoad = async ({ locals, url }) => {
   const q = url.searchParams

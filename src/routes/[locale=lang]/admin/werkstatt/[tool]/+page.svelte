@@ -1,14 +1,14 @@
 <script lang="ts">
-  import IdHint from '$lib/IdHint.svelte'
-  import { liveSearch } from '$lib/liveSearch'
+  import IdHint from '$lib/components/common/IdHint.svelte'
+  import { liveSearch } from '$lib/navigation/liveSearch'
   import Routine from './Routine.svelte'
   import { getContext } from 'svelte'
   import { languages } from '$lib/association'
   import { locales } from '$lib/i18n'
   import { alternatives } from '$lib/profile'
-  import { kinds, tools, editPath, resumePath } from '$lib/kaiWork'
-  import ConfirmButton from '$lib/ConfirmButton.svelte'
-  import StoryChanges from '$lib/StoryChanges.svelte'
+  import { kinds, tools, editPath, resumePath } from '$lib/kai/kaiWork'
+  import ConfirmButton from '$lib/components/common/ConfirmButton.svelte'
+  import StoryChanges from '$lib/components/editorial/StoryChanges.svelte'
   import type { PageProps } from './$types'
   let { data, form }: PageProps = $props()
   let limit = $state(3)

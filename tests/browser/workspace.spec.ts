@@ -1,4 +1,4 @@
-import { inspectLayout, inspectRoutes } from './responsive'
+import { inspectLayout, inspectRoutes } from './journeys/responsive'
 import { test, expect, type Page, webkit } from '@playwright/test'
 import { execFileSync } from 'node:child_process'
 import { login } from './login'

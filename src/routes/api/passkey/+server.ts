@@ -1,6 +1,6 @@
 import { error, json } from '@sveltejs/kit'
-import { options } from '$lib/server/passkeys'
-import { limit } from '$lib/server/editor'
+import { options } from '$lib/server/auth/passkeys'
+import { limit } from '$lib/server/auth/editor'
 import type { RequestHandler } from './$types'
 export const POST: RequestHandler = async ({ locals, request }) => {
   if (

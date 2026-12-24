@@ -1,16 +1,16 @@
 <script lang="ts">
-  import { liveSearch } from '$lib/liveSearch'
+  import { liveSearch } from '$lib/navigation/liveSearch'
   import SearchHead from '$lib/SearchHead.svelte'
   import { labels as searchLabels } from '$lib/search'
   import { tick } from 'svelte'
-  import Card from '$lib/Card.svelte'
+  import Card from '$lib/components/public/Card.svelte'
   import { discovery } from '$lib/discovery'
   import { filters, messages } from '$lib/i18n'
-  import { searchSuffix } from '$lib/browse'
-  import ListPages from '$lib/ListPages.svelte'
+  import { searchSuffix } from '$lib/navigation/browse'
+  import ListPages from '$lib/components/common/ListPages.svelte'
   import { goto, afterNavigate } from '$app/navigation'
   import { navigating } from '$app/state'
-  import { install } from '$lib/install'
+  import { install } from '$lib/navigation/install'
   let { data } = $props()
   let v = $derived(data.filters),
     l = $derived(data.locale),

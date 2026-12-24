@@ -1,9 +1,15 @@
-import { queueRequest } from '../../src/lib/server/translationQueue'
+import { queueRequest } from '../../src/lib/server/kai/translationQueue'
 import { afterAll, expect, test } from 'vitest'
 import postgres from 'postgres'
-import { local } from '../../ops/local'
-import { checkout, reconcile } from '../../src/lib/server/payments'
-import { archive, schedule, provider, withdraw, recoverPage } from '../../src/lib/server/kaiWork'
+import { local } from '../../ops/local/config'
+import { checkout, reconcile } from '../../src/lib/server/payments/payments'
+import {
+  archive,
+  schedule,
+  provider,
+  withdraw,
+  recoverPage,
+} from '../../src/lib/server/kai/kaiWork'
 if (!/\/kh_test_[a-f0-9]{32}$/.test(local.DATABASE_URL)) throw Error('Use pnpm integration')
 const sql = postgres(local.DATABASE_URL)
 afterAll(() => sql.end())

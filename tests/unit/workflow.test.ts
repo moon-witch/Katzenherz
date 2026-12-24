@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest'
-import { contextOf } from '../../src/lib/chat'
-import { confirmed, selection } from '../../src/lib/workflow'
-import { tasks } from '../../src/lib/workspace'
+import { contextOf } from '../../src/lib/kai/chat'
+import { confirmed, selection } from '../../src/lib/kai/workflow'
+import { tasks } from '../../src/lib/kai/workspace'
 
 test('each registered server action has a receipt or a dedicated widget', () => {
   const body = new FormData()

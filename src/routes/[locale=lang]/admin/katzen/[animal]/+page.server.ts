@@ -1,7 +1,7 @@
 import { error, fail, redirect, isHttpError } from '@sveltejs/kit'
 import { z } from 'zod'
-import { deletionBlock, eraseProfile } from '$lib/server/profileDeletion'
-import { profileOptions } from '$lib/server/profileOptions'
+import { deletionBlock, eraseProfile } from '$lib/server/animals/profileDeletion'
+import { profileOptions } from '$lib/server/animals/profileOptions'
 import { blank, profile, translationsFrom } from '$lib/profile'
 import {
   Conflict,
@@ -10,7 +10,7 @@ import {
   reviewDraft,
   reviewSchema,
   publish,
-} from '$lib/server/publication'
+} from '$lib/server/animals/publication'
 import { isLocale } from '$lib/i18n'
 import type { PageServerLoad, Actions } from './$types'
 const uuid = (v: unknown) => z.uuid().safeParse(v).data ?? error(400)

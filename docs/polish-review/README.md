@@ -33,6 +33,6 @@ These comparisons use the same approved archive in a disposable local database, 
 
 ## Implementation
 
-- Deck geometry lives in `src/lib/Deck.svelte` and the locale home page. Guest giving uses `src/lib/Checkout.svelte`, `src/lib/giving.ts` and the locale donation route.
-- The public shell uses `src/routes/+layout.svelte`, `src/routes/app.css`, `src/lib/SiteFooter.svelte` and `src/lib/scrollHeader.ts`. Campaign labels share a class in the help route and `src/lib/Association.svelte`.
+- Deck geometry lives in `src/lib/Deck.svelte` and the locale home page. Guest giving uses `src/lib/components/giving/Checkout.svelte`, `src/lib/giving.ts` and the locale donation route.
+- The public shell uses `src/routes/+layout.svelte`, `src/routes/app.css`, `src/lib/components/common/SiteFooter.svelte` and `src/lib/navigation/scrollHeader.ts`. Campaign labels share a class in the help route and `src/lib/components/public/Association.svelte`.
 - Regression coverage lives in `tests/browser/association.spec.ts` and `tests/browser/zz-journey.spec.ts`.

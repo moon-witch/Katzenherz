@@ -1,9 +1,9 @@
 import { error, json } from '@sveltejs/kit'
 import { z } from 'zod'
-import { sessionStamp } from '$lib/server/launch'
-import { requireEditor } from '$lib/server/editor'
-import { addOption } from '$lib/server/profileOptions'
-import { cleanOption } from '$lib/profileOptions'
+import { sessionStamp } from '$lib/server/auth/launch'
+import { requireEditor } from '$lib/server/auth/editor'
+import { addOption } from '$lib/server/animals/profileOptions'
+import { cleanOption } from '$lib/editorial/profileOptions'
 import type { RequestHandler } from './$types'
 
 const input = z.strictObject({

@@ -1,7 +1,7 @@
 import { test, expect, afterAll } from 'vitest'
 import postgres from 'postgres'
-import { local } from '../../ops/local'
-import { handle, syncImports, sampleFeed, suggest } from '../../src/lib/server/instagram'
+import { local } from '../../ops/local/config'
+import { handle, syncImports, sampleFeed, suggest } from '../../src/lib/server/imports/instagram'
 if (!/\/kh_test_[a-f0-9]{32}$/.test(local.DATABASE_URL)) throw Error('Use pnpm integration')
 const sql = postgres(local.DATABASE_URL)
 afterAll(() => sql.end())

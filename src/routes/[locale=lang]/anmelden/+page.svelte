@@ -1,14 +1,14 @@
 <script lang="ts">
-  import { confirmAction } from '$lib/confirmAction'
+  import { confirmAction } from '$lib/navigation/confirmAction'
   import { journey } from '$lib/journey'
   import { gallery } from '$lib/i18n'
-  import { gifts } from '$lib/gifts'
-  import AccountEntry from '$lib/AccountEntry.svelte'
-  import { entryCopy } from '$lib/entry'
+  import { gifts } from '$lib/donations/gifts'
+  import AccountEntry from '$lib/components/account/AccountEntry.svelte'
+  import { entryCopy } from '$lib/account/entry'
   import { mediaURL } from '$lib/profile'
   import Postcard from '$lib/Postcard.svelte'
   import { pendingDrafts, discardDrafts, lockCapture } from '$lib/offline/drafts'
-  import Passkey from '$lib/Passkey.svelte'
+  import Passkey from '$lib/components/account/Passkey.svelte'
 
   import { messages } from '$lib/i18n'
   let { data, form } = $props()

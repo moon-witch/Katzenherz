@@ -1,5 +1,5 @@
 <script lang="ts">
-  import TaskChat from '$lib/TaskChat.svelte'
+  import TaskChat from '$lib/components/kai/TaskChat.svelte'
   import { when } from '$lib/giving'
   import Icon from '$lib/Icon.svelte'
   import { mediaURL } from '$lib/profile'
@@ -10,7 +10,7 @@
   let active = $derived(data.drafts[0])
   let offline = $state(false)
   import { association } from '$lib/association'
-  import { activity } from '$lib/activity'
+  import { activity } from '$lib/editorial/activity'
   let photo = $derived(data.roster.find((c) => c.photo))
 </script>
 

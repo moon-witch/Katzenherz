@@ -1,6 +1,6 @@
 import { env } from '$env/dynamic/private'
-import { report } from '$lib/server/settlements'
-import { requireEditor } from '$lib/server/editor'
+import { report } from '$lib/server/payments/settlements'
+import { requireEditor } from '$lib/server/auth/editor'
 import type { Actions } from './$types'
 import type { PageServerLoad } from './$types'
 export const load: PageServerLoad = async ({ locals, url }) => {

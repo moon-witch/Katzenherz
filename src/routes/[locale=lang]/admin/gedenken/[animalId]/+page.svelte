@@ -1,6 +1,6 @@
 <script lang="ts">
-  import IdHint from '$lib/IdHint.svelte'
-  import { assistantName } from '$lib/workspace'
+  import IdHint from '$lib/components/common/IdHint.svelte'
+  import { assistantName } from '$lib/kai/workspace'
   import Postcard from '$lib/Postcard.svelte'
   import { money, when } from '$lib/giving'
   import { mediaURL } from '$lib/profile'

@@ -1,6 +1,6 @@
 <script lang="ts">
-  import IdHint from '$lib/IdHint.svelte'
-  import { liveSearch } from '$lib/liveSearch'
+  import IdHint from '$lib/components/common/IdHint.svelte'
+  import { liveSearch } from '$lib/navigation/liveSearch'
   import { placeholderIcon, mediaURL } from '$lib/profile'
   let { data } = $props()
   const photos = $derived(new Map(data.roster.map((c) => [c.id, c.photo])))

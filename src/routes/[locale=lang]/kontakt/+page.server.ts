@@ -1,10 +1,10 @@
-import { mailpit } from '$lib/server/mail'
+import { mailpit } from '$lib/server/supporters/mail'
 import { createHash } from 'node:crypto'
 import { createTransport } from 'nodemailer'
 import { env } from '$env/dynamic/private'
 import { fail } from '@sveltejs/kit'
 import { z } from 'zod'
-import { limit } from '$lib/server/editor'
+import { limit } from '$lib/server/auth/editor'
 import { association } from '$lib/association'
 import type { Actions } from './$types'
 const contact = z.object({

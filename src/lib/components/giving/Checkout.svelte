@@ -1,0 +1,345 @@
+<script lang="ts">
+  import { routePrefix } from '$lib/routePrefix'
+  import SearchHead from '$lib/SearchHead.svelte'
+  import { labels } from '$lib/search'
+  import { journey, appeal } from '$lib/journey'
+  import Postcard from '$lib/Postcard.svelte'
+  import Story from '$lib/components/public/Story.svelte'
+  import Campaign from './Campaign.svelte'
+  import { impact } from '$lib/impact'
+  import type { offers } from '$lib/server/payments/giving'
+  import { giving } from '$lib/giving'
+  import { messages, gallery, type Locale } from '$lib/i18n'
+  import { mediaURL } from '$lib/profile'
+  let {
+    data,
+    invalid,
+  }: {
+    data: Awaited<ReturnType<typeof offers>> & {
+      locale: Locale
+      member?: boolean
+      simulation: boolean
+    }
+    invalid?: boolean
+  } = $props()
+  let t = $derived(giving[data.locale]),
+    cat = $derived(data.cat),
+    campaign = $derived(data.campaign)
+  let base = $derived(routePrefix())
+  let j = $derived(journey[data.locale])
+  let choice = $state(''),
+    amount = $state(''),
+    method = $state('')
+  let target = $derived(campaign ?? data.campaigns.find((c) => c.id === choice))
+  let label = $derived(
+    target
+      ? appeal(target, data.locale).title
+      : cat
+        ? cat.name || messages[data.locale].colony
+        : t.association,
+  )
+  let reviewed = $state('')
+  let signature = $derived(JSON.stringify([data.key, target?.id, target?.revision, amount, method]))
+  export function capture() {
+    return { choice, amount, method }
+  }
+  export function restore(v: ReturnType<typeof capture>) {
+    choice = v.choice
+    amount = v.amount
+    method = v.method
+    reviewed = ''
+  }
+</script>
+
+{#if campaign}
+  <SearchHead
+    heading={(campaign.open ? '' : t.closed + ' · ') + appeal(campaign, data.locale).title}
+    body={appeal(campaign, data.locale).purpose}
+    language={appeal(campaign, data.locale).lang}
+    photo={appeal(campaign, data.locale).src}
+    alt={appeal(campaign, data.locale).alt}
+  />
+{:else if !cat}
+  <SearchHead
+    heading={t.donation}
+    body={data.campaigns.length ? labels(data.locale).giving : t.intro}
+  />
+{/if}
+
+{#if cat}<a class="back" href={base + '/katzen/' + cat.id}
+    >← {cat.name ?? messages[data.locale].colony}</a
+  >{/if}
+<div class={{ purchase: true, fundraiser: !!campaign, monthly: !!cat, guest: !cat && !campaign }}>
+  <section>
+    {#if cat}
+      {#if cat.photo}<div class="portrait">
+          <Postcard
+            variant="poster"
+            city={cat.location}
+            src={mediaURL(cat.photo)}
+            language={cat.language}
+            alt={cat.alt ?? ''}
+            caption={cat.name || messages[data.locale].colony}
+          />
+        </div>{/if}
+      <div>
+        {#if !cat.photo}<strong>{cat.name || messages[data.locale].colony} · {cat.location}</strong
+          >{/if}
+        <h2>{gallery[data.locale].monthly}</h2>
+        <p>{gallery[data.locale].impact}</p>
+      </div>
+    {:else if campaign}
+      <div class={{ split: !!appeal(campaign, data.locale).src }}>
+        <Campaign {campaign} locale={data.locale} detail />
+      </div>
+    {:else}
+      <h1>
+        {#if data.locale.startsWith('de')}Deine <em>Spende</em>{:else}{t.donation}{/if}
+      </h1>
+
+      <p>{t.intro}</p>
+      {#if data.unavailable}<p role="status">{j.failed}</p>{/if}
+    {/if}
+    {#if campaign}<p>
+        <a href={base + '/helfen#aktionen'}
+          >{impact[data.locale].campaigns} &amp; {impact[data.locale].results}</a
+        >
+      </p>{/if}
+  </section>
+  <div id="donation" role="region" tabindex="-1" aria-label={label}>
+    {#if cat}<h1>{t.title}</h1>{/if}
+
+    {#if !campaign || campaign.open}
+      <form
+        method="POST"
+        class={{ paper: !cat }}
+        oninput={() => (reviewed = '')}
+        action={cat || campaign
+          ? undefined
+          : target
+            ? appeal(target, data.locale, base).href
+            : base + '/spenden'}
+        onsubmit={(e) => {
+          if (!data.simulation || (!cat && reviewed !== signature)) {
+            e.preventDefault()
+            reviewed = signature
+          }
+        }}
+      >
+        {#if !cat && !campaign}<label
+            >{j.target}<select
+              name="beneficiary"
+              bind:value={choice}
+              onchange={() => (reviewed = '')}
+              ><option value="">{t.association}</option
+              >{#each data.campaigns.map( (c) => ({ ...appeal(c, data.locale), id: c.id }) ) as item (item.id)}<option
+                  value={item.id}
+                  lang={item.lang}
+                  >{item.demo ? j.demo + ' · ' : ''}{item.title}{item.lang !== data.locale
+                    ? ' · ' + messages[data.locale].fallback
+                    : ''}</option
+                >{/each}</select
+            ></label
+          >{/if}
+        {#if campaign}<strong lang={appeal(campaign, data.locale).lang}>{label}</strong>{/if}
+        {#if target}<input type="hidden" name="campaign" value={target.id} />{/if}
+        {#if !cat && data.member}<p>{impact[data.locale].saved}</p>{/if}
+        {#if target?.revision}<input type="hidden" name="revision" value={target.revision} />{/if}
+        <input type="hidden" name="key" value={data.key} />
+        {#if cat}<input type="hidden" name="rappen" value="1500" />{:else}<label
+            >{t.amount}<input
+              required
+              name="amount"
+              bind:value={amount}
+              inputmode="decimal"
+              placeholder="30.00"
+            /></label
+          >{/if}
+        <fieldset>
+          <legend>{t.method}</legend>
+          {#each ['PayPal', 'TWINT'] as provider (provider)}<label class="choice"
+              ><input
+                required
+                type="radio"
+                name="method"
+                bind:group={method}
+                value={provider}
+              />{provider}</label
+            >{/each}
+        </fieldset>
+        {#if cat}<div class="total"><strong>{t.amount}</strong>CHF 15</div>
+          <label class="choice consent"
+            ><input type="checkbox" required name="consent" value="yes" />{t.consent}</label
+          >{/if}
+        {#if invalid}<p role="alert">{t.invalid}</p>{/if}
+        <p>{data.simulation ? t.local : j.review}</p>
+        {#if !cat && method && amount}<p aria-live="polite">
+            <strong>{label}</strong> · CHF {amount} · {method}
+          </p>{/if}
+        {#if choice && !target}<p role="alert">{t.invalid}</p>{:else if data.simulation}<button
+            >{!cat && reviewed === signature
+              ? label + ' · CHF ' + amount + ' · ' + method
+              : t.submit} →</button
+          >{/if}
+      </form>{/if}
+    {#if campaign}
+      <a href={base + '/spenden'}>{j.general}</a>
+      {#if !campaign.open}{#each data.campaigns as c (c.id)}<p>
+            <a href={appeal(c, data.locale, base).href}>{appeal(c, data.locale).title}</a>
+          </p>{/each}{/if}
+      {#each data.reports.slice(0) as item (item.entry)}<Story
+          {item}
+          locale={data.locale}
+          card
+        />{/each}
+    {/if}
+  </div>
+</div>
+
+<style>
+  #donation {
+    scroll-margin: 20px;
+    min-width: 0;
+  }
+  select {
+    max-width: 100%;
+  }
+  .purchase {
+    display: grid;
+    grid-template-columns: 42% minmax(0, 1fr);
+    gap: 8%;
+    align-items: start;
+    max-width: var(--kh-layout-checkout);
+    margin: 0 auto;
+  }
+  .purchase.fundraiser {
+    display: block;
+    max-width: none;
+  }
+  .fundraiser section {
+    text-align: left;
+    padding: 5% 6%;
+  }
+  .fundraiser .split {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: center;
+  }
+  .fundraiser #donation {
+    max-width: 680px;
+    margin: 1.5rem auto;
+  }
+  .fundraiser #donation > a {
+    color: var(--kh-palette-rose);
+  }
+  section {
+    padding: 2rem;
+    border-radius: 22px;
+    background: var(--kh-palette-cream);
+    text-align: center;
+  }
+  .back {
+    display: flex;
+    max-width: var(--kh-layout-checkout);
+    margin: 0 auto 16px;
+  }
+  .purchase.guest {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--kh-space-24);
+    max-width: 640px;
+    margin-inline: auto;
+  }
+  .guest section {
+    background: none;
+    text-align: left;
+    padding: 0;
+  }
+  .guest section p {
+    margin: 0;
+    max-width: 54ch;
+  }
+  .total {
+    display: flex;
+    justify-content: space-between;
+  }
+  .consent,
+  .consent:has(input:checked) {
+    background: none;
+    border: none;
+    padding: 0;
+  }
+  .monthly section {
+    padding: 9% 12%;
+    border-radius: 24px;
+  }
+  .portrait {
+    margin-bottom: 38px;
+  }
+  .monthly h1 {
+    font-size: var(--kh-size-account);
+  }
+  .monthly fieldset {
+    margin: 0;
+  }
+  .monthly legend {
+    font-size: 21px;
+  }
+  .monthly .choice {
+    margin-top: 12px;
+  }
+  fieldset {
+    padding: 0;
+    border: 0;
+    min-width: 0;
+  }
+  legend {
+    font-weight: 800;
+  }
+  @media (max-width: 760px) {
+    #donation {
+      scroll-margin: 20px;
+      min-width: 0;
+    }
+    select {
+      max-width: 100%;
+    }
+    .purchase {
+      display: block;
+      margin: 0;
+    }
+    section {
+      margin-bottom: 1.5rem;
+      padding: 1rem;
+      text-align: left;
+    }
+    .monthly section {
+      display: flex;
+      align-items: center;
+      gap: 15px;
+      padding: 18px 14px;
+    }
+    .portrait {
+      width: 30%;
+      flex: none;
+      margin: 0;
+    }
+    .portrait :global(figcaption) {
+      font-size: 16px;
+      padding: 4px;
+    }
+    .portrait :global(svg) {
+      display: none;
+    }
+    .portrait :global(figure.poster) {
+      padding: 4px;
+    }
+    .portrait :global(img) {
+      aspect-ratio: 0.86;
+    }
+    .monthly h1 {
+      font-size: var(--kh-size-page-phone);
+    }
+    h2 {
+      font-size: 1.5rem;
+    }
+  }
+</style>

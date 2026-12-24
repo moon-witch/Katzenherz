@@ -25,7 +25,7 @@ test('metadata stays plain text, bounded and safe inside a script', () => {
 })
 
 import { leadInput, splitLead } from '../../src/lib/searchCopy'
-import { proposeLead } from '../../src/lib/server/assistant'
+import { proposeLead } from '../../src/lib/server/kai/assistant'
 test('MCP returns a lead for review with no action, private scope, extra fields or altered amounts', async () => {
   const input = leadInput.parse({
     scope: 'campaign',

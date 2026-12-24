@@ -1,4 +1,4 @@
-import type { Campaign } from './server/campaigns'
+import type { Campaign } from './server/content/campaigns'
 import type { Locale } from './i18n'
 const de = {
   projects: 'Spendenaktionen',

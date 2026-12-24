@@ -2,12 +2,12 @@ import { readFile } from 'node:fs/promises'
 import { drizzle } from 'drizzle-orm/postgres-js'
 import postgres from 'postgres'
 import { webConfig } from './config'
-import { storage } from './storage'
-import { importRegional } from './regional-import'
-import { importCatalogue } from './catalogue-import'
+import { storage } from './media/storage'
+import { importRegional } from './imports/regional-import'
+import { importCatalogue } from './imports/catalogue-import'
 import { selection } from './selection'
 import { blank, profile } from '../profile'
-import { article } from '../story'
+import { article } from '../editorial/story'
 
 // Smoke-test module resolution after the runtime image drops development packages.
 if (process.argv[2] === '--check-runtime') process.exit(0)

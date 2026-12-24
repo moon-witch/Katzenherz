@@ -1,9 +1,9 @@
 import { test, expect } from 'vitest'
-import { versions, compare, fieldLanguage } from '../../src/lib/editorial'
-import { planTranslation } from '../../src/lib/translation'
-import { contextOf } from '../../src/lib/chat'
-import { article } from '../../src/lib/story'
-import { campaignCopy } from '../../src/lib/fundraiser'
+import { versions, compare, fieldLanguage } from '../../src/lib/editorial/editorial'
+import { planTranslation } from '../../src/lib/editorial/translation'
+import { contextOf } from '../../src/lib/kai/chat'
+import { article } from '../../src/lib/editorial/story'
+import { campaignCopy } from '../../src/lib/donations/fundraiser'
 
 test('original stories and campaigns need no citation and supplied sources stay bounded', () => {
   const base = { title: 'Chania', alt: '', translations: {} }

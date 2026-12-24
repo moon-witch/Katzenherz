@@ -1,8 +1,8 @@
 import { error } from '@sveltejs/kit'
-import { conversations } from '$lib/server/questions'
+import { conversations } from '$lib/server/supporters/questions'
 import { catalogue } from '$lib/server/catalogue'
-import { account } from '$lib/server/giving'
-import { visible } from '$lib/server/updates'
+import { account } from '$lib/server/payments/giving'
+import { visible } from '$lib/server/supporters/updates'
 import type { PageServerLoad } from './$types'
 export const load: PageServerLoad = async ({ locals, url }) => {
   const info = await account({ locals })

@@ -1,9 +1,9 @@
 import { error, fail, redirect } from '@sveltejs/kit'
-import { filters } from '$lib/activity'
-import { readActivity, type Activity } from '$lib/server/activity'
+import { filters } from '$lib/editorial/activity'
+import { readActivity, type Activity } from '$lib/server/kai/activity'
 import { z } from 'zod'
-import { restoreContent } from '$lib/server/history'
-import { Conflict, restoreProfile } from '$lib/server/publication'
+import { restoreContent } from '$lib/server/content/history'
+import { Conflict, restoreProfile } from '$lib/server/animals/publication'
 import type { Actions, PageServerLoad } from './$types'
 
 type Entry = {

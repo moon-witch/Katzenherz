@@ -2,7 +2,7 @@
 
 [Existing workflows](#existing-workflows) · [Proposed workflows](#proposed-workflows) · [CMS comparison](#comparison-with-a-conventional-cms)
 
-Updated on 23 December 2026. The German labels match the [task registry](../src/lib/workspace.ts). The [admin routes](../src/routes/%5Blocale=lang%5D/admin/) enforce permissions and approvals.
+Updated on 23 December 2026. The German labels match the [task registry](../src/lib/kai/workspace.ts). The [admin routes](../src/routes/%5Blocale=lang%5D/admin/) enforce permissions and approvals.
 
 ## Existing workflows
 
@@ -56,7 +56,7 @@ Open **Kai (介) → Start → Alle Aufgabenbereiche** to browse 25 entries by t
 
 All 25 entries use the same conversation pattern. Show the current choice, input, review or protected action in a widget inside Kai. After a successful step, leave a short muted confirmation above the next widget. Keep earlier messages available when opening a record from a list. A saved editorial change can be expanded to inspect the submitted fields. Completed conversations retain the outcome without replaying controls.
 
-When adding a workflow, use the [shared task card](../src/lib/TaskCard.svelte) and [step confirmations](../src/lib/workflow.ts). Keep the existing server checks. A selection or text suggestion is provisional. Record a successful save, publication or send only after the server confirms it. Never put device codes, payment references or recipient lists into confirmations. Keep device-local offline captures on that device until the editor transfers them.
+When adding a workflow, use the [shared task card](../src/lib/components/kai/TaskCard.svelte) and [step confirmations](../src/lib/kai/workflow.ts). Keep the existing server checks. A selection or text suggestion is provisional. Record a successful save, publication or send only after the server confirms it. Never put device codes, payment references or recipient lists into confirmations. Keep device-local offline captures on that device until the editor transfers them.
 
 ### Shared actions across workflows
 
@@ -70,7 +70,7 @@ When adding a workflow, use the [shared task card](../src/lib/TaskCard.svelte) a
 | Edit several fields | Edit related fields together, including the photo, alternative text and caption. In a story, **Aktionsbericht** links the story to a specific campaign. Choose **Ohne Aktion** for an independent article. Use **Felder im Detail** for additional fields. Review the summary and reopen a field group to correct it. |
 | Check spelling | After a pause in editing, OpenAI checks the edited text in context. Hover over or select an underlined phrase and choose the replacement. Private replies and individual supporter messages are excluded. Check names and wording before saving. |
 | Refine a text proposal | When OpenAI is configured, ask for a change and refine it in the same conversation. For profile edits, Kai includes the current profile story by default. Inspect highlighted additions and deletions before accepting the wording. Keep personal information out of public writing prompts. |
-| Translate and compare | From a German original, review proposed Swiss Standard German, English and Greek versions using the language picker. [Translation support](../src/lib/translation.ts) covers profiles, fixed pages, stories, campaigns, shared sponsor updates and public memorial copy. An unavailable translation can use a reviewed German fallback. |
+| Translate and compare | From a German original, review proposed Swiss Standard German, English and Greek versions using the language picker. [Translation support](../src/lib/editorial/translation.ts) covers profiles, fixed pages, stories, campaigns, shared sponsor updates and public memorial copy. An unavailable translation can use a reviewed German fallback. |
 | Approve publication | Save a draft, check the changes and language versions, confirm the review, then inspect the preview. Publishing requires a separate explicit action. Editing a reviewed draft requires fresh approval. Private replies and financial actions follow their own checks. |
 
 **Example · publishing a story.** Choose **Blogeintrag schreiben**, supply the facts and attribution, then refine the wording. Select **Entwurf speichern und prüfen**. Check each language, confirm the review and select **Zur Vorschau**. Only **Geschichte veröffentlichen** makes the article public.
@@ -81,7 +81,7 @@ Kai derives the preview from the public wording in profiles, stories, campaigns 
 
 ### First customer release
 
-Open the following widgets in **Kai → Start → Alle Aufgabenbereiche**. The protected lists run locally in the application. Opening a writing step can enable the usual editorial tools. The [server actions](../src/lib/server/kaiWork.ts) check the editor and current revision again before a change.
+Open the following widgets in **Kai → Start → Alle Aufgabenbereiche**. The protected lists run locally in the application. Opening a writing step can enable the usual editorial tools. The [server actions](../src/lib/server/kai/kaiWork.ts) check the editor and current revision again before a change.
 
 | Kai entry | What to do | Result and limits |
 | --- | --- | --- |

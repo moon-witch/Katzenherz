@@ -1,5 +1,5 @@
 import { error } from '@sveltejs/kit'
-import { animalId, source } from '$lib/server/memorial'
+import { animalId, source } from '$lib/server/animals/memorial'
 import type { RequestHandler } from './$types'
 export const GET: RequestHandler = async ({ params, url, locals }) => {
   const id = animalId(params.id)

@@ -1,8 +1,8 @@
 import { error, redirect, fail, isHttpError } from '@sveltejs/kit'
 import { z } from 'zod'
 import { isLocale } from '$lib/i18n'
-import { results } from '$lib/server/campaigns'
-import { changeCampaign, working, type Step } from '$lib/server/fundraisers'
+import { results } from '$lib/server/content/campaigns'
+import { changeCampaign, working, type Step } from '$lib/server/payments/fundraisers'
 import type { Actions, PageServerLoad } from './$types'
 
 const uuid = (id: unknown) => z.uuid().safeParse(id).data ?? error(404)

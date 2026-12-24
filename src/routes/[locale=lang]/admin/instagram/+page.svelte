@@ -1,6 +1,6 @@
 <script lang="ts">
-  import IdHint from '$lib/IdHint.svelte'
-  import AreaSplit from '$lib/AreaSplit.svelte'
+  import IdHint from '$lib/components/common/IdHint.svelte'
+  import AreaSplit from '$lib/components/common/AreaSplit.svelte'
   import Postcard from '$lib/Postcard.svelte'
   import Icon from '$lib/Icon.svelte'
   import { mediaURL } from '$lib/profile'

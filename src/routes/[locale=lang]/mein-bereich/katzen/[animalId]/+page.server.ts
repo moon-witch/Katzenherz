@@ -1,6 +1,6 @@
-import { accountAnimals } from '$lib/server/coverage'
-import { member } from '$lib/server/giving'
-import { uuid, visible } from '$lib/server/updates'
+import { accountAnimals } from '$lib/server/supporters/coverage'
+import { member } from '$lib/server/payments/giving'
+import { uuid, visible } from '$lib/server/supporters/updates'
 import type { PageServerLoad } from './$types'
 export const load: PageServerLoad = async ({ params, locals, url }) => {
   const id = uuid(params.animalId)

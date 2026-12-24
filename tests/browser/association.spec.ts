@@ -1,4 +1,4 @@
-import { inspectLayout } from './responsive'
+import { inspectLayout } from './journeys/responsive'
 import { test, expect } from '@playwright/test'
 import { locales } from '../../src/lib/i18n'
 import { association } from '../../src/lib/association'

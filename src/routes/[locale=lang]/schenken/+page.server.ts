@@ -1,9 +1,9 @@
 import { error, fail, redirect } from '@sveltejs/kit'
 import { z } from 'zod'
 import { catalogue } from '$lib/server/catalogue'
-import { checkout, PaymentConflict } from '$lib/server/payments'
-import { member } from '$lib/server/giving'
-import { limit } from '$lib/server/editor'
+import { checkout, PaymentConflict } from '$lib/server/payments/payments'
+import { member } from '$lib/server/payments/giving'
+import { limit } from '$lib/server/auth/editor'
 import type { Actions, PageServerLoad } from './$types'
 export const load: PageServerLoad = async ({ locals, url }) => {
   const selected = z.uuid().safeParse(url.searchParams.get('cat')).data

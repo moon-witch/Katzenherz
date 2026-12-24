@@ -1,14 +1,14 @@
 <script lang="ts">
-  import MediaRights from '$lib/MediaRights.svelte'
-  import { assistantName } from '$lib/workspace'
+  import MediaRights from '$lib/components/editorial/MediaRights.svelte'
+  import { assistantName } from '$lib/kai/workspace'
   import StoryDetails from './StoryDetails.svelte'
-  import EditorialReview from '$lib/EditorialReview.svelte'
+  import EditorialReview from '$lib/components/editorial/EditorialReview.svelte'
   import { page } from '$app/state'
-  import PreviewFrame from '$lib/PreviewFrame.svelte'
-  import FinalReview from '$lib/FinalReview.svelte'
-  import WritingHelp from '$lib/WritingHelp.svelte'
-  import Story from '$lib/Story.svelte'
-  import FieldTranslations from '$lib/FieldTranslations.svelte'
+  import PreviewFrame from '$lib/components/editorial/PreviewFrame.svelte'
+  import FinalReview from '$lib/components/editorial/FinalReview.svelte'
+  import WritingHelp from '$lib/components/editorial/WritingHelp.svelte'
+  import Story from '$lib/components/public/Story.svelte'
+  import FieldTranslations from '$lib/components/editorial/FieldTranslations.svelte'
   import { locales } from '$lib/i18n'
   let { data, form } = $props()
   let d = $derived(data.draft),

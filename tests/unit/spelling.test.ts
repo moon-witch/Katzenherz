@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { proofRequest, validateEdits } from '../../src/lib/server/spelling'
+import { proofRequest, validateEdits } from '../../src/lib/server/kai/spelling'
 test('proofreading uses a unique literal context and rejects guessed edits', () => {
   const text = 'Das ist gut. Das ist gut für die Katzze.'
   const fix = { original: 'Katzze', replacement: 'Katze', context: 'für die Katzze.' }

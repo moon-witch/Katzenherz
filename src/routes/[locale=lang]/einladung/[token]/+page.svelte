@@ -1,8 +1,8 @@
 <script lang="ts">
   import { onMount } from 'svelte'
-  import { gifts } from '$lib/gifts'
+  import { gifts } from '$lib/donations/gifts'
   import { messages } from '$lib/i18n'
-  import GiftCard from '$lib/GiftCard.svelte'
+  import GiftCard from '$lib/components/giving/GiftCard.svelte'
   let { data, form } = $props()
   let t = $derived(gifts[data.locale])
   let opener: HTMLFormElement

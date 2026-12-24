@@ -1,6 +1,6 @@
 <script lang="ts">
-  import IdHint from '$lib/IdHint.svelte'
-  import { states } from '$lib/noticeStates'
+  import IdHint from '$lib/components/common/IdHint.svelte'
+  import { states } from '$lib/account/noticeStates'
   import { money, when } from '$lib/giving'
   let { data, form } = $props()
 </script>

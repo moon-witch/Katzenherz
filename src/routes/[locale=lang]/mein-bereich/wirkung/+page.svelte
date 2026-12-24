@@ -1,6 +1,6 @@
 <script lang="ts">
-  import Campaign from '$lib/Campaign.svelte'
-  import Story from '$lib/Story.svelte'
+  import Campaign from '$lib/components/giving/Campaign.svelte'
+  import Story from '$lib/components/public/Story.svelte'
   import { impact } from '$lib/impact'
   import { giving, money, when } from '$lib/giving'
   import { messages } from '$lib/i18n'

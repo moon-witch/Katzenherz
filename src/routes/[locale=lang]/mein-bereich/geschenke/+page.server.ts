@@ -1,8 +1,8 @@
 import { env } from '$env/dynamic/private'
-import { member } from '$lib/server/giving'
-import { invitation, replace } from '$lib/server/gifts'
+import { member } from '$lib/server/payments/giving'
+import { invitation, replace } from '$lib/server/payments/gifts'
 import { error, redirect } from '@sveltejs/kit'
-import type { Card } from '$lib/gifts'
+import type { Card } from '$lib/donations/gifts'
 import { z } from 'zod'
 import type { Actions, PageServerLoad } from './$types'
 export const load: PageServerLoad = async ({ locals }) => {

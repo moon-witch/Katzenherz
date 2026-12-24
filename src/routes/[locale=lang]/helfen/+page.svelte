@@ -1,15 +1,15 @@
 <script lang="ts">
   import SearchHead from '$lib/SearchHead.svelte'
-  import { archiveText } from '$lib/story'
+  import { archiveText } from '$lib/editorial/story'
   import { journey } from '$lib/journey'
   import { impact } from '$lib/impact'
   import { page } from '$app/state'
   import { goto } from '$app/navigation'
   import { onMount } from 'svelte'
-  import Association from '$lib/Association.svelte'
+  import Association from '$lib/components/public/Association.svelte'
   import { association } from '$lib/association'
   import { giving } from '$lib/giving'
-  import Campaign from '$lib/Campaign.svelte'
+  import Campaign from '$lib/components/giving/Campaign.svelte'
   let { data } = $props()
   let open = $derived(data.campaigns?.filter((c) => c.open) ?? [])
   let past = $derived(data.campaigns?.filter((c) => !c.open) ?? [])

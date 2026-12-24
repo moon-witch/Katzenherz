@@ -4,12 +4,12 @@
   import { messages } from '$lib/i18n'
   import { giving, money, when } from '$lib/giving'
   import { impact } from '$lib/impact'
-  import { gifts } from '$lib/gifts'
-  import { coverage } from '$lib/coverage'
-  import { questions } from '$lib/questions'
+  import { gifts } from '$lib/donations/gifts'
+  import { coverage } from '$lib/account/coverage'
+  import { questions } from '$lib/account/questions'
   import Icon from '$lib/Icon.svelte'
-  import { copyFor } from '$lib/updates'
-  import Update from '$lib/Update.svelte'
+  import { copyFor } from '$lib/account/updates'
+  import Update from '$lib/components/account/Update.svelte'
   let { data } = $props()
   let l = $derived(data.locale),
     base = $derived(data.prefix + '/mein-bereich'),

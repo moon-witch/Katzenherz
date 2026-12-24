@@ -1,6 +1,6 @@
 <script lang="ts">
-  import { questions } from '$lib/questions'
-  import Update from '$lib/Update.svelte'
+  import { questions } from '$lib/account/questions'
+  import Update from '$lib/components/account/Update.svelte'
   import { giving } from '$lib/giving'
   let { data } = $props()
   let t = $derived(giving[data.locale])

@@ -1,7 +1,7 @@
 /// <reference lib="webworker" />
 import { activeScope, capture, localIds } from './lib/offline/drafts'
 import script from './lib/offline/shell.js?raw'
-import { install } from './lib/install'
+import { install } from './lib/navigation/install'
 import { isLocale } from './lib/i18n'
 
 const worker = self as unknown as ServiceWorkerGlobalScope

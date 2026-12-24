@@ -2,7 +2,7 @@
   import SearchHead from '$lib/SearchHead.svelte'
 
   import { onMount } from 'svelte'
-  import { install } from '$lib/install'
+  import { install } from '$lib/navigation/install'
   import Postcard from '$lib/Postcard.svelte'
   let { data } = $props()
   let t = $derived(install[data.locale])

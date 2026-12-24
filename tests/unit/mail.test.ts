@@ -1,5 +1,5 @@
 import { test, expect } from 'vitest'
-import { mailpit } from '../../src/lib/server/mail'
+import { mailpit } from '../../src/lib/server/supporters/mail'
 const staging = {
   KH_STAGE: 'staging',
   ORIGIN: 'https://stage.example.test',

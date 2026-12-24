@@ -1,4 +1,4 @@
-import { animalId, source, latest, change } from '$lib/server/memorial'
+import { animalId, source, latest, change } from '$lib/server/animals/memorial'
 import { error, fail, isHttpError, redirect } from '@sveltejs/kit'
 import { isLocale } from '$lib/i18n'
 import type { PageServerLoad, Actions } from './$types'

@@ -1,17 +1,17 @@
 <script lang="ts">
-  import MediaRights from '$lib/MediaRights.svelte'
+  import MediaRights from '$lib/components/editorial/MediaRights.svelte'
   import { getContext } from 'svelte'
   const step = getContext<(title: string, text: string) => void>('workflowStep')
-  import EditorialReview from '$lib/EditorialReview.svelte'
+  import EditorialReview from '$lib/components/editorial/EditorialReview.svelte'
   import { page } from '$app/state'
-  import PreviewFrame from '$lib/PreviewFrame.svelte'
+  import PreviewFrame from '$lib/components/editorial/PreviewFrame.svelte'
   import { fromAction } from 'svelte/attachments'
   import { enhance } from '$app/forms'
-  import MobileAttachments from '$lib/MobileAttachments.svelte'
-  import { keyboard } from '$lib/keyboard'
+  import MobileAttachments from '$lib/components/editorial/MobileAttachments.svelte'
+  import { keyboard } from '$lib/navigation/keyboard'
   import { locales } from '$lib/i18n'
-  import FieldTranslations from '$lib/FieldTranslations.svelte'
-  import Update from '$lib/Update.svelte'
+  import FieldTranslations from '$lib/components/editorial/FieldTranslations.svelte'
+  import Update from '$lib/components/account/Update.svelte'
   let { data, form } = $props()
   let final = $state(false)
   let d = $derived(data.draft),

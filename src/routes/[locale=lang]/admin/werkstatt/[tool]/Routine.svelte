@@ -1,10 +1,10 @@
 <script lang="ts">
   import { routePrefix } from '$lib/routePrefix'
-  import { liveSearch } from '$lib/liveSearch'
-  import EntryPicker from '$lib/EntryPicker.svelte'
-  import ConfirmButton from '$lib/ConfirmButton.svelte'
+  import { liveSearch } from '$lib/navigation/liveSearch'
+  import EntryPicker from '$lib/components/kai/EntryPicker.svelte'
+  import ConfirmButton from '$lib/components/common/ConfirmButton.svelte'
   import HomeSelection from '$lib/HomeSelection.svelte'
-  import { kinds } from '$lib/kaiWork'
+  import { kinds } from '$lib/kai/kaiWork'
   import type { PageData } from './$types'
   import type { Locale } from '$lib/i18n'
   let {

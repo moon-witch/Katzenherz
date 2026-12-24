@@ -1,4 +1,4 @@
-import { member } from '$lib/server/giving'
+import { member } from '$lib/server/payments/giving'
 import { isLocale } from '$lib/i18n'
 import { error, redirect } from '@sveltejs/kit'
 import type { PageServerLoad, Actions } from './$types'

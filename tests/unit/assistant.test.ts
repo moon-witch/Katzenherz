@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { suggest, selection } from '../../src/lib/server/assistant'
+import { suggest, selection } from '../../src/lib/server/kai/assistant'
 const data = selection.parse({
   section: 'verein',
   language: 'el',

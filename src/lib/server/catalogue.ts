@@ -1,6 +1,6 @@
-import { effectiveProfiles } from './profileOptions'
+import { effectiveProfiles } from './animals/profileOptions'
 import type { Locale } from '../i18n'
-import { searchSuffix, searchValues } from '../browse'
+import { searchSuffix, searchValues } from '../navigation/browse'
 import { sql, and, eq, isNotNull } from 'drizzle-orm'
 import {
   animals as a,

@@ -1,10 +1,10 @@
 import { error, json } from '@sveltejs/kit'
 import { env } from '$env/dynamic/private'
 import { leadInput } from '$lib/searchCopy'
-import { turn } from '$lib/dialog'
-import { classify, tasks } from '$lib/workspace'
-import { limit, requireEditor } from '$lib/server/editor'
-import { proposeLead, planTurn, type Usage } from '$lib/server/assistant'
+import { turn } from '$lib/kai/dialog'
+import { classify, tasks } from '$lib/kai/workspace'
+import { limit, requireEditor } from '$lib/server/auth/editor'
+import { proposeLead, planTurn, type Usage } from '$lib/server/kai/assistant'
 import type { RequestHandler } from './$types'
 
 export const POST: RequestHandler = async ({ locals, request, url }) => {

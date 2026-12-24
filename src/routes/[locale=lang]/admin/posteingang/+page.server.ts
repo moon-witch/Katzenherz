@@ -1,5 +1,5 @@
 import type { PageServerLoad } from './$types'
-import type { Summary } from '$lib/server/questions'
+import type { Summary } from '$lib/server/supporters/questions'
 export const load: PageServerLoad = async ({ locals }) => {
   const rows = await locals.db.$client<
     (Summary & { email: string })[]

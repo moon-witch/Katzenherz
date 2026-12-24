@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { promisify } from 'node:util'
 import type { Sql } from 'postgres'
-import { storage } from '../src/lib/server/storage'
+import { storage } from '../src/lib/server/media/storage'
 import { webConfig } from '../src/lib/server/config'
 
 async function convert(source: Buffer) {

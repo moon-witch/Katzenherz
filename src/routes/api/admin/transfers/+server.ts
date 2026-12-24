@@ -1,12 +1,12 @@
 import { error, json } from '@sveltejs/kit'
 import { z } from 'zod'
 import { createHash } from 'node:crypto'
-import { limit, requireEditor } from '$lib/server/editor'
-import { sessionStamp } from '$lib/server/launch'
-import { insertUpdate } from '$lib/server/updates'
-import type { Upload } from '$lib/server/multipart'
+import { limit, requireEditor } from '$lib/server/auth/editor'
+import { sessionStamp } from '$lib/server/auth/launch'
+import { insertUpdate } from '$lib/server/supporters/updates'
+import type { Upload } from '$lib/server/media/multipart'
 import type { Reply } from '$lib/offline/transfer'
-import { updateContent } from '$lib/updates'
+import { updateContent } from '$lib/account/updates'
 import type { RequestHandler } from './$types'
 
 const file = z.strictObject({

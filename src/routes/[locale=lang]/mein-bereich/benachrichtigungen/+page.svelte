@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { questions } from '$lib/questions'
+  import { questions } from '$lib/account/questions'
   import { giving } from '$lib/giving'
   import { locales } from '$lib/i18n'
   import { page } from '$app/state'

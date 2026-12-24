@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { monthly } from '../../src/lib/server/quote'
+import { monthly } from '../../src/lib/server/payments/quote'
 import { webConfig, workerConfig } from '../../src/lib/server/config'
 test.each(['PayPal', 'TWINT'])('D3 fixed price for %s', (method) => {
   for (const rappen of [1499, 1500, 1501])

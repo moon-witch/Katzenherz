@@ -1,6 +1,6 @@
 import { test, expect } from 'vitest'
-import { planTurn } from '../../src/lib/server/assistant'
-import { suggestion, turn, unavailable } from '../../src/lib/dialog'
+import { planTurn } from '../../src/lib/server/kai/assistant'
+import { suggestion, turn, unavailable } from '../../src/lib/kai/dialog'
 const input = turn.parse({
   instruction: 'Formuliere eine kurze Geschichte über Luna.',
   scope: 'story',

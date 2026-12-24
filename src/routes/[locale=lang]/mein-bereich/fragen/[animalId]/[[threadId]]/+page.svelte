@@ -1,6 +1,6 @@
 <script lang="ts">
-  import Conversation from '$lib/Conversation.svelte'
-  import { questions } from '$lib/questions'
+  import Conversation from '$lib/components/account/Conversation.svelte'
+  import { questions } from '$lib/account/questions'
   import { messages } from '$lib/i18n'
   import { when } from '$lib/giving'
   let { data, form } = $props()

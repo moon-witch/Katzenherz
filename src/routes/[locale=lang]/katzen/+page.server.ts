@@ -1,6 +1,6 @@
 import { catalogue, toggle } from '$lib/server/catalogue'
 import { redirect, isRedirect } from '@sveltejs/kit'
-import { searchSuffix, searchValues } from '$lib/browse'
+import { searchSuffix, searchValues } from '$lib/navigation/browse'
 import type { PageServerLoad } from './$types'
 export const load: PageServerLoad = async ({ locals, url }) => {
   const filters = searchValues(url.searchParams)

@@ -1,5 +1,5 @@
 import { error } from '@sveltejs/kit'
-import { uuid, visible } from '$lib/server/updates'
+import { uuid, visible } from '$lib/server/supporters/updates'
 import type { PageServerLoad } from './$types'
 export const load: PageServerLoad = async ({ locals, params }) => {
   const {

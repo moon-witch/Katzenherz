@@ -1,7 +1,7 @@
 import { error, fail, isHttpError, redirect } from '@sveltejs/kit'
-import { member } from '$lib/server/giving'
-import { ask, id, history, message, conversations } from '$lib/server/questions'
-import { limit } from '$lib/server/editor'
+import { member } from '$lib/server/payments/giving'
+import { ask, id, history, message, conversations } from '$lib/server/supporters/questions'
+import { limit } from '$lib/server/auth/editor'
 import type { Actions, PageServerLoad } from './$types'
 export const load: PageServerLoad = async ({ locals, params }) => {
   const owner = member(locals),

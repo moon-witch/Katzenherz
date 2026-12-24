@@ -1,4 +1,4 @@
-import { results } from '$lib/server/campaigns'
+import { results } from '$lib/server/content/campaigns'
 import type { PageServerLoad } from './$types'
 
 export const load: PageServerLoad = async ({ locals, url }) => {

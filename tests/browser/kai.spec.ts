@@ -37,10 +37,10 @@ async function device(page: Page) {
 }
 
 import { readFileSync } from 'node:fs'
-import { storage } from '../../src/lib/server/storage'
+import { storage } from '../../src/lib/server/media/storage'
 import { webConfig } from '../../src/lib/server/config'
 import postgres from 'postgres'
-import { checkout, reconcile } from '../../src/lib/server/payments'
+import { checkout, reconcile } from '../../src/lib/server/payments/payments'
 import { association } from '../../src/lib/association'
 test('Kai release widgets and protected transitions', async ({ page, browserName }, info) => {
   test.skip(browserName !== 'chromium', 'CDP passkey')

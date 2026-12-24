@@ -1,4 +1,4 @@
-import { composition, preview } from '$lib/server/routine'
+import { composition, preview } from '$lib/server/kai/routine'
 import { catalogue, featured, toggle } from '$lib/server/catalogue'
 import type { PageServerLoad } from './$types'
 export const load: PageServerLoad = async ({ locals, url }) => ({

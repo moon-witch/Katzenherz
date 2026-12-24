@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import { locales } from './i18n'
-import { sensitive } from './dialog'
+import { sensitive } from './kai/dialog'
 
 const safe = z
   .string()

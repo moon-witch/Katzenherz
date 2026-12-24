@@ -1,8 +1,8 @@
 <script lang="ts">
-  import { stopLabel } from '$lib/coverage'
+  import { stopLabel } from '$lib/account/coverage'
   import { impact } from '$lib/impact'
   import { giving, money, when } from '$lib/giving'
-  import { gifts } from '$lib/gifts'
+  import { gifts } from '$lib/donations/gifts'
   import { gallery, messages } from '$lib/i18n'
   let { data } = $props()
   let gift = $derived(!!data.order.animal && data.order.rappen !== 1500)

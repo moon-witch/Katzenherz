@@ -1,7 +1,7 @@
-import { enqueue } from '$lib/server/payments'
+import { enqueue } from '$lib/server/payments/payments'
 import { error, fail, isHttpError, redirect } from '@sveltejs/kit'
-import { requireEditor } from '$lib/server/editor'
-import { history, id, message } from '$lib/server/questions'
+import { requireEditor } from '$lib/server/auth/editor'
+import { history, id, message } from '$lib/server/supporters/questions'
 import type { PageServerLoad, Actions } from './$types'
 
 export const load: PageServerLoad = async ({ locals, params, url }) => {

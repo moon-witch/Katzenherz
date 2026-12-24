@@ -1,4 +1,4 @@
-import { local } from './local'
+import { local } from './local/config'
 import postgres from 'postgres'
 import { execFileSync } from 'node:child_process'
 const db = postgres(local.DATABASE_URL)

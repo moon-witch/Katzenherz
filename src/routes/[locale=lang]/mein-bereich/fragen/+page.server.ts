@@ -1,6 +1,6 @@
 import type { PageServerLoad } from './$types'
-import { member } from '$lib/server/giving'
-import { conversations } from '$lib/server/questions'
+import { member } from '$lib/server/payments/giving'
+import { conversations } from '$lib/server/supporters/questions'
 export const load: PageServerLoad = async ({ locals }) => {
   const owner = member(locals),
     sql = locals.db.$client

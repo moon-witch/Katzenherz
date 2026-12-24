@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
-import { translate, translationRequest } from '../../src/lib/server/translation'
-import { planTranslation } from '../../src/lib/translation'
+import { translate, translationRequest } from '../../src/lib/server/kai/translation'
+import { planTranslation } from '../../src/lib/editorial/translation'
 import { alternatives } from '../../src/lib/profile'
 
 const request = { scope: 'profile' as const, version: '', source: { story: 'Luna spielt.' } }

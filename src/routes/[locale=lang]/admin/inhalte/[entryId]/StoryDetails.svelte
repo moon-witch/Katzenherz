@@ -1,12 +1,12 @@
 <script lang="ts">
   import { routePrefix } from '$lib/routePrefix'
-  import IdHint from '$lib/IdHint.svelte'
+  import IdHint from '$lib/components/common/IdHint.svelte'
   import type { PageData } from './$types'
-  import { localStory } from '$lib/story'
+  import { localStory } from '$lib/editorial/story'
   import { languages } from '$lib/association'
   import { locales, type Locale } from '$lib/i18n'
   import { when } from '$lib/giving'
-  import { revealTab } from '$lib/tabMotion'
+  import { revealTab } from '$lib/navigation/tabMotion'
   import Icon from '$lib/Icon.svelte'
   let { data, draft }: { data: PageData; draft: NonNullable<PageData['draft']> } = $props()
   let language = $state<Locale>('de')

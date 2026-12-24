@@ -1,5 +1,7 @@
 # KatzenHerz local development
 
+[Project guide](docs/README.md) · [Implementation status](docs/implementation-status.md) · [Kai workflows](docs/assistant-workflows.md) · [Verification](#verification) · [Staging](#private-staging-infrastructure)
+
 Use Node 22.21.1, pnpm 10.34.10 and Docker Compose v2. Video processing and the browser suite also need FFmpeg with libx264, libvpx, libopus and libwebp on PATH. The Docker image includes FFmpeg. For a local binary in .local/bin run `export PATH="$PWD/.local/bin:$PATH"` in each terminal. Keep the environment disposable. The local credentials are public dummies. Do not expose the app, services or mail viewer on a network.
 
 ```sh
@@ -57,7 +59,7 @@ After an online production build registers its service worker, disconnect and op
 
 ## Offline editor capture
 
-1. Run the setup above through migration 0029. For existing local services run `pnpm exec tsx ops/upload-cors.ts` to update the staged bucket. With the example origin, stop the dev server and run `pnpm build && HOST=127.0.0.1 PORT=5173 pnpm start`. Run `pnpm worker` in another terminal.
+1. Run the setup above through migration 0029. For existing local services run `pnpm exec tsx ops/local/upload-cors.ts` to update the staged bucket. With the example origin, stop the dev server and run `pnpm build && HOST=127.0.0.1 PORT=5173 pnpm start`. Run `pnpm worker` in another terminal.
 2. On a trusted device, verify the editor passkey and open /de/admin/offline online. Wait for **Bereit**. Disconnect and open the installed icon. Enter a note and optionally one JPEG, PNG or WebP and one MP4, MOV or WebM, up to 8 MiB each. Limit clips to 60 seconds. Save and wait for confirmation. Reopening offline shows a pending count and a blank form. Keep the originals until upload and processing succeed.
 3. Reconnect and return to /de/admin/offline in the same browser profile with the same verified editor. Choose the animal and start the transfer. After an interruption choose **Fortsetzen**. The app checks which parts arrived. For video, choose **Status prüfen** after the worker runs. If there is no continuous worker, use `pnpm worker --drain`.
 4. Open the private supporter update draft. Check rights, accessible descriptions, translations, audience and preview before explicit publication. Uploading creates a new draft and never publishes or overwrites a server revision.

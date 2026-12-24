@@ -1,15 +1,15 @@
 <script lang="ts">
   import { routePrefix } from '$lib/routePrefix'
-  import IdHint from '$lib/IdHint.svelte'
-  import { assistantName } from '$lib/workspace'
+  import IdHint from '$lib/components/common/IdHint.svelte'
+  import { assistantName } from '$lib/kai/workspace'
   import type { PageData } from './$types'
-  import type { Campaign } from '$lib/server/campaigns'
-  import Meter from '$lib/Campaign.svelte'
+  import type { Campaign } from '$lib/server/content/campaigns'
+  import Meter from '$lib/components/giving/Campaign.svelte'
   import { appeal, day } from '$lib/journey'
   import { money, when } from '$lib/giving'
   import { languages } from '$lib/association'
   import { locales, type Locale } from '$lib/i18n'
-  import { revealTab } from '$lib/tabMotion'
+  import { revealTab } from '$lib/navigation/tabMotion'
   import Icon from '$lib/Icon.svelte'
   let { data, preview }: { data: PageData; preview: Campaign | null } = $props()
   let language = $state<Locale>('de')

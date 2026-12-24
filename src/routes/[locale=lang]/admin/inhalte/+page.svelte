@@ -1,5 +1,5 @@
 <script lang="ts">
-  import IdHint from '$lib/IdHint.svelte'
+  import IdHint from '$lib/components/common/IdHint.svelte'
   import { when } from '$lib/giving'
   import Icon from '$lib/Icon.svelte'
   let { data } = $props()

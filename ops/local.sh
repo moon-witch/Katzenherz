@@ -24,4 +24,4 @@ for scope in staged private public; do
  garage bucket allow --read --write --key "$id" "kh-$scope"
 done
 
-pnpm exec tsx ops/upload-cors.ts
+pnpm exec tsx ops/local/upload-cors.ts

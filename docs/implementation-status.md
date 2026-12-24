@@ -4,6 +4,10 @@
 
 Local development and isolated staging are active. Production remains out of scope. The first local demonstration starts with a supervised editor passkey and a manually entered profile. A supporter can filter the catalogue, choose a heart, sign in with a Mailpit code, see the favourite in another authenticated context and remove it. A different account sees its own records only.
 
+## Repository layout · 24 December 2026
+
+The [project guide](README.md) maps features to their Svelte components, shared logic, server modules and tests. Local operator commands now live under `ops/local/`, asset tools under `ops/assets/` and standalone checks under `ops/checks/`. The pnpm commands, deployment entry points, application routes, public asset URLs, migrations and design reference paths are unchanged.
+
 ## Staging readiness · 24 December 2026
 
 The admin activity feed needs migration 0038, which adds `audit.summary`. Staging reported 39 migrations after the repair. Before switching releases, compare the migration journal with the last verified deployment. When migrations are pending, run the staging image’s `node build/stage.mjs` once with the owner connection in an isolated migration job. Omit `--fixtures`. Check the applied count against `migrations/meta/_journal.json` and remove temporary migration credentials. The normal web and worker restart does not apply migrations. Verify `/healthz` and the admin activity feed under runtime permissions. Readiness now checks the dashboard column without fetching audit records.
@@ -251,7 +255,7 @@ The live [homepage](https://www.katzenherz.ch/), [Crete](https://www.katzenherz.
 
 The [staging news index](https://katzenherz-staging.moonwitch.art/de/aktuelles) has 189 stories including the existing Pirate report. [Earlier campaigns](https://katzenherz-staging.moonwitch.art/de/aktionen) links 26 archived appeals and outcomes to their reports. No verified current campaign, fundraising goal or deadline appeared on the source site. No payment campaign, goal, deadline, ledger entry, bank instructions or checkout was imported. The existing winter test appeal is unchanged. The five editable German pages cover the association, its work, ways to help, news and contact. Other locales explicitly fall back to German for the new copy.
 
-Run `node --env-file=.env ops/test-catalogue.mjs --regional` after the private build and packing steps below to reproduce the isolated test. Staging image `d61f688` ran `node build/prepare.mjs --regional-preview`, then `--regional-publish` once with owner authorization. The repeat preview reported zero additions. Stable entry IDs, source, story text, prior editorial titles and page histories guard against overwriting or duplicating content. Every insertion records an audit event. Normal startup is restored. No migration or production change was needed.
+Run `node --env-file=.env ops/checks/test-catalogue.mjs --regional` after the private build and packing steps below to reproduce the isolated test. Staging image `d61f688` ran `node build/prepare.mjs --regional-preview`, then `--regional-publish` once with owner authorization. The repeat preview reported zero additions. Stable entry IDs, source, story text, prior editorial titles and page histories guard against overwriting or duplicating content. Every insertion records an audit event. Normal startup is restored. No migration or production change was needed.
 
 [Import CI](https://github.com/moon-witch/Katzenherz/actions/runs/51072631418) passed. Local verification passed types, lint, build, 11 unit, 28 integration and 38 browser tests. The excerpt adjustment passed another 10 browser cases. After the [staging build](https://github.com/moon-witch/Katzenherz/actions/runs/51073949753) of `55b9419` restarted normally, both services were healthy, the gate returned 401 and health returned 200. All 143 profile IDs and existing story and campaign links survived. All 188 report URLs loaded and both WebP sizes for 95 images decoded. Chromium and mobile WebKit checked the five pages, 93 text excerpts, historical appeal navigation, German fallback and layout widths.
 
@@ -273,7 +277,7 @@ The [gated catalogue](https://katzenherz-staging.moonwitch.art/de/katzen?catalog
 
 The live [source sitemap](https://www.katzenherz.ch/sitemap_blog.xml) matched the 143 archived profile URLs. Article requests returned HTTP 500, so text and images use the 20 December snapshot. [The manifest](../ops/catalogue.json) retains dates, URLs and approved image paths. Historic appeals and sensitive details were trimmed. Cinnamon and Wanja have no substantive source story. Two group articles remain grouped and four unnamed colony cats have separate records. Fifteen lead photos come from the photographic portion of the cover. Identifiable faces and graphic clinical images were excluded.
 
-Only the private staging build packages this subset outside the web root. Use `node build/prepare.mjs --catalogue-preview` before an explicitly authorised `--catalogue-publish` in the staging runtime. The command checks existing IDs, names, drafts and publication history and never updates a matching profile. Normal startup runs neither command. To reproduce the isolated test with local compose, run `pnpm build`, `node ops/pack-catalogue.mjs`, then `node --env-file=.env ops/test-catalogue.mjs`. The second pass skipped all 140 entries and preserved an editorial rename and withdrawal.
+Only the private staging build packages this subset outside the web root. Use `node build/prepare.mjs --catalogue-preview` before an explicitly authorised `--catalogue-publish` in the staging runtime. The command checks existing IDs, names, drafts and publication history and never updates a matching profile. Normal startup runs neither command. To reproduce the isolated test with local compose, run `pnpm build`, `node ops/pack-catalogue.mjs`, then `node --env-file=.env ops/checks/test-catalogue.mjs`. The second pass skipped all 140 entries and preserved an editorial rename and withdrawal.
 
 Local checks passed for types, lint, build, 11 unit tests, 28 integration tests and 38 browser tests. The follow-up navigation test uses the visible home link and passed all four journey cases across both engines. Staging verification opened all 143 details and decoded all 832 WebP variants at the 480 and 1200 endpoints.
 
@@ -435,7 +439,7 @@ Chromium virtual WebAuthn covers suspension, grant restoration, cancellation and
 
 ## Approved design audit
 
-The operator approved the specific photographs in the approved screens for application and public use. `node ops/public-photos.mjs` regenerates the selected eight WebPs without source metadata. Keep the remaining archive outside the public directory. Published records continue to supply their own photos.
+The operator approved the specific photographs in the approved screens for application and public use. `node ops/assets/public-photos.mjs` regenerates the selected eight WebPs without source metadata. Keep the remaining archive outside the public directory. Published records continue to supply their own photos.
 
 Reviewed the eight handoff references, the [review index](design/screens/review.html), every [mapped prototype](design/screen-map.md) and 92 reference PNGs. Use stack.html (Direction I) for the gallery. The design check reports 219 tokens, 41 contrast pairs, 51 component contracts and 46 screens.
 
@@ -451,7 +455,7 @@ To repeat the comparison with isolated services running, use Node 22 and run the
 node docs/design/build-design.mjs --check
 pnpm build
 KH_VISUAL=1 pnpm e2e
-node ops/visual-review.mjs
+node ops/checks/visual-review.mjs
 ```
 
 Open `.local/visual-review/index.html` locally. Keep this ignored folder private because the disposable test records include invitation links. It pairs all 46 screens at 1440 × 960 and 390 × 844 with their approved images. Screenshots document specific states and do not establish full visual or accessibility acceptance.

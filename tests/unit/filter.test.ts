@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { filterCats } from '../../src/lib/server/filter'
+import { filterCats } from '../../src/lib/server/animals/filter'
 test('D1 stack combines filters, stable ties and unknown ages last', () => {
   const base = { name: 'Luna', sex: 'w', needs: ['care'], location: 'Athen' }
   const cats = [null, '2021-01-02', '2021-01-02', '2010-01-01'].map((birth, i) => ({

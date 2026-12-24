@@ -1,13 +1,13 @@
 <script lang="ts">
-  import MediaRights from '$lib/MediaRights.svelte'
-  import EditorialReview from '$lib/EditorialReview.svelte'
+  import MediaRights from '$lib/components/editorial/MediaRights.svelte'
+  import EditorialReview from '$lib/components/editorial/EditorialReview.svelte'
   import { page } from '$app/state'
-  import PreviewFrame from '$lib/PreviewFrame.svelte'
-  import FinalReview from '$lib/FinalReview.svelte'
-  import { copyFor } from '$lib/updates'
+  import PreviewFrame from '$lib/components/editorial/PreviewFrame.svelte'
+  import FinalReview from '$lib/components/editorial/FinalReview.svelte'
+  import { copyFor } from '$lib/account/updates'
   import { locales } from '$lib/i18n'
-  import FieldTranslations from '$lib/FieldTranslations.svelte'
-  import Memorial from '$lib/Memorial.svelte'
+  import FieldTranslations from '$lib/components/editorial/FieldTranslations.svelte'
+  import Memorial from '$lib/components/public/Memorial.svelte'
   let { data, form } = $props()
   let path = $derived(data.prefix + '/admin/gedenken/' + data.id),
     d = $derived(data.draft),

@@ -1,6 +1,6 @@
 import { error } from '@sveltejs/kit'
-import { uuid } from '$lib/server/updates'
-import { captions } from '$lib/captions'
+import { uuid } from '$lib/server/supporters/updates'
+import { captions } from '$lib/account/captions'
 import type { RequestHandler } from './$types'
 
 export const GET: RequestHandler = async ({ locals, url, params, request }) => {

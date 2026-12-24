@@ -1,6 +1,6 @@
 <script lang="ts">
   import Icon from '$lib/Icon.svelte'
-  import Card from '$lib/Card.svelte'
+  import Card from '$lib/components/public/Card.svelte'
   import { messages } from '$lib/i18n'
   let { data } = $props()
   let t = $derived(messages[data.locale])

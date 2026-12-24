@@ -1,5 +1,5 @@
 import { test, expect } from 'vitest'
-import { storyChanges } from '../../src/lib/storyChanges'
+import { storyChanges } from '../../src/lib/editorial/storyChanges'
 
 test('keeps replaced words together and preserves both versions', () => {
   expect(storyChanges('Eigener Text', 'Ein sicherer Platz für Katzen.')).toEqual([

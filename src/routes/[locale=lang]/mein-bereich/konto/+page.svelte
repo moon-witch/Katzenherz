@@ -1,12 +1,12 @@
 <script lang="ts">
   import { locales, messages } from '$lib/i18n'
-  import { install } from '$lib/install'
+  import { install } from '$lib/navigation/install'
   import { giving } from '$lib/giving'
   import { page } from '$app/state'
   import { impact } from '$lib/impact'
-  import { gifts } from '$lib/gifts'
-  import AreaSplit from '$lib/AreaSplit.svelte'
-  import PageIntro from '$lib/PageIntro.svelte'
+  import { gifts } from '$lib/donations/gifts'
+  import AreaSplit from '$lib/components/common/AreaSplit.svelte'
+  import PageIntro from '$lib/components/common/PageIntro.svelte'
   import Icon from '$lib/Icon.svelte'
   let { data, form } = $props()
   let locale = $derived(data.locale)

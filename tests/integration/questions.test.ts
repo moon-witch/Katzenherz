@@ -1,9 +1,9 @@
 import { afterAll, expect, test, vi } from 'vitest'
-import { deliver } from '../../src/lib/server/delivery'
+import { deliver } from '../../src/lib/server/supporters/delivery'
 import postgres from 'postgres'
-import { local } from '../../ops/local'
-import { ask, history, conversations } from '../../src/lib/server/questions'
-import { checkout, reconcile } from '../../src/lib/server/payments'
+import { local } from '../../ops/local/config'
+import { ask, history, conversations } from '../../src/lib/server/supporters/questions'
+import { checkout, reconcile } from '../../src/lib/server/payments/payments'
 if (!/\/kh_test_[a-f0-9]{32}$/.test(local.DATABASE_URL)) throw Error('Use pnpm integration')
 const sql = postgres(local.DATABASE_URL)
 afterAll(() => sql.end())

@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test'
 import sharp from 'sharp'
 import { locales } from '../../src/lib/i18n'
-import { install } from '../../src/lib/install'
+import { install } from '../../src/lib/navigation/install'
 test('W2 a fast profile visit before load still registers the root service worker', async ({
   page,
 }) => {

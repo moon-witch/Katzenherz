@@ -1,9 +1,9 @@
 <script lang="ts">
-  import { coverage } from '$lib/coverage'
-  import { questions } from '$lib/questions'
+  import { coverage } from '$lib/account/coverage'
+  import { questions } from '$lib/account/questions'
   import { messages } from '$lib/i18n'
-  import Pager from '$lib/Pager.svelte'
-  import Update from '$lib/Update.svelte'
+  import Pager from '$lib/components/common/Pager.svelte'
+  import Update from '$lib/components/account/Update.svelte'
   import { giving } from '$lib/giving'
   let { data } = $props()
   let t = $derived(giving[data.locale])

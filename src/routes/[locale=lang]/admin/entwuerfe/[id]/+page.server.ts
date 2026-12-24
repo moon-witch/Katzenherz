@@ -1,8 +1,8 @@
 import { error, fail, isHttpError, redirect } from '@sveltejs/kit'
 import type { Actions, PageServerLoad } from './$types'
-import { approveUpdate, readDraft, saveUpdate, uuid } from '$lib/server/updates'
+import { approveUpdate, readDraft, saveUpdate, uuid } from '$lib/server/supporters/updates'
 import { translationsFrom } from '$lib/profile'
-import { updateContent } from '$lib/updates'
+import { updateContent } from '$lib/account/updates'
 import { isLocale, locales } from '$lib/i18n'
 export const load: PageServerLoad = async ({ locals, params, url }) => {
   const sql = locals.db.$client

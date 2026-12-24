@@ -1,12 +1,12 @@
 <script lang="ts">
-  import IdHint from '$lib/IdHint.svelte'
-  import ConfirmButton from '$lib/ConfirmButton.svelte'
+  import IdHint from '$lib/components/common/IdHint.svelte'
+  import ConfirmButton from '$lib/components/common/ConfirmButton.svelte'
   import { getContext } from 'svelte'
-  import StoryChanges from '$lib/StoryChanges.svelte'
+  import StoryChanges from '$lib/components/editorial/StoryChanges.svelte'
   const previous = getContext<() => { body?: string } | undefined>('previousCopy')
   import { when } from '$lib/giving'
-  import { states } from '$lib/noticeStates'
-  import Conversation from '$lib/Conversation.svelte'
+  import { states } from '$lib/account/noticeStates'
+  import Conversation from '$lib/components/account/Conversation.svelte'
   let { data, form } = $props()
   let row = $derived(data.row),
     base = $derived(data.prefix + '/admin/posteingang')

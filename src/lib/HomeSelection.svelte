@@ -1,8 +1,8 @@
 <script lang="ts">
   import { routePrefix } from '$lib/routePrefix'
-  import { localStory, type Story } from './story'
+  import { localStory, type Story } from './editorial/story'
   import { messages, type Locale } from './i18n'
-  import type { Highlight } from './server/routine'
+  import type { Highlight } from './server/kai/routine'
   import { mediaURL } from './profile'
   import Icon from './Icon.svelte'
   import Postcard from './Postcard.svelte'

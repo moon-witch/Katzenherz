@@ -1,7 +1,7 @@
-import { results } from '$lib/server/campaigns'
-import { published } from '$lib/server/stories'
-import { member } from '$lib/server/giving'
-import { contributions, period } from '$lib/server/impact'
+import { results } from '$lib/server/content/campaigns'
+import { published } from '$lib/server/content/stories'
+import { member } from '$lib/server/payments/giving'
+import { contributions, period } from '$lib/server/supporters/impact'
 import type { PageServerLoad } from './$types'
 export const load: PageServerLoad = async ({ locals, url }) => {
   const user = member(locals)

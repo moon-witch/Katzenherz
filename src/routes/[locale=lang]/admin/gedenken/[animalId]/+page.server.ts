@@ -1,7 +1,7 @@
 import { error, fail, redirect } from '@sveltejs/kit'
 import { z } from 'zod'
-import { requireEditor } from '$lib/server/editor'
-import { stop } from '$lib/server/farewell'
+import { requireEditor } from '$lib/server/auth/editor'
+import { stop } from '$lib/server/animals/farewell'
 import type { Actions, PageServerLoad } from './$types'
 const uuid = (id: unknown) => z.uuid().safeParse(id).data ?? error(404)
 export const load: PageServerLoad = async ({ locals, params, url }) => {

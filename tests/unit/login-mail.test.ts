@@ -1,7 +1,7 @@
 import { execFileSync } from 'node:child_process'
 import { expect, test } from 'vitest'
-import { loginMail } from '../../src/lib/server/login-mail'
-import { mailpit } from '../../src/lib/server/mail'
+import { loginMail } from '../../src/lib/server/auth/login-mail'
+import { mailpit } from '../../src/lib/server/supporters/mail'
 
 const stage = {
   KH_STAGE: 'staging',

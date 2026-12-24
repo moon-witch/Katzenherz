@@ -1,5 +1,5 @@
 <script lang="ts">
-  import Clip from '$lib/Clip.svelte'
+  import Clip from '$lib/components/account/Clip.svelte'
   import { messages } from '$lib/i18n'
   import { when } from '$lib/giving'
   let { data } = $props()

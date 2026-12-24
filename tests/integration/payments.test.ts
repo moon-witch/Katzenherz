@@ -1,12 +1,17 @@
-import { scheduleRenewals } from '../../src/lib/server/renewals'
-import { deliver } from '../../src/lib/server/delivery'
+import { scheduleRenewals } from '../../src/lib/server/payments/renewals'
+import { deliver } from '../../src/lib/server/supporters/delivery'
 import { afterAll, expect, test, vi } from 'vitest'
 import postgres from 'postgres'
-import { local } from '../../ops/local'
-import { checkout, cancel, reconcile, requestCancellation } from '../../src/lib/server/payments'
-import { results } from '../../src/lib/server/campaigns'
-import { contributions, period } from '../../src/lib/server/impact'
-import { donationAmount } from '../../src/lib/server/quote'
+import { local } from '../../ops/local/config'
+import {
+  checkout,
+  cancel,
+  reconcile,
+  requestCancellation,
+} from '../../src/lib/server/payments/payments'
+import { results } from '../../src/lib/server/content/campaigns'
+import { contributions, period } from '../../src/lib/server/supporters/impact'
+import { donationAmount } from '../../src/lib/server/payments/quote'
 if (!/\/kh_test_[a-f0-9]{32}$/.test(local.DATABASE_URL)) throw Error('Use pnpm integration')
 const sql = postgres(local.DATABASE_URL)
 afterAll(() => sql.end())
@@ -154,7 +159,7 @@ test('S5 expired shared history uses the union of paid periods, personal notes s
 })
 
 test('D7 missed settlement, refund and unmatched evidence on Zurich days', async () => {
-  const { report, scheduleChecks } = await import('../../src/lib/server/settlements')
+  const { report, scheduleChecks } = await import('../../src/lib/server/payments/settlements')
   const id = await checkout(sql, null, { ...quote(), animal: null })
   const ref = uuid()
   await event(id, 'paid', 0, '2019-04-01T22:30Z', ref)

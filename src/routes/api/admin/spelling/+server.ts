@@ -1,8 +1,8 @@
 import { error, json } from '@sveltejs/kit'
 import { env } from '$env/dynamic/private'
-import { requireEditor, limit } from '$lib/server/editor'
-import { proofread, proofRequest } from '$lib/server/spelling'
-import type { Usage } from '$lib/server/assistant'
+import { requireEditor, limit } from '$lib/server/auth/editor'
+import { proofread, proofRequest } from '$lib/server/kai/spelling'
+import type { Usage } from '$lib/server/kai/assistant'
 import type { RequestHandler } from './$types'
 
 export const POST: RequestHandler = async ({ request, locals, url }) => {

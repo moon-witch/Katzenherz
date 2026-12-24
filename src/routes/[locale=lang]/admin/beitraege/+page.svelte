@@ -1,8 +1,8 @@
 <script lang="ts">
-  import IdHint from '$lib/IdHint.svelte'
-  import { liveSearch } from '$lib/liveSearch'
+  import IdHint from '$lib/components/common/IdHint.svelte'
+  import { liveSearch } from '$lib/navigation/liveSearch'
   import { money, when } from '$lib/giving'
-  import Trend from '$lib/Trend.svelte'
+  import Trend from '$lib/components/giving/Trend.svelte'
   import type { PageProps } from './$types'
   let { data, form }: PageProps = $props()
   let chosen = $derived(data.trend.at(-1)?.day ?? '')

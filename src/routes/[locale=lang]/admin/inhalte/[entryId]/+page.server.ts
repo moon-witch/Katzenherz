@@ -1,6 +1,6 @@
 import { fail, error, isHttpError, redirect } from '@sveltejs/kit'
 import { isLocale } from '$lib/i18n'
-import { storyId, workingStory, changeStory, published } from '$lib/server/stories'
+import { storyId, workingStory, changeStory, published } from '$lib/server/content/stories'
 import type { PageServerLoad, Actions } from './$types'
 export const load: PageServerLoad = async ({ locals, params, url }) => {
   const fresh = params.entryId === 'neu'

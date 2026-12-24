@@ -1,7 +1,7 @@
 import { error } from '@sveltejs/kit'
 import { z } from 'zod'
-import { member } from '$lib/server/giving'
-import { reconcile } from '$lib/server/payments'
+import { member } from '$lib/server/payments/giving'
+import { reconcile } from '$lib/server/payments/payments'
 import type { Actions, PageServerLoad } from './$types'
 
 async function agreement(locals: App.Locals, raw: string) {

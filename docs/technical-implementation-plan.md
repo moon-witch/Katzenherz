@@ -4,7 +4,7 @@
 
 ## Start here
 
-The workspace currently contains planning documents and the customer reference. This plan specifies future work. No infrastructure, merchant capability or production credential has been verified.
+Use the [project guide](README.md) to locate the implementation and the [implementation record](implementation-status.md) to check which parts have been verified.
 
 1. Establish the project and isolated staging environment. Start merchant approval checks and Instagram access checks immediately.
 2. Run the high-risk proofs below in parallel with a thin end-to-end feature. Have the editor sign in, create a German cat profile with a photograph, approve it and see the public card on a second phone. Then save it as a favourite under a different account. This exercises the trust boundaries before adding payment state.
@@ -37,14 +37,19 @@ Deploy a modular SvelteKit application and a separately restartable worker from 
 
 ```text
 src/routes/
-  [locale]/(public)/       home, association pages, cats, news, campaigns
-  [locale]/(account)/      favourites, sponsorships, Q&A, preferences, gifts
-  [locale]/admin/          chat, drafts, inbox, import and payment exceptions
+  [locale=lang]/           home, association pages, cats, news, campaigns
+  [locale=lang]/mein-bereich/  favourites, sponsorships, Q&A, preferences, gifts
+  [locale=lang]/admin/     chat, drafts, inbox, import and payment exceptions
   api/                     auth, uploads, private media, chat streaming, webhooks
   launch/                  uncached role-aware PWA entry
 src/lib/
-  components/              responsive controls, editorial blocks and cards
-  i18n/                    message catalogues, locale routing and formatters
+  components/              account, common, editorial, giving, Kai and public UI
+  account/                 member state and supporter updates
+  donations/               gifts, appeals and contribution trends
+  editorial/               editorial models, differences and translation planning
+  kai/                     conversation state and task registry
+  navigation/              browsing, focus, transitions and installation
+  i18n.ts                  supported locales and shared messages
   offline/                 device queue, version upgrades and sync state
   server/                  auth, db, policies, domain modules, integrations, MCP
 src/hooks.server.ts        resolve session and locale, assign correlation ID

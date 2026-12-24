@@ -1,7 +1,7 @@
 <script lang="ts">
   import SearchHead from '$lib/SearchHead.svelte'
   import { association } from '$lib/association'
-  import Association from '$lib/Association.svelte'
+  import Association from '$lib/components/public/Association.svelte'
   let { data } = $props()
   let metaFields = $derived(data.pages.verein?.fields ?? association[data.locale].verein)
 </script>

@@ -1,9 +1,9 @@
 <script lang="ts">
   import SearchHead from '$lib/SearchHead.svelte'
   import { archive } from '$lib/search'
-  import { archiveText } from '$lib/story'
-  import { localStory } from '$lib/story'
-  import Story from '$lib/Story.svelte'
+  import { archiveText } from '$lib/editorial/story'
+  import { localStory } from '$lib/editorial/story'
+  import Story from '$lib/components/public/Story.svelte'
   let { data } = $props()
   let copy = $derived(localStory(data.item, data.locale)),
     archived = $derived(archive(data.item.content.source))

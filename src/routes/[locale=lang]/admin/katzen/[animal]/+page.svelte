@@ -1,17 +1,17 @@
 <script lang="ts">
-  import IdHint from '$lib/IdHint.svelte'
-  import ConfirmButton from '$lib/ConfirmButton.svelte'
-  import MediaRights from '$lib/MediaRights.svelte'
-  import FieldTranslations from '$lib/FieldTranslations.svelte'
+  import IdHint from '$lib/components/common/IdHint.svelte'
+  import ConfirmButton from '$lib/components/common/ConfirmButton.svelte'
+  import MediaRights from '$lib/components/editorial/MediaRights.svelte'
+  import FieldTranslations from '$lib/components/editorial/FieldTranslations.svelte'
   import CatDetails from './CatDetails.svelte'
-  import ProfilePicker from '$lib/ProfilePicker.svelte'
+  import ProfilePicker from '$lib/components/editorial/ProfilePicker.svelte'
   let place = $state<HTMLInputElement>(),
     trait = $state<HTMLInputElement>()
-  import EditorialReview from '$lib/EditorialReview.svelte'
+  import EditorialReview from '$lib/components/editorial/EditorialReview.svelte'
   import { page } from '$app/state'
-  import PreviewFrame from '$lib/PreviewFrame.svelte'
-  import FinalReview from '$lib/FinalReview.svelte'
-  import WritingHelp from '$lib/WritingHelp.svelte'
+  import PreviewFrame from '$lib/components/editorial/PreviewFrame.svelte'
+  import FinalReview from '$lib/components/editorial/FinalReview.svelte'
+  import WritingHelp from '$lib/components/editorial/WritingHelp.svelte'
   import { fromAction } from 'svelte/attachments'
   import { enhance } from '$app/forms'
   import {
@@ -23,7 +23,7 @@
     placeholderIcon,
     localCopy,
   } from '$lib/profile'
-  import Card from '$lib/Card.svelte'
+  import Card from '$lib/components/public/Card.svelte'
   let { data, form } = $props()
   let p = $derived(data.content)
   const subject = $derived((data.prior?.name || 'Mitfutter-Katze') + ' · ' + data.prior?.location)

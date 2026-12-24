@@ -1,11 +1,11 @@
 import { createHash } from 'node:crypto'
-import { multipart } from '../../src/lib/server/multipart'
+import { multipart } from '../../src/lib/server/media/multipart'
 import { partSize } from '../../src/lib/offline/transfer'
 import { test, expect } from 'vitest'
 import postgres from 'postgres'
 import { S3Client, GetObjectCommand, PutObjectCommand } from '@aws-sdk/client-s3'
 import { runNext } from '../../src/lib/server/jobs'
-import { local } from '../../ops/local'
+import { local } from '../../ops/local/config'
 test('F5 Garage immutable fixture with range', async () => {
   const client = new S3Client({
     region: 'garage',

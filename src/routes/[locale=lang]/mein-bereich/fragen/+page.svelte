@@ -1,6 +1,6 @@
 <script lang="ts">
   import { messages } from '$lib/i18n'
-  import { questions } from '$lib/questions'
+  import { questions } from '$lib/account/questions'
   import { when } from '$lib/giving'
   let { data } = $props()
   let t = $derived(questions[data.locale]),

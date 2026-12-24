@@ -2,8 +2,8 @@ import { env } from '$env/dynamic/private'
 import type { PageServerLoad, Actions } from './$types'
 import { z } from 'zod'
 import { error } from '@sveltejs/kit'
-import { reconcile } from '$lib/server/payments'
-import { requireEditor } from '$lib/server/editor'
+import { reconcile } from '$lib/server/payments/payments'
+import { requireEditor } from '$lib/server/auth/editor'
 const id = (value: string) => z.uuid().safeParse(value).data ?? error(404)
 export const load: PageServerLoad = async ({ locals, params }) => {
   const sql = locals.db.$client

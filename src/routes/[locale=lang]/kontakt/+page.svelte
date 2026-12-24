@@ -1,7 +1,7 @@
 <script lang="ts">
   import SearchHead from '$lib/SearchHead.svelte'
   import { association } from '$lib/association'
-  import PageIntro from '$lib/PageIntro.svelte'
+  import PageIntro from '$lib/components/common/PageIntro.svelte'
   import Postcard from '$lib/Postcard.svelte'
   let { data, form } = $props()
   let t = $derived(association[data.locale])

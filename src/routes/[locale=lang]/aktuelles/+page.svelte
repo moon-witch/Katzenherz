@@ -1,10 +1,10 @@
 <script lang="ts">
   import SearchHead from '$lib/SearchHead.svelte'
 
-  import ListPages from '$lib/ListPages.svelte'
-  import { archiveText } from '$lib/story'
+  import ListPages from '$lib/components/common/ListPages.svelte'
+  import { archiveText } from '$lib/editorial/story'
   import { messages } from '$lib/i18n'
-  import PageIntro from '$lib/PageIntro.svelte'
+  import PageIntro from '$lib/components/common/PageIntro.svelte'
   import { association } from '$lib/association'
   import { impact } from '$lib/impact'
   import { giving, when } from '$lib/giving'

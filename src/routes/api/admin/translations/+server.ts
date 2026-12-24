@@ -1,10 +1,10 @@
 import { z } from 'zod'
-import { queueRequest } from '$lib/server/translationQueue'
+import { queueRequest } from '$lib/server/kai/translationQueue'
 import { error, json } from '@sveltejs/kit'
 import { env } from '$env/dynamic/private'
-import { requireEditor, limit } from '$lib/server/editor'
-import { translate, translationRequest } from '$lib/server/translation'
-import type { Usage } from '$lib/server/assistant'
+import { requireEditor, limit } from '$lib/server/auth/editor'
+import { translate, translationRequest } from '$lib/server/kai/translation'
+import type { Usage } from '$lib/server/kai/assistant'
 import type { RequestHandler } from './$types'
 
 export const POST: RequestHandler = async ({ request, locals, url }) => {

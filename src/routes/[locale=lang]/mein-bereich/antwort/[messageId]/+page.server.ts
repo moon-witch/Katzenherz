@@ -1,5 +1,5 @@
 import { error, redirect } from '@sveltejs/kit'
-import { id } from '$lib/server/questions'
+import { id } from '$lib/server/supporters/questions'
 import type { PageServerLoad } from './$types'
 export const load: PageServerLoad = async ({ locals, params }) => {
   const target = id(params.messageId)

@@ -1,6 +1,6 @@
 import { test, expect } from 'vitest'
-import { classify, identify, tasks, intents } from '../../src/lib/workspace'
-import { selection, suggest } from '../../src/lib/server/assistant'
+import { classify, identify, tasks, intents } from '../../src/lib/kai/workspace'
+import { selection, suggest } from '../../src/lib/server/kai/assistant'
 test('commands select tasks without guessing an animal or authorising a change', () => {
   const cats = [
     { name: 'Luna', location: 'Athen' },

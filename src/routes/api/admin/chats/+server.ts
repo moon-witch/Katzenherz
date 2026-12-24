@@ -1,8 +1,8 @@
 import { error, json } from '@sveltejs/kit'
 import { z } from 'zod'
-import { requireEditor } from '$lib/server/editor'
-import { sessionStamp } from '$lib/server/launch'
-import { record } from '$lib/chatRecord'
+import { requireEditor } from '$lib/server/auth/editor'
+import { sessionStamp } from '$lib/server/auth/launch'
+import { record } from '$lib/kai/chatRecord'
 import type { RequestHandler } from './$types'
 
 const change = z.strictObject({

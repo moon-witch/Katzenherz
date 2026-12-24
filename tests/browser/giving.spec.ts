@@ -1,5 +1,5 @@
-import { inspectLayout } from './responsive'
-import { onlyReminder, queueReminder, verifySuppression } from './renewals'
+import { inspectLayout } from './journeys/responsive'
+import { onlyReminder, queueReminder, verifySuppression } from './journeys/renewals'
 import postgres from 'postgres'
 import { test, expect, type Page, type TestInfo } from '@playwright/test'
 import { execFileSync } from 'node:child_process'

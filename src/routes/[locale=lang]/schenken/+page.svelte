@@ -1,7 +1,7 @@
 <script lang="ts">
   import { journey } from '$lib/journey'
-  import { gifts } from '$lib/gifts'
-  import GiftCard from '$lib/GiftCard.svelte'
+  import { gifts } from '$lib/donations/gifts'
+  import GiftCard from '$lib/components/giving/GiftCard.svelte'
   import { giving, money } from '$lib/giving'
   import { messages } from '$lib/i18n'
   import { untrack } from 'svelte'

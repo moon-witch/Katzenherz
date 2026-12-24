@@ -1,4 +1,4 @@
-import { chatTarget } from '$lib/server/launch'
+import { chatTarget } from '$lib/server/auth/launch'
 import type { RequestHandler } from './$types'
 export const GET: RequestHandler = ({ locals, cookies }) => {
   const target = chatTarget(locals, cookies)

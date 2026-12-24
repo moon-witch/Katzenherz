@@ -1,5 +1,5 @@
 import type { Locale } from './i18n'
-import { searchValues } from './browse'
+import { searchValues } from './navigation/browse'
 
 export const publicPaths = [
   '',

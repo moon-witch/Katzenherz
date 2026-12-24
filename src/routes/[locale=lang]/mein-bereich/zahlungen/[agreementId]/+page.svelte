@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { stopLabel } from '$lib/coverage'
+  import { stopLabel } from '$lib/account/coverage'
   import { giving, when } from '$lib/giving'
   let { data, form } = $props()
   let t = $derived(giving[data.locale]),

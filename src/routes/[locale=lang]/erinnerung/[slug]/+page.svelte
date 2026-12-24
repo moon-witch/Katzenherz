@@ -2,7 +2,7 @@
   import SearchHead from '$lib/SearchHead.svelte'
   import { labels } from '$lib/search'
   import { messages } from '$lib/i18n'
-  import Memorial from '$lib/Memorial.svelte'
+  import Memorial from '$lib/components/public/Memorial.svelte'
   let { data } = $props()
 </script>
 

@@ -1,12 +1,12 @@
 <script lang="ts">
   import { slide } from 'svelte/transition'
   import { prefersReducedMotion } from 'svelte/motion'
-  import { tabStrip } from '$lib/tabMotion'
+  import { tabStrip } from '$lib/navigation/tabMotion'
   import Icon from '$lib/Icon.svelte'
   import { giving } from '$lib/giving'
-  import { gifts } from '$lib/gifts'
+  import { gifts } from '$lib/donations/gifts'
   import { impact } from '$lib/impact'
-  import { questions } from '$lib/questions'
+  import { questions } from '$lib/account/questions'
   import { messages } from '$lib/i18n'
   import { page } from '$app/state'
   let { data, children } = $props()

@@ -1,6 +1,6 @@
 <script lang="ts">
-  import IdHint from '$lib/IdHint.svelte'
-  import { confirmAction } from '$lib/confirmAction'
+  import IdHint from '$lib/components/common/IdHint.svelte'
+  import { confirmAction } from '$lib/navigation/confirmAction'
   import { partSize } from '$lib/offline/transfer'
   import { transfer, progress } from '$lib/offline/sync'
   import { getContext, onMount } from 'svelte'

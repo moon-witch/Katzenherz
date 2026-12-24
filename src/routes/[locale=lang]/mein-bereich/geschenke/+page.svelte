@@ -1,7 +1,7 @@
 <script lang="ts">
-  import ConfirmButton from '$lib/ConfirmButton.svelte'
-  import GiftCard from '$lib/GiftCard.svelte'
-  import { gifts } from '$lib/gifts'
+  import ConfirmButton from '$lib/components/common/ConfirmButton.svelte'
+  import GiftCard from '$lib/components/giving/GiftCard.svelte'
+  import { gifts } from '$lib/donations/gifts'
   import { money, giving } from '$lib/giving'
   import { messages } from '$lib/i18n'
   let { data } = $props()

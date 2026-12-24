@@ -1,5 +1,5 @@
 <script lang="ts">
-  import Checkout from '$lib/Checkout.svelte'
+  import Checkout from '$lib/components/giving/Checkout.svelte'
   let { data, form } = $props()
   let checkout: Checkout
   export const snapshot = {

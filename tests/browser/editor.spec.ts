@@ -1,13 +1,13 @@
-import { inspectLayout } from './responsive'
+import { inspectLayout } from './journeys/responsive'
 import { test, expect, type Page, type TestInfo } from '@playwright/test'
 import { execFileSync } from 'node:child_process'
 import { association, sections } from '../../src/lib/association'
-import { importJourney } from './imports'
-import { offlineJourney } from './offline'
-import { sharedPhone } from './shared'
+import { importJourney } from './journeys/imports'
+import { offlineJourney } from './journeys/offline'
+import { sharedPhone } from './journeys/shared'
 import { login } from './login'
 import postgres from 'postgres'
-import { queueReminder } from './renewals'
+import { queueReminder } from './journeys/renewals'
 import sharp from 'sharp'
 function operator(...args: string[]) {
   if (!process.env.DATABASE_URL?.match(/\/kh_test_[a-f0-9]{32}$/)) throw Error('Use pnpm e2e')

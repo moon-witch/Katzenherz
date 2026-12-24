@@ -1,8 +1,8 @@
 <script lang="ts">
-  import IdHint from '$lib/IdHint.svelte'
+  import IdHint from '$lib/components/common/IdHint.svelte'
   import { money } from '$lib/giving'
   import { appeal, day } from '$lib/journey'
-  import Campaign from '$lib/Campaign.svelte'
+  import Campaign from '$lib/components/giving/Campaign.svelte'
   import Icon from '$lib/Icon.svelte'
   let { data } = $props()
   let base = $derived(data.prefix + '/admin/aktionen/')

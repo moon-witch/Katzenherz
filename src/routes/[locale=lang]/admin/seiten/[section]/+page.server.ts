@@ -1,8 +1,8 @@
 import { env } from '$env/dynamic/private'
 import { error, redirect, fail, isHttpError } from '@sveltejs/kit'
-import { rememberChat } from '$lib/server/launch'
+import { rememberChat } from '$lib/server/auth/launch'
 import { isLocale } from '$lib/i18n'
-import { changePage, pageKey, workspace } from '$lib/server/pages'
+import { changePage, pageKey, workspace } from '$lib/server/content/pages'
 import type { Actions, PageServerLoad, RequestEvent } from './$types'
 export const load: PageServerLoad = async ({ locals, params, url, cookies }) => {
   const state = await workspace(locals, pageKey(params.section))

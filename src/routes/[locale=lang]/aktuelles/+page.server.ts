@@ -1,5 +1,5 @@
 import { redirect } from '@sveltejs/kit'
-import { searchValues } from '$lib/browse'
+import { searchValues } from '$lib/navigation/browse'
 import type { PageServerLoad } from './$types'
 export const load: PageServerLoad = async ({ locals, url }) => {
   const locale = locals.locale
