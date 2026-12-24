@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { socialProfiles } from './social'
   import { page } from '$app/state'
   import { locales, type Locale } from './i18n'
   import { jsonLd, indexPolicy, snippet, labels } from './search'
@@ -58,6 +59,7 @@
           name: 'KatzenHerz',
           url: root + '/de',
           logo: root + '/logo.png',
+          sameAs: Object.values(socialProfiles),
         },
         {
           ...site,

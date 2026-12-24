@@ -308,3 +308,31 @@ test('A same-page results jump clears the header after the archive expands', asy
     )
     .toBe(16)
 })
+
+test('Official social profiles in both footer layouts', async ({ page }, info) => {
+  for (const [path, compact] of [
+    ['/de', false],
+    ['/en/anmelden', true],
+  ] as const) {
+    await page.goto(path)
+    const footer = page.locator('footer.site')
+    await expect(footer.locator('.social a')).toHaveCount(2)
+    for (const [name, url] of [
+      ['Facebook', 'https://www.facebook.com/KatzenHerz-114828713773990'],
+      ['Instagram', 'https://instagram.com/katzenherz2020'],
+    ]) {
+      const link = footer.getByRole('link', { name, exact: true })
+      await expect(link).toHaveAttribute('href', url)
+      await expect(link).toHaveAttribute('rel', /noreferrer/)
+    }
+    for (const width of [320, 390, 768, 1024, 1440]) {
+      await page.setViewportSize({ width, height: 960 })
+      await page.evaluate(() => document.fonts.ready)
+      expect(await footer.evaluate((n) => n.scrollWidth - n.clientWidth)).toBeLessThan(2)
+      await footer.screenshot({
+        path: info.outputPath((compact ? 'compact' : 'social') + width + '.png'),
+        animations: 'disabled',
+      })
+    }
+  }
+})

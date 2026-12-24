@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { socialProfiles } from './social'
   import type { Snippet } from 'svelte'
   import type { Locale } from './i18n'
   import { association } from './association'
@@ -42,6 +43,39 @@
         <div>
           <h2>KatzenHerz</h2>
           {#if donate}<p>{text[0]}</p>{/if}
+        </div>
+        <div class="social">
+          {#each Object.entries(socialProfiles) as [network, url] (network)}
+            <a
+              href={url}
+              aria-label={network}
+              title={network}
+              target="_blank"
+              rel="me noopener noreferrer"
+            >
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                {#if network === 'Instagram'}
+                  <rect
+                    x="2"
+                    y="2"
+                    width="20"
+                    height="20"
+                    rx="6"
+                    stroke="currentColor"
+                    stroke-width="2.2"
+                  />
+                  <circle cx="12" cy="12" r="4.6" stroke="currentColor" stroke-width="2.2" />
+                  <circle cx="18" cy="6" r="1.35" fill="currentColor" />
+                {:else}
+                  <path
+                    fill="currentColor"
+                    d="M23 12a11 11 0 1 0-12.72 10.86v-7.68H7.49V12h2.79V9.58c0-2.76 1.64-4.28 4.15-4.28 1.21 0 2.46.22 2.46.22v2.7h-1.38c-1.36 0-1.79.85-1.79 1.72V12h3.05l-.49 3.18h-2.56v7.68A11 11 0 0 0 23 12Z"
+                  />
+                {/if}
+              </svg>
+              {#if donate}{network}{/if}
+            </a>
+          {/each}
         </div>
       </div>
       {#if donate}<div class="ask">
@@ -90,6 +124,56 @@
     display: flex;
     gap: 24px;
     align-items: center;
+  }
+  .identity {
+    display: grid;
+    grid-template-columns: 118px minmax(0, 1fr);
+    row-gap: 10px;
+  }
+  .identity img {
+    grid-row: span 2;
+  }
+  .social {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .social a {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    min-height: 44px;
+    min-width: 44px;
+    padding: 0 12px;
+    font-weight: 800;
+    font-size: 15px;
+    line-height: 1.2;
+    color: var(--kh-palette-pine);
+    background: var(--kh-palette-paper);
+    border: 1px solid #c2cbbc;
+    border-radius: 30px;
+    text-decoration: none;
+  }
+  .social svg {
+    color: var(--kh-palette-berry);
+  }
+  .social a:hover,
+  .social a:focus-visible {
+    background: var(--kh-palette-pine);
+    color: white;
+  }
+  .social a:hover svg,
+  .social a:focus-visible svg {
+    color: inherit;
+  }
+  .compact .social {
+    margin-left: auto;
+    flex-wrap: nowrap;
+    gap: 4px;
+  }
+  .compact .social a {
+    padding: 0;
   }
   .identity img {
     object-fit: contain;
@@ -150,6 +234,7 @@
     display: block;
   }
   .compact .identity {
+    display: flex;
     flex-direction: row;
     align-items: center;
     gap: 12px;
@@ -169,6 +254,9 @@
     }
   }
   @media (max-width: 980px) {
+    .identity {
+      display: flex;
+    }
     .identity,
     .ask {
       align-items: flex-start;
@@ -198,6 +286,18 @@
     .identity img {
       width: 72px;
     }
+    .social {
+      grid-column: 1/-1;
+    }
+    .identity img {
+      grid-row: auto;
+    }
+    .compact .identity {
+      gap: 6px;
+    }
+    .compact .identity img {
+      width: 50px;
+    }
     .identity h2 {
       font-size: 24px;
     }
@@ -215,6 +315,15 @@
     small {
       order: 1;
       width: 100%;
+    }
+  }
+  @media (max-width: 360px) {
+    .compact h2 {
+      font-size: 20px;
+    }
+    .social a {
+      padding-inline: 9px;
+      font-size: 14px;
     }
   }
 </style>
