@@ -3,7 +3,7 @@ import { sessionStamp } from '$lib/server/launch'
 import { publishedPages } from '$lib/server/pages'
 import type { LayoutServerLoad } from './$types'
 export const load: LayoutServerLoad = async ({ locals, url }) => {
-  const path = url.pathname.slice(locals.locale.length + 1)
+  const path = url.pathname === '/' ? '' : url.pathname.slice(locals.prefix.length)
   const [pages, campaigns] = await Promise.all([
     publishedPages(locals.db.$client, locals.locale, path),
     results(locals.db.$client).catch(() => null),
@@ -18,6 +18,7 @@ export const load: LayoutServerLoad = async ({ locals, url }) => {
     stage: locals.origin === 'https://katzenherz-staging.moonwitch.art',
     simulation: ['localhost', '127.0.0.1'].includes(new URL(locals.origin).hostname),
     locale: locals.locale,
+    prefix: locals.prefix,
     path,
     search: url.search,
     origin: locals.origin,

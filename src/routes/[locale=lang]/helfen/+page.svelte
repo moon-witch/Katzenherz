@@ -63,8 +63,7 @@
       <ul>
         {#each data.reports as item (item.entry)}
           <li>
-            <a href={'/' + data.locale + '/aktuelles/' + item.entry} lang={item.language}
-              >{item.title}</a
+            <a href={data.prefix + '/aktuelles/' + item.entry} lang={item.language}>{item.title}</a
             ><small>{item.place}</small>
           </li>
         {/each}

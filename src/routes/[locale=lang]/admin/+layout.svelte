@@ -42,7 +42,7 @@
   setContext('resumeKai', (id: string) => resume(id))
   setContext('noteDrafts', new Map<string, string>())
   let { data, children } = $props()
-  let base = $derived('/' + data.locale + '/admin')
+  let base = $derived(data.prefix + '/admin')
   let segment = $derived(data.path.split('/')[2] ?? '')
   let context = $derived(data.path.slice(6) + data.search)
   let category = $derived(

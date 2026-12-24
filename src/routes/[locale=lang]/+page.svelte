@@ -14,7 +14,7 @@
   import { impact } from '$lib/impact'
   let { data } = $props()
   let l = $derived(data.locale),
-    base = $derived('/' + l),
+    base = $derived(data.prefix),
     j = $derived(journey[l]),
     site = $derived(association[l]),
     t = $derived(messages[l])
@@ -27,12 +27,12 @@
     },
   }
   let c = $derived(data.appeals.find((a) => a.id === data.home.campaign?.id) ?? data.appeals[0]),
-    item = $derived(c && appeal(c, l)),
+    item = $derived(c && appeal(c, l, base)),
     other = $derived(
       data.appeals
         .filter((a) => a.id !== c?.id)
         .slice(0, 2)
-        .map((a) => appeal(a, l)),
+        .map((a) => appeal(a, l, base)),
     )
   const icons = ['bowl', 'care', 'mail'] as const
   let all = $derived(base + '/katzen')

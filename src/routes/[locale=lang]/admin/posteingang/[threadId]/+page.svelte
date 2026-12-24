@@ -9,7 +9,7 @@
   import Conversation from '$lib/Conversation.svelte'
   let { data, form } = $props()
   let row = $derived(data.row),
-    base = $derived('/' + data.locale + '/admin/posteingang')
+    base = $derived(data.prefix + '/admin/posteingang')
   let busy = $state(false)
 </script>
 

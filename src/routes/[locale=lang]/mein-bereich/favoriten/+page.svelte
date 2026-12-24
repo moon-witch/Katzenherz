@@ -29,7 +29,7 @@
         </h2>
         <p>{t.empty}</p>
       </div>
-      <a class="action" href={'/' + data.locale + '/katzen'}>{t.cats}</a>
+      <a class="action" href={data.prefix + '/katzen'}>{t.cats}</a>
     </div>{/each}
 </div>
 

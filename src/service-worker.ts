@@ -6,7 +6,7 @@ import { isLocale } from './lib/i18n'
 
 const worker = self as unknown as ServiceWorkerGlobalScope
 
-const capturePath = /^\/(?:launch|(?:de|de-CH|en|el)\/admin\/offline)$/
+const capturePath = /^\/(?:launch|(?:(?:de|de-CH|en|el)\/)?admin\/offline)$/
 worker.addEventListener('message', (event) => {
   const source = event.source
   const port = event.ports[0]
@@ -51,7 +51,7 @@ async function offline() {
  <label>Foto oder Video hinzufügen<input name="media" type="file" multiple accept="image/jpeg,image/png,image/webp,video/mp4,video/webm,video/quicktime"></label>
  <button>Auf diesem Gerät speichern</button>
  <small>Optional je ein Foto und Video bis 8 MiB. Originale behalten.</small></form>
- <p>Wieder online? Öffne deine Notiz, wähle die Katze und übertrage das Update als privaten Entwurf. Es wird erst nach deiner Freigabe veröffentlicht.</p><p><a href="/de/admin/offline?assistant=1">Offline-Uploads öffnen →</a></p></main><script nonce="${nonce}">${script}</script></html>`,
+ <p>Wieder online? Öffne deine Notiz, wähle die Katze und übertrage das Update als privaten Entwurf. Es wird erst nach deiner Freigabe veröffentlicht.</p><p><a href="/admin/offline?assistant=1">Offline-Uploads öffnen →</a></p></main><script nonce="${nonce}">${script}</script></html>`,
       {
         headers: {
           'content-type': 'text/html;charset=utf-8',

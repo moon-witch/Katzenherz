@@ -16,7 +16,7 @@
   let final = $state(false)
   let d = $derived(data.draft),
     p = $derived(d?.content)
-  let base = $derived('/' + data.locale + '/admin/entwuerfe')
+  let base = $derived(data.prefix + '/admin/entwuerfe')
   let path = $derived(base + '/' + d?.id)
   let timelineOnly = $derived(
     !d?.recipient &&

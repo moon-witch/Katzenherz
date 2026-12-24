@@ -2,7 +2,7 @@
   import IdHint from '$lib/IdHint.svelte'
   import { when } from '$lib/giving'
   let { data } = $props()
-  let base = $derived('/' + data.locale + '/admin')
+  let base = $derived(data.prefix + '/admin')
 </script>
 
 <div class="finance">

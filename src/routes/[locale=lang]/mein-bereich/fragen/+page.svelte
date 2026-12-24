@@ -4,7 +4,7 @@
   import { when } from '$lib/giving'
   let { data } = $props()
   let t = $derived(questions[data.locale]),
-    base = $derived('/' + data.locale + '/mein-bereich')
+    base = $derived(data.prefix + '/mein-bereich')
 </script>
 
 <div class="finance">

@@ -11,8 +11,7 @@ export const load: PageServerLoad = async ({ locals, url }) => {
   if (!locals.member)
     redirect(
       303,
-      '/' +
-        locals.locale +
+      locals.prefix +
         '/anmelden?gift=buy' +
         (selected ? '&cat=' + selected : '') +
         (months ? '&months=' + months : ''),
@@ -59,6 +58,6 @@ export const actions = {
         return fail(400, { invalid: true })
       throw e
     }
-    redirect(303, '/' + locals.locale + '/beitrag/' + id)
+    redirect(303, locals.prefix + '/beitrag/' + id)
   },
 } satisfies Actions

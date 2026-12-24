@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { routePrefix } from '$lib/routePrefix'
   import { socialProfiles } from './social'
   import type { Snippet } from 'svelte'
   import type { Locale } from './i18n'
@@ -88,8 +89,8 @@
     </div>
     <div class="utility">
       <small>© KatzenHerz · {text[4]}</small>
-      <a href={'/' + locale + '/kontakt'}>{association[locale].nav.kontakt}</a>
-      <a href={'/' + locale + '/installieren'}>{install[locale].link}</a>
+      <a href={routePrefix() + '/kontakt'}>{association[locale].nav.kontakt}</a>
+      <a href={routePrefix() + '/installieren'}>{install[locale].link}</a>
       {@render children()}
     </div>
   </div>

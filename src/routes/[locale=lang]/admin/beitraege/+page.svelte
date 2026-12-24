@@ -78,7 +78,7 @@
   {#if data.stops.length}<h2>Offene Bestätigungen</h2>
     {#each data.stops as stop (stop.id)}
       <p>
-        <a href={'/' + data.locale + '/admin/beitraege/' + stop.id}
+        <a href={data.prefix + '/admin/beitraege/' + stop.id}
           >{stop.stopKind === 'revoke' ? 'Widerruf' : 'Kündigung'} · {stop.method} →</a
         ><IdHint value={stop.id} label="Vorgang" />
         {stop.failed ? 'Prüfung erforderlich' : 'Ausstehend'} · Versuche {stop.attempts}
@@ -86,7 +86,7 @@
     {/each}{/if}
   {#if data.gifts.length}<h2>Offene Geschenke</h2>
     {#each data.gifts as gift (gift.id)}<p>
-        <a href={'/' + data.locale + '/admin/beitraege/' + gift.id}>Geschenk ansehen →</a><IdHint
+        <a href={data.prefix + '/admin/beitraege/' + gift.id}>Geschenk ansehen →</a><IdHint
           value={gift.id}
           label="Geschenk"
         /> · {gift.delivery}
@@ -106,7 +106,7 @@
       Nicht zugeordnet <IdHint value={item.intent} label="Referenz" />
     </p>{/each}
   {#each data.items as item (item)}<p class="paper">
-      <a href={'/' + data.locale + '/admin/beitraege/' + item.id}>Vorgang ansehen →</a><IdHint
+      <a href={data.prefix + '/admin/beitraege/' + item.id}>Vorgang ansehen →</a><IdHint
         value={item.id}
         label="Vorgang"
       />{#if item.reference}<IdHint value={item.reference} label="Referenz" />{/if}<br />

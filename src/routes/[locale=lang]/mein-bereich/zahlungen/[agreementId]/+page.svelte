@@ -14,7 +14,7 @@
 </script>
 
 <div class="finance">
-  <a data-sveltekit-reload href={'/' + data.locale + '/mein-bereich/zahlungen'}>← {t.billing}</a>
+  <a data-sveltekit-reload href={data.prefix + '/mein-bereich/zahlungen'}>← {t.billing}</a>
   <div class="split">
     <section>
       <h1>

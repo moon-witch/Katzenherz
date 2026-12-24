@@ -41,8 +41,7 @@
   {#each data.stories as item (item.kind + item.id)}
     <a
       class="paper"
-      href={'/' +
-        locale +
+      href={data.prefix +
         '/' +
         item.kind +
         '/' +
@@ -74,13 +73,13 @@
     </a>
   {:else}<p>
       {giving[locale].empty}
-      <a href={'/' + locale + '#arbeit'}>{association[locale].nav.arbeit}</a>
+      <a href={(data.prefix || '/') + '#arbeit'}>{association[locale].nav.arbeit}</a>
     </p>{/each}
 </div>
 
 <ListPages
   {locale}
-  base={'/' + locale + '/aktuelles'}
+  base={data.prefix + '/aktuelles'}
   values={{ page: String(data.page) }}
   size={data.size}
   total={data.total}

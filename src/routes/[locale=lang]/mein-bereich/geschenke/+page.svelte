@@ -9,11 +9,11 @@
 </script>
 
 <div class="finance">
-  <a href={'/' + data.locale + '/mein-bereich'}>← {messages[data.locale].login}</a>
+  <a href={data.prefix + '/mein-bereich'}>← {messages[data.locale].login}</a>
   <h1>
     {#if data.locale.startsWith('de')}Meine <em>Geschenke</em>{:else}{t.mine}{/if}
   </h1>
-  <a href={'/' + data.locale + '/schenken'}>{t.give}</a>
+  <a href={data.prefix + '/schenken'}>{t.give}</a>
   {#each data.items as item (item.id)}
     <section class="split">
       <div><GiftCard card={item} locale={data.locale} download /></div>

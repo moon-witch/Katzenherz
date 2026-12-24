@@ -1,3 +1,4 @@
+import { rememberLanguage } from '$lib/server/language'
 import { member } from '$lib/server/giving'
 import { isLocale } from '$lib/i18n'
 import { fail, redirect } from '@sveltejs/kit'
@@ -11,7 +12,7 @@ export const load: PageServerLoad = async ({ locals, url }) => {
   return { profile, saved: url.searchParams.has('saved') }
 }
 export const actions = {
-  default: async ({ locals, request }) => {
+  default: async ({ locals, request, cookies, url }) => {
     const id = member(locals)
     const fields = await request.formData()
     const name = String(fields.get('displayName') ?? '').trim()
@@ -23,6 +24,7 @@ export const actions = {
     } catch {
       return fail(503, { name, language })
     }
-    redirect(303, '/' + language + '/mein-bereich/konto?saved=1')
+    if (!locals.prefix) rememberLanguage(cookies, url, language)
+    redirect(303, (locals.prefix ? '/' + language : '') + '/mein-bereich/konto?saved=1')
   },
 } satisfies Actions

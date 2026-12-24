@@ -3,7 +3,7 @@
   import { when } from '$lib/giving'
   import Icon from '$lib/Icon.svelte'
   let { data } = $props()
-  let base = $derived('/' + data.locale + '/admin/inhalte/')
+  let base = $derived(data.prefix + '/admin/inhalte/')
 </script>
 
 <h1>Geschichten <em>· {data.items.length}</em></h1>

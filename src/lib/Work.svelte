@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { routePrefix } from '$lib/routePrefix'
   import { association } from './association'
   import { messages, type Locale } from './i18n'
   let {
@@ -29,7 +30,7 @@
   <p lang={language}>{fields[1]}</p>
   <div class="places">
     {#each ['chania', 'peristeri'] as const as place, i (place)}
-      <a href={'/' + locale + '/arbeit/' + place}>
+      <a href={routePrefix() + '/arbeit/' + place}>
         <img
           src={'/photos/' + place + '.webp'}
           width="1100"

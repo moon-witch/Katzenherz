@@ -5,7 +5,7 @@
   import Campaign from '$lib/Campaign.svelte'
   import Icon from '$lib/Icon.svelte'
   let { data } = $props()
-  let base = $derived('/' + data.locale + '/admin/aktionen/')
+  let base = $derived(data.prefix + '/admin/aktionen/')
   const managing = $derived(data.assistant && data.manage)
   let rows = $derived(
     data.items.map((item) => ({

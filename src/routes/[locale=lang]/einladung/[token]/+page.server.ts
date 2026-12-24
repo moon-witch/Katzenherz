@@ -43,6 +43,6 @@ export const actions = {
     if (!token || f.get('confirm') !== 'yes' || !(await claim(locals.db.$client, user, id, token)))
       return fail(409, { invalid: true })
     cookies.delete(key(id), { path: '/' })
-    redirect(303, '/' + locals.locale + '/mein-bereich/patenschaften')
+    redirect(303, locals.prefix + '/mein-bereich/patenschaften')
   },
 } satisfies Actions

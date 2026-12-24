@@ -51,10 +51,10 @@
   <h1>{t[0]}</h1>
   <section class="paper index">
     {#each [['zahlungen', giving[locale].billing], ['wirkung', impact[locale].link], ['geschenke', gifts[locale].mine], ['konto?profile=1', t[2] + ' · ' + t[3]], ['benachrichtigungen', giving[locale].preferences]] as [path, label] (path)}<a
-        href={'/' + locale + '/mein-bereich/' + path}
+        href={data.prefix + '/mein-bereich/' + path}
         ><Icon name="settings" />{label}<Icon name="arrow" /></a
       >{/each}
-    <form method="POST" action={'/' + locale + '/anmelden'}>
+    <form method="POST" action={data.prefix + '/anmelden'}>
       <button name="logout">{m.logout}</button>
     </form>
   </section>
@@ -89,9 +89,9 @@
     <section class="paper">
       <h2>{t[5]}</h2>
       {#each [['mein-bereich/benachrichtigungen', giving[locale].preferences], ['mein-bereich/favoriten', m.saved], ['installieren', install[locale].link]] as [path, label] (path)}<a
-          href={'/' + locale + '/' + path}>{label} <Icon name="arrow" /></a
+          href={data.prefix + '/' + path}>{label} <Icon name="arrow" /></a
         >{/each}
-      <form method="POST" action={'/' + locale + '/anmelden'}>
+      <form method="POST" action={data.prefix + '/anmelden'}>
         <button name="logout">{m.logout} <Icon name="arrow" /></button>
       </form>
     </section>

@@ -251,7 +251,7 @@ function command(action: keyof typeof commands): Actions[string] {
             : 'Angaben oder Stand geändert. Bitte Auswahl und Eingaben prüfen.',
       })
     }
-    redirect(303, '/' + locals.locale + '/admin' + next)
+    redirect(303, locals.prefix + '/admin' + next)
   }
 }
 export const actions = {

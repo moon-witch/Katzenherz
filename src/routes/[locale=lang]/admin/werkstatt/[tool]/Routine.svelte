@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { routePrefix } from '$lib/routePrefix'
   import { liveSearch } from '$lib/liveSearch'
   import EntryPicker from '$lib/EntryPicker.svelte'
   import ConfirmButton from '$lib/ConfirmButton.svelte'
@@ -84,7 +85,10 @@
         Keine zusätzlichen Beiträge im Mittelpunkt.
       </p>{/if}
     <a
-      href={'/' + locale + '?homePreview=' + entity + (home.campaign ? '#hauptaktion' : '#arbeit')}
+      href={(routePrefix() || '/') +
+        '?homePreview=' +
+        entity +
+        (home.campaign ? '#hauptaktion' : '#arbeit')}
       target="_blank"
       rel="noopener">Ganze Startseite ansehen ↗</a
     >
@@ -242,7 +246,7 @@
           {#if log.field === 'location' && log.replacement}<small
               >{row.draft ? 'Entwurf' : 'Profil'} · {log.replacement}</small
             >{:else if !log.replacement || row.draft}<a
-              href={'/' + locale + '/admin/katzen/' + row.id + '?optionsFrom=' + log.id}
+              href={routePrefix() + '/admin/katzen/' + row.id + '?optionsFrom=' + log.id}
               >Profil prüfen</a
             >
           {:else}<form method="POST" action="?/adjust">

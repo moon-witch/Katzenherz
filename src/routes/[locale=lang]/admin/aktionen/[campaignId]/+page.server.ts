@@ -90,7 +90,7 @@ function change(step: Step): Actions[string] {
         })
       throw e
     }
-    const root = '/' + locals.locale
+    const root = locals.prefix
     redirect(
       303,
       step === 'publish'

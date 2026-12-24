@@ -114,7 +114,7 @@ export async function toggle({ locals, request, url }: RequestEvent) {
     const context = searchSuffix(searchValues(url.searchParams))
     redirect(
       303,
-      '/' + locals.locale + '/anmelden?save=' + id.data + (context ? '&' + context.slice(1) : ''),
+      locals.prefix + '/anmelden?save=' + id.data + (context ? '&' + context.slice(1) : ''),
     )
   }
   if (data.has('remove'))

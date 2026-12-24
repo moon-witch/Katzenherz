@@ -3,7 +3,7 @@
   import { liveSearch } from '$lib/liveSearch'
   import { when } from '$lib/giving'
   let { data } = $props()
-  let base = $derived('/' + data.locale + '/admin/entwuerfe/')
+  let base = $derived(data.prefix + '/admin/entwuerfe/')
   let query = $state('')
   let matches = $derived(
     data.drafts.filter((item) =>
@@ -46,8 +46,8 @@
           href={!data.assistant
             ? base + item.id
             : item.published
-              ? '/' + data.locale + '/admin/werkstatt/ruecknahme?entity=' + item.version
-              : '/' + data.locale + '/admin?task=' + item.id}
+              ? data.prefix + '/admin/werkstatt/ruecknahme?entity=' + item.version
+              : data.prefix + '/admin?task=' + item.id}
         >
           {#if item.image}<img
               src={'/api/updates/' + item.id + '?preview=1'}

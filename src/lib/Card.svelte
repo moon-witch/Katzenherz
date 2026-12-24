@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { routePrefix } from '$lib/routePrefix'
   import { searchSuffix, searchValues } from './browse'
   import { page } from '$app/state'
   import { journey } from './journey'
@@ -57,7 +58,7 @@
   )
 </script>
 
-{#if detail && !preview}<a class="back" href={'/' + locale + '/katzen' + query + '#cat-' + cat.id}
+{#if detail && !preview}<a class="back" href={routePrefix() + '/katzen' + query + '#cat-' + cat.id}
     ><Icon name="left" />{t.cats}</a
   >{/if}
 <article class={{ detail }}>
@@ -110,7 +111,7 @@
       </div>{:else}<h2>
         <a
           id={catalogue ? 'cat-' + cat.id : undefined}
-          href={'/' + locale + '/katzen/' + cat.id + (catalogue ? query : '')}
+          href={routePrefix() + '/katzen/' + cat.id + (catalogue ? query : '')}
           >{cat.name ?? t.colony}</a
         >
       </h2>{/if}
@@ -124,11 +125,11 @@
           <h2>{gallery[locale].monthly}</h2>
           <p>{gallery[locale].impact} {discovery[locale].offer}</p>
           {#if preview}<button disabled>{giving[locale].sponsor}</button>{:else}
-            <a class="action" href={'/' + locale + '/patenschaft/' + cat.id}
+            <a class="action" href={routePrefix() + '/patenschaft/' + cat.id}
               >{giving[locale].sponsor}</a
             >{/if}
           <small>{discovery[locale].terms}</small>{#if !preview}<a
-              href={'/' + locale + '/schenken?cat=' + cat.id}>{journey[locale].gift}</a
+              href={routePrefix() + '/schenken?cat=' + cat.id}>{journey[locale].gift}</a
             >{/if}
         </section>
       {/if}

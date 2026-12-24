@@ -1,6 +1,8 @@
 import { indexPolicy } from '$lib/search'
 import { timingSafeEqual } from 'node:crypto'
 import { verified } from '$lib/server/editor'
+import { rememberLanguage } from '$lib/server/language'
+import { redirect } from '@sveltejs/kit'
 import type { Handle } from '@sveltejs/kit'
 import { env } from '$env/dynamic/private'
 import { services } from '$lib/server/services'
@@ -30,34 +32,55 @@ export const handle: Handle = async ({ event, resolve }) => {
       }
     }
   }
-  const locale =
-    event.url.pathname === '/launch'
-      ? (event.cookies.get('kh-locale') ?? 'de')
-      : event.url.pathname.split('/')[1]
+  const { pathname, searchParams } = event.url
+  const segment = pathname.split('/')[1]
+  const explicit = isLocale(segment) ? '/' + segment : ''
+  const localized = event.route.id?.startsWith('/[locale=lang]') === true
+  const saved = event.cookies.get('kh-locale') ?? ''
+  const locale = isLocale(segment)
+    ? segment
+    : (localized || pathname === '/launch') && isLocale(saved)
+      ? saved
+      : 'de'
+  // A launch has no referring path. Preserve the style used by the last visit.
+  const cleanLaunch = event.cookies.get('kh-clean') === '1'
+  const prefix = pathname === '/launch' && !cleanLaunch ? '/' + locale : explicit
+  if (localized && event.request.method === 'GET') {
+    if (!event.isDataRequest && cleanLaunch !== !prefix) {
+      const options = {
+        path: '/',
+        secure: event.url.protocol === 'https:',
+        sameSite: 'lax' as const,
+      }
+      if (prefix) event.cookies.delete('kh-clean', options)
+      else event.cookies.set('kh-clean', '1', { ...options, maxAge: 31536000 })
+    }
+    const selected = searchParams.get('sprache') ?? ''
+    if (!prefix && isLocale(selected) && !event.isDataRequest && !pathname.startsWith('//')) {
+      rememberLanguage(event.cookies, event.url, selected)
+      const clean = new URL(event.url)
+      clean.searchParams.delete('sprache')
+      redirect(303, clean.pathname + clean.search)
+    }
+    if (prefix) rememberLanguage(event.cookies, event.url, locale)
+  }
   if (
     env.KH_STAGE !== 'staging' &&
-    isLocale(locale) &&
-    !indexPolicy(event.url.pathname.slice(locale.length + 1), event.url.searchParams).index
+    localized &&
+    !indexPolicy(
+      pathname.slice(prefix.length) === '/' ? '' : pathname.slice(prefix.length),
+      searchParams,
+    ).index
   )
     event.setHeaders({ 'x-robots-tag': 'noindex, nofollow' })
   const locals = event.locals
   Object.assign(locals, (instance ??= services(env)))
-  locals.locale = isLocale(locale) ? locale : 'de'
+  locals.locale = locale
+  locals.prefix = prefix
   locals.editor = null
   locals.user = ''
   locals.sid = ''
   locals.requestId = crypto.randomUUID()
-  if (
-    isLocale(locale) &&
-    event.request.method === 'GET' &&
-    event.cookies.get('kh-locale') !== locale
-  )
-    event.cookies.set('kh-locale', locale, {
-      path: '/',
-      sameSite: 'lax',
-      secure: event.url.protocol === 'https:',
-      maxAge: 31536000,
-    })
   locals.destination = event.url.pathname.split('/mein-bereich/')[1]
   locals.member = null
   locals.editorPending = false
@@ -87,7 +110,7 @@ export const handle: Handle = async ({ event, resolve }) => {
   ) {
     return new Response(null, {
       status: 303,
-      headers: { location: '/' + locals.locale + '/anmelden', 'cache-control': 'no-store' },
+      headers: { location: prefix + '/anmelden', 'cache-control': 'no-store' },
     })
   }
   return resolve(event, {

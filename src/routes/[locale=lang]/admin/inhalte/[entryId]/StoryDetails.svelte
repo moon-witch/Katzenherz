@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { routePrefix } from '$lib/routePrefix'
   import IdHint from '$lib/IdHint.svelte'
   import type { PageData } from './$types'
   import { localStory } from '$lib/story'
@@ -13,7 +14,7 @@
   let item = $derived(live && data.live ? data.live : draft)
   let meta = $derived(data.editions.find((e) => e.version === item.version))
   let copy = $derived(localStory(item, language))
-  let base = $derived('/' + data.locale + '/admin')
+  let base = $derived(routePrefix() + '/admin')
   let source = $derived(item.content.source)
   let archive = $derived(
     meta?.archive ||

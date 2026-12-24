@@ -31,11 +31,11 @@ function action(step: Parameters<typeof changePage>[3]) {
             : 'Änderung und Freigaben prüfen.',
       })
     }
-    const path = '/' + locals.locale
+    const path = locals.prefix
     redirect(
       303,
       step === 'publish'
-        ? path + (section === 'arbeit' ? '#arbeit' : '/' + section)
+        ? path + (section === 'arbeit' ? (path ? '#arbeit' : '/#arbeit') : '/' + section)
         : path + '/admin/seiten/' + section,
     )
   }

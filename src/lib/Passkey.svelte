@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { routePrefix } from '$lib/routePrefix'
   import { startAuthentication, startRegistration } from '@simplewebauthn/browser'
   import { messages, type Locale } from './i18n'
   let { id, locale }: { id: string; locale: Locale } = $props()
@@ -49,7 +50,7 @@
         ? await startRegistration({ optionsJSON })
         : await startAuthentication({ optionsJSON })
       const result = await send({ step: 'finish', response })
-      if (result.verified) location.assign('/' + locale + '/admin')
+      if (result.verified) location.assign(routePrefix() + '/admin')
       else added = true
     } catch {
       failed = true

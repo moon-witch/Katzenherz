@@ -16,7 +16,7 @@
   let d = $derived(data.draft),
     p = $derived(d?.content),
     live = $derived(data.live)
-  let base = $derived('/' + data.locale + '/admin/aktionen'),
+  let base = $derived(data.prefix + '/admin/aktionen'),
     path = $derived(base + '/' + data.id)
   let busy = $state(false),
     offline = $state(typeof navigator !== 'undefined' && !navigator.onLine)
@@ -67,8 +67,7 @@
               : 'abgeschlossen'}</em
     >
   </h1>
-  {#if data.live}<a href={'/' + data.locale + '/admin/verlauf?entity=' + data.id}
-      >Versionsverlauf →</a
+  {#if data.live}<a href={data.prefix + '/admin/verlauf?entity=' + data.id}>Versionsverlauf →</a
     >{/if}
   {#if d?.restoredFrom && !d.published}<p role="status">
       Wiederhergestellter Entwurf · Texte und Sprachen erneut prüfen.
@@ -85,8 +84,7 @@
     <p>
       Bestätigt {money(data.locale, live.settled)} · Erstattungen {money(data.locale, live.refunds)}
     </p>
-    {#if !data.manage}<a href={'/' + data.locale + '/aktionen/' + live.slug}
-        >Öffentliches Ergebnis →</a
+    {#if !data.manage}<a href={data.prefix + '/aktionen/' + live.slug}>Öffentliches Ergebnis →</a
       >{/if}
   {/if}
   {#if data.manage}
@@ -99,7 +97,7 @@
       <form
         class="paper"
         method="POST"
-        action={'/' + data.locale + '/admin/werkstatt/entwuerfe?/archive'}
+        action={data.prefix + '/admin/werkstatt/entwuerfe?/archive'}
       >
         <input type="hidden" name="version" value={d.version} />
         <p>{live ? 'Unveröffentlichte Änderungen' : 'Entwurf'} · {p.title}</p>

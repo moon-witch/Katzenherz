@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { routePrefix } from '$lib/routePrefix'
   import { archive } from './search'
   import { page } from '$app/state'
   import { searchValues } from './browse'
@@ -15,7 +16,7 @@
   }: { item: Story; locale: Locale; preview?: boolean; card?: boolean } = $props()
   let copy = $derived(localStory(item, locale))
   let archived = $derived(archive(item.content.source))
-  let url = $derived('/' + locale + '/aktuelles')
+  let url = $derived(routePrefix() + '/aktuelles')
 </script>
 
 <div class={{ card, hero: !card, split: !card && item.image }}>

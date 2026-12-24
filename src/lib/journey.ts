@@ -70,7 +70,7 @@ export const journey = {
     manage: 'Διαχείριση',
   },
 }
-export function appeal(c: Campaign, l: Locale) {
+export function appeal(c: Campaign, l: Locale, base = '/' + l) {
   const tr = l === 'de' ? null : c.translations?.[l]
   const demo = c.slug === 'winter' && !c.revision
   return {
@@ -78,7 +78,7 @@ export function appeal(c: Campaign, l: Locale) {
     demo,
     lang: tr ? l : 'de',
     src: c.image ? '/api/campaigns/' + c.revision : demo ? '/photos/team.webp' : '',
-    href: '/' + l + '/aktionen/' + c.slug,
+    href: base + '/aktionen/' + c.slug,
   }
 }
 export function day(c: { closes: string; closedAt?: string | null }, l: Locale) {

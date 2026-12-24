@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { routePrefix } from '$lib/routePrefix'
   import { journey } from './journey'
   import Stamp from './Stamp.svelte'
   import Icon from './Icon.svelte'
@@ -122,7 +123,7 @@
         <a
           class="printLink"
           aria-hidden={i !== front}
-          href={'/' + locale + '/katzen/' + cat.id}
+          href={routePrefix() + '/katzen/' + cat.id}
           draggable="false"
           tabindex={i === front ? 0 : -1}
           onpointerdown={start}
@@ -171,12 +172,12 @@
               {cat.location}{/if}
           </div>
           <strong>{g.impact}</strong>
-          <a class="action" href={'/' + locale + '/patenschaft/' + cat.id}
+          <a class="action" href={routePrefix() + '/patenschaft/' + cat.id}
             ><Icon name="heart" />{cat.name ? j.support(cat.name) : giving[locale].sponsor}</a
           >
           <small><b>{g.monthly}</b> · {j.updates}</small>
           <div class="read">
-            <a href={'/' + locale + '/katzen/' + cat.id}>{j.story} <Icon name="arrow" /></a>
+            <a href={routePrefix() + '/katzen/' + cat.id}>{j.story} <Icon name="arrow" /></a>
             <Favourite {cat} {locale} />
           </div>
         </div>

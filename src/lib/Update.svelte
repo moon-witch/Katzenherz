@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { routePrefix } from '$lib/routePrefix'
   import Icon from './Icon.svelte'
   import Clip from './Clip.svelte'
   import { copyFor, type Post } from './updates'
@@ -31,7 +32,7 @@
   {#if post.duration}
     {#if preview}<Clip {post} {locale} {preview} />
     {:else}
-      <a class="clip" href={'/' + locale + '/mein-bereich/medien/' + post.id}>
+      <a class="clip" href={routePrefix() + '/mein-bereich/medien/' + post.id}>
         <img
           src={'/api/updates/' + post.id + '?part=poster'}
           alt={post.content.videoAlt?.[copy.language] || copy.alt}

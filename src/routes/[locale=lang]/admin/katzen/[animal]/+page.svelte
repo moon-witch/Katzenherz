@@ -26,7 +26,7 @@
   let { data, form } = $props()
   let p = $derived(data.content)
   const subject = $derived((data.prior?.name || 'Mitfutter-Katze') + ' · ' + data.prior?.location)
-  let base = $derived('/' + data.locale + '/admin/katzen')
+  let base = $derived(data.prefix + '/admin/katzen')
   let path = $derived(base + '/' + data.id)
   let name = $state('')
   let similar = $derived(
@@ -328,8 +328,7 @@
     </form>
     <div class="languages">
       <a href={base}>← Unsere Katzen</a>
-      {#if data.base}<a href={'/' + data.locale + '/admin/verlauf?entity=' + data.id}
-          >Versionsverlauf →</a
+      {#if data.base}<a href={data.prefix + '/admin/verlauf?entity=' + data.id}>Versionsverlauf →</a
         >{/if}
     </div>
   {:else}

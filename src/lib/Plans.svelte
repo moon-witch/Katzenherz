@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { routePrefix } from '$lib/routePrefix'
   import ConfirmButton from '$lib/ConfirmButton.svelte'
   import { coverage, stopLabel } from './coverage'
   import { mediaURL } from './profile'
@@ -14,7 +15,7 @@
     $props()
   let c = $derived(coverage[data.locale])
   let t = $derived(giving[data.locale]),
-    base = $derived('/' + data.locale + '/mein-bereich')
+    base = $derived(routePrefix() + '/mein-bereich')
 </script>
 
 {#if billing}<a href={base}>← {t.plans}</a>{/if}
@@ -83,7 +84,7 @@
         · {coverage[data.locale].overdue}{/if}
     </p>
     {#if plan.confirmed}<p>{c.confirmed} · {when(data.locale, plan.confirmed)}</p>{/if}
-    <a href={'/' + data.locale + '/beitrag/' + plan.id}>{t.reference} · {plan.id.slice(-8)}</a>
+    <a href={routePrefix() + '/beitrag/' + plan.id}>{t.reference} · {plan.id.slice(-8)}</a>
     <a href={base + '/katzen/' + plan.animal}>{t.updates}</a>
     {#if plan.grace && plan.state === 'active'}<a
         class="action"
@@ -112,7 +113,7 @@
       {/each}
     {/if}
   </section>
-{:else}<a href={'/' + data.locale + '/katzen'}>{messages[data.locale].cats}</a>{/each}
+{:else}<a href={routePrefix() + '/katzen'}>{messages[data.locale].cats}</a>{/each}
 {#if billing}
   <a href={base + '/wirkung'}>{impact[data.locale].link}</a>
   <h2>{t.history}</h2>

@@ -82,7 +82,7 @@
   >
     {#each paths as path, i (path)}
       <a
-        href={'/' + locale + '/mein-bereich' + path}
+        href={data.prefix + '/mein-bereich' + path}
         aria-current={current === i ? (section === path.slice(1) ? 'page' : 'location') : undefined}
         ><Icon name={icons[i]} size={18} />{tabs[i]}</a
       >

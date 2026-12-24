@@ -64,7 +64,7 @@
     }
   }
   const resume = getContext<(id: string) => void>('resumeKai')
-  let base = $derived('/' + data.locale + '/admin')
+  let base = $derived(data.prefix + '/admin')
   let path = $derived(base + '/werkstatt/' + data.tool)
   const date = (s: string) =>
     new Date(s).toLocaleString('de-CH', {

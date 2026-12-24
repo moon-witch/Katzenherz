@@ -18,15 +18,14 @@
   let name = $derived(cat?.name ?? t.colony)
   let copy = $derived(entryCopy(data.locale, name, cat?.location ?? ''))
   let back = $derived(
-    '/' +
-      data.locale +
+    data.prefix +
       (cat
         ? '/katzen/' + cat.id + data.context
         : data.intent === 'saved'
           ? '/katzen'
           : data.intent === 'gift'
             ? '/helfen'
-            : ''),
+            : '') || '/',
   )
   let heading = $derived(
     {

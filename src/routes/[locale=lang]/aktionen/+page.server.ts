@@ -5,7 +5,7 @@ import type { PageServerLoad } from './$types'
 export const load: PageServerLoad = ({ locals, url }) => {
   const q = new URLSearchParams(url.search)
   if (q.has('archive') || q.has('archiv') || q.get('view') === 'results')
-    redirect(307, '/' + locals.locale + '/helfen' + url.search + '#ergebnisse')
+    redirect(307, locals.prefix + '/helfen' + url.search + '#ergebnisse')
   q.set('legacyCampaigns', '1')
-  redirect(307, '/' + locals.locale + '/helfen?' + q)
+  redirect(307, locals.prefix + '/helfen?' + q)
 }

@@ -25,7 +25,7 @@
 </script>
 
 <div class="finance">
-  <a href={'/' + data.locale + '/mein-bereich'}>← {t.plans}</a>
+  <a href={data.prefix + '/mein-bereich'}>← {t.plans}</a>
   <h1>
     {#if data.locale.startsWith('de')}Deine <em>Nachrichten</em>{:else}{t.preferences}{/if}
   </h1>

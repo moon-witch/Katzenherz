@@ -9,7 +9,7 @@
   import FieldTranslations from '$lib/FieldTranslations.svelte'
   import Memorial from '$lib/Memorial.svelte'
   let { data, form } = $props()
-  let path = $derived('/' + data.locale + '/admin/gedenken/' + data.id),
+  let path = $derived(data.prefix + '/admin/gedenken/' + data.id),
     d = $derived(data.draft),
     p = $derived(d?.content)
   let offline = $state(false),

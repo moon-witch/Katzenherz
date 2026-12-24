@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { routePrefix } from '$lib/routePrefix'
   import { onMount } from 'svelte'
   import { copyFor, type Post } from './updates'
   import type { Locale } from './i18n'
@@ -74,7 +75,7 @@
       <summary>{translated ? text[1].split(' (')[0] : text[1]}</summary>
       <p lang={language}>{translated || post.content.transcript}</p>
     </details>
-    {#if !preview}<a href={'/' + locale + '/mein-bereich/katzen/' + post.animal}>{text[3]} →</a
+    {#if !preview}<a href={routePrefix() + '/mein-bereich/katzen/' + post.animal}>{text[3]} →</a
       >{/if}
   </article>
 </div>

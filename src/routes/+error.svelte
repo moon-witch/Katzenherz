@@ -1,10 +1,11 @@
 <script lang="ts">
+  import { routePrefix } from '$lib/routePrefix'
   import { page } from '$app/state'
   import { association } from '$lib/association'
   import { messages, isLocale } from '$lib/i18n'
   import Postcard from '$lib/Postcard.svelte'
   let locale = $derived.by(() => {
-    const value = page.url.pathname.split('/')[1]
+    const value: string = page.data.locale ?? page.url.pathname.split('/')[1]
     return isLocale(value) ? value : 'de'
   })
   let copy = $derived(
@@ -31,14 +32,14 @@
     <div>
       <h1>{copy[0]} <em>{copy[1]}</em></h1>
       <p>{copy[2]}</p>
-      <a class="action" href={'/' + locale + '/katzen'}>{messages[locale].cats} →</a>
-      <a href={'/' + locale + '/kontakt'}>{association[locale].nav.kontakt} →</a>
+      <a class="action" href={routePrefix() + '/katzen'}>{messages[locale].cats} →</a>
+      <a href={routePrefix() + '/kontakt'}>{association[locale].nav.kontakt} →</a>
     </div>
   </section>
 {:else}
   <h1>{page.status}</h1>
   <p>{page.error?.message}</p>
-  <a href={'/' + locale}>{association[locale].home} →</a>
+  <a href={routePrefix() || '/'}>{association[locale].home} →</a>
 {/if}
 
 <style>

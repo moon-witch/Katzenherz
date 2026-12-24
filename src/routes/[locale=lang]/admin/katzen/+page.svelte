@@ -9,7 +9,7 @@
     return photo ? mediaURL(photo, false, 480) : placeholderIcon
   }
   let query = $state('')
-  let root = $derived('/' + data.locale + '/admin/katzen/')
+  let root = $derived(data.prefix + '/admin/katzen/')
 </script>
 
 <h1>{data.hidden ? 'Ausgeblendete' : 'Unsere'} <em>Katzen</em></h1>
@@ -47,7 +47,7 @@
         > Details</a
       >
       <IdHint value={item.id} label="Katze" />{#if item.live}<a
-          href={'/' + data.locale + '/admin/gedenken/' + item.id}>Abschied & Nachsorge</a
+          href={data.prefix + '/admin/gedenken/' + item.id}>Abschied & Nachsorge</a
         >{/if}
     </div>
   {:else}<p role="status">

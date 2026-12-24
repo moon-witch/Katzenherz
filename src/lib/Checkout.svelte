@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { routePrefix } from '$lib/routePrefix'
   import SearchHead from './SearchHead.svelte'
   import { labels } from './search'
   import { journey, appeal } from './journey'
@@ -24,7 +25,7 @@
   let t = $derived(giving[data.locale]),
     cat = $derived(data.cat),
     campaign = $derived(data.campaign)
-  let base = $derived('/' + data.locale)
+  let base = $derived(routePrefix())
   let j = $derived(journey[data.locale])
   let choice = $state(''),
     amount = $state(''),
@@ -116,7 +117,7 @@
         action={cat || campaign
           ? undefined
           : target
-            ? appeal(target, data.locale).href
+            ? appeal(target, data.locale, base).href
             : base + '/spenden'}
         onsubmit={(e) => {
           if (!data.simulation || (!cat && reviewed !== signature)) {
@@ -184,7 +185,7 @@
     {#if campaign}
       <a href={base + '/spenden'}>{j.general}</a>
       {#if !campaign.open}{#each data.campaigns as c (c.id)}<p>
-            <a href={appeal(c, data.locale).href}>{appeal(c, data.locale).title}</a>
+            <a href={appeal(c, data.locale, base).href}>{appeal(c, data.locale).title}</a>
           </p>{/each}{/if}
       {#each data.reports.slice(0) as item (item.entry)}<Story
           {item}

@@ -35,8 +35,7 @@ export function member(locals: App.Locals) {
   if (!locals.member)
     redirect(
       303,
-      '/' +
-        locals.locale +
+      locals.prefix +
         '/anmelden' +
         (destination(locals.destination)
           ? '?next=' + encodeURIComponent(destination(locals.destination))
@@ -47,7 +46,7 @@ export function member(locals: App.Locals) {
 export async function offers({ locals, params }: Pick<RequestEvent, 'locals' | 'params'>) {
   const { animalId, slug } = params
   if (animalId && !locals.member)
-    redirect(303, '/' + locals.locale + '/anmelden?sponsor=' + encodeURIComponent(animalId))
+    redirect(303, locals.prefix + '/anmelden?sponsor=' + encodeURIComponent(animalId))
   const cat = animalId
     ? (await catalogue(locals)).find((c) => c.id === animalId && c.available)
     : null
@@ -114,7 +113,7 @@ export async function pay(event: RequestEvent) {
       secure: event.url.protocol === 'https:',
       maxAge: 86400,
     })
-  redirect(303, '/' + locals.locale + '/beitrag/' + id)
+  redirect(303, locals.prefix + '/beitrag/' + id)
 }
 type Plan = {
   id: string

@@ -16,6 +16,6 @@ export const actions = {
       if (e instanceof PaymentConflict) error(404)
       throw e
     }
-    redirect(303, '/' + locals.locale + '/mein-bereich/zahlungen')
+    redirect(303, locals.prefix + '/mein-bereich/zahlungen')
   },
 } satisfies Actions

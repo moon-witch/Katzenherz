@@ -6,7 +6,7 @@
   import { getContext } from 'svelte'
   const refreshTask = getContext<(note: boolean) => Promise<void>>('refreshTask')
   let { data, form } = $props()
-  let base = $derived('/' + data.locale + '/admin')
+  let base = $derived(data.prefix + '/admin')
   let active = $derived(data.drafts[0])
   let offline = $state(false)
   import { association } from '$lib/association'

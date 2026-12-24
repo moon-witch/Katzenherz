@@ -8,7 +8,7 @@
   let locale = $derived(data.locale),
     t = $derived(impact[locale]),
     g = $derived(giving[locale]),
-    base = $derived('/' + locale)
+    base = $derived(data.prefix)
 </script>
 
 <h1>{t.title} <em>{t.accent}</em></h1>

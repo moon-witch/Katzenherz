@@ -7,7 +7,7 @@ export const load: PageServerLoad = async ({ locals, params, url }) => {
   const sql = locals.db.$client
   const cat = await source(sql, id)
   const draft = await latest(sql, id)
-  if (draft?.published) redirect(303, '/' + locals.locale + '/erinnerung/' + id)
+  if (draft?.published) redirect(303, locals.prefix + '/erinnerung/' + id)
   if (!cat.ready) error(409)
   const step = url.searchParams.get('step')
   const lang = url.searchParams.get('lang') ?? 'de'
@@ -42,7 +42,7 @@ function action(step: 'save' | 'review' | 'publish'): Actions[string] {
     redirect(
       303,
       step === 'publish'
-        ? '/' + locals.locale + '/erinnerung/' + id
+        ? locals.prefix + '/erinnerung/' + id
         : url.pathname + '?step=' + (step === 'save' ? 'review' : 'preview'),
     )
   }

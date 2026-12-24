@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { routePrefix } from '$lib/routePrefix'
   import IdHint from '$lib/IdHint.svelte'
   import { assistantName } from '$lib/workspace'
   import type { PageData } from './$types'
@@ -19,7 +20,7 @@
   let draft = $derived(selected === pending)
   let copy = $derived(selected && appeal(selected, language))
   let meta = $derived(data.details?.versions.find((v) => v.version === selected?.revision))
-  let base = $derived('/' + data.locale + '/admin')
+  let base = $derived(routePrefix() + '/admin')
 </script>
 
 <div class="fundraiser">
@@ -165,7 +166,7 @@
           <section>
             <h2>Aktionsberichte</h2>
             {#each data.details.reports as report (report.entry)}
-              <a href={'/' + data.locale + '/aktuelles/' + report.entry}
+              <a href={routePrefix() + '/aktuelles/' + report.entry}
                 >{report.title} · {when(data.locale, report.published)}
                 <Icon name="arrow" size={16} /></a
               >

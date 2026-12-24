@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { routePrefix } from '$lib/routePrefix'
   import { localStory, type Story } from './story'
   import { messages, type Locale } from './i18n'
   import type { Highlight } from './server/routine'
@@ -31,7 +32,7 @@
     <h2 id="spotlight-title"><span><Icon name="heart" size={24} />{headings[locale]}</span></h2>
     <div class={['picks', { trio: home.story && picks.length === 2 }]}>
       {#if home.story && copy}
-        <a class="report" href={'/' + locale + '/aktuelles/' + home.story.entry}>
+        <a class="report" href={routePrefix() + '/aktuelles/' + home.story.entry}>
           {#if home.story.image}
             <Postcard
               language={copy.language}
@@ -47,7 +48,7 @@
       {/if}
       {#each picks as { region, cat } (region)}
         {#if cat}
-          <a class="cat" href={'/' + locale + '/katzen/' + cat.id}>
+          <a class="cat" href={routePrefix() + '/katzen/' + cat.id}>
             <Postcard
               language="de"
               alt={cat.alt}

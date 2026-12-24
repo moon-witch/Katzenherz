@@ -1,8 +1,14 @@
-# Implementation record · 23 December 2026
+# Implementation record · 24 December 2026
 
 [Local setup and commands](../README.md) · [Acceptance criteria](delivery-backlog.md) · [Route contracts](design/screen-map.md) · [Technical tickets](technical-implementation-plan.md)
 
 Local development and isolated staging are active. Production remains out of scope. The first local demonstration starts with a supervised editor passkey and a manually entered profile. A supporter can filter the catalogue, choose a heart, sign in with a Mailpit code, see the favourite in another authenticated context and remove it. A different account sees its own records only.
+
+## Language preferences and shared links · 24 December 2026
+
+Start at `/` to browse in German, Swiss Standard German, English or Greek without a language segment. The selector remembers the choice in `kh-locale` and returns to the same path, query and safe fragment. New visits default to German. Sharing a clean path lets each reader use their own preference. Explicit language paths remain valid, select that language and keep a stable address for bookmarks, email, canonical links and the sitemap. The installed app remembers the last URL style with `kh-clean`.
+
+The universal reroute hook matches clean paths to the same page tree. Use `locals.locale` for text and `locals.prefix` for internal destinations on the server. In components use layout data or `routePrefix()`. Use `/` for the homepage when the prefix is empty. Add new top-level page names to `src/hooks.ts`. Check with `pnpm e2e language.spec.ts` and the association, installation and workspace suites.
 
 ## Public search and sharing · 23 December 2026
 

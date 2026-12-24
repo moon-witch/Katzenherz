@@ -16,7 +16,7 @@
   import { when } from '$lib/giving'
   let { data, form } = $props()
   const labels = ['Titel', 'Einleitung', 'Zwischentitel', 'Text']
-  let base = $derived('/' + data.locale + '/admin/seiten/')
+  let base = $derived(data.prefix + '/admin/seiten/')
   let draft = $derived(data.draft)
   let copy = $derived(draft?.content ?? data.live)
   let lang = $derived(data.lang)
@@ -70,7 +70,7 @@
     ersetzt den öffentlichen Text.
   </p>{:else}
   <div class="finance">
-    <a href={'/' + data.locale} data-sveltekit-reload>{install[data.locale].site} →</a>
+    <a href={data.prefix || '/'} data-sveltekit-reload>{install[data.locale].site} →</a>
     <h1>{association.de.nav[data.section]} bearbeiten</h1>
     <details>
       <summary>Andere Webseite wählen</summary>

@@ -20,10 +20,10 @@ export function chatTarget(locals: App.Locals, cookies: Cookies) {
   if (!locals.editor) return null
   const [tag, key, lang] = (cookies.get('kh-chat') ?? '').split('.')
   const section = sections.find((s) => s === key)
-  const base = '/' + locals.locale + '/admin/seiten/'
+  const base = locals.prefix + '/admin/seiten/'
   if (tag === sessionTag(locals) && section && isLocale(lang))
     return base + section + '?lang=' + lang
-  return '/' + locals.locale + '/admin'
+  return locals.prefix + '/admin'
 }
 
 export function sessionStamp(locals: App.Locals) {

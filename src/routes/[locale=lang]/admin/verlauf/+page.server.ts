@@ -130,6 +130,6 @@ export const actions = {
         })
       throw e
     }
-    redirect(303, '/' + locals.locale + '/admin/' + paths[kind] + '/' + id)
+    redirect(303, locals.prefix + '/admin/' + paths[kind] + '/' + id)
   },
 } satisfies Actions

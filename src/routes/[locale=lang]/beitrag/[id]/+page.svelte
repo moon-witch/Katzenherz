@@ -8,7 +8,7 @@
   let gift = $derived(!!data.order.animal && data.order.rappen !== 1500)
   let o = $derived(data.order),
     t = $derived(giving[data.locale]),
-    base = $derived('/' + data.locale)
+    base = $derived(data.prefix)
 </script>
 
 <svelte:head><title>{t[o.status]} · KatzenHerz</title></svelte:head>

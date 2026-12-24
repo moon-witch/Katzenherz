@@ -174,7 +174,7 @@ export const actions = {
         ? 'Manuell erfasst · Quelle prüfen'
         : 'Instagram @' + handle + ' · ' + source
       const story = post.caption.trim() || attribution
-      const base = '/' + locals.locale + '/admin'
+      const base = locals.prefix + '/admin'
       if (target === 'private') {
         const content = updateContent.parse({ story, caption: attribution, rights: false, alt: '' })
         await insertUpdate(

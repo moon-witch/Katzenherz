@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { routePrefix } from '$lib/routePrefix'
   import IdHint from '$lib/IdHint.svelte'
   import type { PageData } from './$types'
   import { localCopy, mediaURL } from '$lib/profile'
@@ -16,7 +17,7 @@
   let p = $derived(current && data.prior ? data.prior : data.content)
   let copy = $derived(localCopy(p, language))
   let name = $derived(p.name || (p.colony ? 'Mitfutter-Katze' : 'Ohne Namen'))
-  let root = $derived('/' + data.locale)
+  let root = $derived(routePrefix())
   let publicPhoto = $derived(data.roster.find((c) => c.id === data.id)?.photo)
   let asset = $derived(current ? data.priorAsset : data.asset)
   let isPublic = $derived(!draft && !!publicPhoto)

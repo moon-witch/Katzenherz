@@ -57,6 +57,6 @@ export const actions = {
       if (isHttpError(e) && e.status === 409) return fail(409, { invalid: false })
       throw e
     }
-    redirect(303, '/' + locals.locale + '/mein-bereich/fragen/' + animal + '/' + thread)
+    redirect(303, locals.prefix + '/mein-bereich/fragen/' + animal + '/' + thread)
   },
 } satisfies Actions

@@ -12,7 +12,7 @@
   import Update from '$lib/Update.svelte'
   let { data } = $props()
   let l = $derived(data.locale),
-    base = $derived('/' + l + '/mein-bereich'),
+    base = $derived(data.prefix + '/mein-bereich'),
     cat = $derived(data.selected),
     m = $derived(messages[l]),
     t = $derived(giving[l])
@@ -94,7 +94,7 @@
                   >{:else}{labels[2]}{/if}
               </h2>
               <p>{labels[3]}</p>
-              <a class="action" href={'/' + l + '/katzen'}>{m.cats}</a>
+              <a class="action" href={data.prefix + '/katzen'}>{m.cats}</a>
             </div>
           </div>
         {/if}
@@ -123,7 +123,7 @@
         >
       {/each}
       {#if !cat}
-        {#each data.saved as c (c.id)}<a class="row" href={'/' + l + '/katzen/' + c.id}
+        {#each data.saved as c (c.id)}<a class="row" href={data.prefix + '/katzen/' + c.id}
             ><Icon name="heart" />{c.name ?? m.colony} · {c.location}</a
           >{/each}
         <a class="row" href={base + '/konto?profile=1'}><Icon name="person" />{labels[6]}</a>

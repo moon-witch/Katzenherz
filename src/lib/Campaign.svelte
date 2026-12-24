@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { routePrefix } from '$lib/routePrefix'
   import { appeal, journey, day } from './journey'
   import Postcard from './Postcard.svelte'
   import type { Campaign } from './server/campaigns'
@@ -21,7 +22,7 @@
   } = $props()
   let t = $derived(impact[locale]),
     g = $derived(giving[locale]),
-    href = $derived('/' + locale + '/aktionen/' + campaign.slug)
+    href = $derived(routePrefix() + '/aktionen/' + campaign.slug)
   let j = $derived(journey[locale]),
     item = $derived(appeal(campaign, locale))
   let translated = $derived(locale === 'de' ? null : campaign.translations?.[locale])

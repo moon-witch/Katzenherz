@@ -1,3 +1,5 @@
+import { rememberLanguage } from '$lib/server/language'
+import { isLocale } from '$lib/i18n'
 import { searchSuffix, searchValues } from '$lib/browse'
 import { fail, redirect, error } from '@sveltejs/kit'
 import { z } from 'zod'
@@ -49,7 +51,7 @@ export const actions = {
   default: async ({ locals, request, getClientAddress, url, cookies }) => {
     const data = await request.formData()
     const headers = request.headers
-    const root = '/' + locals.locale
+    const root = locals.prefix
     if (data.has('signout') || data.has('logout')) {
       if (locals.sid) {
         const sql = locals.db.$client
@@ -62,7 +64,7 @@ export const actions = {
         if (name === 'kh-chat' || name.startsWith('kh-invite-') || name.startsWith('kh-donation-'))
           cookies.delete(name, { path: '/', secure: url.protocol === 'https:' })
       }
-      redirect(303, root)
+      redirect(303, root || '/')
     }
     const sql = locals.db.$client
     const email = z.email().safeParse(String(data.get('email')).trim().toLowerCase())
@@ -123,10 +125,12 @@ export const actions = {
     const [account] = await sql<
       { websiteLocale: string | null }[]
     >`select "websiteLocale" from users where id=${result.user.id}`
+    const language =
+      account.websiteLocale && isLocale(account.websiteLocale)
+        ? account.websiteLocale
+        : locals.locale
+    if (!root) rememberLanguage(cookies, url, language)
     const next = destination(url.searchParams.get('next'))
-    redirect(
-      303,
-      '/' + (account.websiteLocale ?? locals.locale) + '/mein-bereich' + (next ? '/' + next : ''),
-    )
+    redirect(303, (root ? '/' + language : '') + '/mein-bereich' + (next ? '/' + next : ''))
   },
 } satisfies Actions

@@ -7,7 +7,7 @@
   import { giving } from '$lib/giving'
   let { data } = $props()
   let t = $derived(giving[data.locale])
-  let base = $derived('/' + data.locale + '/mein-bereich')
+  let base = $derived(data.prefix + '/mein-bereich')
   let video = $derived(data.posts.find((post) => post.video))
   let note = $derived(data.posts.find((post) => post.personal))
   let labels = $derived(
@@ -20,7 +20,7 @@
 </script>
 
 <div class="finance timeline">
-  <a href={'/' + data.locale + '/mein-bereich'}>← {messages[data.locale].login}</a>
+  <a href={data.prefix + '/mein-bereich'}>← {messages[data.locale].login}</a>
   <a href={base + '/patenschaften'}>{t.plans}</a>
   <h1>
     {data.locale === 'en' ? 'Time with' : data.locale === 'el' ? 'Μαζί με' : 'Zeit mit'}
@@ -35,9 +35,7 @@
     <aside>
       <section class="paper">
         <h2>{labels[0]}</h2>
-        {#if data.cat.ask}<a
-            class="action"
-            href={'/' + data.locale + '/mein-bereich/fragen/' + data.id}
+        {#if data.cat.ask}<a class="action" href={data.prefix + '/mein-bereich/fragen/' + data.id}
             >{questions[data.locale].ask}</a
           >{/if}
         {#if !data.cat.ask}<a href={base + '/fragen'}>{questions[data.locale].list}</a>{/if}

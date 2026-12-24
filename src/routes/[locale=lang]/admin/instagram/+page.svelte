@@ -7,7 +7,7 @@
 
   let { data, form } = $props()
   let post = $derived(data.post)
-  let base = $derived('/' + data.locale + '/admin')
+  let base = $derived(data.prefix + '/admin')
   let selected = $state<string>(),
     position = $state<number>()
   let chosen = $derived(selected ?? form?.id ?? data.evidence.choice?.id ?? '')

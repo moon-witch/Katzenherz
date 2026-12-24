@@ -13,7 +13,7 @@
   let { data, form } = $props()
   let d = $derived(data.draft),
     p = $derived(d?.content),
-    base = $derived('/' + data.locale + '/admin/inhalte'),
+    base = $derived(data.prefix + '/admin/inhalte'),
     path = $derived(base + '/' + data.entry)
   let busy = $state(false),
     offline = $state(typeof navigator !== 'undefined' && !navigator.onLine)
@@ -35,8 +35,7 @@
         ? 'Prüfung'
         : 'Vorschau & Zusammenfassung'}
   </h1>
-  {#if data.live}<a href={'/' + data.locale + '/admin/verlauf?entity=' + data.entry}
-      >Versionsverlauf →</a
+  {#if data.live}<a href={data.prefix + '/admin/verlauf?entity=' + data.entry}>Versionsverlauf →</a
     >{/if}
   {#if d?.restoredFrom && !d.published}<p role="status">
       Wiederhergestellter Entwurf · Texte und Sprachen erneut prüfen.

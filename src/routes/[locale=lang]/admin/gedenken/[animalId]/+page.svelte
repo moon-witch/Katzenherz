@@ -6,7 +6,7 @@
   import { mediaURL } from '$lib/profile'
   let { data, form } = $props()
   let cat = $derived(data.cat),
-    root = $derived('/' + data.locale + '/admin'),
+    root = $derived(data.prefix + '/admin'),
     path = $derived(root + '/gedenken/' + data.animal)
   const labels: Record<string, string> = {
     sponsor: 'Patin oder Pate',
@@ -170,9 +170,7 @@
       ? 'Alle Aufgaben abgeschlossen.'
       : 'Freigabe gesperrt, bis alle Aufgaben erledigt und Kündigungen bestätigt sind.'}
   </p>
-  {#if cat.published}<a href={'/' + data.locale + '/erinnerung/' + data.animal}
-      >Gedenkseite ansehen →</a
-    >
+  {#if cat.published}<a href={data.prefix + '/erinnerung/' + data.animal}>Gedenkseite ansehen →</a>
   {:else if data.assistant && cat.ready}<a class="action" href={path + '/seite'}
       >Gedenkseite vorbereiten</a
     >{/if}

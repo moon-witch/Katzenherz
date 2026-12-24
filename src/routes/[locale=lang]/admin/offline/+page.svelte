@@ -281,8 +281,8 @@
         Löschen der Browserdaten gehen lokale Notizen verloren.
       </p>
       <p>
-        Nach der Übertragung findest du das Update unter <a
-          href={'/' + data.locale + '/admin/entwuerfe'}>Entwürfe</a
+        Nach der Übertragung findest du das Update unter <a href={data.prefix + '/admin/entwuerfe'}
+          >Entwürfe</a
         >. Erst nach deiner Prüfung und Freigabe sehen die Paten das Update.
       </p>
     </div>
@@ -333,8 +333,7 @@
         <progress aria-label="Upload" max="100" value={percent}></progress>
       {/if}
       <p role="status">{message}{selected?.transfer ? ' · ' + percent + ' %' : ''}</p>
-      {#if receipt}<a href={'/' + data.locale + '/admin/entwuerfe/' + receipt}>Entwurf öffnen →</a
-        >{/if}
+      {#if receipt}<a href={data.prefix + '/admin/entwuerfe/' + receipt}>Entwurf öffnen →</a>{/if}
       {#key selected?.id}<form onsubmit={save} autocomplete="off" method="POST">
           <label
             >Notiz<textarea

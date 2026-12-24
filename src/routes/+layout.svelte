@@ -80,6 +80,13 @@
     const fragment = /^#[\w-]{1,120}$/.test(page.url.hash) ? page.url.hash : ''
     return (q.size ? '?' + q : '') + fragment
   })
+  function languageLink(lang: string) {
+    if (data.prefix) return '/' + lang + data.path + suffix
+    const [query, fragment] = suffix.split('#')
+    const params = new URLSearchParams(query)
+    params.set('sprache', lang)
+    return (data.path || '/') + '?' + params + (fragment ? '#' + fragment : '')
+  }
   let edited = false
   function changeLanguage(e: MouseEvent) {
     if (edited)
@@ -148,7 +155,7 @@
           : area,
   )
   let donation = $derived(
-    area === 'aktionen' && page.data.campaign ? '#donation' : '/' + data.locale + '/spenden',
+    area === 'aktionen' && page.data.campaign ? '#donation' : data.prefix + '/spenden',
   )
   let appealFooter = $derived(
     [
@@ -162,7 +169,7 @@
       'installieren',
     ].includes(area),
   )
-  let base = $derived('/' + data.locale)
+  let base = $derived(data.prefix)
 </script>
 
 <svelte:window
@@ -192,14 +199,14 @@
 </svelte:head>
 <a class="skip" href="#main">{t.skip}</a>
 <header bind:this={mast} class={{ moving, office }}>
-  <a class="brand" aria-current={!primary ? 'page' : undefined} href={base}
+  <a class="brand" aria-current={!primary ? 'page' : undefined} href={base || '/'}
     ><img width="185" src="/logo.png" alt="KatzenHerz" /></a
   >
   {#if office}
     <strong>Redaktion</strong><span class={['connection', { offline }]}
       >{offline ? 'Offline' : 'Online'}</span
     >
-    <a href={base}>Zur Website</a>
+    <a href={base || '/'}>Zur Website</a>
   {:else}
     <nav aria-label="KatzenHerz" data-tabs="site" {@attach tabStrip}>
       <a class="cats" aria-current={area === 'katzen' ? 'page' : undefined} href={base + '/katzen'}
@@ -244,7 +251,8 @@
   <div id="menu" popover="auto" bind:this={menu}>
     <div class="menu-title">{copy.menu}<Icon name="paw" size={25} /></div>
     <div class="destinations">
-      <a aria-current={!primary ? 'page' : undefined} href={base}><Icon name="home" />{copy.home}</a
+      <a aria-current={!primary ? 'page' : undefined} href={base || '/'}
+        ><Icon name="home" />{copy.home}</a
       >
       {#each ['aktuelles', 'helfen', 'verein', 'kontakt'] as const as key (key)}
         <a aria-current={primary === key ? 'page' : undefined} href={base + '/' + key}
@@ -272,7 +280,7 @@
           hreflang={lang}
           aria-current={lang === data.locale ? 'true' : undefined}
           onclick={changeLanguage}
-          href={'/' + lang + data.path + suffix}
+          href={languageLink(lang)}
           >{languages[lang]}{#if lang === data.locale}<span aria-hidden="true"> ✓</span>{/if}</a
         >{/each}
     </div>
@@ -298,7 +306,7 @@
           hreflang={lang}
           data-sveltekit-reload
           onclick={changeLanguage}
-          href={'/' + lang + data.path + suffix}
+          href={languageLink(lang)}
           aria-current={lang === data.locale ? 'true' : undefined}
           >{languages[lang]}{#if lang === data.locale}<span aria-hidden="true">✓</span>{/if}</a
         >

@@ -43,7 +43,7 @@
         {form.count} neue Ereignisse verarbeitet
       </p>{/if}
   </div>
-  <a href={'/' + data.locale + '/admin/beitraege'}>Alle Beiträge →</a>
+  <a href={data.prefix + '/admin/beitraege'}>Alle Beiträge →</a>
 </div>
 
 <style>

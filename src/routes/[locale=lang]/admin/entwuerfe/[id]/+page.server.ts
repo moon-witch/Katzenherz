@@ -75,7 +75,7 @@ export const actions = {
     } catch (e) {
       return issue(e)
     }
-    redirect(303, '/' + locals.locale + '/admin/entwuerfe/' + id + '?step=review')
+    redirect(303, locals.prefix + '/admin/entwuerfe/' + id + '?step=review')
   },
   review: async ({ locals, params, request, url }) => {
     const fields = await request.formData()

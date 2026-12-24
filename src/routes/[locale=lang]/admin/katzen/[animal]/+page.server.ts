@@ -128,7 +128,7 @@ export const actions = {
     } catch (e) {
       return failure(e)
     }
-    redirect(303, '/' + locals.locale + '/admin/katzen/' + id + '?step=review')
+    redirect(303, locals.prefix + '/admin/katzen/' + id + '?step=review')
   },
   review: async ({ locals, params, request, url }) => {
     const data = await request.formData()
@@ -160,6 +160,6 @@ export const actions = {
     } catch (e) {
       return failure(e)
     }
-    redirect(303, '/' + locals.locale + (listed ? '/katzen/' + id : '/admin/katzen'))
+    redirect(303, locals.prefix + (listed ? '/katzen/' + id : '/admin/katzen'))
   },
 } satisfies Actions

@@ -7,6 +7,7 @@ declare global {
     }
     interface Locals extends ReturnType<typeof services> {
       locale: Locale
+      prefix: string
       destination?: string
       editor: string | null
       sid: string

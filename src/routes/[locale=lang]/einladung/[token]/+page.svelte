@@ -34,7 +34,7 @@
           <button name="confirm" value="yes">{t.redeem} →</button>
         </form>
       {:else}
-        <a class="action" href={'/' + data.locale + '/anmelden?claim=' + data.id}
+        <a class="action" href={data.prefix + '/anmelden?claim=' + data.id}
           >{messages[data.locale].verify} →</a
         >
       {/if}

@@ -7,7 +7,7 @@ export const GET: RequestHandler = ({ locals, cookies }) => {
     headers: {
       location: target
         ? target + (target.includes('?') ? '&' : '?') + 'assistant=1'
-        : '/' + locals.locale,
+        : locals.prefix || '/',
     },
   })
 }

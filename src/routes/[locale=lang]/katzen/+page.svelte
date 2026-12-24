@@ -14,7 +14,7 @@
   let { data } = $props()
   let v = $derived(data.filters),
     l = $derived(data.locale),
-    base = $derived('/' + l + '/katzen')
+    base = $derived(data.prefix + '/katzen')
   let t = $derived(messages[l]),
     d = $derived(discovery[l]),
     f = $derived(filters[l])

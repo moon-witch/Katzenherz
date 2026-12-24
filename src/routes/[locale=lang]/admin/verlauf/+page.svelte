@@ -24,7 +24,7 @@
     memorial: 'care',
   } as const
   let { data, form } = $props()
-  let base = $derived('/' + data.locale + '/admin/verlauf')
+  let base = $derived(data.prefix + '/admin/verlauf')
   let personal = $derived(base + '?view=activity')
   let offline = $state(typeof navigator !== 'undefined' && !navigator.onLine)
   let event = $derived(data.subject)
@@ -132,9 +132,7 @@
             </div>{/each}
         </dl>
         {#if descriptions[event.action]}<p>{descriptions[event.action]}</p>{/if}
-        {#if event.section}<a
-            class="inline"
-            href={'/' + data.locale + '/admin/seiten/' + event.section}
+        {#if event.section}<a class="inline" href={data.prefix + '/admin/seiten/' + event.section}
             >{association.de.nav[event.section]} ansehen <Icon name="arrow" size={17} /></a
           >{/if}
       </div>
@@ -223,8 +221,7 @@
             </p>{/if}
           {#if item.kind === 'answer'}<a
               class="inline"
-              href={'/' + data.locale + '/admin/posteingang/' + item.entity}
-              >Zum privaten Gespräch →</a
+              href={data.prefix + '/admin/posteingang/' + item.entity}>Zum privaten Gespräch →</a
             >{/if}
           {#if item.deliveries.length}
             <section class="delivery">

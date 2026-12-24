@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { routePrefix } from '$lib/routePrefix'
   import { association } from './association'
   import { messages, type Locale } from './i18n'
   import Work from './Work.svelte'
@@ -24,7 +25,7 @@
   } = $props()
 
   let t = $derived(association[locale])
-  let base = $derived('/' + locale)
+  let base = $derived(routePrefix())
   let copy = $derived(revision?.fields ?? t[section])
   let language = $derived(revision?.language ?? locale)
   let about = $derived(section === 'verein')
@@ -48,7 +49,7 @@
     <Postcard variant="poster" scene={section === 'verein' ? 'team' : section} />
     <div>
       <PageIntro fields={copy} {language} {locale} />
-      <a class="action" href={base + '#arbeit'}>{t.nav.arbeit}</a>
+      <a class="action" href={(base || '/') + '#arbeit'}>{t.nav.arbeit}</a>
       {#if about}<a href={base + '/kontakt'}>{t.nav.kontakt}</a>{/if}
     </div>
   </div>
