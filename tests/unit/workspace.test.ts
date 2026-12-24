@@ -24,6 +24,8 @@ test('commands select tasks without guessing an animal or authorising a change',
   expect(classify('Update für Luna')).toBe('update')
   expect(classify('ich möchte die katze miau updaten')).toBe('profile')
   expect(classify('ich möchte ein weiteres foto für miau hinzufügen')).toBe('profile')
+  expect(classify('Titelbild für Eros ändern')).toBe('profile')
+  expect(classify('Galerie von Eros sortieren')).toBe('profile')
   expect(classify('ich möchte eins hochladen und es soll in seiner galerie sein')).toBe('profile')
   expect(classify('Foto für ein Update an die Paten hinzufügen')).toBe('update')
   expect(classify('Foto zur Geschichte hinzufügen')).toBe('story')

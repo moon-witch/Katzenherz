@@ -1,6 +1,7 @@
 import { test, expect } from 'vitest'
 import {
   profileIssues,
+  parsePhotoOrder,
   decision,
   localCopy,
   blank,
@@ -35,4 +36,10 @@ test('profile checks show only missing fields and distinguish placeholders from 
     'Ergänze den Alternativtext zum Titelbild.',
   ])
   expect(profileIssues({ ...p, story: 'Test', available: true, listed: false })).toHaveLength(1)
+})
+
+test('Photo order accepts only a complete permutation of five profile slots', () => {
+  expect(parsePhotoOrder('2,4,0,1,3')).toEqual([2, 4, 0, 1, 3])
+  for (const bad of ['', '0,1,2,3', '0,1,2,3,3', '1,2,3,4,5', crypto.randomUUID()])
+    expect(parsePhotoOrder(bad)).toBeNull()
 })

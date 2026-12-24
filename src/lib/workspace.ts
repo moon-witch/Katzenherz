@@ -287,6 +287,16 @@ export function editsCat(input: string) {
 
 // Manual commands stay local. Only explicitly selected public writing requests use the model.
 export function galleryRequest(input: string) {
+  if (
+    !/aktion|geschichte|kampagne|artikel|blog|startseite|paten|gedenk|löschen|entfernen/i.test(
+      input,
+    ) &&
+    /titelbild|hauptfoto|profilbild|cover|galerie|fotos|bilder/i.test(input) &&
+    /wechsel|änder|anpass|sortier|reihenfolge|verschieb|ersetze|tausch|festleg|neu ordnen|als titelbild/i.test(
+      input,
+    )
+  )
+    return true
   const text = input.toLowerCase()
   if (
     /paten|patin|neuigkeit|zahlung|rechnung|kampagne|spende|private|posteingang|nachricht|privat|update\b|geschichte|artikel|aktion|instagram|mediathek|startseite|gedenk|video|antwort|profilbild|titelbild|hauptfoto|ersetzen|löschen|entfernen/.test(

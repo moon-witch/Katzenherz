@@ -176,8 +176,10 @@
               alt={p?.alt ?? ''}
             />{/if}
           <label
-            >Foto {d?.photo ? 'ersetzen' : 'hinzufügen'} · bis 8 MiB<input
+            >Titelbild {d?.photo ? 'ersetzen' : 'hinzufügen'} · bis 8 MiB<input
               name="photo"
+              data-src={d?.photo ? '/api/campaigns/' + d.version + '?preview=1' : undefined}
+              data-cover
               type="file"
               accept="image/jpeg,image/png,image/webp"
             /></label

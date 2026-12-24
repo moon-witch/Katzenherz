@@ -1,4 +1,5 @@
 <script lang="ts">
+  import PhotoOrder from './PhotoOrder.svelte'
   import ProfilePicker from './ProfilePicker.svelte'
   import { fieldHelp, assign, label, valueOf, type Entry } from './guide'
   import { fieldLanguage } from './editorial'
@@ -135,7 +136,7 @@
       : 'Was möchtest du ändern?'}</strong
   >
   {#if addPhoto}<button class="pill" type="button" disabled={busy} onclick={addPhoto}
-      >Galeriefoto hinzufügen</button
+      >Fotogalerie bearbeiten</button
     >{/if}
   {#if targeted.length}<small
       >Nur offene Texte · {language} · Alle anderen Fassungen bleiben erhalten.</small
@@ -211,6 +212,9 @@
         {#if members.length}
           <section class="group">
             <h4>{heading}</h4>
+            {#each members.filter((f) => f.name === 'photo' && (addPhoto || f.hasAttribute('data-cover'))) as cover (cover.name)}
+              {#if cover.form}<PhotoOrder form={cover.form} {busy} />{/if}
+            {/each}
             {#each members as field (field.name)}{@render control(field)}{/each}
           </section>
         {/if}

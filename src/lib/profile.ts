@@ -27,6 +27,14 @@ export function translationsFrom(data: FormData) {
   return translations
 }
 export const extraPhotos = [0, 1, 2, 3] as const
+export const photoSlots = [0, ...extraPhotos.map((i) => i + 1)]
+export function parsePhotoOrder(value: FormDataEntryValue | null) {
+  if (value === null) return photoSlots
+  if (typeof value !== 'string') return null
+  const ids = value.split(',')
+  if (ids.slice().sort().join(',') !== photoSlots.join(',')) return null
+  return ids.map(Number)
+}
 export const placeholderIcon = '/icons/app-512.png'
 export const profile = z.object({
   placeholder: z.boolean().optional(),

@@ -170,6 +170,8 @@
               : f.value
         }
       }
+    const order = guide?.querySelector<HTMLInputElement>('input[name=photoOrder]')
+    if (order) values.photoOrder = order.value
     const progress = assistant?.snapshot() ?? savedGuide
     const route = card.url.pathname.slice(base.length) + card.url.search
     const topic =
@@ -246,6 +248,8 @@
         label: fieldLabel(f),
         value: f.type === 'file' ? 'Datei ausgewählt' : valueOf(f) || 'Entfernt',
       }))
+    if (body.has('photoOrder') && body.get('photoOrder') !== initial?.get('photoOrder'))
+      entries.push({ label: 'Fotoreihenfolge', value: 'Das erste Foto ist das Titelbild.' })
     const names = entries.map((e) => e.label)
     return {
       role: 'assistant',
@@ -417,6 +421,8 @@
               }
             } else if (Object.hasOwn(restore.values, f.name)) assign(f, restore.values[f.name])
           }
+          const order = input.querySelector<HTMLInputElement>('input[name=photoOrder]')
+          if (order && restore.values.photoOrder) assign(order, restore.values.photoOrder)
           dirty = !!restore.dirty
         }
       }

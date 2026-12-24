@@ -95,8 +95,10 @@
               alt={p?.alt ?? ''}
             />{/if}
           <label
-            >Foto {d?.image ? 'ersetzen' : 'hinzufügen'} · bis 8 MiB<input
+            >Titelbild {d?.image ? 'ersetzen' : 'hinzufügen'} · bis 8 MiB<input
               name="photo"
+              data-src={d?.image ? '/api/stories/' + d.version + '?preview=1' : undefined}
+              data-cover
               type="file"
               accept="image/jpeg,image/png,image/webp"
             /></label

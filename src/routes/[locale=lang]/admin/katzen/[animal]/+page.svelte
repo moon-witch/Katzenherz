@@ -17,6 +17,7 @@
   import {
     mediaURL,
     extraPhotos,
+    photoSlots,
     ready,
     profileIssues,
     placeholderIcon,
@@ -192,14 +193,16 @@
         </section>
         <section class="paper">
           <h2>Fotos und Bildtexte</h2>
+          <input type="hidden" name="photoOrder" value={photoSlots.join(',')} />
           <img
             src={data.asset ? mediaURL(data.asset, true) : placeholderIcon}
             alt={p.placeholder ? 'KatzenHerz' : p.alt}
           />
           <label
-            >Foto · JPEG, PNG oder WebP bis 8 MiB<input
+            >{data.asset && !p.placeholder ? 'Foto 1 ersetzen' : 'Titelbild hinzufügen'} · JPEG, PNG oder
+            WebP bis 8 MiB<input
               name="photo"
-              data-src={data.asset ? mediaURL(data.asset, true, 480) : undefined}
+              data-src={data.asset && !p.placeholder ? mediaURL(data.asset, true, 480) : undefined}
               type="file"
               accept="image/jpeg,image/png,image/webp"
             /></label
@@ -355,7 +358,7 @@
             Kein Titelbild hochgeladen. Das KatzenHerz-Symbol erscheint als Platzhalter.
           </p>
         {:else if data.asset}<small
-            >{data.priorAsset !== data.asset ? 'Neues Foto' : 'Foto beibehalten'} · {p.rights
+            >{data.priorAsset !== data.asset ? 'Neues Titelbild' : 'Titelbild beibehalten'} · {p.rights
               ? 'Rechte bestätigt'
               : 'Rechte offen'}</small
           >{/if}

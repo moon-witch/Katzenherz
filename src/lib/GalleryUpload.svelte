@@ -1,6 +1,7 @@
 <script lang="ts">
+  import PhotoOrder from './PhotoOrder.svelte'
   import { untrack } from 'svelte'
-  import { extraPhotos } from './profile'
+  import { extraPhotos, photoSlots } from './profile'
   import { assign } from './guide'
   import { revealTab } from './tabMotion'
   let {
@@ -19,15 +20,17 @@
   let file = $state<File | undefined>(target?.files?.[0])
   let alt = $state(description?.value ?? '')
   let confirmed = $state(rights.checked)
-  let preview = $state('')
+  let changed = $state(
+    untrack(
+      () => !!input('photoOrder').value && input('photoOrder').value !== photoSlots.join(','),
+    ),
+  )
   $effect(() => {
-    if (!file || file.size > maxBytes) return
-    const url = URL.createObjectURL(file)
-    preview = url
-    return () => {
-      URL.revokeObjectURL(url)
-      preview = ''
+    function refresh() {
+      changed = input('photoOrder').value !== photoSlots.join(',')
     }
+    form.addEventListener('change', refresh)
+    return () => form.removeEventListener('change', refresh)
   })
   function choose(node: HTMLInputElement) {
     target.files = node.files
@@ -39,24 +42,16 @@
 </script>
 
 <section class="inlineEditor kaiWidget" aria-label="Fotogalerie" {@attach revealTab}>
-  <strong>Fotogalerie · {slots.filter((s) => s.dataset.src).length} von {slots.length} Fotos</strong
+  <strong
+    >Fotogalerie · {slots.filter((s) => s.dataset.src).length + (file ? 1 : 0)} von {slots.length} Fotos</strong
   >
-  {#if index !== 0}
-    <div class="strip">
-      {#each slots as slot, i (slot.name)}
-        {#if slot.dataset.src}<img
-            src={slot.dataset.src}
-            alt={i ? 'Galeriefoto ' + i : 'Titelbild'}
-          />{/if}
-      {/each}
-    </div>
-  {/if}
+  <PhotoOrder {form} {busy} />
   {#if target}
-    <p>
-      {index === 0
-        ? 'Dein erstes Foto wird das Titelbild. Danach kannst du weitere Fotos hinzufügen.'
-        : 'Das Titelbild bleibt bestehen. Das neue Foto erscheint darunter in der Galerie.'}
-    </p>
+    {#if !file}<p>
+        {index === 0
+          ? 'Dein erstes Foto wird das Titelbild. Danach kannst du weitere Fotos hinzufügen.'
+          : 'Füge ein Foto hinzu oder ändere oben die Reihenfolge. Zum Ersetzen eines Fotos öffne „Alle Profilfelder“.'}
+      </p>{/if}
     <label class="picker">
       {file
         ? 'Anderes Foto auswählen'
@@ -75,41 +70,45 @@
     {#if file && file.size > maxBytes}<p role="alert">
         Das Foto ist zu gross. Bitte wähle ein kleineres Bild.
       </p>
-    {:else if preview}<img class="preview" src={preview} alt={alt || 'Neues Foto'} />{/if}
-    <label
-      >Alternativtext
-      <textarea
-        rows="2"
-        placeholder="Was ist auf dem Foto zu sehen?"
-        maxlength="300"
-        disabled={busy}
-        value={alt}
-        oninput={(e) => {
-          alt = e.currentTarget.value
-          assign(description, alt)
-        }}
-      ></textarea>
-    </label>
-    <label class="check"
-      ><input
-        type="checkbox"
-        disabled={busy}
-        checked={confirmed}
-        onchange={(e) => {
-          confirmed = e.currentTarget.checked
-          assign(rights, confirmed ? 'yes' : 'no')
-        }}
-      />Ich darf alle Fotos veröffentlichen.</label
-    >
+    {/if}
+    {#if file}
+      <label
+        >Alternativtext
+        <textarea
+          rows="2"
+          placeholder="Was ist auf dem Foto zu sehen?"
+          maxlength="300"
+          disabled={busy}
+          value={alt}
+          oninput={(e) => {
+            alt = e.currentTarget.value
+            assign(description, alt)
+          }}
+        ></textarea>
+      </label>
+      <label class="check"
+        ><input
+          type="checkbox"
+          disabled={busy}
+          checked={confirmed}
+          onchange={(e) => {
+            confirmed = e.currentTarget.checked
+            assign(rights, confirmed ? 'yes' : 'no')
+          }}
+        />Ich darf alle Fotos veröffentlichen.</label
+      >
+    {/if}
     <button
-      disabled={busy || !file?.size || file.size > maxBytes || !alt.trim() || !confirmed}
+      disabled={busy ||
+        (file ? !file.size || file.size > maxBytes || !alt.trim() || !confirmed : !changed)}
       onclick={submit}>Entwurf speichern und prüfen</button
     >
   {:else}
     <p>
-      Die Galerie ist voll. Unter „Weitere Fotos und Bildtexte“ kannst du Fotos ersetzen oder
-      entfernen.
+      Die Galerie ist voll. Unter „Alle Profilfelder“ → „Weitere Fotos und Bildtexte“ kannst du
+      Fotos ersetzen oder entfernen.
     </p>
+    <button disabled={busy || !changed} onclick={submit}>Entwurf speichern und prüfen</button>
   {/if}
   <button class="pill" disabled={busy} onclick={back}>Alle Profilfelder</button>
 </section>
@@ -125,22 +124,10 @@
   p {
     margin: 0;
   }
-  .strip,
   .check {
     display: flex;
     align-items: center;
     gap: 8px;
-  }
-  .strip img {
-    width: min(60px, calc((100% - 32px) / 5));
-    aspect-ratio: 1;
-    object-fit: cover;
-    border-radius: 8px;
-  }
-  .preview {
-    width: 100%;
-    max-height: 180px;
-    object-fit: contain;
   }
   .picker {
     position: relative;

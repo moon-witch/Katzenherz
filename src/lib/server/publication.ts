@@ -7,6 +7,7 @@ import {
   decision,
   alternatives,
   extraPhotos,
+  parsePhotoOrder,
   profile,
   languageDecision,
   ready,
@@ -107,6 +108,7 @@ export async function saveDraft(
   file: File | null,
   fields: FormData,
 ) {
+  const order = parsePhotoOrder(fields.get('photoOrder')) ?? error(422)
   const upload = file ? await locals.media.prepare(file) : null
   const extras: { remove: boolean; alt: string; photo: typeof upload }[] = []
   for (const i of extraPhotos) {
@@ -131,7 +133,8 @@ export async function saveDraft(
       if (value && value !== previous?.[field])
         content[field] = findOption(choices[field], value) ?? error(400)
     }
-    const gallery = []
+    // Resolve only positions in this locked draft. Never accept asset IDs from the client.
+    const shots = new Map<number, NonNullable<Profile['gallery']>[number]>()
     for (const [i, { remove, alt, photo }] of extras.entries()) {
       if (remove) continue
       const asset = photo?.id ?? previous?.gallery?.[i]?.asset
@@ -145,9 +148,9 @@ export async function saveDraft(
         if (text.length > 300) error(422)
         if (text && content.translations[lang]) translations[lang] = text
       }
-      gallery.push({ asset, alt, translations })
+      shots.set(i + 1, { asset, alt, translations })
     }
-    content.gallery = gallery
+
     // Only the server can mark a cover as the association icon.
     if (!upload && (previous?.placeholder || !(draft?.asset ?? prior?.asset)))
       content.placeholder = true
@@ -155,7 +158,28 @@ export async function saveDraft(
     if (!upload && !extras.some((extra) => extra.photo) && previous?.rights) content.rights = true
     if (upload)
       await tx`insert into profile_assets(id,author,animal,checksum) values(${upload.id},${actor},${id},${upload.checksum})`
-    const asset = upload?.id ?? draft?.asset ?? prior?.asset ?? null
+    let asset = upload?.id ?? draft?.asset ?? prior?.asset ?? null
+    if (asset && !content.placeholder) {
+      const translations: Partial<Record<(typeof alternatives)[number], string>> = {}
+      for (const lang of alternatives) {
+        const text = content.translations[lang]?.alt
+        if (text) translations[lang] = text
+      }
+      shots.set(0, { asset, alt: content.alt, translations })
+    }
+    const arranged = order.flatMap((slot) => shots.get(slot) ?? [])
+    const cover = arranged.shift()
+    if (cover) {
+      asset = cover.asset
+      delete content.placeholder
+      content.alt = cover.alt
+      for (const lang of alternatives) {
+        const translation = content.translations[lang]
+        if (translation) translation.alt = cover.translations?.[lang] ?? ''
+      }
+    }
+    if (arranged.some((shot) => !shot.alt)) error(422)
+    content.gallery = arranged
     await tx`insert into profile_drafts(animal,author,base,content,asset)
  values(${id},${actor},${base},${JSON.stringify(content)}::jsonb,${asset})
  on conflict(animal) do update set content=excluded.content,asset=excluded.asset,version=gen_random_uuid(),approval=null,review=null,updated=now()`

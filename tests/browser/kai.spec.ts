@@ -496,10 +496,15 @@ test('Kai release widgets and protected transitions', async ({ page, browserName
     await expect(gallerySave).toBeDisabled()
     await gallery.getByLabel('Alternativtext').fill('Eros im Garten')
     await gallery.getByRole('checkbox').check()
+    await gallery.getByRole('button', { name: 'Foto 2 als Titelbild' }).click()
     await expect(panel.locator('.sync')).toHaveText('Chat gespeichert')
     await page.reload()
     await expect(gallery.getByLabel('Alternativtext')).toHaveValue('Eros im Garten')
     await expect(gallerySave).toBeEnabled()
+    await expect(gallery.locator('img').first()).toHaveAttribute('alt', 'Eros im Garten')
+    await gallery.getByRole('button', { name: 'Foto 2 nach unten' }).click()
+    await expect(gallery.locator('img').first()).toHaveAttribute('alt', 'Testbild')
+    await gallery.getByRole('button', { name: 'Foto 2 als Titelbild' }).click()
     for (const width of [390, 768, 1440]) {
       await page.setViewportSize({ width, height: width === 390 ? 844 : 960 })
       await expect(gallery.locator('img')).toHaveCount(2)
@@ -534,8 +539,9 @@ test('Kai release widgets and protected transitions', async ({ page, browserName
         return reader.locator('.strip button').count()
       })
       .toBe(2)
-    await reader.locator('.strip button').last().click()
     await expect(reader.locator('article .picture img')).toHaveAttribute('alt', 'Eros im Garten')
+    await reader.locator('.strip button').last().click()
+    await expect(reader.locator('article .picture img')).toHaveAttribute('alt', 'Testbild')
     await reader.locator('article .picture img').evaluate((img: HTMLImageElement) => img.decode())
     await reader.close()
     await page.setViewportSize(original)
@@ -544,6 +550,20 @@ test('Kai release widgets and protected transitions', async ({ page, browserName
       await request.fill(message)
       await request.press('Enter')
     }
+    await askKai('Galerie von Eros sortieren')
+    await panel.getByRole('button', { name: /Eros · Chania/ }).click()
+    await expect(gallery.getByRole('checkbox')).toHaveCount(0)
+    await gallery.getByRole('button', { name: 'Foto 2 als Titelbild' }).click()
+    await gallerySave.click()
+    await expect(panel.locator('.taskcard')).toHaveAttribute('data-path', /step=review/)
+    const [orderCheck] =
+      await sql`select d.content->>'alt' cover,d.content->'gallery'->0->>'alt' as thumbnail,p.alt as live from animals a join profiles p on p."animalId"=a.id and p.current join profile_drafts d on d.animal=a.id where a.name='Eros'`
+    expect(orderCheck).toMatchObject({
+      cover: 'Testbild',
+      thumbnail: 'Eros im Garten',
+      live: 'Eros im Garten',
+    })
+    await page.goto('/de/admin?assistant=1')
     await askKai('Versende einen Newsletter zur Startseite')
     await expect(
       panel.getByText(/Diese Funktion ist leider noch nicht verfügbar.*Joshua/),
