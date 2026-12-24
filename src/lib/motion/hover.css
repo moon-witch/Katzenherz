@@ -1,0 +1,42 @@
+@media (prefers-reduced-motion: no-preference) {
+  /* Include the shared navigation and footer only while the homepage is mounted. */
+  body:has(main > .interactive-paper) {
+    :is(header, main, footer) :is(a:not(.turn-card), button:not(.tabby), .arrow, .social svg),
+    .interactive-paper
+      :is(.places img, .places h3 span, .read a svg, .places h3, .picks h3, .printLink span) {
+      transition-property: color, background-color, border-color, text-decoration-color, translate;
+      transition-duration: var(--kh-motion-feedback);
+      transition-timing-function: var(--kh-motion-ease);
+    }
+
+    /* Fade the line itself. Switching between none and underline is discrete. */
+    :is(header, main, footer)
+      a:not(:where(.brand, .catalogue, .printLink, .social a, .utility > a, .places a, .picks a)),
+    .interactive-paper :is(.places h3, .picks h3, .printLink span) {
+      text-decoration: underline transparent;
+      text-underline-offset: 0.18em;
+    }
+    :is(header, main, footer) a:hover,
+    .interactive-paper :is(.places, .picks) a:is(:hover, :focus-visible) h3,
+    .interactive-paper .printLink:hover span {
+      text-decoration-color: currentColor;
+    }
+    .interactive-paper :is(.printLink, .places a, .picks a) {
+      text-decoration: none;
+    }
+    footer .utility > a:hover {
+      color: var(--kh-text-accent);
+    }
+  }
+
+  @media (hover: hover) {
+    .interactive-paper :is(.catalogue, .action, .arrow, .picker button, .picks a):hover,
+    .interactive-paper .places a:hover img {
+      translate: 0 -3px;
+    }
+    .interactive-paper .places a:hover h3 span,
+    .interactive-paper .read a:hover svg {
+      translate: 4px 0;
+    }
+  }
+}

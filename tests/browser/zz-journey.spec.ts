@@ -118,7 +118,7 @@ test('Approved journey · source publication, stack, catalogue, login and benefi
               document.querySelector('header')!.getBoundingClientRect().bottom,
           )
         expect(clearance).toBeGreaterThanOrEqual(16)
-        await expect(page.locator('.current .action')).toBeInViewport({ ratio: 1 })
+        await expect(page.locator('.front .action')).toBeInViewport({ ratio: 1 })
       }
       if (width === 667) {
         const image = (await page.locator('.front .printLink').boundingBox())!
@@ -140,7 +140,9 @@ test('Approved journey · source publication, stack, catalogue, login and benefi
     await page.keyboard.press('ArrowRight')
     await expect(page.locator('.front .action')).toContainText('Onkel')
     await expect(page.locator('#menu a').nth(1)).toHaveAttribute('href', '/de/aktuelles')
-    await page.locator('.rapid').click()
+    await expect(page.locator('.rapid')).toHaveCount(0)
+    await expect(page.locator('.mission .catalogue')).toBeVisible()
+    await page.locator('.current .action').click()
     await expect(page).toHaveURL(/aktionen\/winter$/)
     await capture('project')
     await page.locator('header nav .give').click()
@@ -159,7 +161,7 @@ test('Approved journey · source publication, stack, catalogue, login and benefi
     await expect(page.locator('#donation')).toBeVisible()
     await page.locator('header .brand').click()
     await expect(page).toHaveURL(/\/de$/)
-    await page.locator('.mission a.action').click()
+    await page.getByRole('link', { name: 'Alle Katzen kennenlernen', exact: true }).click()
     await expect(page.locator('#catalogue')).toHaveText('Unsere Katzen')
     await expect(page.locator('.post')).toHaveCount(0)
     await page.goto('/de')

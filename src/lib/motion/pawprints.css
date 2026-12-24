@@ -1,0 +1,33 @@
+.paw-trail {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .paw-trail span {
+    position: absolute;
+    width: 14px;
+    height: 14px;
+    translate: -50% -50%;
+    color: #a45a39;
+    background:
+      radial-gradient(ellipse 32% 26% at 50% 70%, currentColor 85%, transparent),
+      radial-gradient(ellipse 11% 15% at 13% 41%, currentColor 80%, transparent),
+      radial-gradient(ellipse 12% 16% at 36% 20%, currentColor 80%, transparent),
+      radial-gradient(ellipse 12% 16% at 64% 20%, currentColor 80%, transparent),
+      radial-gradient(ellipse 11% 15% at 87% 41%, currentColor 80%, transparent);
+    animation: paw-fade 1.6s ease-out both;
+  }
+}
+@keyframes paw-fade {
+  0%,
+  42% {
+    opacity: 0.48;
+  }
+  100% {
+    opacity: 0;
+    scale: 0.78;
+  }
+}

@@ -1,0 +1,37 @@
+.appeal-track {
+  background: #d6dfd0;
+  height: 9px;
+  margin: 16px 10px 20px;
+  border-radius: 99px;
+}
+.appeal-track > div {
+  position: relative;
+  width: var(--raised);
+  height: 100%;
+  border-radius: inherit;
+  background: var(--kh-palette-rose);
+}
+.appeal-track span {
+  position: absolute;
+  right: 0;
+  top: 50%;
+  translate: 50% -50%;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  background: white;
+  color: var(--kh-text-accent);
+  border-radius: 50%;
+  rotate: 12deg;
+}
+@media (prefers-reduced-motion: no-preference) {
+  [data-reveal] .appeal-track > div {
+    animation: kh-fill 1s 180ms var(--kh-motion-ease) backwards;
+  }
+}
+@keyframes kh-fill {
+  from {
+    width: 0;
+  }
+}

@@ -1,0 +1,48 @@
+@keyframes kh-settle {
+  from {
+    rotate: 3deg;
+    translate: 0 -10px;
+  }
+}
+
+@keyframes kh-story {
+  from {
+    opacity: 0.45;
+    translate: 0 7px;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .turn-card {
+    transition: transform var(--kh-motion-turn) var(--kh-motion-deck);
+  }
+  .settle-print {
+    animation: kh-settle 640ms var(--kh-motion-deck);
+  }
+  .story-entry {
+    animation: kh-story 360ms var(--kh-motion-ease);
+  }
+}
+
+/* The underlying transform slides the card out of the fan. */
+@keyframes kh-draw {
+  from {
+    translate: calc(var(--direction) * 11%) 1%;
+    rotate: calc(var(--direction) * 5deg);
+    scale: 0.94;
+  }
+  45% {
+    translate: calc(var(--direction) * 5%) -3%;
+    rotate: calc(var(--direction) * -2deg);
+    scale: 1.035;
+  }
+  80% {
+    translate: calc(var(--direction) * -1%) 0;
+    rotate: calc(var(--direction) * 0.8deg);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .draw-card {
+    animation: kh-draw 520ms var(--kh-motion-deck);
+  }
+}

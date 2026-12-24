@@ -1,0 +1,374 @@
+.tabby-stage {
+  position: absolute;
+  inset: 0;
+  overflow: clip;
+  z-index: 6;
+  pointer-events: none;
+}
+button.tabby {
+  position: absolute;
+  inset: 0 auto auto 0;
+  pointer-events: auto;
+  touch-action: manipulation;
+  padding: 0;
+  min-height: 0;
+  background: transparent;
+  border: none;
+  width: clamp(63px, 6.4vw, 87px);
+  aspect-ratio: 3 / 2;
+  visibility: hidden;
+}
+button.tabby:hover {
+  background: transparent;
+}
+.tabby-art {
+  display: block;
+  pointer-events: none;
+}
+.tabby .meow {
+  position: absolute;
+  bottom: 96%;
+  width: max-content;
+  white-space: nowrap;
+  left: 50%;
+  translate: -50% 0;
+  background: var(--kh-surface-photo);
+  color: var(--kh-text-accent);
+  font: 700 19px/1 var(--kh-family-hand);
+  border-radius: 50%;
+  padding: 5px 8px;
+  pointer-events: none;
+  box-shadow: var(--kh-shadow-floating);
+  animation: tabby-meow 1100ms ease-out both;
+}
+.tabby .meow:lang(el) {
+  font: 600 14px/1.2 var(--kh-family-body);
+  padding-inline: 5px;
+}
+.tabby .meow::after {
+  content: '';
+  position: absolute;
+  bottom: -5px;
+  left: 46%;
+  border: 4px solid transparent;
+  border-top: 7px solid var(--kh-surface-photo);
+}
+@keyframes tabby-meow {
+  from {
+    opacity: 0;
+    transform: translateY(5px) scale(0.7);
+  }
+  15% {
+    opacity: 1;
+    transform: translateY(-2px) scale(1.09) rotate(-5deg);
+  }
+  28%,
+  76% {
+    opacity: 1;
+    transform: rotate(-3deg);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(-8px) scale(0.95);
+  }
+}
+.tabby svg {
+  display: block;
+  width: 100%;
+  overflow: visible;
+  transform: scaleX(var(--facing, 1));
+}
+.tabby :is(.sitting, .closed, .peek-chest, .mittens, .dream) {
+  display: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .interactive-paper:has(
+      .tabby:is([data-pose='run'], [data-pose='dive'], [data-pose='peek'], [data-pose='emerge'])
+    )
+    .places
+    a:hover
+    img {
+    translate: none;
+  }
+  .interactive-paper:has(#deck) .tabby {
+    max-width: clamp(54px, 14vw, 72px);
+  }
+  .tabby[data-pose] {
+    visibility: visible;
+  }
+  .tabby .eyes {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: tabby-blink 4.7s infinite;
+  }
+  .tabby .tail {
+    transform-origin: 36px 48px;
+    animation: tabby-swish 2.4s ease-in-out infinite alternate;
+  }
+  .tabby .head {
+    transform-origin: 83px 38px;
+    transition: transform 230ms ease-out;
+    animation: tabby-listen 5s ease-in-out infinite;
+  }
+  .tabby[data-pose='walk'] {
+    --stride: 0.46s;
+  }
+  .tabby[data-pose='run'] {
+    --stride: 0.28s;
+  }
+  .tabby:is([data-pose='walk'], [data-pose='run']) .step {
+    transform-box: fill-box;
+    transform-origin: top center;
+    animation: tabby-step var(--stride) ease-in-out infinite;
+  }
+  .tabby:is([data-pose='walk'], [data-pose='run']) .step.b {
+    animation-delay: calc(var(--stride) * -0.5);
+  }
+  .tabby:is([data-pose='walk'], [data-pose='run']) .kitten {
+    animation: tabby-bob calc(var(--stride) / 2) ease-in-out infinite alternate;
+  }
+  /* Only the photo edge should mask the cat. */
+  .tabby:is([data-pose='dive'], [data-pose='peek'], [data-pose='emerge']) .tabby-art {
+    clip-path: inset(-20% -20% 0);
+  }
+  .tabby[data-pose='dive'] svg {
+    animation: tabby-dive 200ms ease-in both;
+  }
+  .tabby[data-pose='emerge'] svg {
+    animation: tabby-dive 240ms ease-out reverse both;
+  }
+  .tabby[data-pose='peek'] .kitten {
+    animation: tabby-peek 2.7s ease-in-out both;
+  }
+  .tabby[data-pose='peek'] :is(.body, .shade) {
+    visibility: hidden;
+  }
+  /* Close the walking clearance while keeping the photo edge as the mask. */
+  .tabby[data-pose='peek'] .tabby-art {
+    translate: 0 4px;
+  }
+  .tabby[data-pose='peek'] .head {
+    transform-origin: 78px 36px;
+    animation: tabby-look 2.7s ease-in-out both;
+  }
+  .tabby[data-pose='peek'] :is(.peek-chest, .mittens) {
+    display: block;
+  }
+  .tabby .body,
+  .tabby .resting {
+    transform-origin: 55px 73px;
+    transition:
+      opacity 140ms ease,
+      transform 240ms ease-out;
+  }
+  .tabby .resting {
+    opacity: 0;
+    transform: translateY(-7px) scale(0.85);
+  }
+  .tabby .curled-tail {
+    stroke-dasharray: 1;
+    stroke-dashoffset: 1;
+    transition: stroke-dashoffset 200ms ease-in;
+  }
+  .tabby[data-pose='nap'] .body {
+    opacity: 0;
+    transform: scale(1, 0.58);
+    transition:
+      transform 360ms ease-in,
+      opacity 160ms 180ms ease-out;
+  }
+  .tabby[data-pose='nap'] .resting {
+    opacity: 1;
+    transform: none;
+    transition:
+      opacity 160ms 130ms ease-in,
+      transform 460ms ease-out;
+  }
+  .tabby[data-pose='nap'] .curled-tail {
+    stroke-dashoffset: 0;
+    transition: stroke-dashoffset 450ms 230ms ease-in-out;
+  }
+  .tabby[data-pose='nap'] .flank {
+    transform-origin: 50px 72px;
+    animation: tabby-breathe 2.1s 500ms ease-in-out infinite alternate;
+  }
+  .tabby[data-pose='nap'] .head {
+    animation: none;
+    transform: translate(-7px, 26px) rotate(15deg);
+    transition: transform 550ms ease-in-out;
+  }
+  .tabby[data-pose='nap'] .eyes {
+    display: none;
+  }
+  .tabby[data-pose='nap'] :is(.dream, .closed) {
+    display: block;
+  }
+  .tabby[data-pose='nap'] .dream {
+    animation: tabby-dream 2.8s 700ms ease-out infinite both;
+  }
+}
+@media (prefers-reduced-motion: reduce), print {
+  .tabby {
+    display: none;
+  }
+}
+@keyframes tabby-blink {
+  0%,
+  46%,
+  50%,
+  100% {
+    scale: 1;
+  }
+  48% {
+    scale: 1 0.06;
+  }
+}
+@keyframes tabby-swish {
+  from {
+    rotate: -5deg;
+  }
+  to {
+    rotate: 7deg;
+  }
+}
+@keyframes tabby-listen {
+  0%,
+  65%,
+  100% {
+    rotate: 0deg;
+  }
+  73%,
+  86% {
+    rotate: -5deg;
+  }
+}
+@keyframes tabby-step {
+  0%,
+  100% {
+    rotate: -23deg;
+  }
+  25% {
+    translate: 0 -4px;
+  }
+  50% {
+    rotate: 23deg;
+  }
+  75% {
+    translate: 0 0;
+  }
+}
+@keyframes tabby-bob {
+  to {
+    translate: 0 -2px;
+  }
+}
+@keyframes tabby-dive {
+  0% {
+    translate: 0 0;
+  }
+  24% {
+    translate: 0 -4%;
+  }
+  100% {
+    translate: 0 100%;
+  }
+}
+@keyframes tabby-peek {
+  0%,
+  100% {
+    translate: -24.5px 88px;
+  }
+  21%,
+  79% {
+    translate: -24.5px 15px;
+  }
+}
+@keyframes tabby-look {
+  0%,
+  14%,
+  90%,
+  100% {
+    transform: translateY(9px);
+  }
+  26%,
+  76% {
+    transform: none;
+  }
+  44%,
+  54% {
+    transform: translate(-2px, 2px) rotate(-10deg);
+  }
+  65% {
+    transform: translate(1px, -1px) rotate(4deg);
+  }
+}
+@keyframes tabby-breathe {
+  to {
+    scale: 1 1.045;
+  }
+}
+@keyframes tabby-dream {
+  from {
+    opacity: 0;
+    translate: 0 6px;
+  }
+  40% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+    translate: 0 -4px;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .tabby[data-pose='glance'] .head {
+    animation: tabby-glance 850ms ease-in-out;
+  }
+  .tabby[data-pose='stretch'] .kitten {
+    transform-origin: 42px 68px;
+    animation: tabby-stretch 520ms ease-out;
+  }
+  .tabby[data-pose='sit'] .body {
+    display: none;
+  }
+  .tabby[data-pose='sit'] .sitting {
+    display: block;
+  }
+  .tabby[data-pose='sit'] .head {
+    transform: translateX(-11px);
+    animation: tabby-sniff 5s ease-in-out infinite;
+  }
+  .interactive-paper:has(.tabby[data-pose='sit']) .keepsake {
+    animation: tabby-heart 5s ease-in-out infinite;
+  }
+}
+@keyframes tabby-glance {
+  30%,
+  70% {
+    rotate: var(--tilt);
+  }
+}
+@keyframes tabby-stretch {
+  45% {
+    transform: skewX(-9deg) scale(1.05, 0.84);
+  }
+}
+@keyframes tabby-sniff {
+  20%,
+  32% {
+    transform: translate(-3px, 5px) rotate(12deg);
+  }
+  26% {
+    transform: translate(-5px, 4px) rotate(9deg);
+  }
+}
+@keyframes tabby-heart {
+  22%,
+  32% {
+    scale: 1.16;
+  }
+  27% {
+    scale: 1;
+  }
+}

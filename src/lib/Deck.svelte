@@ -1,4 +1,5 @@
 <script lang="ts">
+  import './motion/postcards.css'
   import { routePrefix } from '$lib/routePrefix'
   import { journey } from './journey'
   import Stamp from './Stamp.svelte'
@@ -9,15 +10,17 @@
   import type { Cat } from './server/catalogue'
   import { messages, gallery, type Locale } from './i18n'
   import { mediaURL } from './profile'
-  import { tick } from 'svelte'
+  import { tick, type Snippet } from 'svelte'
   let {
     home = false,
+    secondary,
     cats,
     active,
     locale,
     choose,
   }: {
     home?: boolean
+    secondary?: Snippet
     cats: Cat[]
     active: Cat
     locale: Locale
@@ -31,8 +34,14 @@
   let deck: HTMLElement
   let drag: { x: number; y: number; id: number; limit: number } | undefined
   let ignore = false
+  let direction = $state(0)
+  function pick(index: number, step = index === (front + 1) % cats.length ? 1 : -1) {
+    if (index === front) return
+    direction = step
+    choose(cats[index].id)
+  }
   function turn(direction: number) {
-    choose(cats[(front + direction + cats.length) % cats.length].id)
+    pick((front + direction + cats.length) % cats.length, direction)
   }
   async function key(e: KeyboardEvent) {
     if (
@@ -106,7 +115,7 @@
         onpointercancel={cancel}
         onlostpointercapture={cancel}
         class={[
-          'post',
+          'post turn-card',
           i === front ? 'front' : (i + cats.length - front) % cats.length === 1 ? 'right' : 'left',
         ]}
       >
@@ -117,11 +126,15 @@
             aria-hidden="true"
             tabindex="-1"
             aria-label={(cat.name || t.colony) + ' · ' + cat.location}
-            onclick={() => choose(cat.id)}
+            onclick={() => pick(i)}
           ></button>
         {/if}
         <a
-          class="printLink"
+          class={[
+            'printLink turn-card',
+            home && i === front && (direction ? 'draw-card' : 'settle-print'),
+          ]}
+          style:--direction={direction}
           aria-hidden={i !== front}
           href={routePrefix() + '/katzen/' + cat.id}
           draggable="false"
@@ -136,7 +149,7 @@
               ignore = false
             } else if (i !== front) {
               e.preventDefault()
-              choose(cat.id)
+              pick(i)
             }
           }}
         >
@@ -158,7 +171,14 @@
           >
           {#if i === front}<Stamp city={cat.location} />{/if}
         </a>
-        <div class={{ copy: true, translated: cat.language !== locale }} inert={i !== front}>
+        <div
+          class={{
+            'story-entry': home && i === front,
+            copy: true,
+            translated: cat.language !== locale,
+          }}
+          inert={i !== front}
+        >
           {#snippet title()}<span lang={cat.headline ? cat.language : locale}
               >{cat.headline ? cat.headline : cat.location + ' ·'}</span
             > <em>{cat.name || t.colony}</em>{/snippet}
@@ -190,15 +210,25 @@
       <button class="arrow next" aria-label={g.next} onclick={() => turn(1)}
         ><Icon name="arrow" /></button
       >
-      <div class="picker">
-        {#each cats as cat (cat.id)}<button
-            aria-pressed={cat.id === active.id}
-            aria-label={(cat.name || t.colony) + ' · ' + cat.location}
-            onclick={() => choose(cat.id)}
-            ><img alt="" src={mediaURL(cat.photo!, false, 480)} /><span>{cat.name || t.colony}</span
-            ></button
-          >{/each}
+    {/if}
+    {#if cats.length > 1 || secondary}
+      <div class="browse">
+        {#if cats.length > 1}
+          <div class="picker">
+            {#each cats as cat, i (cat.id)}<button
+                aria-pressed={cat.id === active.id}
+                aria-label={(cat.name || t.colony) + ' · ' + cat.location}
+                onclick={() => pick(i)}
+                ><img alt="" src={mediaURL(cat.photo!, false, 480)} /><span
+                  >{cat.name || t.colony}</span
+                ></button
+              >{/each}
+          </div>
+        {/if}
+        {@render secondary?.()}
       </div>
+    {/if}
+    {#if cats.length > 1}
       <span role="status"
         ><span class="sr">{active.name || t.colony} · {front + 1} / {cats.length}</span
         >‹　{d.move}　›</span
@@ -230,7 +260,6 @@
     border-radius: 12px;
     box-shadow: var(--kh-shadow-deck);
     border: 1px solid var(--kh-border-panel);
-    transition: transform var(--kh-motion-turn) var(--kh-motion-deck);
   }
   .paperTurn,
   .paperTurn:hover {
@@ -371,6 +400,9 @@
   .next {
     right: 1%;
   }
+  .browse {
+    display: contents;
+  }
   .picker {
     grid-area: 2/1;
     display: flex;
@@ -476,7 +508,6 @@
       font-size: clamp(15px, 4.4vw, 20px);
       z-index: 1;
       box-shadow: var(--kh-shadow-print);
-      transition: transform var(--kh-motion-turn) var(--kh-motion-deck);
     }
     .printLink span {
       padding-right: 16%;
@@ -571,6 +602,15 @@
       padding-top: 32px;
     }
     .home .picker {
+      margin: 0;
+    }
+    .home .browse {
+      grid-area: 2/1;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 10px 18px;
       margin-top: 34px;
     }
     .home h1,
@@ -609,7 +649,7 @@
     .home strong {
       line-height: 1.28;
     }
-    .home .picker {
+    .home .browse {
       margin-top: var(--kh-space-24);
     }
     .home {
@@ -661,6 +701,16 @@
       margin-top: 3px;
     }
   }
+  @media (max-width: 760px) and (min-height: 481px) and (prefers-reduced-motion: no-preference) {
+    .home [role='status'] {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      justify-self: center;
+      max-width: calc(100vw - 150px);
+      min-height: 48px;
+    }
+  }
   .printLink :global(.seal) {
     right: 0;
     bottom: 0;
@@ -668,6 +718,17 @@
   .home .read {
     border-top: 1px dashed var(--kh-border-panel);
     margin-top: 8px;
+  }
+  .home h1,
+  .home h2 {
+    text-wrap: balance;
+  }
+  .home p {
+    text-wrap: pretty;
+  }
+  .home .picker [aria-pressed='true'] {
+    background: var(--kh-palette-petal);
+    box-shadow: inset 0 0 0 1px var(--kh-border-selected);
   }
   .home .sender {
     color: #52593e;
@@ -686,9 +747,7 @@
     .home .read {
       margin-top: 6px;
     }
-    .home small {
-      font-size: 12px;
-    }
+
     .home .sender {
       font-size: clamp(17px, 5vw, 20px);
     }
