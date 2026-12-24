@@ -27,6 +27,10 @@ test('Approved journey · source publication, stack, catalogue, login and benefi
     ]) {
       await page.setViewportSize({ width, height })
       await page.evaluate(async () => {
+        // Full-page captures include offscreen photos that WebKit defers until scroll.
+        for (const image of document.images) {
+          if (image.loading === 'lazy') image.loading = 'eager'
+        }
         await document.fonts.ready
         await Promise.all(
           document
@@ -107,7 +111,8 @@ test('Approved journey · source publication, stack, catalogue, login and benefi
       [390, 844],
     ]) {
       await page.setViewportSize({ width, height })
-      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width)
+      // Allow the mascot's ResizeObserver to update its viewport-wide clipping layer.
+      await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(width)
       if (width >= 1151) {
         await page.evaluate(() => document.fonts.ready.then(() => true))
         const clearance = await page
