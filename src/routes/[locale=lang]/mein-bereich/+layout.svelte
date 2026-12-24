@@ -3,6 +3,10 @@
   import { prefersReducedMotion } from 'svelte/motion'
   import { tabStrip } from '$lib/tabMotion'
   import Icon from '$lib/Icon.svelte'
+  import { giving } from '$lib/giving'
+  import { gifts } from '$lib/gifts'
+  import { impact } from '$lib/impact'
+  import { questions } from '$lib/questions'
   import { messages } from '$lib/i18n'
   import { page } from '$app/state'
   let { data, children } = $props()
@@ -26,9 +30,45 @@
           ? 2
           : 3,
   )
+  const tabTitle = $derived.by(() => {
+    const t = giving[locale]
+    switch (section) {
+      case 'favoriten':
+        return messages[locale].saved
+      case 'benachrichtigungen':
+        return t.preferences
+      case 'zahlungen':
+        return page.params.agreementId ? t.history : t.billing
+      case 'wirkung':
+        return impact[locale].link
+      case 'geschenke':
+        return gifts[locale].mine
+      case 'medien':
+      case 'nachrichten':
+        return t.updates
+      case 'antwort':
+        return questions[locale].answers
+      case 'fragen':
+      case 'katzen': {
+        const cat = page.data.cat as { name: string | null; location: string } | undefined
+        return cat
+          ? [
+              section === 'fragen' ? questions[locale].list : t.updates,
+              cat.name ?? messages[locale].colony,
+              cat.location,
+            ].join(' · ')
+          : tabs[current]
+      }
+      default:
+        return tabs[current]
+    }
+  })
   let name = $derived(typeof page.data.displayName === 'string' ? page.data.displayName : '')
 </script>
 
+<svelte:head>
+  {#if !page.error}<title>{tabTitle} · KatzenHerz</title>{/if}
+</svelte:head>
 <div class="member">
   {#if !section}<h1 transition:slide={{ duration: prefersReducedMotion.current ? 0 : 225 }}>
       {name ? (locale === 'el' ? 'Γεια σου,' : locale === 'en' ? 'Hello,' : 'Hallo,') : tabs[4]}

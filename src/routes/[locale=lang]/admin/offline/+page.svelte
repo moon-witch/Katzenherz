@@ -228,7 +228,6 @@
     if (document.hidden) pause()
   }}
 />
-<svelte:head><title>Offline-Uploads · KatzenHerz Redaktion</title></svelte:head>
 {#if !data.assistant}
   <div class="guide">
     <h1>Offline-Uploads</h1>

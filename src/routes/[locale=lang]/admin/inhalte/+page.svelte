@@ -5,7 +5,6 @@
   let base = $derived('/' + data.locale + '/admin/inhalte/')
 </script>
 
-<svelte:head><title>Geschichten · KatzenHerz Redaktion</title></svelte:head>
 <h1>Geschichten <em>· {data.items.length}</em></h1>
 {#if data.assistant}<a class="action" href={base + 'neu'}>Neue Geschichte →</a>{/if}
 <div class="stories">

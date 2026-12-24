@@ -11,6 +11,8 @@
     base = $derived('/' + data.locale)
 </script>
 
+<svelte:head><title>{t[o.status]} · KatzenHerz</title></svelte:head>
+
 <section class="paper">
   <h1>{t[o.status]}</h1>
   <h2>{o.name ?? (o.animal ? messages[data.locale].colony : t.association)} {o.location ?? ''}</h2>

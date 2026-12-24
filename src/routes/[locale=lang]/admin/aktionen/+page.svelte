@@ -18,7 +18,6 @@
   )
 </script>
 
-<svelte:head><title>Spendenaktionen · KatzenHerz Redaktion</title></svelte:head>
 <h1>Spendenaktionen <em>· {data.items.length}</em></h1>
 {#if data.assistant && !managing}<a class="action" href={base + 'neu'}>Neue Aktion →</a>{/if}
 <div class="funds">

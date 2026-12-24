@@ -18,6 +18,8 @@
   let cat = $derived(data.cats.find((c) => c.id === animal))
 </script>
 
+<svelte:head><title>{t.give} · KatzenHerz</title></svelte:head>
+
 <h1>
   {#if data.locale.startsWith('de')}Ein Geschenk mit <em>Herz</em>{:else}{t.title}{/if}
 </h1>

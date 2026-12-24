@@ -48,6 +48,7 @@ test('Public discovery is server rendered and excludes unpublished and personal 
     }
     await page.goto('/de/aktuelles/' + entry)
     expect(await page.evaluate(() => Reflect.get(window, 'injected'))).toBeUndefined()
+    await expect(page).toHaveTitle(/Test <\/script>/)
     const ld = page.locator('script[type="application/ld+json"]')
     const article = JSON.parse(await ld.innerText())['@graph'][3]
     expect(article.headline).toContain('</script>')
@@ -59,15 +60,19 @@ test('Public discovery is server rendered and excludes unpublished and personal 
     )
     await page.locator('header a.cats').click()
     await expect(page.locator('link[rel=canonical]')).toHaveAttribute('href', /\/en\/katzen$/)
+    await expect(page).toHaveTitle('Our cats · KatzenHerz')
     await expect(ld).toHaveCount(1)
     expect(await ld.textContent()).not.toContain('Public facts')
     for (const path of [
       '/de?homePreview=123',
       '/de/katzen?q=test',
       '/de/anmelden',
+      '/de/schenken',
       '/de/aktuelles/' + draft,
     ]) {
       await page.goto(path)
+      await expect(page.locator('head title')).toHaveCount(1)
+      await expect(page).toHaveTitle(/.+ · KatzenHerz$/)
       await expect(page.locator('meta[name=robots]')).toHaveAttribute('content', /noindex/)
       await expect(
         page.locator(

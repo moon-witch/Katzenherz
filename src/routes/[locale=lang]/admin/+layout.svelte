@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { tools } from '$lib/kaiWork'
   import TaskTopics from '$lib/TaskTopics.svelte'
   import { confirmAction } from '$lib/confirmAction'
   import { tabStrip, revealTab } from '$lib/tabMotion'
@@ -67,6 +68,20 @@
                   ? 'Offline-Uploads'
                   : heading,
   )
+  // Detail views own their localized titles. An embedded Kai task must never
+  // replace the title of the route behind it.
+  const tabTitle = $derived.by(() => {
+    const item = data.path.split('/')[3]
+    if (item && ['katzen', 'aktionen', 'inhalte'].includes(segment)) {
+      if (page.url.searchParams.has('vorschau')) return 'Vorschau · ' + destination
+      if (segment === 'inhalte' && item === 'neu') return 'Neue Geschichte'
+      return null
+    }
+    if (segment === 'werkstatt') return tools[item as keyof typeof tools] ?? 'Kai'
+    if (segment === 'inhalte') return 'Geschichten'
+    if (segment === 'entwuerfe') return item ? 'Paten-Update' : 'Paten-Entwürfe'
+    return destination
+  })
   let narrow = $state(false),
     shown = $state(false),
     offline = $state(false),
@@ -785,6 +800,9 @@
     }
   }}
 />
+<svelte:head>
+  {#if tabTitle && !page.error}<title>{tabTitle} · KatzenHerz Redaktion</title>{/if}
+</svelte:head>
 <div class={['workspace', { 'workspace-open': shown, wide: wide && shown }]}>
   <nav aria-label="Redaktion" data-tabs="pill" data-sveltekit-keepfocus {@attach tabStrip}>
     {#each views as [path, label, icon] (path)}<a

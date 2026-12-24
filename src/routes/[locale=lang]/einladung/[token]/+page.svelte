@@ -15,7 +15,9 @@
   })
 </script>
 
-<svelte:head><meta name="referrer" content="same-origin" /></svelte:head>
+<svelte:head
+  ><title>{t.open} · KatzenHerz</title><meta name="referrer" content="same-origin" /></svelte:head
+>
 <form bind:this={opener} method="POST" action="?/open" style="display:none">
   <input name="code" type="hidden" />
 </form>
