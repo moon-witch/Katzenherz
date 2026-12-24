@@ -85,11 +85,12 @@ export const load: PageServerLoad = async ({ locals, params, url }) => {
             version: string
             published: string
             body: string
+            animal: string | null
             personal: boolean
           }[]
         >`
- select kind,title,version,published,case when ${entity}::uuid is null then left(body,100) else body end body,personal from (select 'story' kind,r.content->>'title' title,r.version,r.published,r.content->>'story' body,false personal from published_stories r join kai_stories s using(version) where s.author=${actor}
- union all select 'update',coalesce(a.name,'Mitfutter-Katze')||' · '||l.name,u.version,u.published,u.content->>'story',u.recipient is not null
+ select animal,kind,title,version,published,case when ${entity}::uuid is null then left(body,100) else body end body,personal from (select null::uuid animal,'story' kind,r.content->>'title' title,r.version,r.published,r.content->>'story' body,false personal from published_stories r join kai_stories s using(version) where s.author=${actor}
+ union all select u.animal,'update',coalesce(a.name,'Mitfutter-Katze')||' · '||l.name,u.version,u.published,u.content->>'story',u.recipient is not null
  from supporter_updates u join animals a on a.id=u.animal join locations l on l.id=a."locationId"
  where u.author=${actor} and u.published is not null and not exists(select from kai_withdrawals w where w.version=u.version)) r
  where (${entity}::uuid is null or version=${entity}) and strpos(lower(title),lower(${q}))>0 order by published desc`

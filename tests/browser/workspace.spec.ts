@@ -672,14 +672,13 @@ test('workspace', async ({ page, browserName }) => {
   await panel.getByLabel('Aufgabe', { exact: true }).fill('Update für Luna')
   await panel.getByLabel('Senden').click()
   await expect(panel.getByRole('button', { name: /Luna · Athen/ })).toContainText(
-    'Profil bearbeiten',
+    'Nur in der privaten Timeline',
   )
   await panel.getByRole('button', { name: /Luna · Patras/ }).click()
   const story = 'Luna geniesst heute die Sonne auf der Terrasse.'
-  await panel.getByRole('button', { name: 'Gemeinsame Neuigkeit für Paten' }).click()
-  await panel.getByLabel('Deine Antwort im Chat').fill(story)
-  await panel.getByLabel('Antwort übernehmen').click()
-  await expect(panel.getByText('Möchtest du ein Foto hinzufügen?')).toBeVisible()
+  await expect(inline.getByLabel('Empfänger')).toHaveValue('shared')
+  await expect(inline.getByText('Alternativtext', { exact: true })).toHaveCount(0)
+  await inline.getByLabel('Deutscher Text').fill(story)
   await panel.getByText('Felder im Detail').click()
   await panel.getByRole('button', { name: 'Start', exact: true }).click()
   await panel.locator('.chip').filter({ hasText: 'Instagram prüfen' }).click()
@@ -836,7 +835,6 @@ test('workspace', async ({ page, browserName }) => {
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width)
   }
   expect((await reader.request.post('/api/admin/profile-options')).status()).toBe(403)
-  await reader.close()
   for (const path of [
     'katzen',
     'katzen/' + animal,
@@ -909,13 +907,56 @@ test('workspace', async ({ page, browserName }) => {
   await expect(panel).toBeVisible()
   await page.setViewportSize({ width: 1440, height: 960 })
   await panel.getByRole('button', { name: 'Start', exact: true }).click()
-  await ask.fill('Update für Nino')
+  await ask.fill('Update für Luna')
   await ask.press('Enter')
-  const fallback = panel.getByRole('button', {
-    name: /Nino · Patras.*Keine aktiven Paten.*Profil bearbeiten/,
+  await panel.getByRole('button', { name: /Luna · Athen.*Keine aktiven Paten/ }).click()
+  await expect(inline.getByLabel('Empfänger')).toHaveValue('shared')
+  await expect(inline.getByLabel('Empfänger').locator('option')).toHaveCount(1)
+  await expect(panel.locator('.intro').first()).toContainText('keine E-Mail')
+  const news = 'Luna spielt im Garten. Test ohne aktive Paten.'
+  const athensCat = await panel.locator('[name=animal]').inputValue()
+  await inline.getByLabel('Deutscher Text').fill(news)
+  await inline.getByText('Entwurf speichern und prüfen').click()
+  const timelineReview = panel.locator('form[action="?/review"]')
+  await timelineReview.getByRole('checkbox').check()
+  await timelineReview.getByText('Zur Vorschau').click()
+  await expect(panel.getByText('0 aktive Empfänger · 0 E-Mails')).toBeVisible()
+  await panel.getByText('Timeline prüfen').click()
+  await panel.getByText('In privater Timeline veröffentlichen').click()
+  await expect(panel.getByText('Veröffentlicht', { exact: true })).toBeVisible()
+  await reader.goto('/de/mein-bereich')
+  await expect(reader.getByText(news)).toHaveCount(0)
+  await reader.goto('/de/patenschaft/' + athensCat)
+  await reader.getByLabel('PayPal').check()
+  await reader.locator('[name=consent]').check()
+  await reader.getByText('Weiter →').click()
+  execFileSync('pnpm', ['provider', await reader.locator('code').innerText(), 'paid'], {
+    stdio: 'pipe',
   })
-  await expect(fallback).toBeEnabled()
-  await fallback.click()
+  await reader.goto('/de/mein-bereich/katzen/' + athensCat)
+  await expect(reader.getByText(news)).toBeVisible()
+  await panel.getByRole('button', { name: 'Start', exact: true }).click()
+  await ask.fill('Update von Luna aus der Timeline löschen')
+  await ask.press('Enter')
+  await panel.getByRole('button', { name: /Luna · Athen/ }).click()
+  await panel
+    .getByRole('link', { name: /Entfernung prüfen/ })
+    .filter({ hasText: news })
+    .click()
+  await expect(panel.getByText('Zurück zur privaten Timeline')).toBeVisible()
+  await panel.getByLabel('Interner Grund').fill('Test abgeschlossen')
+  await panel.getByLabel('Nächster Schritt').selectOption('hide')
+  await panel.getByRole('button', { name: 'Zurückziehen', exact: true }).click()
+  await page.locator('dialog.decision button').last().click()
+  await expect(panel.getByText('✓ Zurückgezogen')).toBeVisible()
+  await expect(panel.getByText(/Du hast für diese Katze noch keine/)).toBeVisible()
+  await reader.reload()
+  await expect(reader.getByText(news)).toHaveCount(0)
+  await panel.getByRole('button', { name: 'Start', exact: true }).click()
+  await reader.close()
+  await ask.fill('Profil von Nino')
+  await ask.press('Enter')
+  await panel.getByRole('button', { name: /Nino · Patras/ }).click()
   await expect(panel.locator('[name=name]')).toHaveValue('Nino')
   await expect(panel.getByText('Was möchtest du ändern?')).toBeVisible()
   await expect(panel.locator('[name=recipient]')).toHaveCount(0)

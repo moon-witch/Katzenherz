@@ -58,7 +58,7 @@ export const tasks = {
   backlog: tool('entwuerfe', 'Alle Entwürfe verwalten', 'archive'),
   recover: tool('seiten', 'Seitenversion wiederherstellen', 'recover'),
   translationQueue: tool('sprachen', 'Übersetzungen prüfen', 'filter'),
-  planner: tool('wochenplan', 'Wochenplan für Paten', 'filter'),
+  planner: tool('wochenplan', 'Wer wartet auf ein Paten-Update?', 'filter'),
   exceptions: tool('zahlungen', 'Zahlungsfälle klären', 'handoff', 'settle'),
   eraseProfile: {
     label: 'Profil endgültig löschen',
@@ -225,8 +225,13 @@ export const tasks = {
     resume: 'session',
     outcome: 'grant',
   },
+  timeline: {
+    ...tool('ruecknahme', 'Update aus Timeline entfernen', 'withdraw'),
+    path: '/entwuerfe',
+    context: 'animal',
+  },
   drafts: {
-    label: 'Entwürfe öffnen',
+    label: 'Paten-Entwürfe fortsetzen',
     path: '/entwuerfe',
     requires: 'Aufgabe',
     gate: 'manual',
@@ -248,7 +253,7 @@ export const taskTopics = [
   {
     title: 'Patenschaften & Nachrichten',
     icon: 'chat',
-    items: ['update', 'drafts', 'planner', 'reply'],
+    items: ['update', 'drafts', 'timeline', 'planner', 'reply'],
   },
   {
     title: 'Website & Medien',
@@ -339,6 +344,7 @@ export function removalTarget(input: string, previous = '') {
       (post || priorRemoval || removing || campaign))
   )
     return 'campaigns'
+  if (post && /timeline|zeitstrahl|paten-update/i.test(input)) return
   if (post && (removing || whole || priorRemoval)) {
     if (/artikel|geschichte|blog|update/i.test(previous)) return 'withdrawal'
     return 'clarify'
@@ -348,6 +354,13 @@ export function classify(input: string): Intent | 'queue' | null {
   const text = input.trim().toLocaleLowerCase('de')
   const removal = removalTarget(text)
   if (removal) return removal === 'clarify' ? null : removal
+  if (
+    /update|timeline|zeitstrahl/.test(text) &&
+    /lösch|loesch|entfern|ausblend/.test(text) &&
+    !/foto|bild|absatz|wort|video|entwurf/.test(text)
+  )
+    return 'timeline'
+  if (/paten.*entw[uü]rf|entw[uü]rf.*paten/.test(text)) return 'drafts'
   if (galleryRequest(text)) return 'profile'
   const rules: [RegExp, Intent | 'queue'][] = [
     [/rückerstatt|erstattung|zahlungsf[aä]ll|anbieterfall|rückzahlung/, 'exceptions'],
@@ -355,7 +368,10 @@ export function classify(input: string): Intent | 'queue' | null {
       /zurückzieh|zurücknehm|widerruf|entfern.*(update|geschichte)|veröffentlichung korrigieren/,
       'withdrawal',
     ],
-    [/wochenplan|erste[s]? update|ohne (update|neuigkeit)|überfällige updates/, 'planner'],
+    [
+      /wer wartet auf ein paten-update|wochenplan|erste[s]? update|ohne (update|neuigkeit)|überfällige updates/,
+      'planner',
+    ],
     [/übersetzung|sprachfassungen/, 'translationQueue'],
     [/seite.*(version|wiederherstell|zurücksetz)|wiederherstell.*seite/, 'recover'],
     [/startseite|homepage|hauptaktion|spotlight/, 'homepage'],

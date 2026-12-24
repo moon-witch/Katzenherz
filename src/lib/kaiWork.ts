@@ -20,7 +20,7 @@ export const tools = {
   ruecknahme: 'Veröffentlichung zurückziehen',
   seiten: 'Seitenversion wiederherstellen',
   sprachen: 'Übersetzungen prüfen',
-  wochenplan: 'Wochenplan für Paten',
+  wochenplan: 'Wer wartet auf ein Paten-Update?',
   zahlungen: 'Zahlungsfälle klären',
 }
 export type Work = {

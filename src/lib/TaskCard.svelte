@@ -182,6 +182,10 @@
   function subjectForRecord() {
     const data = card?.data
     const cat = data?.cat as { name?: string; location?: string } | undefined
+    if (card?.url.pathname === base + '/entwuerfe')
+      return cat
+        ? 'Timeline · ' + (cat.name ?? 'Mitfutter-Katze') + ' · ' + cat.location
+        : 'Paten-Entwürfe'
     if (cat?.location && card?.url.pathname.startsWith(base + '/entwuerfe/'))
       return 'Update · ' + (cat.name ?? 'Mitfutter-Katze') + ' · ' + cat.location
     const copy = (data?.content ?? (data?.draft as { content?: unknown })?.content) as
@@ -316,7 +320,10 @@
       Object.assign(options, response.data.options)
     card = { View: component.default, url, data: { ...response.data, assistant: true } }
     label = ''
-    const record = response.data.cat ?? response.data.drafts?.[0] ?? response.data.content
+    const record =
+      response.data.cat ??
+      (parts.length ? undefined : response.data.drafts?.[0]) ??
+      response.data.content
     const subject = record?.name && record?.location ? record.name + ' · ' + record.location : ''
     visited(url.pathname.slice(base.length) + url.search, subject)
     dirty = false

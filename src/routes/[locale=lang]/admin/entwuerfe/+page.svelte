@@ -4,8 +4,8 @@
   let base = $derived('/' + data.locale + '/admin/entwuerfe/')
   let query = $state('')
   let matches = $derived(
-    data.animals.filter((c) =>
-      [c.name ?? 'Mitfutter-Katze', c.location, c.id.slice(-8)]
+    data.drafts.filter((item) =>
+      [item.name ?? 'Mitfutter-Katze', item.location, item.excerpt]
         .join(' ')
         .toLowerCase()
         .includes(query.trim().toLowerCase()),
@@ -14,15 +14,32 @@
 </script>
 
 <div class="finance">
-  <h1>Deine <em>Entwürfe</em></h1>
-  <p>Private Neuigkeiten, Fotos und Videos für Paten.</p>
-  {#if data.drafts.length}<section class="paper">
-      {#each data.drafts as item (item.id)}
+  {#if data.animal}
+    <h1>Private Timeline</h1>
+    <p>{data.cat?.name ?? 'Mitfutter-Katze'} · {data.cat?.location}</p>
+    <p>
+      Wähle eines deiner veröffentlichten Updates aus. Prüfe den Inhalt und bestätige danach die
+      Entfernung. Bereits verschickte E-Mails bleiben erhalten.
+    </p>
+  {:else}
+    <h1>Deine <em>Paten-Entwürfe</em></h1>
+    <p>
+      Hier findest du deine gespeicherten, noch nicht veröffentlichten Paten-Updates. Öffne einen
+      Entwurf für Notizen, Änderungen oder die Freigabe.
+    </p>
+  {/if}
+  {#if data.drafts.length}
+    <label>Katze, Ort oder Text<input type="search" bind:value={query} /></label>
+    <p role="status">{matches.length} Treffer</p>
+    <section class="paper">
+      {#each matches as item (item.id)}
         <a
           class="paper"
-          href={!data.assistant || item.published
+          href={!data.assistant
             ? base + item.id
-            : '/' + data.locale + '/admin?task=' + item.id}
+            : item.published
+              ? '/' + data.locale + '/admin/werkstatt/ruecknahme?entity=' + item.version
+              : '/' + data.locale + '/admin?task=' + item.id}
         >
           {#if item.image}<img
               src={'/api/updates/' + item.id + '?preview=1'}
@@ -35,6 +52,7 @@
                 ? 'Persönlich'
                 : 'Für Paten'}</strong
             >
+            <p>{item.excerpt}</p>
             <small
               >{item.published ? 'Veröffentlicht' : 'Entwurf'} · {when(
                 data.locale,
@@ -42,25 +60,18 @@
               )} · {item.media} Medien · {item.id.slice(-8)}</small
             >
           </div>
-          <span>{!data.assistant || item.published ? 'Ansehen' : 'Fortsetzen'} →</span></a
+          <span
+            >{!data.assistant ? 'Ansehen' : item.published ? 'Entfernung prüfen' : 'Fortsetzen'} →</span
+          ></a
         >
       {/each}
-    </section>{/if}
-  {#if data.assistant}<h2>Neue Nachricht</h2>
-    <p>Welche Katze meinst du? Prüfe den Ort und die Kennung vor dem Schreiben.</p>
-    <label>Katze, Ort oder Kennung<input type="search" bind:value={query} /></label>
-    <p role="status">{matches.length} Treffer</p>
-    {#each matches as cat (cat.id)}
-      {#if cat.active}
-        <a class="paper" href={base + 'neu?animal=' + cat.id}
-          >{cat.name ?? 'Mitfutter-Katze'} · {cat.location} · {cat.id.slice(-8)} →</a
-        >
-      {:else}
-        <p>
-          {cat.name ?? 'Mitfutter-Katze'} · {cat.location} · {cat.id.slice(-8)} · Keine aktiven Paten
-        </p>
-      {/if}
-    {/each}
+    </section>
+  {:else}
+    <p role="status">
+      {data.animal
+        ? 'Du hast für diese Katze noch keine verfügbaren Updates veröffentlicht.'
+        : 'Keine offenen Paten-Entwürfe. Starte „Update für Paten“ für eine neue Nachricht. Nicht als Entwurf gespeicherte Gespräche findest du unter „Chats“.'}
+    </p>
   {/if}
 </div>
 
@@ -89,9 +100,12 @@
     display: grid;
     gap: 4px;
     flex: 1;
+    min-width: 0;
     overflow-wrap: anywhere;
   }
   section a span {
+    max-width: 35%;
+    overflow-wrap: anywhere;
     color: var(--kh-text-accent);
     font-weight: 700;
   }

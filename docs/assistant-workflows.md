@@ -12,7 +12,7 @@ Open **Kai (介) → Start → Alle Aufgabenbereiche** to browse 25 entries by t
 
 **Profil endgültig löschen** checks the selected cat and location. Any payment order (including past, pending and gift orders), private question, supporter update or another editor’s draft blocks deletion. Confirm the named cat in the anchored dialog to remove all profile versions, your saved draft, favourites and Instagram associations. Photo removal is queued after commit. The audit entry remains. **Profil ausblenden** is the reversible alternative for stopping public visibility and new sponsorships while retaining existing records. For unsupported operations Kai directs editors to Joshua.
 
-**Choosing the right audience** matters when asking Kai to update a cat. Use **Profil bearbeiten** to change the public profile and **Update für Paten** to send news to supporters. Check the name and location before editing. If the cat has no active sponsors, Kai offers profile editing instead.
+**Choosing the right audience** matters when asking Kai to update a cat. Use **Profil bearbeiten** to change the public profile and **Update für Paten** to send news to supporters. Check the name and location before editing. Without active sponsors, a shared update goes to the private timeline for future eligible sponsors. No email is sent. The public profile stays unchanged.
 
 ### Cats and supporter updates
 
@@ -45,7 +45,8 @@ Open **Kai (介) → Start → Alle Aufgabenbereiche** to browse 25 entries by t
 
 | Kai entry | What the editor can do | Limits and next steps |
 | --- | --- | --- |
-| Entwürfe öffnen | Reopen unfinished sponsor updates, review notes and revisions and continue editing. | Other content drafts also appear in Aufgaben. Deleting a chat and discarding a saved record are separate actions. |
+| Update aus Timeline entfernen | Choose the cat, review one of your published updates and confirm withdrawal with a reason. | Removes member access to text and attachments, suppresses queued notices and preserves the audit record. Sent mail cannot be recalled. |
+| Paten-Entwürfe fortsetzen | Search your unpublished sponsor updates by cat, location or excerpt. Review notes and revisions and continue editing. | Other content drafts also appear in Aufgaben. Deleting a chat and discarding a saved record are separate actions. |
 | Version vergleichen | Inspect activity, revisions and notification history. Restore eligible profile, story and campaign versions into drafts. | Restored revisions require fresh approval. Coverage varies by content type. |
 | Offline erfassen | Prepare the device, save notes with photo or video locally and resume interrupted uploads online. | Transfer creates a private update draft. Keep the device until transfer succeeds. |
 | Zweites Gerät einrichten | Approve a pending passkey enrolment request for an additional device from a verified editor session. | First enrolment, lost-device recovery and administrative revocation need operator support. |
@@ -86,7 +87,7 @@ Open the following widgets in **Kai → Start → Alle Aufgabenbereiche**. The p
 | Alle Entwürfe verwalten | Filter your saved work by kind. Resume at review or preview, edit again or confirm discard. | Published material stays intact. The separate device and chat sections open offline work or resume the saved conversation. |
 | Seitenversion wiederherstellen | Pick a previous published version of a fixed page. Expand the comparison for each language. | Recovery copies all languages to a fresh draft and records the source and result. An existing draft blocks recovery. Use the normal review and publication steps. |
 | Übersetzungen prüfen | Select Swiss Standard German, English or Greek. Compare missing or potentially stale texts against German. | Kai shows the affected fields and keeps other manual texts. An unchanged translation after a source edit is a review signal. The list cannot judge meaning or reconstruct missing historical baselines. Published sponsor updates require a correction. |
-| Wochenplan für Paten | Set a window of 1–365 days, initially 30. Check the latest shared update and expand the list of people waiting for news. | Start an update for the chosen animal. The reminder does not schedule or send messages. |
+| Wer wartet auf ein Paten-Update? | Set a window of 1–365 days, initially 30. Check the latest shared update and expand the list of people waiting for news. | Start an update for the chosen animal. The reminder does not schedule or send messages. |
 | Zahlungsfälle klären | Check an unmatched event, stopped sponsorship or affected gift. Verify details with the authorised provider, record the external case number and enter the settlement reference. | Test journal only. A matching processed event must confirm the stop or an accepted ledger entry must confirm the amount. Duplicate tickets and evidence are rejected. Unconfirmed cases remain open. For a gift, enter the agreed unused amount. No refund is issued by Kai. |
 
 **Before accepting customer payments** — demonstrate PayPal and TWINT with the intended provider configuration, including cancellation, refund reconciliation, idempotent retries and the resulting access dates. The [product plan](product-plan.md) requires both integrations. Verify notification delivery, failed-job alerts, editor recovery and a backup restore separately. These are operational launch checks. This audit did not exercise live transactions or send messages.

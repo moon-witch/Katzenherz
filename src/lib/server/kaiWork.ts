@@ -73,14 +73,14 @@ export async function withdraw(
   }
   const [post] = story
     ? []
-    : await tx`select id from supporter_updates where author=${actor} and version=${version} and published is not null for update`
+    : await tx`select id,animal from supporter_updates where author=${actor} and version=${version} and published is not null for update`
   if (!story && !post) error(409)
   const [written] =
     await tx`insert into kai_withdrawals(kind,version,actor,reason) values(${story ? 'story' : 'update'},${version},${actor},${reason}) on conflict do nothing returning version`
   if (!written) error(409)
   if (story) return correct ? '/inhalte/' + story.entry : null
   await tx`update notices set state='suppressed' where purpose='update' and target=${post.id} and state='queued'`
-  if (!correct) return null
+  if (!correct) return '/entwuerfe?animal=' + post.animal
   // Retain personal scope, but never silently republish withdrawn media.
   const [draft] =
     await tx`insert into supporter_updates(animal,author,recipient,content,"correctionOf")

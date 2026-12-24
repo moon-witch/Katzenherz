@@ -42,7 +42,9 @@
     <a class="action" href={path + '?assistant=1'}>Mit Kai öffnen</a>
   {:else}
     {#if form?.problem}<p role="alert">{form.problem}</p>{/if}
-    {#if data.entity}<a href={path}>Zur Auswahl</a>{/if}
+    {#if data.entity && data.releases[0]?.animal}<a
+        href={base + '/entwuerfe?animal=' + data.releases[0].animal}>Zurück zur privaten Timeline</a
+      >{:else if data.entity}<a href={path}>Zur Auswahl</a>{/if}
     {#if data.routine}<Routine
         info={data.routine}
         {path}
@@ -150,8 +152,9 @@
                   </p>{/each}
               </details>
               <p>
-                Text und Anhänge werden gesperrt. Prüfe bei einer Korrektur die aktuelle Zielgruppe
-                und füge Medien bei Bedarf neu hinzu. Über E-Mails entscheidest du bei der Freigabe.
+                Das Update verschwindet aus der privaten Timeline. Text und Anhänge werden gesperrt.
+                Prüfe bei einer Korrektur die aktuelle Zielgruppe und füge Medien bei Bedarf neu
+                hinzu. Über E-Mails entscheidest du bei der Freigabe.
               </p>
             {/if}
             <form method="POST" action="?/withdraw">
@@ -240,6 +243,14 @@
         </article>
       {:else}<p>Keine offenen Übersetzungen in dieser Sprache.</p>{/each}
     {:else if data.tool === 'wochenplan'}
+      <p>
+        Hier fehlen gemeinsame Updates im gewählten Zeitraum oder Paten warten seit Beginn ihrer
+        Patenschaft auf erste Neuigkeiten.
+      </p>
+      <p>
+        Wähle eine Katze und schreibe ein Update. Ohne deine Freigabe wird nichts veröffentlicht
+        oder verschickt.
+      </p>
       <form method="GET">
         <label
           >Tage ohne gemeinsames Update<input
@@ -252,23 +263,25 @@
           /></label
         ><button class="chip">Zeitraum anwenden</button>
       </form>
-      <p>
-        Auch Personen ohne erstes lesbares Update sind berücksichtigt. Der Plan versendet nichts.
+      <p role="status">
+        {data.plan.length === 1
+          ? '1 Katze mit offenem Update'
+          : data.plan.length + ' Katzen mit offenen Updates'}
       </p>
       {#each data.plan as cat (cat.id)}
         <article>
           <strong>{cat.title}</strong><small
-            >{cat.total} Patinnen und Paten · {cat.latest
-              ? date(cat.latest)
+            >{cat.total === 1 ? '1 Person' : cat.total + ' Personen'} mit Patenschaft · {cat.latest
+              ? 'Letztes gemeinsames Update am ' + date(cat.latest)
               : 'Noch kein gemeinsames Update'}</small
           >
           {#if cat.waiting.length}<details>
-              <summary>Warten auf das erste Update · {cat.waiting.length}</summary
+              <summary>Noch kein Update seit Beginn der Patenschaft · {cat.waiting.length}</summary
               >{#each cat.waiting as email (email)}<p>{email}</p>{/each}
             </details>{/if}
           <a href={base + '/entwuerfe/neu?animal=' + cat.id}>Update entwerfen</a>
         </article>
-      {:else}<p>Alle versorgt.</p>{/each}
+      {:else}<p>Für diesen Zeitraum ist kein Update fällig.</p>{/each}
     {:else if data.tool === 'zahlungen'}
       <p>
         Testbetrieb · Keine Geldbewegung durch Kai. Nur bestätigte Anbieterereignisse können einen

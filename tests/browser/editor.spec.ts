@@ -1475,13 +1475,9 @@ async function videoJourney(
   const viewer = '/de/mein-bereich/medien/'
   let last = ''
   await openTask(editor, '/de/admin/entwuerfe')
-  const search = editor.locator('.taskcard').getByRole('searchbox')
-  await search.fill('Luna')
-  await expect(editor.locator('.taskcard[aria-busy=false] [role=status]')).toHaveText('2 Treffer')
-  await expect(editor.locator('main')).toContainText('Luna · Athen')
-  await expect(editor.locator('main')).toContainText('Luna · Patras')
-  await search.fill('Elio')
-  await editor.locator('.taskcard a[href$="' + animal + '"]').click()
+  await expect(editor.locator('.taskcard')).toContainText('Paten-Entwürfe')
+  await expect(editor.locator('.taskcard a[href*="neu?animal"]')).toHaveCount(0)
+  await editor.goto('/de/admin/entwuerfe/neu?animal=' + animal)
   for (const personal of [false, true]) {
     if (personal) await editor.goto('/de/admin/entwuerfe/neu?animal=' + animal)
     const field = editor.locator('[name=story]')

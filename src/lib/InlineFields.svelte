@@ -35,8 +35,24 @@
     void revision
     return f instanceof HTMLInputElement && f.checked
   }
+  const updateForm = $derived(
+    fields.some((f) => f.name === 'video' && f.form?.hasAttribute('data-timeline-only')),
+  )
   function show(f: Entry) {
     void revision
+    if (updateForm) {
+      const input = (key: string) => f.form?.elements.namedItem(key) as HTMLInputElement | null
+      const photo =
+        input('photo')?.files?.length ||
+        input('camera')?.files?.length ||
+        (input('removePhoto') && !input('removePhoto')?.checked)
+      const video =
+        input('video')?.files?.length || (input('removeVideo') && !input('removeVideo')?.checked)
+      const key = f.name.replace(/^(de|en|el|de-CH)-/, '')
+      if (key === 'transcript') return !!video
+      if (key === 'videoAlt') return !!video && !!photo
+      if (key === 'caption' || key === 'alt') return !!photo || !!video
+    }
     return f.name !== 'rights' || !f.labels?.[0]?.hidden
   }
   $effect(() => {
@@ -77,7 +93,11 @@
 </script>
 
 <section class="inlineEditor kaiWidget" aria-label="Angaben bearbeiten" {@attach revealTab}>
-  <strong>Was möchtest du ändern?</strong>
+  <strong
+    >{fields.some((f) => f.name === 'recipient')
+      ? 'Update für Paten'
+      : 'Was möchtest du ändern?'}</strong
+  >
   {#if addPhoto}<button class="pill" type="button" disabled={busy} onclick={addPhoto}
       >Galeriefoto hinzufügen</button
     >{/if}

@@ -97,6 +97,7 @@
     () =>
       (!path.startsWith('/posteingang') &&
         !!form.querySelector<HTMLInputElement>('[name=version]')?.value) ||
+      path.startsWith('/entwuerfe/') ||
       kind === 'page' ||
       (kind === 'profile' && !!field('name')?.value),
   )
@@ -614,11 +615,15 @@
       <p>
         {kind === 'page'
           ? 'Wir ändern den Text in der gewählten Sprache. Änderungen am deutschen Original setzen Übersetzungen zurück.'
-          : path.startsWith('/posteingang')
-            ? 'Deine Antwort bleibt privat. Prüfe vor dem Senden den Empfänger.'
-            : kind === 'clarify'
-              ? 'Ich begleite dich Schritt für Schritt. Diese Aufgabe bleibt ohne KI.'
-              : 'Erst Vorschau, dann deine Freigabe.'}
+          : path.startsWith('/entwuerfe/')
+            ? form.dataset.timelineOnly === 'true'
+              ? 'Keine aktiven Paten. Nach deiner Freigabe sehen künftige Paten das Update in der privaten Timeline. Es wird keine E-Mail verschickt.'
+              : 'Das Update erscheint nach deiner Freigabe in der privaten Timeline. Wähle alle Paten oder eine einzelne Person. E-Mails richten sich nach den persönlichen Einstellungen.'
+            : path.startsWith('/posteingang')
+              ? 'Deine Antwort bleibt privat. Prüfe vor dem Senden den Empfänger.'
+              : kind === 'clarify'
+                ? 'Ich begleite dich Schritt für Schritt. Diese Aufgabe bleibt ohne KI.'
+                : 'Erst Vorschau, dann deine Freigabe.'}
       </p>
     </div>
     {#if conversation}<blockquote>{conversation}</blockquote>{/if}

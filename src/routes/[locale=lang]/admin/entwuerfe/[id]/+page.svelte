@@ -18,6 +18,12 @@
     p = $derived(d?.content)
   let base = $derived('/' + data.locale + '/admin/entwuerfe')
   let path = $derived(base + '/' + d?.id)
+  let timelineOnly = $derived(
+    !d?.recipient &&
+      (data.step === 'preview' || data.step === 'done'
+        ? d?.review?.snapshot.readers.length === 0
+        : data.sponsors.length === 0),
+  )
   let busy = $state(false),
     offline = $state(typeof navigator !== 'undefined' && !navigator.onLine)
 </script>
@@ -32,10 +38,10 @@
       Neuer Entwurf · {data.sponsors.length} mögliche Empfänger
     </p>{/if}{:else}
   <div class="finance">
-    <a href={base}>← Private Neuigkeiten</a>
+    <a href={base}>← Paten-Entwürfe</a>
     <h1>
       {data.step === 'edit'
-        ? 'Neue Nachricht'
+        ? 'Update für Paten'
         : data.step === 'review'
           ? 'Prüfung'
           : data.step === 'preview'
@@ -45,6 +51,10 @@
     <p>
       {data.cat.name ?? 'Mitfutter-Katze'} · {data.cat.location}
     </p>
+    {#if timelineOnly}<p>
+        Keine aktiven Paten. Das Update bleibt in der privaten Timeline dieser Katze für künftige
+        Paten sichtbar. Es wird keine E-Mail verschickt.
+      </p>{/if}
     {#if form?.message}<p role="alert">
         {form.message}
         {#if d}<a href={path + '?step=review'}>Zur Prüfung</a>{/if}
@@ -54,6 +64,7 @@
         action={d ? '?/save' : '?/save&animal=' + data.animal}
         method="POST"
         class="paper composer"
+        data-timeline-only={timelineOnly}
         enctype="multipart/form-data"
         {@attach fromAction(keyboard)}
         {@attach fromAction(enhance, () => ({ cancel }) => {
@@ -85,7 +96,11 @@
             name={d?.correctionOf ? undefined : 'recipient'}
             value={d?.recipient ?? 'shared'}
           >
-            <option value="shared">Gemeinsame Neuigkeit für Paten</option>
+            <option value="shared"
+              >{timelineOnly
+                ? 'Nur private Timeline · keine E-Mail'
+                : 'Gemeinsame Neuigkeit für Paten'}</option
+            >
             {#each data.sponsors as person (person.id)}<option value={person.id}
                 >Nur für {person.email}</option
               >{/each}
@@ -196,6 +211,7 @@
         <a href={path}>Bearbeiten</a>
         <form action="?/review" method="POST" class="paper">
           <input type="hidden" name="version" value={d.version} />
+          {#if timelineOnly}<input type="hidden" name="timelineOnly" value="yes" />{/if}
           <EditorialReview
             kind="update"
             media={d.image || d.video}
@@ -235,8 +251,13 @@
           {#if !final}<button
               onclick={() => {
                 final = true
-                step?.('Vorschau angesehen', 'Prüfe jetzt, wer das Update erhält.')
-              }}>Empfänger prüfen</button
+                step?.(
+                  'Vorschau angesehen',
+                  timelineOnly
+                    ? 'Prüfe jetzt den Eintrag für die private Timeline.'
+                    : 'Prüfe jetzt, wer das Update erhält.',
+                )
+              }}>{timelineOnly ? 'Timeline prüfen' : 'Empfänger prüfen'}</button
             >{:else}
             <h2>Letzte Prüfung</h2>
             <p>
@@ -251,7 +272,11 @@
             <form method="POST" action="?/publish" onsubmit={() => (busy = true)}>
               <input type="hidden" name="version" value={d.version} />
               <input type="hidden" name="approval" value={d.approval} />
-              {#if d?.correctionOf}<label
+              {#if d?.correctionOf && timelineOnly}<input
+                  type="hidden"
+                  name="notify"
+                  value="no"
+                />{:else if d?.correctionOf}<label
                   >Korrektur · E-Mail an die geprüfte Zielgruppe<select required name="notify"
                     ><option value="">Bitte wählen</option><option value="no"
                       >Nur im Mitgliederbereich anzeigen</option
@@ -259,7 +284,11 @@
                   ></label
                 >{/if}
               <input type="hidden" name="confirm" value="publish" />
-              <button disabled={busy || offline}>Update für Paten freigeben</button>
+              <button disabled={busy || offline}
+                >{timelineOnly
+                  ? 'In privater Timeline veröffentlichen'
+                  : 'Update für Paten freigeben'}</button
+              >
             </form>{/if}
         {:else}
           {#each data.delivery as item (item.state)}<p>{item.state} · {item.total}</p>{/each}

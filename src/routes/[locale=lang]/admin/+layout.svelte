@@ -476,21 +476,19 @@
       galleryRequest(lines.findLast((line) => line.role === 'user')?.text ?? ''),
   )
   function selectCat(c: (typeof data.roster)[number]) {
-    const shared = intent === 'update' && c.active
-    if (intent === 'update' && !shared) {
-      proposal = undefined
-      lines = lines.map((line) => ({ ...line, local: true }))
-    }
+    const shared = intent === 'update'
     const task =
       intent === 'eraseProfile'
         ? 'die Löschprüfung'
-        : shared
-          ? 'eine Nachricht an Paten'
-          : intent === 'memorial'
-            ? 'die Gedenkseite'
-            : addingPhoto
-              ? 'die Fotogalerie'
-              : 'die Profilbearbeitung'
+        : intent === 'timeline'
+          ? 'die private Timeline'
+          : shared
+            ? 'ein privates Paten-Update'
+            : intent === 'memorial'
+              ? 'die Gedenkseite'
+              : addingPhoto
+                ? 'die Fotogalerie'
+                : 'die Profilbearbeitung'
     lines.push({
       role: 'assistant',
       step: 'Katze ausgewählt',
@@ -505,6 +503,7 @@
       local: true,
     })
     if (intent === 'eraseProfile') return start('/katzen/' + c.id + '?step=delete')
+    if (intent === 'timeline') return start('/entwuerfe?animal=' + c.id)
     if (shared) return start('/entwuerfe/neu?animal=' + c.id)
     start((intent === 'memorial' ? '/gedenken/' : '/katzen/') + c.id)
   }
@@ -1125,7 +1124,7 @@
                 {c.name} · {c.location}
                 {#if intent === 'update' && !c.active}
                   <small>{c.id.slice(-8)} · Keine aktiven Paten</small>
-                  <strong class="edit-profile">Profil bearbeiten</strong>
+                  <strong class="timeline-label">Nur in der privaten Timeline</strong>
                 {:else}
                   <small>{c.id.slice(-8)}</small>
                 {/if}
@@ -1814,7 +1813,7 @@
       font-size: 1rem;
     }
   }
-  .edit-profile {
+  .timeline-label {
     color: var(--kh-palette-berry);
     font-size: 14px;
   }

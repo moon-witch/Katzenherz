@@ -209,7 +209,9 @@ export async function approveUpdate(
     if (u.photo && u.video && !content.videoAlt?.de) error(422)
     if ((u.photo || u.video) && (!content.alt || !content.rights)) error(422)
     const snapshot = await audience(tx, u.animal, u.recipient)
-    if (!snapshot.readers.length) error(409)
+    // Shared posts remain in the protected timeline even before the first sponsorship.
+    // Review must explicitly reflect an empty audience. Final release rechecks the full snapshot below.
+    if (!final && (fields.get('timelineOnly') === 'yes') !== !snapshot.readers.length) error(409)
     if (!final) {
       const languages = languageDecision.safeParse(Object.fromEntries(fields))
       if (
@@ -246,7 +248,7 @@ export async function approveUpdate(
     if (!same) error(409)
     const decision = fields.get('notify')
     if (u.correctionOf && decision !== 'yes' && decision !== 'no') error(422)
-    const notify = !u.correctionOf || decision === 'yes'
+    const notify = snapshot.emails.length > 0 && (!u.correctionOf || decision === 'yes')
     await tx`update supporter_updates set notify=${notify},published=now() where id=${id}`
     await tx`insert into audit(actor,action,target,request) values(${actor},'update-published',${id},${locals.requestId})`
     if (notify)
