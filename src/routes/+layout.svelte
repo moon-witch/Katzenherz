@@ -201,12 +201,6 @@
     >
     <a href={base}>Zur Website</a>
   {:else}
-    {#if data.editor}<a
-        class="staff"
-        data-sveltekit-reload
-        href={data.chat?.includes('/seiten/') ? data.chat + '&assistant=1' : base + '/admin'}
-        >Redaktion</a
-      >{/if}
     <nav aria-label="KatzenHerz" data-tabs="site" {@attach tabStrip}>
       <a class="cats" aria-current={area === 'katzen' ? 'page' : undefined} href={base + '/katzen'}
         ><Icon name="paw" />{t.cats}</a
@@ -264,9 +258,6 @@
     </div>
     <div class="menu-tools">
       <a href={base + '/installieren'}><Icon name="settings" />{install[data.locale].link}</a>
-      {#if data.editor}<a data-sveltekit-reload href={base + '/admin'}
-          ><Icon name="chat" />Redaktion</a
-        >{/if}
       {#if data.stamp && data.path !== '/anmelden'}<a
           onclick={leaveEditor}
           data-sveltekit-reload
@@ -319,6 +310,7 @@
 {#snippet accountLink(variant: string)}
   <a
     class={variant}
+    data-sveltekit-reload={data.editor ? true : undefined}
     aria-current={area === 'mein-bereich' && !saved ? 'page' : undefined}
     href={base + (data.editor ? '/admin' : data.member ? '/mein-bereich' : '/anmelden')}
     aria-label={data.member || data.editor
@@ -351,12 +343,6 @@
     box-shadow: 0 0 0 100vmax var(--kh-palette-paper);
     clip-path: inset(0 -100vmax);
     z-index: -1;
-  }
-  header.moving:has(.staff) {
-    flex-wrap: wrap;
-  }
-  header:has(.staff) .trial {
-    flex-basis: 100%;
   }
   .trial {
     text-align: center;
@@ -398,9 +384,6 @@
   }
   header {
     gap: 3%;
-  }
-  header:has(.staff) {
-    gap: 16px;
   }
   .office {
     gap: 24px;
@@ -696,10 +679,6 @@
     header nav {
       gap: clamp(10px, 1.6vw, 26px);
     }
-    header:has(.staff) nav {
-      font-size: 14px;
-      gap: 10px;
-    }
   }
   @media (max-width: 760px) {
     main.opening {
@@ -708,7 +687,7 @@
     }
   }
   @media (min-width: 1151px) {
-    header:not(:has(.staff)) .trial {
+    header .trial {
       position: absolute;
       inset: 68px 15% auto;
       text-align: center;
@@ -717,7 +696,7 @@
     }
   }
   @media (max-width: 1150px) {
-    header:not(:has(.staff)) .trial {
+    header .trial {
       position: absolute;
       inset: 4px max(16%, 58px) auto max(28%, 100px);
       display: grid;

@@ -1,8 +1,8 @@
 import { results } from '$lib/server/campaigns'
-import { chatTarget, sessionStamp } from '$lib/server/launch'
+import { sessionStamp } from '$lib/server/launch'
 import { publishedPages } from '$lib/server/pages'
 import type { LayoutServerLoad } from './$types'
-export const load: LayoutServerLoad = async ({ locals, url, cookies }) => {
+export const load: LayoutServerLoad = async ({ locals, url }) => {
   const path = url.pathname.slice(locals.locale.length + 1)
   const [pages, campaigns] = await Promise.all([
     publishedPages(locals.db.$client, locals.locale, path),
@@ -24,7 +24,6 @@ export const load: LayoutServerLoad = async ({ locals, url, cookies }) => {
     stamp: sessionStamp(locals),
     member: !!locals.member,
     editor: !!locals.editor,
-    chat: chatTarget(locals, cookies),
     pending: locals.editorPending,
   }
 }

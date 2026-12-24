@@ -240,6 +240,7 @@ test('workspace', async ({ page, browserName }) => {
     'href',
     '/de/mein-bereich',
   )
+  await expect(page.locator('header a[href*="/admin"]')).toHaveCount(0)
   await expect(page.locator('main nav a')).toHaveCount(4)
   await capture('member')
   if (browserName === 'chromium') await recordTabs(page, false)
@@ -279,6 +280,11 @@ test('workspace', async ({ page, browserName }) => {
   await verify(page)
   await page.setViewportSize({ width: 1440, height: 960 })
   await page.goto('/de')
+  await expect(page.locator('header a').filter({ hasText: 'Redaktion' })).toHaveCount(0)
+  await expect(page.getByRole('link', { name: 'Mein Bereich, angemeldet' })).toHaveAttribute(
+    'href',
+    '/de/admin',
+  )
   await page.getByRole('link', { name: 'Mein Bereich, angemeldet' }).click()
   await expect(page).toHaveURL(/\/de\/admin$/)
   await inspectLayout(page, 'admin')
@@ -295,6 +301,11 @@ test('workspace', async ({ page, browserName }) => {
     mobile.setDefaultTimeout(9000)
     await mobile.context().addCookies(await page.context().cookies())
     await mobile.goto('/de')
+    await expect(mobile.locator('header a').filter({ hasText: 'Redaktion' })).toHaveCount(0)
+    await expect(mobile.getByRole('link', { name: 'Mein Bereich, angemeldet' })).toHaveAttribute(
+      'href',
+      '/de/admin',
+    )
     await mobile.getByRole('link', { name: 'Mein Bereich, angemeldet' }).click()
     await expect(mobile).toHaveURL(/\/de\/admin$/)
     await expect(mobile).toHaveTitle('Heute · KatzenHerz Redaktion')
