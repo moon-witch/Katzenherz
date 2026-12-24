@@ -11,8 +11,20 @@ const de = {
   shelter: 'Einen warmen Platz schenken',
   thanks: 'Danke, dass du mit uns hilfst!',
   piroska:
-    'In Chania verteilt Piroska täglich Futter an rund 200 Katzen. Muss eine zum Tierarzt, nimmt sie sie auf dem Fahrrad mit.',
+    'In Chania verteilt Piroska täglich Futter an rund 200 Katzen. Auch zum Tierarzt geht es mit Piroska auf dem Fahrrad.',
   dora: 'Vor und nach jeder Schicht schaut Dora in der Katzenwohnung in Peristeri vorbei. Für manche ihrer chronisch kranken Schützlinge ist sie ein Zuhause fürs Leben.',
+  day: {
+    piroska: [
+      'Piroskas tägliche Runde',
+      'Neben ihrer Arbeit versorgt die 67-jährige Piroska auf Kreta mehr als 15 Katzenkolonien. Entdeckt sie einen Neuankömmling, organisiert sie möglichst bald einen Termin zur Kastration.',
+      'Kranke Katzen und besonders gefährdete Kitten nimmt Piroska mit nach Hause. Dort päppelt sie die Kleinen auf und sucht für sie ein Zuhause.',
+    ],
+    dora: [
+      'Ein Tag mit Dora',
+      'In einem Vorort von Athen hat Dora eigens eine Wohnung für rund 50 Katzen gemietet. Dort füttert sie ihre Schützlinge, macht sauber und gibt Medikamente. Viele brauchen dauerhaft Spezialfutter und tierärztliche Kontrollen.',
+      'Draussen warten in mehreren Kolonien noch rund 60 Katzen auf sie. Für die Kosten übernimmt Dora oft Extraschichten. Auch für verletzte Tiere und kleine Kitten findet sie Zeit.',
+    ],
+  },
   quote: 'Ihr sollt wissen, wem ihr helft und was eure Unterstützung bewirkt.',
   about: 'Mehr über uns',
   veranda: 'Ein Bettchen für Bandito',
@@ -29,6 +41,7 @@ const de = {
 export const homeCopy = {
   de: {
     ...de,
+    day: { ...de.day, dora: de.day.dora.map((line) => line.replace('Draussen', 'Draußen')) },
     bandito: de.bandito.replace('liess', 'ließ'),
     title: ['Ein kleines Herz.', 'Eine große Chance.'],
   },
@@ -46,6 +59,18 @@ export const homeCopy = {
     piroska:
       'In Chania, Piroska feeds around 200 cats every day. When one needs a vet, she takes them there by bicycle.',
     dora: 'Before and after each shift, Dora visits the flat she rents for cats in Peristeri. For some with chronic illnesses, it is a home for life.',
+    day: {
+      piroska: [
+        'On the rounds with Piroska',
+        'Alongside her job, 67-year-old Piroska looks after more than 15 colonies on Crete. When a new cat arrives, she arranges a neutering appointment as soon as possible.',
+        'She takes sick cats and vulnerable kittens home, nurses them back to health and looks for families to adopt them.',
+      ],
+      dora: [
+        'A day with Dora',
+        'In a suburb of Athens, Dora rents a flat for around 50 cats. She feeds them, cleans up and gives medication. Many need special food and regular vet visits for life.',
+        'Another 60 or so cats wait for her outdoors in several colonies. Dora often works extra shifts to cover the costs and still takes in injured cats and kittens.',
+      ],
+    },
     quote: 'We want you to know who you’re helping and what your support achieves.',
     about: 'More about us',
     veranda: 'A bed for Bandito',
@@ -72,6 +97,18 @@ export const homeCopy = {
     piroska:
       'Στα Χανιά η Πιρόσκα ταΐζει καθημερινά περίπου 200 γάτες. Όταν κάποια χρειάζεται κτηνίατρο, την πηγαίνει με το ποδήλατο.',
     dora: 'Πριν και μετά τη βάρδια της η Ντόρα επισκέπτεται το διαμέρισμα που νοικιάζει για τις γάτες στο Περιστέρι. Για κάποιες με χρόνιες παθήσεις είναι το παντοτινό τους σπίτι.',
+    day: {
+      piroska: [
+        'Η καθημερινή διαδρομή της Πιρόσκα',
+        'Παράλληλα με τη δουλειά της, η 67χρονη Πιρόσκα φροντίζει πάνω από 15 αποικίες στην Κρήτη. Για κάθε νέα γάτα κανονίζει το συντομότερο ραντεβού για στείρωση.',
+        'Παίρνει στο σπίτι της άρρωστες γάτες και ευάλωτα γατάκια, τα φροντίζει μέχρι να αναρρώσουν και ψάχνει οικογένειες για να τα υιοθετήσουν.',
+      ],
+      dora: [
+        'Μια μέρα με την Ντόρα',
+        'Σε ένα προάστιο της Αθήνας η Ντόρα νοικιάζει ένα διαμέρισμα για περίπου 50 γάτες. Τις ταΐζει, καθαρίζει και δίνει φάρμακα. Πολλές χρειάζονται ειδική τροφή και τακτικούς κτηνιατρικούς ελέγχους.',
+        'Έξω την περιμένουν ακόμα περίπου 60 γάτες σε διάφορες αποικίες. Η Ντόρα αναλαμβάνει συχνά επιπλέον βάρδιες για τα έξοδα και περιθάλπει τραυματισμένες γάτες και γατάκια.',
+      ],
+    },
     quote: 'Θέλουμε να ξέρετε ποιον βοηθάτε και τι πετυχαίνει η στήριξή σας.',
     about: 'Περισσότερα για εμάς',
     veranda: 'Ένα κρεβατάκι για τον Bandito',

@@ -185,6 +185,13 @@
           <strong>{person === 'piroska' ? 'Piroska · Chania' : 'Dora · Peristeri'}</strong>{copy[
             person
           ]}
+          <details>
+            <summary>{copy.day[person][0]}</summary>
+            <div>
+              <p>{copy.day[person][1]}</p>
+              <p>{copy.day[person][2]}</p>
+            </div>
+          </details>
         </figcaption>
       </figure>
     {/each}
@@ -410,7 +417,7 @@
     align-items: start;
   }
   .people > div {
-    align-self: center;
+    align-self: start;
   }
   .people figure {
     border: none;
@@ -425,6 +432,20 @@
     box-shadow: var(--kh-shadow-print);
     background: white;
   }
+  .people summary {
+    cursor: pointer;
+    color: var(--kh-text-accent);
+    padding-block: 12px;
+    font-weight: 700;
+    line-height: 1.35;
+  }
+  .people summary:hover {
+    color: var(--kh-palette-berry);
+  }
+  .people details p {
+    margin: 0 0 12px;
+  }
+
   .people figure:last-child img {
     rotate: 2deg;
   }

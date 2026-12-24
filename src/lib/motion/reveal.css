@@ -16,3 +16,11 @@
     --reveal-delay: 130ms;
   }
 }
+@media (prefers-reduced-motion: no-preference) {
+  .interactive-paper details[open] > div {
+    animation: kh-story 300ms ease-out;
+  }
+  .interactive-paper summary {
+    transition: color var(--kh-motion-feedback) ease;
+  }
+}
