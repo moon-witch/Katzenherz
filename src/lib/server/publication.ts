@@ -1,6 +1,6 @@
 import { error } from '@sveltejs/kit'
 import type { TransactionSql } from 'postgres'
-import { profileOptions } from './profileOptions'
+import { profileOptions, effectiveProfiles } from './profileOptions'
 import { findOption } from '../profileOptions'
 import { z } from 'zod'
 import {
@@ -49,7 +49,7 @@ export async function workingCopy(locals: App.Locals, id: string) {
   const [live] =
     await sql`select a.*,l.name as location,p.id as revision,p.story,p.alt,p.rights,r.asset,r.content
  from animals a join locations l on a."locationId"=l.id
- left join profiles p on p."animalId"=a.id and p.current left join profile_publications r on r.revision=p.id
+ left join profiles p on p."animalId"=a.id and p.current left join ${sql.unsafe(effectiveProfiles)} r on r.revision=p.id
  where a.id=${id} and not a.memorial`
   if (!draft && !live) error(404)
   const prior = live
@@ -124,7 +124,7 @@ export async function saveDraft(
     check((draft?.version ?? null) === version && (!draft || draft.base === base))
     await current(tx, id, base)
     const [prior] = base
-      ? await tx`select r.asset,r.content||jsonb_build_object('location',l.name) content from profile_publications r join animals a on a.id=${id} join locations l on l.id=a."locationId" where revision=${base}`
+      ? await tx`select r.asset,r.content||jsonb_build_object('location',l.name) content from ${tx.unsafe(effectiveProfiles)} r join animals a on a.id=${id} join locations l on l.id=a."locationId" where revision=${base}`
       : []
     const previous: Profile | undefined = draft?.content ?? prior?.content
     const choices = await profileOptions(tx)

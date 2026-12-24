@@ -1,3 +1,7 @@
+import { drizzle } from 'drizzle-orm/postgres-js'
+import { catalogue } from '../../src/lib/server/catalogue'
+import { workingCopy } from '../../src/lib/server/publication'
+import { blank } from '../../src/lib/profile'
 import { afterAll, expect, test } from 'vitest'
 import postgres from 'postgres'
 import { local } from '../../ops/local'
@@ -148,5 +152,75 @@ test('a location correction can be reversed for all live cats and drafts without
       content: { location: replacement, story: 'Keep' },
       approval: null,
     })
+  }
+})
+
+test('one option approval updates matching releases and preserves draft boundaries', async () => {
+  const ids = [crypto.randomUUID(), crypto.randomUUID(), crypto.randomUUID()]
+  const approval = crypto.randomUUID()
+  const initial = 'Test Gelasen'
+  for (const [i, id] of ids.entries()) {
+    const version = crypto.randomUUID(),
+      asset = crypto.randomUUID()
+    const content = {
+      ...blank,
+      name: 'Test ' + i,
+      location: 'Chania',
+      rights: true,
+      story: 'Live',
+      alt: 'Foto',
+      personality: initial,
+      translations: { en: { personality: 'Calm', story: 'Live', alt: 'Photo', caption: '' } },
+    }
+    await sql`insert into animals(id,name,sex,"locationId",listed) select ${id},${content.name},'w',id,true from locations where name='Chania'`
+    await sql`insert into profiles(id,"animalId",author,story,"publishedAt",current,rights,photo,alt,languages) values(${version},${id},${actor},'Live',now(),true,true,${version},'Foto','{"en":"approved"}')`
+    await sql`insert into profile_assets(id,author,animal,checksum)values(${asset},${actor},${id},${asset})`
+    await sql`insert into profile_publications(operation,revision,asset,content,review,request)values(gen_random_uuid(),${version},${asset},${sql.json(content)},'{}',gen_random_uuid())`
+    if (i < 2)
+      await sql`insert into profile_drafts(animal,author,base,content,asset,approval,review)values(${id},${actor},${version},${sql.json({ ...content, story: 'Private' })},${asset},${i ? approval : null},${i ? sql.json({ audience: 'public' }) : null})`
+  }
+  const locals = {
+    db: drizzle(sql),
+    editor: actor,
+    locale: 'de',
+    member: null,
+  } as unknown as App.Locals
+  const apply = async (prior: string, replacement: string, operation: string) => {
+    const rows = await affected(sql, 'personality', prior)
+    expect(rows).toHaveLength(5)
+    const f = new FormData()
+    for (const [key, value] of Object.entries({
+      prior,
+      replacement,
+      operation,
+      field: 'personality',
+      stamp: stamp(rows),
+    }))
+      f.set(key, value)
+    await sql.begin((tx) => maintain(tx, actor, f))
+  }
+  await apply(initial, 'Test Gelassen', 'correct')
+  for (const id of ids) {
+    expect((await catalogue(locals, { id }))[0]).toMatchObject({
+      personality: 'Test Gelassen',
+      story: 'Live',
+    })
+    expect((await catalogue({ ...locals, locale: 'en' }, { id }))[0].personality).toBe('Calm')
+  }
+  await apply('Test Gelassen', 'Neugierig', 'merge')
+  for (const [i, id] of ids.entries()) {
+    const copy = await workingCopy(locals, id)
+    expect(copy.prior?.personality).toBe('Neugierig')
+    expect(copy.content.personality).toBe('Neugierig')
+    expect(copy.content.story).toBe(i === 2 ? 'Live' : 'Private')
+    expect(Boolean(copy.approval)).toBe(i === 1)
+    expect(copy.approval).not.toBe(approval)
+    expect((await catalogue({ ...locals, locale: 'en' }, { id }))[0]).toMatchObject({
+      personality: 'Neugierig',
+      story: 'Live',
+    })
+    const [stored] =
+      await sql`select r.content from profile_publications r join profiles p on p.id=r.revision where p."animalId"=${id}`
+    expect(stored.content.personality).toBe(initial)
   }
 })

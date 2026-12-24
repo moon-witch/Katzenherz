@@ -1,3 +1,4 @@
+import { effectiveProfiles } from './profileOptions'
 import type { Locale } from '../i18n'
 import { searchSuffix, searchValues } from '../browse'
 import { sql, and, eq, isNotNull } from 'drizzle-orm'
@@ -54,12 +55,12 @@ export function catalogue({ db, member, locale, fixtures }: App.Locals, options:
       caption: sql<string | null>`coalesce((${translation})->>'caption',${r.content}->>'caption')`,
       personality: sql<
         string | null
-      >`coalesce((${translation})->>'personality',${r.content}->>'personality')`,
+      >`coalesce(nullif((${translation})->>'personality',''),${r.content}->>'personality')`,
       saved: sql<boolean>`${f.userId} is not null`,
     })
     .from(a)
     .innerJoin(p, eq(a.id, p.animalId))
-    .leftJoin(r, eq(r.revision, p.id))
+    .leftJoin(sql.raw(effectiveProfiles + ' as profile_publications'), eq(r.revision, p.id))
     .innerJoin(l, eq(a.locationId, l.id))
     .leftJoin(
       f,

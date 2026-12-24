@@ -63,10 +63,10 @@ export function confirmed(area: string, action: string, data: FormData): Message
     case 'maintain':
       return receipt(
         'Auswahlliste aktualisiert',
-        'Bisherige Profile bleiben bis zur jeweiligen Freigabe unverändert.',
+        data.get('operation') === 'retire'
+          ? 'Die Option wird nicht mehr angeboten. Bestehende Profile bleiben unverändert.'
+          : 'Die Änderung ist für alle betroffenen Profile freigegeben. Entwürfe bleiben privat.',
       )
-    case 'adjust':
-      return receipt('Profiländerung vorbereitet', 'Prüfe das Profil in allen Sprachen.')
     case 'reuse':
       return receipt(
         'Foto übernommen',

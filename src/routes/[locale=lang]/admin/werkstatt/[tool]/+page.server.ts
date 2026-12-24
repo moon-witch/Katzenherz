@@ -2,7 +2,7 @@ import { kinds } from '$lib/kaiWork'
 import { error, fail, isHttpError, redirect } from '@sveltejs/kit'
 import { z } from 'zod'
 import { addOption } from '$lib/server/profileOptions'
-import { routine, releaseHome, prepareHome, adjust, reuse, maintain } from '$lib/server/routine'
+import { routine, releaseHome, prepareHome, reuse, maintain } from '$lib/server/routine'
 import { donationAmount } from '$lib/server/quote'
 import { requireEditor } from '$lib/server/editor'
 import { archive, recoverPage, withdraw, schedule, provider } from '$lib/server/kaiWork'
@@ -146,7 +146,6 @@ const commands = {
   releaseHome: 'startseite',
   addOption: 'auswahl',
   maintain: 'auswahl',
-  adjust: 'auswahl',
   reuse: 'medien',
   withdraw: 'ruecknahme',
   archive: 'entwuerfe',
@@ -189,10 +188,6 @@ function command(action: keyof typeof commands): Actions[string] {
         } else if (action === 'maintain') {
           target = await maintain(tx, actor, form)
           next += '?entity=' + target
-        } else if (action === 'adjust') {
-          const id = z.uuid().safeParse(form.get('animal')).data ?? error(422)
-          target = await adjust(tx, actor, version, id)
-          next = '/katzen/' + id + '?optionsFrom=' + version
         } else if (action === 'reuse') {
           const saved = await reuse(tx, actor, form, locals.media)
           summary = saved.summary
@@ -259,7 +254,6 @@ export const actions = {
   releaseHome: command('releaseHome'),
   addOption: command('addOption'),
   maintain: command('maintain'),
-  adjust: command('adjust'),
   reuse: command('reuse'),
   archive: command('archive'),
   withdraw: command('withdraw'),

@@ -19,6 +19,7 @@
     locale: Locale
   } = $props()
   let reviewing = $state(true)
+  let replacement = $state('')
   let operation = $state('correct'),
     search = $state(''),
     target = $state(''),
@@ -141,9 +142,8 @@
 {:else if info.tool === 'auswahl'}
   {#if !entity}
     <p>
-      {info.field === 'location'
-        ? 'Korrekturen und Zusammenführungen gelten sofort für alle zugehörigen Katzen und Profilentwürfe. Geänderte Entwürfe brauchen eine neue Freigabe.'
-        : 'Bestehende Profile bleiben bis zur Einzelprüfung unverändert.'}
+      Eine Freigabe für alle betroffenen Profile. Korrekturen und Zusammenführungen gelten sofort.
+      Entwürfe bleiben privat und behalten ihren Prüfstatus.
     </p>
     <nav>
       {#each ['location', 'personality'] as const as key (key)}<a
@@ -195,7 +195,10 @@
             value={info.stamp}
           /><input type="hidden" name="prior" value={info.prior} />
           <label
-            >Änderung<select name="operation" bind:value={operation}
+            >Änderung<select
+              name="operation"
+              bind:value={operation}
+              onchange={() => (replacement = '')}
               ><option value="correct">Schreibweise korrigieren</option><option value="merge"
                 >Zusammenführen</option
               ><option value="retire">Nicht mehr anbieten</option></select
@@ -204,12 +207,13 @@
           {#if operation === 'correct'}<label
               >Neue Schreibweise<input
                 name="replacement"
+                bind:value={replacement}
                 required
                 maxlength={info.field === 'location' ? 100 : 200}
               /></label
             >
           {:else if operation === 'merge'}<label
-              >Zusammenführen mit<select name="replacement" required
+              >Zusammenführen mit<select name="replacement" bind:value={replacement} required
                 ><option value="">Ziel wählen</option
                 >{#each info.choices.filter((o) => o !== info.prior) as option (option)}<option
                     >{option}</option
@@ -219,13 +223,18 @@
           <ConfirmButton
             label="Liste ändern"
             value="maintain"
-            question={info.field === 'location' && operation !== 'retire'
-              ? 'Standort „' +
+            action={operation === 'retire' ? 'Nicht mehr anbieten' : 'Für alle freigeben'}
+            question={operation !== 'retire'
+              ? names[info.field] +
+                ' „' +
                 info.prior +
-                '“ in allen ' +
+                '“ durch „' +
+                replacement.trim() +
+                '“ ersetzen? ' +
                 info.rows.length +
-                ' Fassungen sofort ändern?'
-              : '„' + info.prior + '“ aus der bisherigen Auswahl entfernen?'}
+                (info.rows.length === 1 ? ' Fassung wird' : ' Fassungen werden') +
+                ' sofort aktualisiert. Nur diese Angabe wird freigegeben. Entwürfe bleiben privat.'
+              : '„' + info.prior + '“ nicht mehr anbieten? Bestehende Profile bleiben unverändert.'}
           />
         </form>
       </article>
@@ -243,19 +252,15 @@
       <p>Betroffene Fassungen zum Zeitpunkt der Änderung.</p>
       {#each log.affected as row (row.version)}<article>
           <b>{row.name} · {row.place}</b>
-          {#if log.field === 'location' && log.replacement}<small
-              >{row.draft ? 'Entwurf' : 'Profil'} · {log.replacement}</small
-            >{:else if !log.replacement || row.draft}<a
-              href={routePrefix() + '/admin/katzen/' + row.id + '?optionsFrom=' + log.id}
-              >Profil prüfen</a
-            >
-          {:else}<form method="POST" action="?/adjust">
-              <input type="hidden" name="version" value={log.id} /><input
-                type="hidden"
-                name="animal"
-                value={row.id}
-              /><button name="confirm" value="adjust">Änderung entwerfen</button>
-            </form>{/if}
+          <small
+            >{row.draft ? 'Entwurf' : 'Profil'} · {row.applied ||
+            (log.field === 'location' && log.replacement)
+              ? 'Aktualisiert'
+              : 'Zum Zeitpunkt der Änderung'}</small
+          >
+          <a href={routePrefix() + '/admin/katzen/' + row.id + '?optionsFrom=' + log.id}
+            >Profil ansehen</a
+          >
         </article>{:else}<p>Keine betroffenen Fassungen.</p>{/each}
     {/each}
   {/if}

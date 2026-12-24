@@ -3,7 +3,7 @@ import { error } from '@sveltejs/kit'
 import { z } from 'zod'
 import type { Story } from '../story'
 import { cleanOption, findOption, optionKey, type OptionField } from '../profileOptions'
-import { profileOptions } from './profileOptions'
+import { profileOptions, effectiveProfiles } from './profileOptions'
 import { profile } from '../profile'
 import { createHash } from 'node:crypto'
 
@@ -75,27 +75,36 @@ export async function releaseHome(tx: TransactionSql, actor: string, id: string)
 export async function affected(sql: Sql | TransactionSql, field: OptionField, prior: string) {
   const keys = new Set([optionKey(prior)])
   // Older spelling changes only modified the picker. Include their still-live aliases.
-  if (field === 'location') {
+  {
     const history =
-      await sql`select key,replacement from kai_options where field='location' order by created desc,id desc`
+      await sql`select key,replacement from kai_options where field=${field} order by created desc,id desc`
     for (const entry of history)
       if (entry.replacement && keys.has(optionKey(entry.replacement))) keys.add(entry.key)
-    for (const active of (await profileOptions(sql)).location)
+    for (const active of (await profileOptions(sql))[field])
       if (optionKey(active) !== optionKey(prior)) keys.delete(optionKey(active))
   }
   const rows = await sql<
-    { id: string; version: string; name: string; place: string; value: string; draft: boolean }[]
+    {
+      id: string
+      version: string
+      name: string
+      place: string
+      value: string
+      draft: boolean
+      applied?: boolean
+    }[]
   >`
  select animal::text id,version,coalesce(nullif(content->>'name',''),'Mitfutter-Katze') name,content->>'location' place,content->>${field}::text value,true draft from profile_drafts
  union all select a.id::text,coalesce(p.id,a.id),coalesce(a.name,'Mitfutter-Katze'),l.name,
  case when ${field}::text='location' then l.name else r.content->>'personality' end,false
- from animals a join locations l on a."locationId"=l.id left join profiles p on p."animalId"=a.id and p.current left join profile_publications r on r.revision=p.id
+ from animals a join locations l on a."locationId"=l.id left join profiles p on p."animalId"=a.id and p.current left join ${sql.unsafe(effectiveProfiles)} r on r.revision=p.id
  where ${field}::text='location' or not a.memorial
  order by name,id,version`
   return rows.filter((r) => r.value && keys.has(optionKey(r.value)))
 }
 export function stamp(rows: unknown) {
-  return createHash('sha256').update(JSON.stringify(rows)).digest('hex')
+  // Old picker-only confirmations cannot authorize a bulk change.
+  return createHash('sha256').update('bulk-options-v1:').update(JSON.stringify(rows)).digest('hex')
 }
 export async function maintain(tx: TransactionSql, actor: string, f: FormData) {
   await tx`select pg_advisory_xact_lock(hashtextextended('kai-options',9))`
@@ -109,7 +118,7 @@ export async function maintain(tx: TransactionSql, actor: string, f: FormData) {
       409,
       'Diese Option ist nicht mehr verfügbar. Öffne die Auswahlliste erneut und wähle den aktuellen Eintrag.',
     )
-  if (field === 'location') await tx`lock table profile_drafts, animals in share row exclusive mode`
+  await tx`lock table profile_drafts, animals in share row exclusive mode`
   const rows = await affected(tx, field, prior)
   if (stamp(rows) !== f.get('stamp'))
     error(
@@ -147,10 +156,25 @@ export async function maintain(tx: TransactionSql, actor: string, f: FormData) {
     const [place] =
       await tx`insert into locations(name) values(${replacement}) on conflict(name) do update set name=excluded.name returning id`
     const live = rows.filter((r) => !r.draft).map((r) => r.id)
-    const drafts = rows.filter((r) => r.draft && r.place !== replacement).map((r) => r.id)
+
     if (live.length) await tx`update animals set "locationId"=${place.id} where id in ${tx(live)}`
+  }
+  if (replacement) {
+    // Retain a completed review but rotate both tokens to reject stale previews.
+    // Never approve or publish any other edits in an unreviewed draft.
+    const drafts = rows.filter((r) => r.draft).map((r) => r.id)
     if (drafts.length)
-      await tx`update profile_drafts set content=jsonb_set(content,'{location}',to_jsonb(${replacement}::text)),version=gen_random_uuid(),approval=null,review=null,updated=clock_timestamp() where animal in ${tx(drafts)}`
+      await tx`update profile_drafts set
+      content=content || jsonb_build_object(${field}::text,${replacement}::text)
+        || case when ${field}::text='personality' and content ? 'translations' then
+           jsonb_build_object('translations',coalesce((select jsonb_object_agg(lang,
+             case when ${operation}::text='merge' then copy||'{"personality":""}'::jsonb
+                  when copy->>'personality'=content->>'personality' then copy||jsonb_build_object('personality',${replacement}::text)
+                  else copy end) from jsonb_each(content->'translations') t(lang,copy)),'{}'::jsonb))
+           else '{}'::jsonb end,
+      version=gen_random_uuid(),approval=case when approval is not null and review is not null then gen_random_uuid() end,
+      updated=clock_timestamp() where animal in ${tx(drafts)}`
+    for (const row of rows) row.applied = true
   }
   const [row] =
     await tx`insert into kai_options(created,actor,field,key,prior,replacement,operation,affected)values(clock_timestamp(),${actor},${field},${optionKey(prior)},${prior},${replacement},${operation},${JSON.stringify(rows)}::text::jsonb) returning id`
@@ -188,7 +212,7 @@ export async function reuse(
   const { id, kind } = dest
   await tx`select pg_advisory_xact_lock(hashtextextended(${id},${kind === 'profile' ? 0 : kind === 'story' ? 6 : 7}))`
   const [current] =
-    await tx`select case when kind='profile' then content||jsonb_build_object('location',(select l.name from animals a join locations l on a."locationId"=l.id where a.id=${id})) else content end content from kai_work where version=${target} and id=${id} and published is not null and status is distinct from 'Geschlossen' and status is distinct from 'Zurückgezogen'`
+    await tx`select case when kind='profile' then (select ep.content from ${tx.unsafe(effectiveProfiles)} ep where ep.revision=${target})||jsonb_build_object('location',(select l.name from animals a join locations l on a."locationId"=l.id where a.id=${id})) else content end content from kai_work where version=${target} and id=${id} and published is not null and status is distinct from 'Geschlossen' and status is distinct from 'Zurückgezogen'`
   if (!current || !current.content || (position && kind !== 'profile')) error(409)
   const content = current.content
   const gallery = content.gallery ?? []
@@ -240,25 +264,6 @@ type Change = {
   affected: Awaited<ReturnType<typeof affected>>
   created: string
 }
-export async function adjust(tx: TransactionSql, actor: string, change: string, id: string) {
-  const [row] = await tx<Change[]>`select * from kai_options where id=${change}`
-  if (!row?.replacement || !(await profileOptions(tx))[row.field].includes(row.replacement))
-    error(409)
-  const item = row.affected.find((a) => !a.draft && a.id === id)
-  if (!item) error(409)
-  await tx`select pg_advisory_xact_lock(hashtextextended(${id},0))`
-  const [live] =
-    await tx`select r.content||jsonb_build_object('location',l.name) content,r.asset from profile_publications r join profiles p on p.id=r.revision join animals a on a.id=p."animalId" join locations l on l.id=a."locationId" where p.current and p.id=${item.version} and a.id=${id} and not a.memorial for update of a`
-  if (!live || live.content[row.field] !== item.value) error(409)
-  const content = profile.parse({ ...live.content, [row.field]: row.replacement })
-  if (row.field === 'personality')
-    for (const t of Object.values(content.translations)) if (t) t.personality = ''
-  const [draft] =
-    await tx`insert into profile_drafts(animal,author,base,content,asset)values(${id},${actor},${item.version},${JSON.stringify(content)}::text::jsonb,${live.asset}) on conflict do nothing returning version`
-  if (!draft) error(409)
-  return draft.version as string
-}
-
 export async function preview(sql: Sql, actor: string, id: string) {
   const [row] = await sql<
     { selection: Selection; previous: string | null; published: string | null }[]

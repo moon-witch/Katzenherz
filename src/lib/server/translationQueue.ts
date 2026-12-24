@@ -1,3 +1,4 @@
+import { effectiveProfiles } from './profileOptions'
 import type { Sql } from 'postgres'
 import { error } from '@sveltejs/kit'
 import { association, type Section } from '../association'
@@ -6,13 +7,16 @@ import { alternatives } from '../profile'
 import type { Copies } from '../translation'
 
 export async function queue(sql: Sql, actor: string, version: string | null = null) {
-  const rows = await sql<(Work & { content: Copy; baseline: Copy | null })[]>`
- select w.* from kai_work w where (w.author=${actor} or w.published is not null)
+  const rows = await sql<
+    (Work & { content: Copy; baseline: Copy | null; effective: Copy | null })[]
+  >`
+ select w.*,ep.content as effective from kai_work w left join ${sql.unsafe(effectiveProfiles)} ep on w.kind='profile' and w.published is not null and ep.revision=w.version where (w.author=${actor} or w.published is not null)
  and (${version}::uuid is null or w.version=${version}) and w.kind<>'reply'
  and w.status is distinct from 'Zurückgezogen' and w.status is distinct from 'Geschlossen'
  and (w.kind<>'update' or exists(select from supporter_updates u where u.version=w.version and u.author=${actor} and u.recipient is null and u.discarded is null and u.published is null))
  order by w.changed desc,w.version`
-  return Array.from(rows).flatMap(({ content, baseline, ...r }) => {
+  return Array.from(rows).flatMap(({ content, baseline, effective, ...r }) => {
+    if (effective) content = effective
     const first =
       r.kind === 'page' && !baseline
         ? Object.fromEntries(

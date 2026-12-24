@@ -55,7 +55,7 @@ export const tasks = {
     ...tool('katzen', 'Ausgeblendete Katzen anzeigen', 'filter'),
     path: '/katzen?hidden=1',
   },
-  options: tool('auswahl', 'Profiloptionen pflegen', 'addOption', 'maintain', 'adjust'),
+  options: tool('auswahl', 'Profiloptionen pflegen', 'addOption', 'maintain'),
   media: tool('medien', 'Fotos wiederverwenden', 'reuse'),
   lookup: tool('suche', 'Artikel oder Aktion suchen', 'filter'),
   withdrawal: tool('ruecknahme', 'Veröffentlichung zurückziehen', 'withdraw'),
