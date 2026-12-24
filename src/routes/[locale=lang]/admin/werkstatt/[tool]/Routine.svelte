@@ -136,7 +136,11 @@
   {/if}
 {:else if info.tool === 'auswahl'}
   {#if !entity}
-    <p>Ändere die Auswahlliste. Bestehende Profile bleiben bis zur Einzelprüfung unverändert.</p>
+    <p>
+      {info.field === 'location'
+        ? 'Korrekturen und Zusammenführungen gelten sofort für alle zugehörigen Katzen und Profilentwürfe. Geänderte Entwürfe brauchen eine neue Freigabe.'
+        : 'Bestehende Profile bleiben bis zur Einzelprüfung unverändert.'}
+    </p>
     <nav>
       {#each ['location', 'personality'] as const as key (key)}<a
           aria-current={info.field === key ? 'true' : undefined}
@@ -175,9 +179,11 @@
     {#if reviewing && info.choices.includes(info.prior)}
       <article>
         <strong>{info.prior} · {info.rows.length} Fassungen</strong>
-        {#each info.rows as row (row.version)}<small
-            >{row.name} · {row.place} · {row.draft ? 'Entwurf' : 'Profil'}</small
-          >{/each}
+        <details>
+          <summary>Verwendung anzeigen</summary>{#each info.rows as row (row.version)}<small
+              >{row.name} · {row.place} · {row.draft ? 'Entwurf' : 'Profil'}</small
+            >{/each}
+        </details>
         <form method="POST" action="?/maintain">
           <input type="hidden" name="field" value={info.field} /><input
             type="hidden"
@@ -209,7 +215,13 @@
           <ConfirmButton
             label="Liste ändern"
             value="maintain"
-            question={'„' + info.prior + '“ aus der bisherigen Auswahl entfernen?'}
+            question={info.field === 'location' && operation !== 'retire'
+              ? 'Standort „' +
+                info.prior +
+                '“ in allen ' +
+                info.rows.length +
+                ' Fassungen sofort ändern?'
+              : '„' + info.prior + '“ aus der bisherigen Auswahl entfernen?'}
           />
         </form>
       </article>
@@ -224,13 +236,12 @@
     {#each info.log.filter((l) => l.id === entity) as log (log.id)}
       <a href={path + '?field=' + log.field}>Zurück zur Auswahlliste</a>
       <strong>{log.prior} → {log.replacement ?? 'Stillgelegt'}</strong>
-      <p>
-        Betroffene Fassungen zum Zeitpunkt der Änderung. Vorhandene Entwürfe werden nicht
-        überschrieben.
-      </p>
+      <p>Betroffene Fassungen zum Zeitpunkt der Änderung.</p>
       {#each log.affected as row (row.version)}<article>
           <b>{row.name} · {row.place}</b>
-          {#if !log.replacement || row.draft}<a
+          {#if log.field === 'location' && log.replacement}<small
+              >{row.draft ? 'Entwurf' : 'Profil'} · {log.replacement}</small
+            >{:else if !log.replacement || row.draft}<a
               href={'/' + locale + '/admin/katzen/' + row.id + '?optionsFrom=' + log.id}
               >Profil prüfen</a
             >

@@ -5,9 +5,10 @@ export const load: PageServerLoad = async ({ locals, params }) => {
   const place = params.place
   const locations =
     place === 'chania' ? ['Chania', 'Chania auf Kreta'] : ['Peristeri', 'Peristeri bei Athen']
-  const cats = (await catalogue(locals, { places: locations, limit: 6 }))
-    .filter((c) => c.available && locations.includes(c.location))
-    .map((c) => ({ name: c.name || messages[locals.locale].colony, id: c.id }))
+  const cats = (await catalogue(locals, { places: locations, limit: 6 })).map((c) => ({
+    name: c.name || messages[locals.locale].colony,
+    id: c.id,
+  }))
   const rows = await locals.db.$client<
     { slug: string; title: string; fallback: boolean }[]
   >`select c.slug,coalesce(l.title,c.title) title,l.title is null and ${locals.locale}::text<>'de' as fallback

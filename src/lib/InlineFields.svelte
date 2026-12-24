@@ -121,6 +121,7 @@
             {#if f instanceof HTMLTextAreaElement}
               <textarea
                 lang={language}
+                data-mirror={f.name}
                 value={f.value}
                 rows={Math.min(f.rows, 6)}
                 maxlength={f.maxLength > 0 ? f.maxLength : undefined}
@@ -144,6 +145,7 @@
             {:else if f.type !== 'checkbox'}
               <input
                 lang={language}
+                data-mirror={f.name}
                 type={f.type}
                 min={f.min}
                 max={f.max}

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Spelling from './Spelling.svelte'
   import { confirmAction } from '$lib/confirmAction'
   import type { ProfileOptions } from './profileOptions'
   import { confirmed, selection, receipt as checkpoint } from './workflow'
@@ -766,6 +767,7 @@
           hidden={!!guide && !detail && !reviewingPage}
         >
           <card.View data={filtered ?? card.data} form={result} />
+          {#if guide && detail && !reviewingPage}<Spelling form={guide} {language} {busy} />{/if}
         </div>
       </div>
       {#if guide && !detail && !reviewingPage}

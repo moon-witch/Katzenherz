@@ -246,6 +246,11 @@ test('Kai release widgets and protected transitions', async ({ page, browserName
       (await sql`select content from kai_work where id=${entry}`)[0].content.translations.en.story,
     ).toBe('A test story')
     await open('entwuerfe')
+    await work.getByText('Auf diesem Gerät', { exact: true }).click()
+    await work.getByText('Lokale Notizen und Uploads öffnen').click()
+    await expect(panel.locator('.offline textarea')).toBeVisible()
+    await expect(panel.getByText('Abmelden')).toHaveCount(0)
+    await open('entwuerfe')
     const discard = work
       .locator('article')
       .filter({ hasText: 'Test Kai Sonne' })
@@ -280,6 +285,16 @@ test('Kai release widgets and protected transitions', async ({ page, browserName
     await expect(panel.getByText('✓ Zurückgezogen')).toBeVisible()
     await expect(panel.locator('[name=title]')).toHaveValue('Test Kai Sonne')
     expect(await sql`select from published_stories where entry=${entry}`).toHaveLength(0)
+    const storyField = panel.locator('.inlineEditor textarea[data-mirror=story]')
+    await storyField.fill('Eine Katzze')
+    await panel.getByRole('button', { name: /Katzze.*Katze.*Übernehmen/ }).click()
+    await expect(storyField).toHaveValue('Eine Katze')
+    const [withdrawal] =
+      await sql`select id from audit where action='kai-withdraw' and actor=${id} order by at desc limit 1`
+    await page.goto('/de/admin/verlauf?event=' + withdrawal.id)
+    const eventCard = page.locator('.highlight')
+    for (const text of ['Test Kai Sonne', 'Nur ein Test', 'Korrektur geöffnet', 'Blogeintrag'])
+      await expect(eventCard).toContainText(text)
     await page.setViewportSize({ width: 390, height: 844 })
     await open('wochenplan')
     await work.getByRole('spinbutton').fill('14')

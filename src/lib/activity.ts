@@ -31,6 +31,7 @@ const actions: Record<string, string> = {
   'page-propose': 'Webseitentext entworfen',
   'kai-compose': 'Startseite vorbereitet',
   'kai-releaseHome': 'Startseite freigegeben',
+  'profile-option-added': 'Profiloption hinzugefügt',
   'kai-maintain': 'Profiloption geändert',
   'kai-adjust': 'Profiloption im Entwurf ersetzt',
   'kai-reuse': 'Öffentliches Foto im Entwurf verwendet',

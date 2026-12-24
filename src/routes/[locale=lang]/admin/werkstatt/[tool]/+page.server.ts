@@ -1,3 +1,4 @@
+import { kinds } from '$lib/kaiWork'
 import { error, fail, isHttpError, redirect } from '@sveltejs/kit'
 import { z } from 'zod'
 import { addOption } from '$lib/server/profileOptions'
@@ -171,6 +172,7 @@ function command(action: keyof typeof commands): Actions[string] {
       await locals.db.$client.begin(async (tx) => {
         const actor = await requireEditor(tx, locals)
         let target = version
+        let summary: string | null = null
         if (action === 'compose') {
           target = await prepareHome(tx, actor, form)
           next += '?entity=' + target
@@ -197,10 +199,14 @@ function command(action: keyof typeof commands): Actions[string] {
           next = '/katzen/' + id + '?optionsFrom=' + version
         } else if (action === 'reuse') {
           const saved = await reuse(tx, actor, form, locals.media)
+          summary = saved.summary
           next = saved.path
           target = saved.source + ' → ' + saved.revision
         } else if (action === 'archive') {
-          await archive(tx, actor, version)
+          const [draft] =
+            await tx`select title from kai_work where version=${version} and author=${actor} and published is null`
+          const kind = await archive(tx, actor, version)
+          summary = kinds[kind] + ' · ' + draft.title
         } else if (action === 'recover') {
           const base = z.uuid().safeParse(form.get('base')).data ?? error(422)
           const draft = await recoverPage(tx, actor, version, base)
@@ -211,6 +217,10 @@ function command(action: keyof typeof commands): Actions[string] {
             z.string().trim().min(1).max(500).safeParse(form.get('reason')).data ?? error(422)
           const choice =
             z.enum(['hide', 'correct']).safeParse(form.get('choice')).data ?? error(422)
+          summary =
+            choice === 'correct'
+              ? 'Zurückgezogen und Korrektur geöffnet'
+              : 'Ohne Korrektur zurückgezogen'
           next = (await withdraw(tx, actor, version, reason, choice === 'correct')) ?? next
         } else {
           const ticket =
@@ -225,7 +235,7 @@ function command(action: keyof typeof commands): Actions[string] {
           )
           next += '?entity=' + version
         }
-        await tx`insert into audit(actor,action,target,request)values(${actor},${'kai-' + action},${target},${locals.requestId})`
+        await tx`insert into audit(actor,action,target,request,summary)values(${actor},${'kai-' + action},${target},${locals.requestId},${summary})`
       })
     } catch (e) {
       if (action === 'maintain' && (isHttpError(e, 409) || isHttpError(e, 422)))

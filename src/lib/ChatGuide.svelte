@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Spelling from './Spelling.svelte'
   import { getContext } from 'svelte'
   import ProfilePicker from './ProfilePicker.svelte'
   import { findOption, type ProfileOptions } from './profileOptions'
@@ -599,6 +600,15 @@
 </script>
 
 {#snippet preview()}
+  {#if !path.startsWith('/posteingang')}<Spelling
+      {form}
+      language={list ? editLanguage : language}
+      {busy}
+      onapply={() => {
+        version++
+        dirty()
+      }}
+    />{/if}
   {#if snippetFields}
     <SearchPreview
       heading={snippetFields.heading}

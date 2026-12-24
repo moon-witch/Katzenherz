@@ -476,6 +476,9 @@ test('workspace', async ({ page, browserName }) => {
     await mobile.setViewportSize({ width: 390, height: 844 })
     await detailForm.getByLabel('Zum Abschnitt').selectOption({ label: 'Profiltext' })
     await expect(detailForm.getByRole('heading', { name: 'Profiltext' })).toBeFocused()
+    await expect(detailForm.getByRole('heading', { name: 'Profiltext' })).toBeInViewport({
+      ratio: 1,
+    })
     await mobile.locator('#assistant [name=name]').fill('Testprofil')
     const card = mobile.locator('#assistant')
     await card.getByText('KI-Hilfe für Titel und Text', { exact: false }).click()

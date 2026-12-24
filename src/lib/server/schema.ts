@@ -172,6 +172,7 @@ export const throttle = pgTable('throttle', {
   expires: time().notNull(),
 })
 export const audit = pgTable('audit', {
+  summary: text(),
   id: id(),
   actor: owner(),
   action: text().notNull(),

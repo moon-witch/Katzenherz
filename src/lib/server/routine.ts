@@ -73,14 +73,26 @@ export async function releaseHome(tx: TransactionSql, actor: string, id: string)
   await tx`update kai_compositions set published=clock_timestamp() where id=${id}`
 }
 export async function affected(sql: Sql | TransactionSql, field: OptionField, prior: string) {
+  const keys = new Set([optionKey(prior)])
+  // Older spelling changes only modified the picker. Include their still-live aliases.
+  if (field === 'location') {
+    const history =
+      await sql`select key,replacement from kai_options where field='location' order by created desc,id desc`
+    for (const entry of history)
+      if (entry.replacement && keys.has(optionKey(entry.replacement))) keys.add(entry.key)
+    for (const active of (await profileOptions(sql)).location)
+      if (optionKey(active) !== optionKey(prior)) keys.delete(optionKey(active))
+  }
   const rows = await sql<
     { id: string; version: string; name: string; place: string; value: string; draft: boolean }[]
   >`
- select id,version,coalesce(nullif(content->>'name',''),'Mitfutter-Katze') name,content->>'location' place,content->>${field}::text value,published is null draft from kai_work where kind='profile'
- union all select p."animalId"::text,p.id,coalesce(a.name,'Mitfutter-Katze'),r.content->>'location',r.content->>${field}::text,false
- from profiles p join animals a on a.id=p."animalId" join profile_publications r on r.revision=p.id join profile_drafts d on d.animal=a.id where p.current
+ select animal::text id,version,coalesce(nullif(content->>'name',''),'Mitfutter-Katze') name,content->>'location' place,content->>${field}::text value,true draft from profile_drafts
+ union all select a.id::text,coalesce(p.id,a.id),coalesce(a.name,'Mitfutter-Katze'),l.name,
+ case when ${field}::text='location' then l.name else r.content->>'personality' end,false
+ from animals a join locations l on a."locationId"=l.id left join profiles p on p."animalId"=a.id and p.current left join profile_publications r on r.revision=p.id
+ where ${field}::text='location' or not a.memorial
  order by name,id,version`
-  return rows.filter((r) => r.value && optionKey(r.value) === optionKey(prior))
+  return rows.filter((r) => r.value && keys.has(optionKey(r.value)))
 }
 export function stamp(rows: unknown) {
   return createHash('sha256').update(JSON.stringify(rows)).digest('hex')
@@ -97,6 +109,7 @@ export async function maintain(tx: TransactionSql, actor: string, f: FormData) {
       409,
       'Diese Option ist nicht mehr verfügbar. Öffne die Auswahlliste erneut und wähle den aktuellen Eintrag.',
     )
+  if (field === 'location') await tx`lock table profile_drafts, animals in share row exclusive mode`
   const rows = await affected(tx, field, prior)
   if (stamp(rows) !== f.get('stamp'))
     error(
@@ -127,17 +140,17 @@ export async function maintain(tx: TransactionSql, actor: string, f: FormData) {
             match +
             '“ als Ziel.',
         )
-      if (
-        optionKey(prior) !== optionKey(replacement) &&
-        (await tx`select from kai_options where field=${field} and key=${optionKey(replacement)}`)
-          .length
-      )
-        error(
-          409,
-          'Diese Bezeichnung wurde früher ersetzt oder stillgelegt. Prüfe „Bisherige Änderungen“ und wähle eine andere Schreibweise.',
-        )
       await tx`insert into profile_options(field,key,value)values(${field},${optionKey(replacement)},${replacement}) on conflict(field,key) do update set value=excluded.value`
     }
+  }
+  if (field === 'location' && replacement && rows.length) {
+    const [place] =
+      await tx`insert into locations(name) values(${replacement}) on conflict(name) do update set name=excluded.name returning id`
+    const live = rows.filter((r) => !r.draft).map((r) => r.id)
+    const drafts = rows.filter((r) => r.draft && r.place !== replacement).map((r) => r.id)
+    if (live.length) await tx`update animals set "locationId"=${place.id} where id in ${tx(live)}`
+    if (drafts.length)
+      await tx`update profile_drafts set content=jsonb_set(content,'{location}',to_jsonb(${replacement}::text)),version=gen_random_uuid(),approval=null,review=null,updated=clock_timestamp() where animal in ${tx(drafts)}`
   }
   const [row] =
     await tx`insert into kai_options(created,actor,field,key,prior,replacement,operation,affected)values(clock_timestamp(),${actor},${field},${optionKey(prior)},${prior},${replacement},${operation},${JSON.stringify(rows)}::text::jsonb) returning id`
@@ -170,12 +183,12 @@ export async function reuse(
     Photo[]
   >`select * from kai_photos where version=${version} and slot=${slot}`
   const [dest] =
-    await tx`select id,kind from kai_work where version=${target} and published is not null and kind in ('story','campaign','profile') and status is distinct from 'Geschlossen' and status is distinct from 'Zurückgezogen'`
+    await tx`select id,kind,title from kai_work where version=${target} and published is not null and kind in ('story','campaign','profile') and status is distinct from 'Geschlossen' and status is distinct from 'Zurückgezogen'`
   if (!dest || !photo) error(409)
   const { id, kind } = dest
   await tx`select pg_advisory_xact_lock(hashtextextended(${id},${kind === 'profile' ? 0 : kind === 'story' ? 6 : 7}))`
   const [current] =
-    await tx`select content from kai_work where version=${target} and id=${id} and published is not null and status is distinct from 'Geschlossen' and status is distinct from 'Zurückgezogen'`
+    await tx`select case when kind='profile' then content||jsonb_build_object('location',(select l.name from animals a join locations l on a."locationId"=l.id where a.id=${id})) else content end content from kai_work where version=${target} and id=${id} and published is not null and status is distinct from 'Geschlossen' and status is distinct from 'Zurückgezogen'`
   if (!current || !current.content || (position && kind !== 'profile')) error(409)
   const content = current.content
   const gallery = content.gallery ?? []
@@ -214,6 +227,7 @@ export async function reuse(
     path:
       '/' + (kind === 'profile' ? 'katzen' : kind === 'story' ? 'inhalte' : 'aktionen') + '/' + id,
     revision,
+    summary: photo.title + ' → ' + dest.title,
     source: version + '/' + slot,
   }
 }
@@ -234,7 +248,7 @@ export async function adjust(tx: TransactionSql, actor: string, change: string, 
   if (!item) error(409)
   await tx`select pg_advisory_xact_lock(hashtextextended(${id},0))`
   const [live] =
-    await tx`select r.content,r.asset from profile_publications r join profiles p on p.id=r.revision join animals a on a.id=p."animalId" where p.current and p.id=${item.version} and a.id=${id} and not a.memorial for update of a`
+    await tx`select r.content||jsonb_build_object('location',l.name) content,r.asset from profile_publications r join profiles p on p.id=r.revision join animals a on a.id=p."animalId" join locations l on l.id=a."locationId" where p.current and p.id=${item.version} and a.id=${id} and not a.memorial for update of a`
   if (!live || live.content[row.field] !== item.value) error(409)
   const content = profile.parse({ ...live.content, [row.field]: row.replacement })
   if (row.field === 'personality')

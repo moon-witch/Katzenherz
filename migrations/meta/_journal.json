@@ -267,6 +267,13 @@
       "when": 1798020772812,
       "tag": "0037_option_history",
       "breakpoints": true
+    },
+    {
+      "idx": 38,
+      "version": "7",
+      "when": 1798020772813,
+      "tag": "0038_activity_summary",
+      "breakpoints": true
     }
   ]
 }

@@ -26,6 +26,18 @@ importers:
       better-auth:
         specifier: 1.7.31
         version: 1.7.31(@sveltejs/kit@2.70.4(@sveltejs/vite-plugin-svelte@6.2.4(svelte@5.63.0(@typescript-eslint/types@8.76.0))(vite@7.3.8(@types/node@22.20.8)(tsx@4.23.16)))(svelte@5.63.0(@typescript-eslint/types@8.76.0))(typescript@5.9.3)(vite@7.3.8(@types/node@22.20.8)(tsx@4.23.16)))(drizzle-kit@0.31.11)(drizzle-orm@0.45.4(kysely@0.29.10)(postgres@4.3.0))(svelte@5.63.0(@typescript-eslint/types@8.76.0))(vitest@4.1.12(@types/node@22.20.8)(vite@7.3.8(@types/node@22.20.8)(tsx@4.23.16)))
+      dictionary-de:
+        specifier: ^3.0.0
+        version: 3.0.0
+      dictionary-de-ch:
+        specifier: ^3.0.0
+        version: 3.0.0
+      dictionary-el:
+        specifier: ^4.0.0
+        version: 4.0.0
+      dictionary-en:
+        specifier: ^4.0.0
+        version: 4.0.0
       diff:
         specifier: ^8.0.4
         version: 8.0.4
@@ -38,6 +50,9 @@ importers:
       nodemailer:
         specifier: 10.6.10
         version: 10.6.10
+      nspell:
+        specifier: ^2.1.5
+        version: 2.1.5
       openai:
         specifier: 7.80.0
         version: 7.80.0(@aws-sdk/credential-provider-node@3.973.2)(@smithy/signature-v4@5.7.6)(zod@4.6.7)
@@ -69,6 +84,9 @@ importers:
       '@types/nodemailer':
         specifier: 8.0.2
         version: 8.0.2
+      '@types/nspell':
+        specifier: ^2.1.6
+        version: 2.1.6
       dotenv:
         specifier: 18.0.10
         version: 18.0.10
@@ -1340,6 +1358,9 @@ packages:
   '@types/nodemailer@8.0.2':
     resolution: {integrity: sha512-c7M5ox8p0nEOfbJ2E9Qcmt8/QCu/VzsiAhzBiZbvky2PhKZDHpKB3sQHBM5MEZNkCfBOaS6S9//AGPRTNB7IaA==}
 
+  '@types/nspell@2.1.6':
+    resolution: {integrity: sha512-PnWYqrBZhkKAreX2kIZDJcBeigZJzXC8VmSuNiXeILUNreczBZHLxGEv/pRT+zL8rsXLxT5bRbiIF9wuh6cGgg==}
+
   '@types/resolve@1.20.2':
     resolution: {integrity: sha512-60BCwRFOZCQhDncwQdxxeOEEkbc5dIMccYLwbxsS4TUNeVECQ/pBJ0j09mrHOl/JJvpRPGwO9SvE4nR2Nb/a4Q==}
 
@@ -1689,6 +1710,18 @@ packages:
   devalue@6.0.4:
     resolution: {integrity: sha512-8L3d5HaKt6/wnWKRtwmJu7qrLM6YiGb6mxktIFfgjQzQzIAR5vAZdHioZv/252Pp4SN/xu47oxe7RlwoZzWTTA==}
     engines: {node: '>=18'}
+
+  dictionary-de-ch@3.0.0:
+    resolution: {integrity: sha512-B1s1Go9GIfYkwZvlOFfXiB1BH1wFZPZhoADPvu45N1Q4qd5vAKMU1vH/x00j9p75ZQa6AB3XHbghOsPMQSVvMg==}
+
+  dictionary-de@3.0.0:
+    resolution: {integrity: sha512-0Xbq+YpWTscAL1e18aPPaqfG4goC2o9T595L/54v2OvOPC0/TJFFlclYanxuUoK73wutM5f9EgSuWGkvQXlOXw==}
+
+  dictionary-el@4.0.0:
+    resolution: {integrity: sha512-m8dWp+AIeGnUGBOBH7gx9YeQunMYdoKXKFvdSqzKPuJjz2Tb/pdW7oxG8lIKtASLHTCsf7RZoiuQbVRHJsSNCw==}
+
+  dictionary-en@4.0.0:
+    resolution: {integrity: sha512-3NHnE1uq33ZE/CIwaZ6gqxa4BnglHnxeAcTM0GJ7cmtRGcvX9InMK/IqLtYcUMFCUpUNgybH+DzkqdgAo3F1zg==}
 
   diff@8.0.4:
     resolution: {integrity: sha512-DPi0FmjiSU5EvQV0++GFDOJ9ASQUVFh5kD+OzOnYdi7n3Wpm9hWWGfB/O2blfHcMVTL5WkQXSnRiK9makhrcnw==}
@@ -2083,6 +2116,10 @@ packages:
     resolution: {integrity: sha512-0KI/607xoxSToH7GjN1FfSbLoU0+btTicjsQSWQlh/hZykN8KpmMf7uYwPW3R+akZ6R/w18ZlXSHBYXiYUPO3g==}
     engines: {node: '>= 0.10'}
 
+  is-buffer@2.0.5:
+    resolution: {integrity: sha512-i2R6zNFDwgEHJyQUtJEk0XFi1i0dPFn/oqjK3/vPCcDeJvW5NQ83V8QbicfF1SupOaB0h8ntgBC2YiE7dfyctQ==}
+    engines: {node: '>=4'}
+
   is-core-module@2.19.0:
     resolution: {integrity: sha512-9RFA8t3DI4yJRmG7MC+rbUmT7pRwW+YdIUdHqSmXgsjNdFNRqqWmlZm8iVxqL6SvuGXFK+MUhGZVPa68KUbZHw==}
     engines: {node: '>= 0.4'}
@@ -2224,6 +2261,9 @@ packages:
   nodemailer@10.6.10:
     resolution: {integrity: sha512-/KBL4vgOhNpd+PHMs/OgZlRE/wcuMi1yQGqL4vewNNqmDxmnHF4QIx7fTdNEOsTpF/HWQPFVvuekno2YQNfA2Q==}
     engines: {node: '>=20.0.0'}
+
+  nspell@2.1.5:
+    resolution: {integrity: sha512-PSStyugKMiD9mHmqI/CR5xXrSIGejUXPlo88FBRq5Og1kO5QwQ5Ilu8D8O5I/SHpoS+mibpw6uKA8rd3vXd2Sg==}
 
   object-assign@4.1.1:
     resolution: {integrity: sha512-rJgTQnkUnH1sFw8yT6VSU3zD3sWmu6sZhIseY8VX+GRu3P6F7Fu+JNDoXfklElbLJSnc3FUQHVe4cU5hj+BcUg==}
@@ -3813,6 +3853,10 @@ snapshots:
     dependencies:
       '@types/node': 22.20.8
 
+  '@types/nspell@2.1.6':
+    dependencies:
+      '@types/node': 22.20.8
+
   '@types/resolve@1.20.2': {}
 
   '@typescript-eslint/eslint-plugin@8.76.0(@typescript-eslint/parser@8.76.0(eslint@9.39.5)(typescript@5.9.3))(eslint@9.39.5)(typescript@5.9.3)':
@@ -4147,6 +4191,14 @@ snapshots:
   devalue@5.9.4: {}
 
   devalue@6.0.4: {}
+
+  dictionary-de-ch@3.0.0: {}
+
+  dictionary-de@3.0.0: {}
+
+  dictionary-el@4.0.0: {}
+
+  dictionary-en@4.0.0: {}
 
   diff@8.0.4: {}
 
@@ -4546,6 +4598,8 @@ snapshots:
 
   ipaddr.js@1.9.1: {}
 
+  is-buffer@2.0.5: {}
+
   is-core-module@2.19.0:
     dependencies:
       hasown: 2.0.4
@@ -4653,6 +4707,10 @@ snapshots:
       content-type: 2.1.0
 
   nodemailer@10.6.10: {}
+
+  nspell@2.1.5:
+    dependencies:
+      is-buffer: 2.0.5
 
   object-assign@4.1.1: {}
 

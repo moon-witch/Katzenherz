@@ -71,10 +71,12 @@ export function catalogue({ db, member, locale, fixtures }: App.Locals, options:
         options.availableOnly ? eq(a.available, true) : undefined,
         options.id ? eq(a.id, options.id) : undefined,
         options.featured ? sql`${rank}>0 and ${a.available} and ${p.photo} is not null` : undefined,
-        options.places ? sql`${a.available} and ${l.name} in ${options.places}` : undefined,
+        options.places
+          ? sql`${a.available} and lower(${l.name}) in ${options.places.map((place) => place.toLowerCase())}`
+          : undefined,
         v.q ? sql`strpos(lower(coalesce(${a.name},'')),lower(${v.q}))>0` : undefined,
         v.sex ? eq(a.sex, v.sex) : undefined,
-        v.location ? eq(l.name, v.location) : undefined,
+        v.location ? sql`lower(${l.name})=lower(${v.location})` : undefined,
         v.need ? sql`${v.need}=any(${a.needs})` : undefined,
         v.age
           ? sql`case when ${a.birth} is null then 'unknown' when ${age}<=5 then 'young' when ${age}<=9 then 'adult' else 'senior' end=${v.age}`

@@ -58,6 +58,17 @@
   }
   const descriptions: Record<string, string> = {
     'editor-verified': 'Die Anmeldung für die Redaktion wurde mit einem Passkey bestätigt.',
+    'profile-deleted':
+      'Das Profil samt Entwürfen und Versionen wurde entfernt. Es kann nicht wiederhergestellt werden.',
+    'settlement-review': 'Der Abgleich wurde angefordert. Die Berichte findest du unter Beiträge.',
+    'instagram-connect': 'Der Lesezugriff für den Import wurde eingerichtet.',
+    'instagram-capture': 'Der Beitrag wurde für die redaktionelle Prüfung erfasst.',
+    'kai-handoff':
+      'Der Fall wurde an den Zahlungsanbieter übergeben. Die Bestätigung steht zum Zeitpunkt der Übergabe noch aus.',
+    'kai-settle': 'Ein passender Anbieterbeleg wurde geprüft und zugeordnet.',
+    'kai-archive':
+      'Dieser Entwurf wurde verworfen. Bestehende Veröffentlichungen bleiben erhalten.',
+    suspend: 'Der Zugang zur Redaktion wurde gesperrt.',
     'key-added': 'Ein neuer Passkey wurde für deinen Redaktionszugang registriert.',
     'key-revoked': 'Dieser Passkey kann nicht mehr für die Anmeldung verwendet werden.',
     'enrol-authorised': 'Die Einrichtung eines Passkeys auf einem Gerät wurde freigegeben.',
@@ -95,7 +106,12 @@
       <div>
         <time>{exact.format(new Date(event.at))} · Zürich</time>
         <h2>{activity(event.action).label}</h2>
+        <small>Ausgeführt von {event.editor} · Vorgang {event.id.slice(-8)}</small>
         {#if !event.revision && event.title}<p>{event.title}</p>{/if}
+        {#if !event.revision && event.published}<p>
+            Veröffentlicht am {exact.format(new Date(event.published))}
+          </p>{/if}
+        {#each event.details as detail, i (i)}<p class="eventDetail">{detail}</p>{/each}
         {#if descriptions[event.action]}<p>{descriptions[event.action]}</p>{/if}
         {#if event.section}<a
             class="inline"
@@ -255,6 +271,10 @@
 </section>
 
 <style>
+  .eventDetail {
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+  }
   .ledger {
     container-type: inline-size;
     max-width: 980px;

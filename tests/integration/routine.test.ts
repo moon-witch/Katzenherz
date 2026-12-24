@@ -119,3 +119,34 @@ test('choice changes require a fresh usage check and retain the audit history', 
   for (const value of ['Ruhig', 'Gelassen', 'Freundlich']) expect(list).not.toContain(value)
   expect(await sql`select from kai_options where actor=${actor}`).toHaveLength(5)
 })
+test('a location correction can be reversed for all live cats and drafts without changing text', async () => {
+  const animal = crypto.randomUUID()
+  await sql`insert into locations(name) values('Chania') on conflict do nothing`
+  await sql`insert into animals(id,name,sex,"locationId",listed) select ${animal},'Test','w',id,false from locations where name='Chania'`
+  await sql`insert into profile_drafts(animal,author,approval,content)values(${animal},${actor},gen_random_uuid(),'{"location":"Chania","story":"Keep"}')`
+  for (const [prior, replacement] of [
+    ['Chania', 'Chaniaa'],
+    ['Chaniaa', 'chania'],
+    ['chania', 'Chania'],
+  ]) {
+    const fields = new FormData()
+    const rows = await affected(sql, 'location', prior)
+    for (const [k, v] of Object.entries({
+      field: 'location',
+      operation: 'correct',
+      prior,
+      replacement,
+      stamp: stamp(rows),
+    }))
+      fields.set(k, v)
+    await sql.begin((tx) => maintain(tx, actor, fields))
+    expect((await profileOptions(sql)).location).toContain(replacement)
+    const [live] =
+      await sql`select l.name,d.content,d.approval from animals a join locations l on a."locationId"=l.id join profile_drafts d on d.animal=a.id where a.id=${animal}`
+    expect(live).toMatchObject({
+      name: replacement,
+      content: { location: replacement, story: 'Keep' },
+      approval: null,
+    })
+  }
+})

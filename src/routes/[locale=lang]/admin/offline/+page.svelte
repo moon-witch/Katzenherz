@@ -393,7 +393,6 @@
         >
       {/if}
       <button class="link" onclick={checkSpace}>Speicher prüfen</button>
-      <a href={'/' + data.locale + '/anmelden'}>Abmelden</a>
     </section>
   </div>
 {/if}

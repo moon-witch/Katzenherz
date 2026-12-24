@@ -53,17 +53,19 @@ export async function workingCopy(locals: App.Locals, id: string) {
   if (!draft && !live) error(404)
   const prior = live
     ? profile.parse(
-        live.content ?? {
-          ...blank,
-          ...live,
-          name: live.name ?? '',
-          birth: live.birth ?? '',
-          story: live.story ?? '',
-          alt: live.alt ?? '',
-          rights: !!live.rights,
-          care: live.needs.includes('care'),
-          colony: live.needs.includes('colony'),
-        },
+        live.content
+          ? { ...live.content, location: live.location }
+          : {
+              ...blank,
+              ...live,
+              name: live.name ?? '',
+              birth: live.birth ?? '',
+              story: live.story ?? '',
+              alt: live.alt ?? '',
+              rights: !!live.rights,
+              care: live.needs.includes('care'),
+              colony: live.needs.includes('colony'),
+            },
       )
     : null
   return {
@@ -120,7 +122,7 @@ export async function saveDraft(
     check((draft?.version ?? null) === version && (!draft || draft.base === base))
     await current(tx, id, base)
     const [prior] = base
-      ? await tx`select asset,content from profile_publications where revision=${base}`
+      ? await tx`select r.asset,r.content||jsonb_build_object('location',l.name) content from profile_publications r join animals a on a.id=${id} join locations l on l.id=a."locationId" where revision=${base}`
       : []
     const previous: Profile | undefined = draft?.content ?? prior?.content
     const choices = await profileOptions(tx)

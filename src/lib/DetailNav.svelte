@@ -6,13 +6,22 @@
     sections = Array.from(form.querySelectorAll<HTMLElement>('h2,legend'))
   })
   function jump(control: HTMLSelectElement) {
-    const heading = sections[control.selectedIndex - 1]
+    if (!control.value) return
+    const heading = sections[Number(control.value)]
     if (!heading) return
     control.selectedIndex = 0
+    for (let node = heading.parentElement; node && node !== form; node = node.parentElement)
+      if (node instanceof HTMLDetailsElement) node.open = true
+    const container = control.closest('.taskcard')
     heading.tabIndex = -1
     heading.focus({ preventScroll: true })
-    heading.scrollIntoView({
-      block: 'start',
+    if (!container) return heading.scrollIntoView()
+    container.scrollTo({
+      top:
+        container.scrollTop +
+        heading.getBoundingClientRect().top -
+        container.getBoundingClientRect().top -
+        16,
       behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
     })
   }
@@ -21,7 +30,8 @@
 {#if sections.length > 1}
   <select aria-label="Zum Abschnitt" onchange={(e) => jump(e.currentTarget)}>
     <option value="">Zum Abschnitt …</option>
-    {#each sections as heading, i (i)}<option value={i}>{heading.textContent}</option>{/each}
+    {#each sections as heading, i (i)}<option value={String(i)}>{heading.textContent}</option
+      >{/each}
   </select>
 {/if}
 

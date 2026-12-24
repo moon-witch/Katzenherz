@@ -61,7 +61,9 @@
       <form method="GET">
         {#if data.tool === 'entwuerfe'}
           <label
-            >Gespeicherte Entwürfe<select name="kind"
+            >Gespeicherte Entwürfe<select
+              onchange={(e) => e.currentTarget.form?.requestSubmit()}
+              name="kind"
               ><option value="">Alle Arten</option
               >{#each Object.entries(kinds) as [key, title] (key)}<option
                   value={key}
@@ -80,14 +82,14 @@
             /></label
           >
         {/if}
-        <button class="chip">{data.tool === 'entwuerfe' ? 'Filtern' : 'Suchen'}</button>
+        {#if data.tool !== 'entwuerfe'}<button class="chip">Suchen</button>{/if}
       </form>
     {/if}
     {#if data.tool === 'suche' || data.tool === 'entwuerfe'}
       {#if data.tool === 'suche'}<small role="status"
           >{data.work.length === 1 ? '1 Eintrag' : data.work.length + ' Einträge'}</small
         >{/if}
-      {#each data.tool === 'suche' ? data.work.slice(0, limit) : data.work as r (r.version)}
+      {#each data.work.slice(0, limit) as r (r.version)}
         <article>
           <small
             >{kinds[r.kind]} · {r.kind !== 'page' && r.status
@@ -102,43 +104,48 @@
           {#if data.tool === 'suche'}
             <a href={base + editPath(r)}>{r.status === 'Geschlossen' ? 'Ansehen' : 'Bearbeiten'}</a>
           {:else}
-            <a href={base + resumePath(r)}
-              >{r.kind === 'reply'
-                ? 'Antwort prüfen'
-                : r.approval
-                  ? 'Zur Vorschau'
-                  : 'Zur Prüfung'}</a
-            >
-            <a href={base + editPath(r)}>Bearbeiten</a>
-            <form method="POST" action="?/archive">
-              <input type="hidden" name="version" value={r.version} />
-              <ConfirmButton
-                label="Verwerfen"
-                question={'Entwurf „' +
-                  r.title +
-                  '“ verwerfen? Veröffentlichungen bleiben erhalten.'}
-                value="archive"
-              />
-            </form>
+            <div class="draftActions">
+              <a href={base + resumePath(r)}
+                >{r.kind === 'reply'
+                  ? 'Antwort prüfen'
+                  : r.approval
+                    ? 'Zur Vorschau'
+                    : 'Zur Prüfung'}</a
+              >
+              <a href={base + editPath(r)}>Bearbeiten</a>
+              <form method="POST" action="?/archive">
+                <input type="hidden" name="version" value={r.version} />
+                <ConfirmButton
+                  label="Verwerfen"
+                  question={'Entwurf „' +
+                    r.title +
+                    '“ verwerfen? Veröffentlichungen bleiben erhalten.'}
+                  value="archive"
+                />
+              </form>
+            </div>
           {/if}
         </article>
       {:else}<p>Keine passenden Einträge.</p>{/each}
-      {#if data.tool === 'suche' && data.work.length > limit}<button
-          type="button"
-          class="chip"
-          onclick={() => (limit += 3)}>Mehr anzeigen ({data.work.length - limit})</button
+      {#if data.work.length > limit}<button type="button" class="chip" onclick={() => (limit += 3)}
+          >Mehr anzeigen ({data.work.length - limit})</button
         >{/if}
       {#if data.tool === 'entwuerfe'}
-        <h3>Auf diesem Gerät</h3>
-        <a href={base + '/offline'}>Lokale Notizen und Uploads öffnen</a>
-        <h3>Offene Chats</h3>
-        <small
-          >Hier kannst du auch noch nicht eingereichte Eingaben fortsetzen. Ein Chat ist kein
-          veröffentlichter Inhalt.</small
-        >
-        {#each data.chats as chat (chat.id)}<button class="chat" onclick={() => resume(chat.id)}
-            >{chat.title}<small>{date(chat.updated)}</small></button
-          >{:else}<p>Keine offenen Chats.</p>{/each}
+        <details>
+          <summary>Auf diesem Gerät</summary>
+          <p>Lokale Notizen für Paten-Updates erstellen oder die Übertragung fortsetzen.</p>
+          <a href={base + '/offline'}>Lokale Notizen und Uploads öffnen</a>
+        </details>
+        <details>
+          <summary>Offene Chats ({data.chats.length})</summary>
+          <small
+            >Hier kannst du auch noch nicht eingereichte Eingaben fortsetzen. Ein Chat ist kein
+            veröffentlichter Inhalt.</small
+          >
+          {#each data.chats as chat (chat.id)}<button class="chat" onclick={() => resume(chat.id)}
+              >{chat.title}<small>{date(chat.updated)}</small></button
+            >{:else}<p>Keine offenen Chats.</p>{/each}
+        </details>
       {/if}
     {:else if data.tool === 'ruecknahme'}
       {#each data.releases as r (r.version)}
@@ -195,8 +202,9 @@
       {:else}<p>Keine passende Veröffentlichung.</p>{/each}
     {:else if data.tool === 'seiten'}
       <p>
-        Wähle eine frühere Veröffentlichung. Die aktuelle Seite bleibt bis zur neuen Freigabe
-        online.
+        Bei jeder Veröffentlichung unter „Webseiten“ speichert Kai automatisch eine Version des
+        Seitentexts. Sobald du eine neuere Fassung veröffentlichst, kannst du die ältere hier als
+        Entwurf übernehmen. Die aktuelle Seite bleibt bis zur Freigabe online.
       </p>
       {#each data.pages as r (r.version)}
         <article>
@@ -373,6 +381,35 @@
 </section>
 
 <style>
+  .draftActions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 12px;
+    align-items: center;
+    font-size: 14px;
+  }
+  .draftActions form {
+    margin: 0;
+  }
+  .work details > summary::after {
+    content: '＋';
+    float: right;
+  }
+  .work details[open] > summary::after {
+    content: '−';
+  }
+  .work details > summary {
+    list-style: none;
+  }
+  .work details {
+    border-top: 1px solid var(--kh-border-divider);
+    padding-top: 6px;
+  }
+  .work details .chat {
+    width: 100%;
+    margin-top: 5px;
+  }
+
   .work article form[action='?/archive'] :global(button.pill) {
     background: transparent;
     color: var(--kh-palette-rose);
@@ -402,7 +439,7 @@
     text-align: left;
     color: inherit;
   }
-  .work :is(h2, h3, p) {
+  .work :is(h2, p) {
     margin: 0;
   }
   .work h2 {

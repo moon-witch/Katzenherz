@@ -218,6 +218,7 @@
   let starter: Recorder | undefined
   let restore = $state.raw<ChatRecord>()
   let saved = $state('')
+  let status = $derived(saved === 'Gespeichert' ? 'Chat gespeichert' : 'Chat wird gespeichert …')
   let issue = $state('')
   let chats = $state<Summary[]>([])
   let finished = $state(false)
@@ -968,9 +969,11 @@
       {/if}
       {#if saved && mode !== 'history'}
         {#if saved === 'Gespeichert' || saved === 'Speichert …'}
-          <span class="sync" role="status"
-            >{saved === 'Gespeichert' ? 'Chat gespeichert' : 'Chat wird gespeichert …'}</span
-          >
+          <span class="sync" role="status" title={status}>
+            <span class="syncLabel">{status}</span>
+            {#if saved === 'Gespeichert'}<Icon name="save" size={19} />{:else}<span class="saving"
+              ></span>{/if}
+          </span>
         {:else}
           <button class="sync" onclick={() => void flush()}>{saved}</button>
         {/if}
@@ -1382,6 +1385,40 @@
   }
   .stopTask:hover {
     text-decoration: underline;
+  }
+  span.sync {
+    display: grid;
+    place-items: center;
+    box-sizing: border-box;
+    width: 44px;
+    height: 32px;
+    padding: 0;
+    color: #34704c;
+  }
+  .syncLabel {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .saving {
+    width: 17px;
+    height: 17px;
+    border-radius: 50%;
+    border: 2px solid currentColor;
+    border-right-color: transparent;
+    animation: rotateSave 0.8s linear infinite;
+  }
+  @keyframes rotateSave {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .saving {
+      animation: none;
+    }
   }
   button.sync {
     min-height: 44px;
