@@ -4,6 +4,10 @@
 
 Local development and isolated staging are active. Production remains out of scope. The first local demonstration starts with a supervised editor passkey and a manually entered profile. A supporter can filter the catalogue, choose a heart, sign in with a Mailpit code, see the favourite in another authenticated context and remove it. A different account sees its own records only.
 
+## Staging readiness · 24 December 2026
+
+The admin activity feed needs migration 0038, which adds `audit.summary`. Staging reported 39 migrations after the repair. Before switching releases, compare the migration journal with the last verified deployment. When migrations are pending, run the staging image’s `node build/stage.mjs` once with the owner connection in an isolated migration job. Omit `--fixtures`. Check the applied count against `migrations/meta/_journal.json` and remove temporary migration credentials. The normal web and worker restart does not apply migrations. Verify `/healthz` and the admin activity feed under runtime permissions. Readiness now checks the dashboard column without fetching audit records.
+
 ## Language preferences and shared links · 24 December 2026
 
 Start at `/` to browse in German, Swiss Standard German, English or Greek without a language segment. The selector remembers the choice in `kh-locale` and returns to the same path, query and safe fragment. New visits default to German. Sharing a clean path lets each reader use their own preference. Explicit language paths remain valid, select that language and keep a stable address for bookmarks, email, canonical links and the sitemap. The installed app remembers the last URL style with `kh-clean`.
