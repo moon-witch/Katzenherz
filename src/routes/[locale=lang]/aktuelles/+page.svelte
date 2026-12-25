@@ -185,7 +185,10 @@
     <small role="status">{total} {t.count[total === 1 ? 0 : 1]}</small>
   </div>
   {#key key}
-    <div class="entries grid" {@attach reveal('.story:not(.memory),.support', true)}>
+    <div
+      class={['entries', 'grid', { pair: recent === 2 }]}
+      {@attach reveal('.story:not(.memory),.support', true)}
+    >
       {#each cards as item, i (item.kind + item.id)}
         {#if i === inviteAt && !data.q && !data.filter}
           <aside class="support">
@@ -557,6 +560,24 @@
   .end a,
   .end :global(svg) {
     color: var(--red);
+  }
+  @media (min-width: 1051px) {
+    .entries.pair {
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+    }
+    .entries.pair > .story {
+      grid-column: span 2;
+    }
+    .entries.pair > .story:nth-of-type(-n + 2) {
+      grid-column: span 3;
+    }
+    .entries.pair > .story:nth-of-type(-n + 2):not(.note) {
+      display: grid;
+      grid-template-columns: 42% 58%;
+    }
+    .entries.pair > .story:nth-of-type(-n + 2) :is(.crop, .crop img) {
+      height: 100%;
+    }
   }
   @media (max-width: 1050px) {
     .entries {

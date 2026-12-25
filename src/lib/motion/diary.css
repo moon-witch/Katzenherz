@@ -1,3 +1,14 @@
+/* WebKit anchors scrolling to the first visible card. Keep its reveal in place. */
+@keyframes diary-fade {
+  from {
+    opacity: 0.25;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .diary .entries [data-reveal] {
+    animation-name: diary-fade;
+  }
+}
 @keyframes diary-settle {
   from {
     rotate: -6deg;
