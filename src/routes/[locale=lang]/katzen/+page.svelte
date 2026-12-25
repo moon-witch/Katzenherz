@@ -98,11 +98,12 @@
   )
   let pick = $state<(typeof pool)[number]>()
   let card: HTMLDialogElement
-  function surprise() {
+  async function surprise() {
     const others = pool.filter((c) => c.id !== pick?.id)
     const options = others.length ? others : pool
     pick = options[Math.floor(Math.random() * options.length)]
-    card.showModal()
+    await tick()
+    if (card.isConnected && !card.open) card.showModal()
   }
   let message = $state('')
   let timer: ReturnType<typeof setTimeout>
@@ -696,6 +697,9 @@
     display: inline-flex;
     align-items: center;
   }
+  .quick > * {
+    flex: none;
+  }
   .quick a {
     color: inherit;
     background: var(--kh-surface-private);
@@ -888,6 +892,24 @@
     }
   }
   @media (max-width: 599px) {
+    .quick:not(:empty) {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 6px;
+      overflow: visible;
+    }
+    .quick > :is(a, button) {
+      white-space: normal;
+      text-align: center;
+      justify-content: center;
+      padding: 6px;
+      overflow-wrap: anywhere;
+    }
+    .quick > :only-child {
+      justify-self: start;
+      padding-inline: 16px;
+      grid-column: 1/-1;
+    }
     .grid {
       row-gap: 22px;
       margin-top: 6px;

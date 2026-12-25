@@ -45,6 +45,11 @@ test('Catalogue uses one stable result set for direct and legacy links, facets a
       await page.goto('/de/katzen')
       await page.waitForSelector('html[data-hydrated=true]')
       await page.evaluate(() => document.fonts.ready.then(() => true))
+      expect(
+        await page
+          .locator('.quick > *')
+          .evaluateAll((nodes) => nodes.every((n) => n.scrollWidth <= n.clientWidth + 1)),
+      ).toBe(true)
       const scroll = async (y: number) => page.evaluate((y) => scrollTo(0, y), y)
       const aligned = (shown: boolean) =>
         page.evaluate((shown) => {
