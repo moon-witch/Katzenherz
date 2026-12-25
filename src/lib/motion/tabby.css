@@ -1,6 +1,8 @@
 .tabby-stage {
   position: absolute;
   inset: 0;
+  /* Constrain the last measured width immediately when the viewport shrinks. */
+  max-width: 100vw;
   overflow: clip;
   z-index: 6;
   pointer-events: none;

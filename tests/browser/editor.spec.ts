@@ -1394,7 +1394,9 @@ async function reply(
   await editor.goto('/de/admin')
   await openTask(editor, '/de/admin/posteingang')
   await editor.locator('.taskcard a[href="' + detail + '"]').click()
-  await expect(editor.getByText(/Hat Elio einen Lieblingsplatz/)).toBeVisible()
+  await expect(
+    editor.getByRole('paragraph').filter({ hasText: /Hat Elio einen Lieblingsplatz/ }),
+  ).toBeVisible()
   for (const width of [1440, 320, 768, 1024, 390]) {
     await editor.setViewportSize({ width, height: width === 1440 ? 960 : 844 })
     await editor.evaluate(() => document.fonts.ready)
