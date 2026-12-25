@@ -134,9 +134,13 @@ test('W1 public screens fit the dock and help routes stay separate', async ({ pa
     'href',
     '/el/aktionen/winter',
   )
+  await expect(page.locator('.tabby')).toHaveCount(0)
+  await expect(page.locator('.questions summary')).toHaveCount(7)
+  await expect(page.locator('#aktionen [role=progressbar]').first()).toBeVisible()
+  await expect(page.locator('#ergebnisse .action')).toHaveCount(0)
   const links = page.locator('main .tiles a')
   await expect(links).toHaveCount(3)
-  for (const [i, key] of ['katzen', 'schenken', 'spenden'].entries())
+  for (const [i, key] of ['katzen', 'spenden', 'schenken'].entries())
     await expect(links.nth(i)).toHaveAttribute('href', '/el/' + key)
   await page.locator('main details:not(.archive) summary').last().press('Enter')
   await expect(page.locator('main details:not(.archive) a')).toHaveAttribute('href', '/el/kontakt')

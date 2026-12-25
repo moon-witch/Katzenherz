@@ -1,16 +1,36 @@
 <script lang="ts">
   import SearchHead from '$lib/SearchHead.svelte'
   import { archiveText } from '$lib/editorial/story'
-  import { journey } from '$lib/journey'
-  import { impact } from '$lib/impact'
+  import { journey, appeal, day } from '$lib/journey'
   import { page } from '$app/state'
   import { goto } from '$app/navigation'
   import { onMount } from 'svelte'
   import Association from '$lib/components/public/Association.svelte'
   import { association } from '$lib/association'
   import { giving } from '$lib/giving'
-  import Campaign from '$lib/components/giving/Campaign.svelte'
+  import { helpCopy } from '$lib/helpCopy'
+  import { homeCopy } from '$lib/homeCopy'
+  import { journal } from '$lib/homeJournal'
+  import { messages } from '$lib/i18n'
+  import Icon from '$lib/Icon.svelte'
+  import type { Campaign } from '$lib/server/content/campaigns'
+  import '$lib/motion/appeal.css'
   let { data } = $props()
+  const l = $derived(data.locale)
+  const g = $derived(giving[l])
+  const t = $derived(helpCopy[l])
+  const francs = $derived(
+    new Intl.NumberFormat(l, {
+      style: 'currency',
+      currency: 'CHF',
+      currencyDisplay: 'code',
+      minimumFractionDigits: 0,
+      maximumFractionDigits: 2,
+    }),
+  )
+  function progress(c: Campaign) {
+    return Math.max(0, Math.min(100, (c.total / c.target) * 100))
+  }
   let open = $derived(data.campaigns?.filter((c) => c.open) ?? [])
   let past = $derived(data.campaigns?.filter((c) => !c.open) ?? [])
   let results = $derived(['#ergebnisse', '#archive', '#archiv', '#results'].includes(page.url.hash))
@@ -33,89 +53,283 @@
   questions={association[data.locale].faq}
 />
 
-<Association section="helfen" locale={data.locale} revision={data.pages.helfen}>
+{#snippet fund(c: Campaign, item: ReturnType<typeof appeal>, percent: number)}
+  <section class={['fund', { done: !c.open, illustrated: item.src }]}>
+    {#if item.src}<img src={item.src} loading="lazy" alt={item.alt ?? ''} lang={item.lang} />{/if}
+    <div class="content">
+      <small>
+        {item.demo ? journey[l].demo + ' · ' : ''}{c.open ? g.by : g.closed}
+        {day(c, l)}
+        {item.lang !== l ? ' · ' + messages[l].fallback : ''}
+      </small>
+      <h2><a href={item.href} lang={item.lang}>{item.title}</a></h2>
+      <p lang={item.lang}>{item.purpose}</p>
+      <div class="meter">
+        <div class="numbers">
+          <strong>{francs.format(c.total / 100)}</strong><span
+            >{g.goal} {francs.format(c.target / 100)}</span
+          >
+        </div>
+        <div
+          class="appeal-track"
+          role="progressbar"
+          aria-label={g.goal + ' · ' + item.title}
+          aria-valuenow={percent}
+          aria-valuetext={new Intl.NumberFormat(l, {
+            style: 'percent',
+            maximumFractionDigits: 1,
+          }).format(percent / 100)}
+          style:--raised={percent + '%'}
+        >
+          <div><span><Icon name="paw" size={16} /></span></div>
+        </div>
+        {#if c.total > 0}<span class="thanks"
+            >{c.total >= c.target ? journal[l].reached : homeCopy[l].thanks}</span
+          >{/if}
+        {#if c.open}<a
+            class="action"
+            href={item.href + '#donation'}
+            aria-label={journey[l].give + ' · ' + item.title}>{journey[l].give}</a
+          >
+        {:else if data.updates[c.id]}
+          <a class="report" href={data.prefix + '/aktuelles/' + data.updates[c.id].entry}
+            ><span lang={data.updates[c.id].language}>{data.updates[c.id].title}</span><Icon
+              name="arrow"
+              size={18}
+            /></a
+          >
+        {:else}
+          <a class="report" href={item.href}>{journey[l].open}<Icon name="arrow" size={18} /></a>
+        {/if}
+      </div>
+    </div>
+  </section>
+{/snippet}
+<Association section="helfen" locale={l} revision={data.pages.helfen}>
   {#snippet projects()}
     <div id="aktionen">
       {#if open.length}
-        <h2 class="campaign-heading">{association[data.locale].campaigns}</h2>
+        <h2 class="campaign-heading">{association[l].campaigns}</h2>
         <div class="projects">
-          {#each open as campaign (campaign.id)}
-            <section class="paper"><Campaign {campaign} locale={data.locale} /></section>
-          {/each}
+          {#each open as campaign (campaign.id)}{@render fund(
+              campaign,
+              appeal(campaign, l, data.prefix),
+              progress(campaign),
+            )}{/each}
         </div>
-      {:else if !data.campaigns}<p role="status">{journey[data.locale].failed}</p>{/if}
+      {:else if !data.campaigns}<p role="status">{journey[l].failed}</p>{/if}
     </div>
+    <section id="ergebnisse">
+      {#if past.length || data.reports.length}<h2>{t.results[0]} <em>{t.results[1]}</em></h2>{/if}
+      {#if past.length}
+        <p>{t.thanks}</p>
+        <div class="projects">
+          {#each past as campaign (campaign.id)}{@render fund(
+              campaign,
+              appeal(campaign, l, data.prefix),
+              progress(campaign),
+            )}{/each}
+        </div>
+      {/if}
+      {#if data.reports.length}
+        <details class="archive" open={results}>
+          <summary
+            >{archiveText(l)[1]} · {data.reports.length}<Icon name="arrow" size={18} /></summary
+          >
+          <div>
+            <p>{archiveText(l)[2]}</p>
+            <ul>
+              {#each data.reports as item (item.entry)}
+                <li>
+                  <a href={data.prefix + '/aktuelles/' + item.entry} lang={item.language}
+                    >{item.title}</a
+                  ><small>{item.place}</small>
+                </li>
+              {/each}
+            </ul>
+          </div>
+        </details>
+      {/if}
+    </section>
   {/snippet}
 </Association>
-<section id="ergebnisse">
-  <h2>{impact[data.locale].results}</h2>
-  {#if past.length}
-    <div class="projects">
-      {#each past as campaign (campaign.id)}
-        <section class="paper"><Campaign {campaign} locale={data.locale} /></section>
-      {/each}
-    </div>
-  {:else if !data.reports.length && data.campaigns}<p>{giving[data.locale].empty}</p>{/if}
-  {#if data.reports.length}
-    <details class="archive" open={results}>
-      <summary>{archiveText(data.locale)[1]} · {data.reports.length}</summary>
-      <p>{archiveText(data.locale)[2]}</p>
-      <ul>
-        {#each data.reports as item (item.entry)}
-          <li>
-            <a href={data.prefix + '/aktuelles/' + item.entry} lang={item.language}>{item.title}</a
-            ><small>{item.place}</small>
-          </li>
-        {/each}
-      </ul>
-    </details>
-  {/if}
-</section>
 
 <style>
-  #aktionen,
-  #ergebnisse {
-    margin-top: 32px;
+  #aktionen:has(> *),
+  #ergebnisse:has(> *) {
+    margin-top: var(--breath);
   }
-  #aktionen:empty {
+  h2 {
     margin: 0;
+    text-align: center;
+    text-wrap: balance;
+    font-size: clamp(30px, 3.2vw, 44px);
   }
-  summary {
-    display: list-item;
-    padding: 12px 0;
-    color: var(--kh-text-accent);
+  em {
+    font-size: 1.13em;
   }
-  .archive {
-    margin-top: 1rem;
+  em:lang(el),
+  .thanks:lang(el) {
+    font-family: var(--kh-family-accent-el);
   }
-  .archive ul {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
-    gap: 1.2rem;
-    list-style: none;
-    padding: 0;
-  }
-  .archive li {
-    display: grid;
-    align-content: start;
-    gap: 0.3rem;
-  }
-  .archive a {
-    padding: 0.75rem 0;
-    color: var(--kh-text-accent);
-    overflow-wrap: anywhere;
+  #ergebnisse > p {
+    text-align: center;
+    margin: 14px auto;
+    max-width: 60ch;
   }
   .projects {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 440px), 1fr));
-    gap: 22px;
-    margin-bottom: 24px;
+    gap: var(--gap);
+    margin-top: var(--gap);
+    align-items: start;
   }
-
-  .projects section {
+  .fund {
+    background: var(--kh-palette-print);
+    border-radius: var(--round);
+    box-shadow: 0 6px 24px #4524080c;
     min-width: 0;
+    padding: clamp(20px, 2.4vw, 36px);
+    border: 1px solid var(--kh-palette-sand);
+  }
+  .fund:not(.illustrated) {
+    background: var(--kh-palette-postcard);
+    border-color: transparent;
+  }
+  .fund.done {
+    background: var(--kh-palette-mist);
+    border-color: transparent;
+  }
+  .fund h2 {
+    text-align: left;
+    margin: 6px 0 10px;
+    font-size: clamp(26px, 2.2vw, 34px);
+  }
+  .fund h2 a {
+    font-weight: inherit;
+  }
+  a:hover,
+  summary:hover {
+    color: var(--kh-palette-berry);
+    text-decoration: none;
+  }
+  .fund img {
+    border-radius: 14px;
+    display: block;
     width: 100%;
-    max-width: none;
-    padding: clamp(16px, 3vw, 34px);
+    aspect-ratio: 2.35;
+    object-fit: cover;
+    object-position: 50% 40%;
+    margin-bottom: 20px;
+  }
+  .fund p {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 4;
+    line-clamp: 4;
+    overflow: hidden;
+    margin: 0;
+    line-height: 1.55;
+  }
+  .meter {
+    margin-top: 22px;
+  }
+  .numbers {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 6px;
+  }
+  .numbers strong {
+    font-size: 1.3rem;
+  }
+  small,
+  .numbers span {
+    color: var(--kh-palette-fern);
+    font-weight: 700;
+  }
+  .thanks {
+    font: 600 1.5rem/1.1 var(--kh-family-hand);
+    margin-bottom: 10px;
+    display: block;
+    color: var(--red);
+  }
+  .action {
+    width: auto;
+    padding-inline: 22px;
+  }
+  .action:hover {
+    color: white;
+  }
+  .report,
+  summary {
+    gap: 9px;
+    color: var(--red);
+  }
+  .archive {
+    margin-top: 22px;
+  }
+  summary {
+    display: flex;
+    justify-content: center;
+    min-height: 52px;
+  }
+  summary::-webkit-details-marker {
+    display: none;
+  }
+  summary :global(svg) {
+    rotate: 90deg;
+  }
+  details[open] summary :global(svg) {
+    rotate: -90deg;
+  }
+  .archive p {
+    text-align: center;
+  }
+  ul {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 310px), 1fr));
+    gap: 12px 24px;
+    list-style: none;
+    padding: 0;
+  }
+  li {
+    display: grid;
+    align-content: start;
+    padding: 10px 16px 14px;
+    background: var(--kh-palette-postcard);
+    border-radius: 14px;
+  }
+  li a {
+    color: var(--red);
+  }
+  @media (min-width: 761px) {
+    .fund:only-child.illustrated {
+      display: grid;
+      grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+      align-items: center;
+      gap: var(--gap);
+    }
+    .fund:only-child img {
+      aspect-ratio: 1.52;
+      margin-bottom: 0;
+    }
+    .fund:only-child:not(.illustrated) .content {
+      display: grid;
+      grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+      gap: 0 var(--gap);
+      align-items: center;
+    }
+    .fund:only-child:not(.illustrated) .meter {
+      grid-column: 2;
+      grid-row: 1/4;
+      margin: 0;
+    }
+  }
+  @media (max-width: 760px) {
+    .action {
+      width: 100%;
+    }
   }
 </style>

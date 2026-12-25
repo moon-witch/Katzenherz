@@ -1,0 +1,86 @@
+@keyframes help-settle {
+  from {
+    transform: rotate(-4deg) translateY(-5px);
+  }
+}
+@keyframes help-draw {
+  from {
+    stroke-dashoffset: 110;
+  }
+}
+@keyframes help-open {
+  from {
+    opacity: 0;
+    translate: 0 -4px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .help [data-reveal] .printout {
+    animation: help-settle 0.68s var(--kh-motion-ease) backwards;
+  }
+  .help [data-reveal] .seal path {
+    stroke-dasharray: 110;
+    animation: help-draw 0.7s ease-out 0.16s backwards;
+  }
+  .help [data-reveal] .thanks {
+    animation: help-open 0.42s 0.24s backwards;
+  }
+  .help :is(a, summary, .go, .seal, .jump svg, .go svg, .people svg, .actions svg, .contact svg),
+  .help .plus::after,
+  .help .printout::before {
+    transition:
+      transform 0.26s ease,
+      background-color 0.22s ease,
+      color 0.2s ease,
+      box-shadow 0.26s ease;
+  }
+  @supports (interpolate-size: allow-keywords) and selector(details::details-content) {
+    .help details::details-content {
+      interpolate-size: allow-keywords;
+      overflow: clip;
+      block-size: 0;
+      opacity: 0;
+      transition:
+        block-size 300ms ease,
+        opacity 0.22s ease,
+        content-visibility 300ms allow-discrete;
+    }
+    .help details[open]::details-content {
+      block-size: auto;
+      opacity: 1;
+    }
+  }
+  @supports not ((interpolate-size: allow-keywords) and selector(details::details-content)) {
+    .help details[open] > div {
+      animation: help-open 0.28s ease-out;
+    }
+  }
+  @media (hover: hover) {
+    .help .tiles a:hover {
+      transform: translateY(-4px);
+      box-shadow: 0 10px 25px #49301515;
+    }
+    .help .tiles a:hover .seal {
+      transform: rotate(10deg);
+    }
+    .help a:hover svg:not(.seal svg) {
+      transform: translateX(4px);
+    }
+    .help .printout:hover::before {
+      transform: rotate(3deg);
+    }
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .help .archive summary svg {
+    transition: rotate 0.25s ease;
+  }
+  .help .portrait img {
+    transition: transform 0.35s ease;
+  }
+  @media (hover: hover) {
+    .help .tiles a:hover .portrait img {
+      transform: scale(1.025);
+    }
+  }
+}

@@ -5,6 +5,7 @@
   import Work from '$lib/Work.svelte'
   import type { Snippet } from 'svelte'
   import PageIntro from '$lib/components/common/PageIntro.svelte'
+  import Help from './Help.svelte'
   import Postcard from '$lib/Postcard.svelte'
   let {
     locale,
@@ -33,17 +34,7 @@
 
 {#if section === 'arbeit'}<Work {locale} {revision} preview />
 {:else if section === 'helfen'}
-  <PageIntro fields={copy} {language} {locale} />
-  {@render projects?.()}
-  <div class="tiles">
-    {#each ['katzen', 'schenken', 'spenden'] as path, i (path)}
-      <a href={base + '/' + path}
-        ><Postcard variant="tile" scene={i === 0 ? 'pirate' : i === 1 ? 'cali' : 'team'} />
-        <h2>{t.offers[2 * i]}</h2>
-        {t.offers[2 * i + 1]}</a
-      >
-    {/each}
-  </div>
+  <Help {locale} {language} {copy} {projects} />
 {:else}
   <div class="hero">
     <Postcard variant="poster" scene={section === 'verein' ? 'team' : section} />
@@ -53,42 +44,29 @@
       {#if about}<a href={base + '/kontakt'}>{t.nav.kontakt}</a>{/if}
     </div>
   </div>
-{/if}
-{#if section !== 'arbeit'}<section>
+  <section>
     <h2 lang={language}>{copy[2]}</h2>
     <p lang={language}>{copy[3]}</p>
-    {#if section === 'helfen'}
+    {#if work}
       <details>
-        <summary>{t.faq[0]}</summary>
-        <p>{t.faq[1]}</p>
+        <summary lang={work.language}>{work.fields[2]}</summary>
+        {#if work.language !== locale}<small>{messages[locale].fallback}</small>{/if}
+        <p lang={work.language}>{work.fields[3]}</p>
       </details>
-      <details>
-        <summary>{t.faq[2]}</summary>
-        <p>{t.faq[3]}</p>
-        <a href={base + '/kontakt'}>{t.nav.kontakt}</a>
-      </details>
-    {:else}
-      {#if work}
-        <details>
-          <summary lang={work.language}>{work.fields[2]}</summary>
-          {#if work.language !== locale}<small>{messages[locale].fallback}</small>{/if}
-          <p lang={work.language}>{work.fields[3]}</p>
-        </details>
-      {/if}
-      {#if cats.length}<h2>{t.cats}</h2>
-        {#each cats as cat (cat.id)}<a href={base + '/katzen/' + cat.id}>{cat.name}</a
-          >{/each}{#if section === 'chania' || section === 'peristeri'}<a
-            class="action"
-            href={base + '/katzen?location=' + (section === 'chania' ? 'Chania' : 'Peristeri')}
-            >{messages[locale].cats} · {t[section][4]}</a
-          >{/if}{/if}
-      {#if campaigns.length}<h2 class="campaign-heading">{t.campaigns}</h2>
-        {#each campaigns as item (item.slug)}<a href={base + '/aktionen/' + item.slug}>
-            <span lang={item.fallback ? 'de' : locale}>{item.title}</span>{#if item.fallback}
-              · {messages[locale].fallback}{/if}</a
-          >{/each}{/if}
-      <a href={base + '/aktuelles'}>{t.nav.aktuelles}</a>
     {/if}
+    {#if cats.length}<h2>{t.cats}</h2>
+      {#each cats as cat (cat.id)}<a href={base + '/katzen/' + cat.id}>{cat.name}</a
+        >{/each}{#if section === 'chania' || section === 'peristeri'}<a
+          class="action"
+          href={base + '/katzen?location=' + (section === 'chania' ? 'Chania' : 'Peristeri')}
+          >{messages[locale].cats} · {t[section][4]}</a
+        >{/if}{/if}
+    {#if campaigns.length}<h2 class="campaign-heading">{t.campaigns}</h2>
+      {#each campaigns as item (item.slug)}<a href={base + '/aktionen/' + item.slug}>
+          <span lang={item.fallback ? 'de' : locale}>{item.title}</span>{#if item.fallback}
+            · {messages[locale].fallback}{/if}</a
+        >{/each}{/if}
+    <a href={base + '/aktuelles'}>{t.nav.aktuelles}</a>
   </section>{/if}
 
 <style>
@@ -103,34 +81,6 @@
     grid-template-columns: 1fr 1fr;
     gap: 8%;
     align-items: center;
-  }
-  @media (hover: hover) and (prefers-reduced-motion: no-preference) {
-    .tiles a:hover {
-      transform: translateY(-3px);
-    }
-  }
-  .tiles h2 {
-    display: flex;
-    justify-content: space-between;
-    font: 600 var(--kh-size-caption)/1 var(--kh-family-hand);
-    color: var(--kh-text-accent);
-    margin: 12px 6px 6px;
-  }
-  .tiles {
-    display: grid;
-    grid-auto-flow: column;
-    grid-auto-columns: minmax(0, 1fr);
-    gap: 30px;
-    margin-top: 32px;
-  }
-  .tiles a {
-    display: block;
-    background: white;
-    padding: 10px 10px 20px;
-    box-shadow: var(--kh-shadow-print);
-    border-radius: 6px;
-    color: inherit;
-    font-weight: 600;
   }
   section {
     max-width: 720px;
@@ -177,15 +127,12 @@
     .hero {
       padding: 8% 6% 5%;
     }
-    .hero,
-    .tiles {
+    .hero {
       grid-template-columns: 100%;
       grid-auto-flow: row;
       gap: 22px;
     }
-    .tiles a {
-      margin-right: 0;
-    }
+
     section {
       margin-top: 32px;
     }

@@ -7,9 +7,10 @@ export function pressFeedback() {
     if (reduced.matches || event.button !== 0 || !(event.target instanceof Element)) return
     if (event.type === 'click' && event.detail !== 0) return
     const control = event.target.closest(
-      'button:enabled, a.action, a.catalogue, a.give, .social a, #menu a, #languages a, .people summary, .album .quick a, .album .chips a, .album .albumCard h2 a, .diary a',
+      'button:enabled, a.action, a.catalogue, a.give, .social a, #menu a, #languages a, .people summary, .album .quick a, .album .chips a, .album .albumCard h2 a, .diary a, .help a, .help summary',
     )
-    if (!control || !control.closest('header, .interactive-paper, .album, .diary, footer')) return
+    if (!control || !control.closest('header, .interactive-paper, .album, .diary, .help, footer'))
+      return
     // Large, transparent hit areas should animate only their visible artwork.
     const target =
       control.closest('.albumCard h2')?.closest('article') ??
