@@ -60,7 +60,7 @@
 />
 
 {#snippet donate()}
-  <a href={base + '/spenden'}>{copy.once} <Icon name="heart" size={16} /></a>
+  <a href={base + '/spenden'}>{copy.once}</a>
 {/snippet}
 
 <div
@@ -79,7 +79,6 @@
       >→</a
     >{/if}
   {#if active}<Deck
-      home
       secondary={donate}
       cats={data.deck}
       locale={l}
@@ -501,18 +500,10 @@
   .closing .intro-links {
     justify-content: center;
   }
-  :global(.home .browse) a {
+  :global(.home .read) a {
     display: inline-flex;
     align-items: center;
-    gap: 6px;
     min-height: 44px;
-  }
-  @media (max-width: 760px) {
-    :global(.home .browse) a {
-      grid-area: 5/1;
-      justify-self: center;
-      margin-bottom: 10px;
-    }
   }
   .intro-links a {
     display: inline-flex;

@@ -103,7 +103,7 @@ button.tabby:hover {
   }
   .tabby .tail {
     transform-origin: 36px 48px;
-    animation: tabby-swish 2.4s ease-in-out infinite alternate;
+    animation: tabby-swish 3.8s ease-in-out infinite alternate;
   }
   .tabby .head {
     transform-origin: 83px 38px;
@@ -111,10 +111,10 @@ button.tabby:hover {
     animation: tabby-listen 5s ease-in-out infinite;
   }
   .tabby[data-pose='walk'] {
-    --stride: 0.46s;
+    --stride: 0.66s;
   }
   .tabby[data-pose='run'] {
-    --stride: 0.28s;
+    --stride: 0.5s;
   }
   .tabby:is([data-pose='walk'], [data-pose='run']) .step {
     transform-box: fill-box;
@@ -245,13 +245,13 @@ button.tabby:hover {
 @keyframes tabby-step {
   0%,
   100% {
-    rotate: -23deg;
+    rotate: -17deg;
   }
   25% {
     translate: 0 -4px;
   }
   50% {
-    rotate: 23deg;
+    rotate: 17deg;
   }
   75% {
     translate: 0 0;
@@ -259,7 +259,7 @@ button.tabby:hover {
 }
 @keyframes tabby-bob {
   to {
-    translate: 0 -2px;
+    translate: 0 -1px;
   }
 }
 @keyframes tabby-dive {

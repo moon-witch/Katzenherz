@@ -39,6 +39,7 @@ export function wander(cat: HTMLElement) {
   let lastScroll = scrollY
   let direction = 0
   let speed = 0
+  let restScroll = scrollY
   let photoTrip = false
   let locked = false
   let destination: Lane | undefined
@@ -73,38 +74,10 @@ export function wander(cat: HTMLElement) {
     }
     const obstacles = Array.from(
       page.querySelectorAll(
-        '.rapid, .photos, .photos button, .intro h1, .intro p, .intro a, .current, .more a, .mission h2, .mission > p, .points, .mission a, .people, .recovery, .keepsake, .closing h2, .closing p, .closing .intro-links, #arbeit h2, #arbeit > p, .places a, .highlights, :scope > a, :scope > p',
+        '#deck, .rapid, .photos, .photos button, .intro h1, .intro p, .intro a, .current, .more a, .mission h2, .mission > p, .points, .mission a, .people, .recovery, .keepsake, .closing h2, .closing p, .closing .intro-links, #arbeit h2, #arbeit > p, .places a, .highlights, :scope > a, :scope > p',
       ),
       local,
     ).filter((box) => box.width && box.height)
-    const deck = page.querySelector('#deck')
-    if (deck) {
-      const area = local(deck)
-      const picker = deck.querySelector('.browse')
-      const hint = deck.querySelector('[role="status"]')
-      const bottom = area.bottom
-      let gapEnd = bottom
-      if (picker && matchMedia('(min-width: 761px)').matches) {
-        const cards = Array.from(deck.querySelectorAll('.post'), local)
-        area.height = Math.max(...cards.map((card) => card.bottom)) - area.top
-        obstacles.push(...Array.from(picker.querySelectorAll('button, a'), local))
-      } else if (hint && matchMedia('(min-height: 481px)').matches) {
-        // Keep both the photos above and the story below the swipe hint clear.
-        const row = local(hint)
-        area.height = row.top - area.top
-        gapEnd = row.bottom + 5
-        obstacles.push(new DOMRect(area.left, gapEnd, area.width, bottom - gapEnd))
-      }
-      if (hint && gapEnd > area.bottom) {
-        const text = document.createRange()
-        text.selectNodeContents(hint)
-        const box = text.getBoundingClientRect()
-        obstacles.push(
-          new DOMRect(box.left - pageBox.left, area.bottom, box.width, gapEnd - area.bottom),
-        )
-      }
-      obstacles.push(area)
-    }
     if (heart) {
       const box = local(heart)
       perch = { x: box.left - width - 7, y: box.top + box.height / 2 - height * 0.68 }
@@ -141,6 +114,7 @@ export function wander(cat: HTMLElement) {
 
   function settle() {
     speed = 0
+    restScroll = scrollY
     clearTimeout(rest)
     if (position && perch && distance(position, perch) < 1) {
       cat.style.setProperty('--facing', '1')
@@ -177,6 +151,19 @@ export function wander(cat: HTMLElement) {
     previousTime = time
     const next = path[0]
     const remaining = distance(position, next)
+    // Ease into a walk. Only catch up while completely outside the viewport.
+    const box = cat.getBoundingClientRect()
+    const outside = Math.max(
+      -box.bottom,
+      box.top - innerHeight,
+      -box.right,
+      box.left - innerWidth,
+      0,
+    )
+    const pace = photoTrip ? 126 : 88
+    const limit = pace + Math.min(360, outside * 1.6)
+    const approach = path.length === 1 ? Math.max(24, Math.sqrt(2 * 125 * remaining)) : limit
+    speed = Math.min(limit, approach, speed + dt * (outside ? 480 : 155))
     const step = Math.min(remaining, speed * dt)
     if (Math.abs(next.x - position.x) > 1)
       cat.style.setProperty('--facing', next.x > position.x ? '1' : '-1')
@@ -201,18 +188,7 @@ export function wander(cat: HTMLElement) {
     clearTimeout(rest)
     path = steps
     photoTrip = photo
-    let length = 0
-    let last = position
-    for (const point of path) {
-      length += distance(last, point)
-      last = point
-    }
-    const following = Math.abs(to.y - position.y) > 60
-    speed = Math.max(
-      photo || following ? 280 : 115,
-      Math.min(600, length / (photo || following ? 1.4 : 2)),
-    )
-    cat.dataset.pose = speed > 200 ? 'run' : 'walk'
+    cat.dataset.pose = photo ? 'run' : 'walk'
     if (!frame) {
       previousTime = performance.now()
       frame = requestAnimationFrame(advance)
@@ -255,11 +231,18 @@ export function wander(cat: HTMLElement) {
       }
     }
 
+    // Give the reader room to scroll without sending the cat back and forth.
+    // Once a trip starts, keep following the latest destination until it ends.
+    if (position && !path.length && position.y >= top && position.y <= bottom) return
+
     // Always track the latest viewport, even if the cat is several screens
     // behind. Only the destination changes; the cat stays in page coordinates.
-    const focus = (top + bottom) / 2 + direction * (bottom - top) * 0.12
+    const focus = (top + bottom) / 2 + direction * (bottom - top) * 0.08
     const visible = lanes.filter((lane) => lane.y >= top && lane.y <= bottom)
-    const candidates = visible.length ? visible : lanes
+    // When the hero fills a small screen, wait just past the navigation bar.
+    const beyond =
+      !position && !visible.length ? lanes.filter((lane) => lane.y > bottom + 76 + height) : []
+    const candidates = visible.length ? visible : beyond.length ? beyond : lanes
     const nearest = candidates.reduce((a, b) =>
       Math.abs(a.y - focus) < Math.abs(b.y - focus) ? a : b,
     )
@@ -290,18 +273,12 @@ export function wander(cat: HTMLElement) {
         ? destination
         : nearby[Math.floor(Math.random() * nearby.length)]
     if (goal && next === destination) return
-    const sameRow =
-      Math.abs(position.y - next.y) < 1 && position.x >= next.left && position.x <= next.right
-    let x = Math.min(next.right, Math.max(next.left, position.x + between(-110, 110)))
-    if (sameRow) {
-      const forward = position.x - next.left < next.right - position.x
-      const step = between(65, 210)
-      x = forward ? Math.min(next.right, position.x + step) : Math.max(next.left, position.x - step)
-    }
+    const x = Math.min(next.right, Math.max(next.left, position.x + between(-48, 48)))
     if (travel({ x, y: next.y })) destination = next
   }
 
   function scroll() {
+    if (!frame && Math.abs(scrollY - restScroll) < Math.min(96, innerHeight * 0.14)) return
     if (cat.dataset.pose === 'nap') {
       locked = true
       cat.dataset.pose = 'stretch'
@@ -361,13 +338,13 @@ export function wander(cat: HTMLElement) {
     rest = window.setTimeout(settle, 850)
   }
   function pointer(event: PointerEvent) {
-    if (event.pointerType === 'mouse' && Math.random() < 0.025)
-      glance(event.clientX, event.clientY, 12000)
+    if (event.pointerType === 'mouse' && Math.random() < 0.006)
+      glance(event.clientX, event.clientY, 22000)
   }
   function card(event: AnimationEvent) {
     if (event.animationName !== 'kh-draw' || !(event.target instanceof Element)) return
     const card = event.target.getBoundingClientRect()
-    glance(card.left + card.width / 2, card.top + card.height / 2, 950)
+    glance(card.left + card.width / 2, card.top + card.height / 2, 5000)
   }
   page.addEventListener('pointermove', pointer)
   page.addEventListener('animationstart', card)

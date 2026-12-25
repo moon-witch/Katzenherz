@@ -24,7 +24,7 @@
 @keyframes paw-fade {
   0%,
   42% {
-    opacity: 0.48;
+    opacity: 0.32;
   }
   100% {
     opacity: 0;

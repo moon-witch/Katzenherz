@@ -93,10 +93,10 @@
     margin: 0;
   }
   .left {
-    transform: translateX(-15%) rotate(-10deg) scale(0.93);
+    transform: translateX(-11%) rotate(-9deg) scale(0.93);
   }
   .right {
-    transform: translateX(15%) rotate(14deg) scale(0.93);
+    transform: translateX(11%) rotate(9deg) scale(0.93);
   }
   .top {
     position: relative;

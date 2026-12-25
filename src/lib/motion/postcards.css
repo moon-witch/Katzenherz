@@ -13,6 +13,11 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
+  .picker .dot::after {
+    transition:
+      width 260ms ease,
+      background-color 200ms ease;
+  }
   .turn-card {
     transition: transform var(--kh-motion-turn) var(--kh-motion-deck);
   }
