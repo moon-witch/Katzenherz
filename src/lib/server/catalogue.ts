@@ -18,15 +18,55 @@ type Query = {
   offset?: number
   places?: string[]
   id?: string
+  excerpts?: boolean
   featured?: boolean
   savedOnly?: boolean
   availableOnly?: boolean
 }
-export function catalogue({ db, member, locale, fixtures }: App.Locals, options: Query = {}) {
-  const v = options.filters ?? {}
-  const age = sql`extract(year from age((now() at time zone 'Europe/Zurich')::date,${a.birth}))`
+const age = sql`extract(year from age((now() at time zone 'Europe/Zurich')::date,${a.birth}))`
+const ageBand = sql`case when ${a.birth} is null then 'unknown' when ${age}<=5 then 'young' when ${age}<=9 then 'adult' else 'senior' end`
+function published(fixtures: boolean) {
+  return and(
+    fixtures
+      ? undefined
+      : sql`not (${p.id} between '00000000-0000-4000-8000-000000000020' and '00000000-0000-4000-8000-000000000025')`,
+    eq(a.listed, true),
+    eq(a.memorial, false),
+    eq(p.current, true),
+    isNotNull(p.publishedAt),
+  )
+}
+function sortBy(v: Record<string, string>) {
   const byAge = v.order === 'old' || v.order === 'young'
   const sort = byAge ? sql`${a.birth}` : sql`lower(${a.name})`
+  return sql`${sort} ${v.order === 'young' || v.order === 'za' ? sql`desc` : sql`asc`} nulls last`
+}
+// Only public discovery fields. Use the same order and name search as the paged query.
+export function browseIndex({ db, fixtures }: App.Locals, v: Record<string, string>) {
+  return db
+    .select({
+      id: a.id,
+      name: a.name,
+      photo: p.photo,
+      available: a.available,
+      age: ageBand.mapWith(String),
+      sex: a.sex,
+      location: l.name,
+      need: a.needs,
+    })
+    .from(a)
+    .innerJoin(p, eq(a.id, p.animalId))
+    .innerJoin(l, eq(a.locationId, l.id))
+    .where(
+      and(
+        published(fixtures),
+        v.q ? sql`strpos(lower(coalesce(${a.name},'')),lower(${v.q}))>0` : undefined,
+      ),
+    )
+    .orderBy(sortBy(v), a.id)
+}
+export function catalogue({ db, member, locale, fixtures }: App.Locals, options: Query = {}) {
+  const v = options.filters ?? {}
   const rank = sql`coalesce((${r.content}->>'featured')::int,0)`
 
   const translation = sql`case when ${p.languages}->>${locale}::text='approved' then ${r.content}->'translations'->${locale}::text end`
@@ -46,8 +86,9 @@ export function catalogue({ db, member, locale, fixtures }: App.Locals, options:
       needs: a.needs,
       available: a.available,
       language: sql<Locale>`case when (${translation}) is null then 'de' else ${locale}::text end`,
-      story:
-        options.filters || options.availableOnly || options.places
+      story: options.excerpts
+        ? sql<string>`left(coalesce((${translation})->>'story',${p.story}),240)`
+        : options.filters || options.availableOnly || options.places
           ? sql<string>`''`
           : sql<string>`coalesce((${translation})->>'story',${p.story})`,
       photo: p.photo,
@@ -79,26 +120,11 @@ export function catalogue({ db, member, locale, fixtures }: App.Locals, options:
         v.sex ? eq(a.sex, v.sex) : undefined,
         v.location ? sql`lower(${l.name})=lower(${v.location})` : undefined,
         v.need ? sql`${v.need}=any(${a.needs})` : undefined,
-        v.age
-          ? sql`case when ${a.birth} is null then 'unknown' when ${age}<=5 then 'young' when ${age}<=9 then 'adult' else 'senior' end=${v.age}`
-          : undefined,
-        fixtures
-          ? undefined
-          : sql`not (${p.id} between '00000000-0000-4000-8000-000000000020' and '00000000-0000-4000-8000-000000000025')`,
-        eq(a.listed, true),
-        eq(a.memorial, false),
-        eq(p.current, true),
-        isNotNull(p.publishedAt),
+        v.age ? sql`${ageBand}=${v.age}` : undefined,
+        published(fixtures),
       ),
     )
-    .orderBy(
-      options.featured
-        ? rank
-        : options.filters || options.places
-          ? sql`${sort} ${v.order === 'young' || v.order === 'za' ? sql`desc` : sql`asc`} nulls last`
-          : a.id,
-      a.id,
-    )
+    .orderBy(options.featured ? rank : options.filters || options.places ? sortBy(v) : a.id, a.id)
     .limit(options.limit ?? 2147483647)
     .offset(options.offset ?? 0)
 }

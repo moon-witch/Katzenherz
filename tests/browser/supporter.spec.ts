@@ -34,6 +34,20 @@ test('D8 stack → login → saved across devices', async ({ browser, page }) =>
   await page.setViewportSize({ width: 390, height: 844 })
   await expect(page.locator('main nav a')).toHaveCount(4)
   await expect(page.locator('main nav a').last()).toBeVisible()
+  await second.goto('/de/katzen')
+  for (const city of ['Athen', 'Patras']) {
+    await second.getByRole('button', { name: 'Speichern Luna ' + city }).click()
+    await expect(second.getByRole('button', { name: 'Entfernen Luna ' + city })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    )
+    await expect(second.locator('.notice')).toContainText('Luna')
+  }
+  await expect(second.locator('.returning a')).toHaveAttribute('href', '/de/mein-bereich/favoriten')
+  for (const city of ['Athen', 'Patras']) {
+    await second.getByRole('button', { name: 'Entfernen Luna ' + city }).click()
+    await expect(second.getByRole('button', { name: 'Speichern Luna ' + city })).toBeVisible()
+  }
   await second.goto('/el/verein')
   await second.goto('/launch')
   await expect(second).toHaveURL(/\/el$/)

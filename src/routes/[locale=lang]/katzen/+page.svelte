@@ -7,7 +7,15 @@
   import { discovery } from '$lib/discovery'
   import { filters, messages } from '$lib/i18n'
   import { searchSuffix } from '$lib/navigation/browse'
-  import ListPages from '$lib/components/common/ListPages.svelte'
+  import { album } from '$lib/album'
+  import Icon from '$lib/Icon.svelte'
+  import { mediaURL } from '$lib/profile'
+  import { journal } from '$lib/homeJournal'
+  import { pressFeedback } from '$lib/motion/press'
+  import { collapse } from '$lib/motion/collapse'
+  import { reveal } from '$lib/motion/reveal'
+  import '$lib/motion/album.css'
+  import { onDestroy } from 'svelte'
   import { goto, afterNavigate } from '$app/navigation'
   import { navigating } from '$app/state'
   import { install } from '$lib/navigation/install'
@@ -58,17 +66,62 @@
     observer.observe(edge)
     return () => observer.disconnect()
   }
-  function followPanel() {
-    if (open && matchMedia('(max-width:760px)').matches)
-      form.style.setProperty('--shift', Math.max(0, scrollY - start) + 'px')
+  const copy = $derived(album[l])
+  const title = $derived(t.cats.split(' '))
+  const index = $derived(Number(v.page || 1))
+  const end = $derived(Math.min(index * data.size, data.total))
+  const filtered = $derived(Boolean(active.length || v.q))
+  function matches(values: Record<string, string>) {
+    return data.index.filter(
+      (c) =>
+        (!values.sex || values.sex === c.sex) &&
+        (!values.age || values.age === c.age) &&
+        (!values.need || c.need.includes(values.need)) &&
+        (!values.location || values.location.toLowerCase() === c.location.toLowerCase()),
+    )
+  }
+  const quick = $derived(
+    [
+      ['need', 'care'],
+      ['age', 'young'],
+      ['age', 'senior'],
+      ['location', 'Chania'],
+      ['location', 'Peristeri'],
+    ]
+      .map(([key, value], i) => ({ key, value, label: copy.quick[i] }))
+      .filter((x) => v[x.key] !== x.value && matches({ ...v, [x.key]: x.value }).length),
+  )
+  const pool = $derived(
+    matches(v)
+      .map((cat, i) => ({ ...cat, page: String(Math.floor(i / data.size) + 1) }))
+      .filter((c) => c.available),
+  )
+  let pick = $state<(typeof pool)[number]>()
+  let card: HTMLDialogElement
+  function surprise() {
+    const others = pool.filter((c) => c.id !== pick?.id)
+    const options = others.length ? others : pool
+    pick = options[Math.floor(Math.random() * options.length)]
+    card.showModal()
+  }
+  let message = $state('')
+  let timer: ReturnType<typeof setTimeout>
+  function saved(name: string) {
+    message = copy.saved(name)
+    clearTimeout(timer)
+    timer = setTimeout(() => (message = ''), 2700)
+  }
+  onDestroy(() => clearTimeout(timer))
+  function href(values: Record<string, string>) {
+    return base + searchSuffix({ ...v, page: '', ...values })
   }
   let open = $state(false),
     draft = $state<Record<string, string>>({})
   let trigger = $state<HTMLButtonElement>(null!),
-    panel = $state<HTMLElement>(null!),
+    panel = $state<HTMLDialogElement>(null!),
     form = $state<HTMLFormElement>(null!)
   function close(focus = false) {
-    if (open) form?.style.removeProperty('--shift')
+    if (open) panel?.close()
     open = false
     draft = { sex: '', age: '', need: '', location: '', ...v }
     if (focus) {
@@ -94,6 +147,7 @@
   }
   afterNavigate(({ type, from }) => {
     close()
+    card?.close()
     if (type === 'popstate' && from?.params?.id)
       document.getElementById('cat-' + from.params.id)?.focus({ preventScroll: true })
   })
@@ -107,7 +161,6 @@
 />
 
 <svelte:window
-  onscroll={followPanel}
   onpointerdown={(e) => outside(e.target)}
   onfocusin={(e) => outside(e.target)}
   onkeydown={(e) => {
@@ -117,93 +170,216 @@
     }
   }}
 />
-<div class="tools">
-  <h1 id="catalogue" tabindex="-1">{t.cats}</h1>
-  <div class="edge" {@attach track}></div>
-  {#key JSON.stringify({ ...v, q: undefined })}
-    <form
-      bind:this={form}
-      method="get"
-      class={{ filters: true, pinned, open }}
-      onsubmit={(e) => {
-        e.preventDefault()
-        submit()
-      }}
-    >
-      <input
-        name="q"
-        type="search"
-        maxlength="160"
-        placeholder={d.search}
-        aria-label={t.search}
-        value={v.q ?? ''}
-        {@attach liveSearch(() => submit(false, true))}
-      />
-      <button
-        type="button"
-        bind:this={trigger}
-        aria-controls="facets"
-        aria-expanded={open}
-        onclick={() => {
-          if (open) close()
-          else {
-            draft = { sex: '', age: '', need: '', location: '', ...v }
-            start = scrollY
-            open = true
-          }
-        }}>{d.filter}{active.length ? ' (' + active.length + ')' : ''}</button
+<div class="album" {@attach pressFeedback}>
+  <div class="opening">
+    <h1 id="catalogue" tabindex="-1">
+      {title.slice(0, -1).join(' ')} <em>{title.at(-1)}</em><Icon name="heart" size={22} />
+    </h1>
+    <p>{copy.intro}</p>
+  </div>
+  <div class="tools">
+    <div class="edge" {@attach track}></div>
+    {#key JSON.stringify({ ...v, q: undefined })}
+      <form
+        bind:this={form}
+        method="get"
+        class={{ filters: true, pinned, open }}
+        onsubmit={(e) => {
+          e.preventDefault()
+          submit()
+        }}
       >
-      <div hidden={!open} id="facets" bind:this={panel}>
-        {#each choices as c (c.name)}
-          <label
-            >{c.label}<select name={c.name} bind:value={draft[c.name]}>
-              <option value="">{l === 'el' ? 'Όλα' : l === 'en' ? 'All' : 'Alle'}</option>
-              {#each Object.entries(c.items) as [key, label] (key)}<option value={key}
-                  >{label}</option
-                >{/each}
-            </select></label
+        <div class="search">
+          <Icon name="search" size={19} /><input
+            name="q"
+            type="search"
+            maxlength="160"
+            placeholder={copy.search}
+            aria-label={t.search}
+            value={v.q ?? ''}
+            {@attach liveSearch(() => submit(false, true))}
+          />
+        </div>
+        <button
+          type="button"
+          bind:this={trigger}
+          class={{ active: active.length > 0 }}
+          aria-controls="facets"
+          aria-expanded={open}
+          onclick={() => {
+            if (open) close()
+            else {
+              draft = { sex: '', age: '', need: '', location: '', ...v }
+              start = scrollY
+              open = true
+              if (matchMedia('(max-width:760px)').matches) panel.showModal()
+              else panel.show()
+            }
+          }}><Icon name="settings" size={18} /><span>{d.filter}</span></button
+        >
+        <dialog
+          id="facets"
+          aria-label={d.filter}
+          bind:this={panel}
+          oncancel={(event) => {
+            event.preventDefault()
+            close(true)
+          }}
+          closedby="any"
+          onclose={() => {
+            if (open && !panel.open) close(true)
+          }}
+        >
+          <div class="sheet-title">
+            <strong>{d.filter}</strong><button
+              type="button"
+              aria-label={copy.close}
+              onclick={() => close(true)}>×</button
+            >
+          </div>
+          {#each choices as c (c.name)}
+            <label
+              >{c.label}<select name={c.name} bind:value={draft[c.name]}>
+                <option value="">{l === 'el' ? 'Όλα' : l === 'en' ? 'All' : 'Alle'}</option>
+                {#each Object.entries(c.items) as [key, label] (key)}<option value={key}
+                    >{label}</option
+                  >{/each}
+              </select></label
+            >
+          {/each}
+          <button type="button" class="apply" onclick={() => submit(true)}
+            >{copy.apply(matches(draft).length)}</button
           >
-        {/each}
-        <button type="button" class="apply" onclick={() => submit(true)}>{labels[0]}</button>
-        <button type="button" class="cancel" onclick={() => close(true)}>{labels[1]}</button>
-      </div>
-      <select
-        name="order"
-        aria-label={f[11]}
-        defaultValue={v.order ?? ''}
-        onchange={() => submit()}
+          <button type="button" class="cancel" onclick={() => close(true)}>{labels[1]}</button>
+        </dialog>
+        <select
+          class={{ active: !!v.order }}
+          name="order"
+          aria-label={f[11]}
+          defaultValue={v.order ?? ''}
+          onchange={() => submit()}
+        >
+          <option value="">{labels[4]}</option>
+          {#each Object.entries( { az: 'A–Z', za: 'Z–A', young: f[12], old: f[13] } ) as [key, label] (key)}<option
+              value={key}>{label}</option
+            >{/each}
+        </select>
+      </form>
+    {/key}
+  </div>
+  <div class="quick">
+    {#if pool.length}<button type="button" class="surprise" onclick={surprise}
+        ><Icon name="shuffle" size={18} />{copy.surprise}</button
+      >{/if}
+    {#each quick as item (item.value)}
+      <a href={href({ [item.key]: item.value })}
+        >{#if item.key === 'need'}<Icon name="heart" size={15} />{/if}{item.label}</a
       >
-        <option value="">{labels[4]}</option>
-        {#each Object.entries( { az: 'A–Z', za: 'Z–A', young: f[12], old: f[13] } ) as [key, label] (key)}<option
-            value={key}>{label}</option
-          >{/each}
-      </select>
-    </form>
-  {/key}
-</div>
-{#if active.length}<div class="chips">
+    {/each}
+  </div>
+  <div class="chips">
     {#each active as c (c.name)}
       <a
-        href={base + searchSuffix({ ...v, [c.name]: '', page: '' })}
+        out:collapse
+        href={href({ [c.name]: '' })}
         aria-label={t.remove + ' ' + c.label + ' ' + c.value}>{c.value} ×</a
       >
     {/each}
-  </div>{/if}
-<div role="status" class="count">
-  {#if navigating.to}{labels[2]}{:else if data.failed}{labels[3]}
-    <button type="button" onclick={() => location.reload()}>{install[l].retry}</button>{:else}
-    {t.cats} · {data.total}
-    {#if active.length || v.q || v.order}<a href={base}>{f[14]}</a>{/if}
-  {/if}
-</div>
-{#if !data.failed}
-  <div class="grid">
-    {#each data.cats as cat (cat.id)}<Card catalogue {cat} locale={l} />{:else}<p>
-        {t.empty}
-      </p>{/each}
   </div>
-  <ListPages locale={l} total={data.total} size={data.size} values={v} {base} />
-{/if}
+  <div role="status" class="count">
+    {#if navigating.to}{labels[2]}{:else if data.failed}{labels[3]}<button
+        type="button"
+        onclick={() => location.reload()}>{install[l].retry}</button
+      >
+    {:else}
+      {copy.count(data.total, filtered)}
+      {#if filtered || v.order}<a href={base}>{f[14]}</a>{/if}
+    {/if}
+  </div>
+  {#if !data.failed}
+    {#key searchSuffix(v)}
+      <div class="grid" {@attach reveal('.albumCard,.invite')}>
+        {#each data.cats as cat, i (cat.id)}
+          <Card catalogue {cat} locale={l} onSaved={() => saved(cat.name ?? t.colony)} />
+          {#if i === 11 && !filtered && index === 1 && pool.length}
+            <aside class="invite">
+              <img
+                loading="lazy"
+                src="/photos/dora-aizac.webp"
+                alt={journal[l].dora}
+                width="190"
+                height="160"
+              />
+              <div>
+                <h2>{copy.title} <em>{copy.accent}</em></h2>
+                <p>{copy.support}</p>
+                <a href={data.prefix + '/helfen'}>{copy.how} →</a>
+              </div>
+            </aside>
+          {/if}
+        {:else}
+          <div class="empty">
+            <svg
+              viewBox="0 0 124 76"
+              width="124"
+              aria-hidden="true"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2.2"
+              stroke-linecap="round"
+            >
+              <circle cx="49" cy="36" r="29" fill="var(--kh-palette-petal)" />
+              <path
+                d="M22 28Q52 32 65 60M30 14Q67 26 75 48M25 21Q59 28 71 55M21 36Q48 42 57 64M29 57Q31 49 37 44M40 64Q41 55 46 51M55 8L43 19M66 14L54 25M73 21L63 32M50 65C77 74 105 53 89 47S72 71 114 64"
+              />
+            </svg>
+            <h2>{copy.empty}</h2>
+            <p>{copy.hint}</p>
+            <a class="action" href={base}>{copy.reset}</a>
+          </div>
+        {/each}
+      </div>
+    {/key}
+    {#if data.saved >= 2}<div class="returning">
+        {copy.returning} <a href={data.prefix + '/mein-bereich/favoriten'}>{t.saved} →</a>
+      </div>{/if}
+    {#if data.total > data.size}
+      <nav class="pager">
+        <span>{copy.range((index - 1) * data.size + 1, end, data.total)}</span>
+        <progress value={end} max={data.total} aria-label={t.cats}></progress>
+        <div>
+          {#if index > 1}<a rel="prev" href={href({ page: String(index - 1) })}>← {copy.prev}</a
+            >{/if}
+          {#if end < data.total}<a
+              class="action"
+              rel="next"
+              href={href({ page: String(index + 1) })}><Icon name="paw" size={18} />{copy.next} ↓</a
+            >{/if}
+        </div>
+      </nav>
+    {/if}
+  {/if}
+  <div role="status" class="notice">
+    {#if message}<span><Icon name="heart" filled size={17} />{message}</span>{/if}
+  </div>
+  <dialog class="pick" bind:this={card} closedby="any" aria-label={copy.surprise}>
+    <button class="dismiss" aria-label={copy.close} onclick={() => card.close()}>×</button>
+    {#if pick}
+      {#key pick.id}
+        <a href={base + '/' + pick.id + searchSuffix({ ...v, page: pick.page })}>
+          {#if pick.photo}<img
+              src={mediaURL(pick.photo, false, 480)}
+              alt={pick.name ?? t.colony}
+            />{:else}<Icon name="paw" size={56} />{/if}
+          <em>{pick.name ?? t.colony}</em>{copy.meet} →</a
+        >
+      {/key}
+      {#if pool.length > 1}<button class="surprise" onclick={surprise}
+          ><Icon name="shuffle" size={18} />{copy.surprise}</button
+        >{/if}
+    {/if}
+  </dialog>
+</div>
 
 <style>
   .count,
@@ -227,26 +403,16 @@
   .chips {
     clear: both;
   }
-  @media (min-width: 981px) {
-    h1 {
-      float: left;
-      max-width: calc(100% - 575px);
-      padding-top: 8px;
-    }
-    .filters {
-      margin-left: auto;
-    }
-  }
   h1 {
     font-size: var(--kh-size-section);
     margin: 0;
     scroll-margin-top: 24px;
   }
   .filters {
-    grid-template-columns: minmax(0, 1.3fr) auto minmax(0, 1fr);
-    width: min(100%, 560px);
+    grid-template-columns: minmax(0, 1.3fr) auto minmax(150px, 0.45fr);
+    width: 100%;
     position: sticky;
-    top: calc(var(--site-inset) - var(--shift, 0px));
+    top: var(--site-inset);
     z-index: var(--kh-layer-sticky);
     padding-block: 8px;
     transition: top var(--bar-duration) ease-out;
@@ -288,7 +454,7 @@
     }
   }
   .filters > button,
-  .filters > input,
+  .search input,
   .filters > select,
   .chips a {
     border-radius: var(--kh-radius-pill);
@@ -296,7 +462,7 @@
     color: inherit;
     min-height: 46px;
     padding: 8px 16px;
-    border: 1px solid var(--kh-border-control);
+    border: 1px solid var(--kh-border-panel);
   }
   .filters > select {
     padding-right: 36px;
@@ -310,7 +476,10 @@
   #facets {
     position: absolute;
     top: calc(100% + 8px);
-    right: 0;
+    inset-inline: auto 0;
+    margin: 0;
+    border: 0;
+    color: inherit;
     z-index: 5;
     width: min(400px, 100%);
     background: var(--kh-surface-raised);
@@ -320,11 +489,14 @@
     max-height: max(120px, calc(100dvh - var(--site-inset) - 180px));
     overflow: auto;
   }
-  #facets:not([hidden]) {
+  #facets[open] {
     display: grid;
     gap: 12px;
   }
-  .chips {
+  .chips a {
+    white-space: nowrap;
+  }
+  .chips:not(:empty) {
     margin-top: 14px;
   }
   .count {
@@ -355,29 +527,52 @@
       scroll-margin-top: 140px;
     }
     .filters {
-      grid-template-columns: auto minmax(0, 1fr);
-      width: 100%;
+      grid-template-columns: minmax(0, 1fr) 46px 46px;
+      gap: 7px;
     }
-    .filters > input,
-    #facets {
-      grid-column: 1/-1;
+    .filters > button,
+    .filters > select {
+      width: 46px;
+      padding: 0;
+      justify-content: center;
+      position: relative;
     }
-    #facets {
-      position: static;
-      width: 100%;
-      order: 4;
-      max-height: none;
-      overflow: visible;
+    .filters > button span {
+      position: absolute;
+      overflow: hidden;
+      clip-path: inset(50%);
+      width: 1px;
+      height: 1px;
+    }
+    .filters > select {
+      color: transparent;
+      background-position: center;
+      background-size: 22px;
+    }
+    .filters > select option {
+      color: var(--kh-text-primary);
     }
   }
-  @media (min-width: 600px) and (max-width: 760px) {
-    #facets {
-      position: static;
-      grid-column: 1/-1;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      order: 4;
-      max-height: none;
-      overflow: visible;
+  @media (max-width: 760px) {
+    #facets[open] {
+      position: fixed;
+      inset: auto 0 0;
+      width: 100%;
+      max-width: none;
+      max-height: 90dvh;
+      padding: 14px 20px calc(22px + env(safe-area-inset-bottom));
+      border-radius: 26px 26px 0 0;
+      overscroll-behavior: contain;
+    }
+    :global(html:has(#facets:modal)) {
+      overflow: hidden;
+    }
+  }
+  @media (max-height: 480px) and (min-width: 600px) {
+    #facets[open] {
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      padding: 10px;
     }
   }
   @media (max-height: 480px) and (max-width: 1150px) {
@@ -393,6 +588,380 @@
     }
     :global(main:has(.filters)) {
       padding-top: 8px;
+    }
+  }
+  .opening {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    align-items: center;
+    gap: 4%;
+    margin: 12px 0 24px;
+  }
+  .opening h1 {
+    font-size: clamp(38px, 4.2vw, 58px);
+    line-height: 1.12;
+    letter-spacing: -0.04em;
+  }
+  .opening h1 :global(svg) {
+    margin-left: 10px;
+    vertical-align: top;
+    rotate: 14deg;
+    color: var(--kh-text-accent);
+  }
+  .opening p {
+    max-width: 56ch;
+    margin: 0;
+    text-wrap: pretty;
+    line-height: 1.55;
+  }
+  .album em {
+    font: 600 1.12em/1 var(--kh-family-hand);
+    color: var(--kh-text-accent);
+    letter-spacing: normal;
+  }
+  .search {
+    position: relative;
+    display: grid;
+    align-items: center;
+  }
+  .search :global(svg) {
+    position: absolute;
+    left: 16px;
+    pointer-events: none;
+    color: #577066;
+  }
+  .search input {
+    padding-left: 45px;
+    background-color: #f6f1e9;
+  }
+  .filters > button,
+  .quick a,
+  .surprise,
+  .notice span,
+  .pager a {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .filters > button,
+  .filters > select {
+    background-color: var(--kh-surface-photo);
+  }
+  .filters > button:hover,
+  .filters > select:hover,
+  .search input:hover {
+    border-color: var(--kh-text-accent);
+  }
+  .filters > button[aria-expanded='true'],
+  .filters > button.active,
+  .filters > select.active {
+    background-color: var(--kh-palette-petal);
+  }
+  .sheet-title {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font: 400 26px/1 var(--kh-family-display);
+    grid-column: 1/-1;
+  }
+  .sheet-title button,
+  .dismiss {
+    width: 44px;
+    min-height: 44px;
+    padding: 0;
+    color: inherit;
+    background: var(--kh-palette-petal);
+    font-size: 24px;
+  }
+  dialog::backdrop {
+    background: #19332950;
+  }
+  .quick {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin: 5px 0 12px;
+  }
+  .quick a,
+  .surprise,
+  .chips a {
+    font-size: 15px;
+    line-height: 1.2;
+    min-height: 44px;
+    border-radius: 28px;
+    padding: 10px 16px;
+    font-weight: 700;
+    white-space: nowrap;
+    display: inline-flex;
+    align-items: center;
+  }
+  .quick a {
+    color: inherit;
+    background: var(--kh-surface-private);
+  }
+  .quick a:nth-last-child(-n + 2) {
+    background: #f6edde;
+  }
+  .surprise {
+    background: var(--kh-palette-petal);
+    color: var(--kh-text-accent);
+    width: auto;
+  }
+  .quick a:hover,
+  .surprise:hover,
+  .chips a:hover,
+  .dismiss:hover,
+  .sheet-title button:hover,
+  .cancel:hover {
+    background: #efd7ce;
+    color: #773244;
+  }
+  .count {
+    font-size: 15px;
+    color: #506558;
+    gap: 14px;
+  }
+  .count::after {
+    content: '';
+    flex: 1;
+    border-top: 1px dashed var(--kh-border-panel);
+  }
+  .grid {
+    margin-top: 12px;
+    row-gap: 32px;
+  }
+  .invite,
+  .empty {
+    grid-column: 1/-1;
+  }
+  .invite {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6%;
+    padding: 32px 5%;
+    border-radius: 26px;
+    background: var(--kh-surface-private);
+    margin: 8px 0;
+  }
+  .invite img {
+    object-fit: cover;
+    rotate: -3deg;
+    border: 7px solid white;
+    box-shadow: var(--kh-shadow-print);
+    width: clamp(160px, 19%, 220px);
+    height: auto;
+    aspect-ratio: 1.15;
+  }
+  .invite div {
+    max-width: 58ch;
+  }
+  .invite h2,
+  .empty h2 {
+    margin: 0;
+    font: 400 clamp(29px, 3vw, 40px)/1.16 var(--kh-family-display);
+    letter-spacing: -0.04em;
+  }
+  .invite p,
+  .empty p {
+    margin: 12px 0;
+  }
+  .invite a,
+  .returning a,
+  .pager a[rel='prev'] {
+    color: var(--kh-text-accent);
+    font-weight: 750;
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+  .invite a:hover,
+  .returning a:hover,
+  .pager a[rel='prev']:hover {
+    text-decoration: underline;
+  }
+  .empty,
+  .returning,
+  .pager {
+    margin: 32px auto;
+    text-align: center;
+    max-width: 60ch;
+  }
+  .empty svg {
+    color: var(--kh-text-accent);
+    margin-bottom: 16px;
+  }
+  .empty .action,
+  .pager .action {
+    width: fit-content;
+    padding: 14px 24px;
+    display: inline-flex;
+  }
+  .pager {
+    display: grid;
+    justify-items: center;
+    gap: 14px;
+    margin-top: 48px;
+  }
+  .pager div {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    justify-content: center;
+    flex-wrap: wrap;
+  }
+  progress {
+    accent-color: var(--kh-palette-rose);
+    width: min(270px, 90%);
+    height: 7px;
+  }
+  .notice {
+    position: fixed;
+    bottom: calc(96px + env(safe-area-inset-bottom));
+    inset-inline: 0;
+    text-align: center;
+    pointer-events: none;
+    z-index: var(--kh-layer-sticky);
+  }
+  .notice span {
+    background: var(--kh-text-primary);
+    color: white;
+    border-radius: 24px;
+    padding: 12px 22px;
+    max-width: 92vw;
+  }
+  .pick {
+    width: min(360px, 92vw);
+    text-align: center;
+    border: none;
+    color: inherit;
+    background: var(--kh-palette-paper);
+    border-radius: 24px;
+    padding: 24px;
+  }
+  .dismiss {
+    position: absolute;
+    right: 10px;
+    top: 10px;
+    z-index: 1;
+  }
+  .pick a {
+    display: grid;
+    justify-items: center;
+    gap: 12px;
+    color: var(--kh-text-accent);
+    font-weight: 700;
+    margin-bottom: 18px;
+  }
+  .pick img {
+    width: 100%;
+    aspect-ratio: 1;
+    object-fit: cover;
+    box-shadow: var(--kh-shadow-print);
+    border: 8px solid white;
+    rotate: -2deg;
+  }
+  .pick em {
+    font-size: 36px;
+  }
+  @media (max-width: 980px) {
+    .opening {
+      display: block;
+      margin: 4px 0 12px;
+    }
+    .opening p {
+      margin-top: 8px;
+      font-size: 15px;
+    }
+    .quick {
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      scrollbar-width: thin;
+      padding: 4px;
+      margin: 0 -4px;
+    }
+    .quick a,
+    .surprise {
+      font-size: 14px;
+      padding: 8px 13px;
+    }
+  }
+  @media (max-width: 599px) {
+    .grid {
+      row-gap: 22px;
+      margin-top: 6px;
+    }
+    .invite {
+      flex-direction: column;
+      gap: 22px;
+      padding: 24px;
+    }
+    .invite img {
+      width: 58%;
+    }
+    .search input {
+      padding-left: 35px;
+      padding-right: 6px;
+    }
+    .search :global(svg) {
+      left: 10px;
+    }
+    .filters > select {
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23203e34' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.8'%3E%3Cpath d='M7 20V4m-4 4 4-4 4 4m6-4v16m-4-4 4 4 4-4'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+    }
+    .filters > button.active::after {
+      content: '';
+      position: absolute;
+      right: 3px;
+      top: 2px;
+      background: var(--kh-palette-rose);
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+    }
+    .filters.pinned {
+      padding-block: 3px;
+    }
+    .count {
+      font-size: 14px;
+      gap: 8px;
+    }
+  }
+  @media (max-height: 480px) and (max-width: 1150px) {
+    .opening {
+      margin: 0;
+    }
+    .opening h1 {
+      font-size: 28px;
+    }
+    .opening p {
+      display: none;
+    }
+    .quick {
+      float: right;
+      width: 60%;
+      margin: 0;
+      padding: 0;
+    }
+    .count {
+      clear: none;
+      min-height: 36px;
+    }
+    .grid {
+      clear: both;
+    }
+    .chips:empty {
+      display: none;
+    }
+    .quick a,
+    .quick button {
+      min-height: 36px;
+      padding: 4px 12px;
+    }
+    .grid {
+      margin-top: 2px;
     }
   }
 </style>

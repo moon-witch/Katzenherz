@@ -7,11 +7,14 @@ export function pressFeedback() {
     if (reduced.matches || event.button !== 0 || !(event.target instanceof Element)) return
     if (event.type === 'click' && event.detail !== 0) return
     const control = event.target.closest(
-      'button:enabled, a.action, a.catalogue, a.give, .social a, #menu a, #languages a, .people summary',
+      'button:enabled, a.action, a.catalogue, a.give, .social a, #menu a, #languages a, .people summary, .album .quick a, .album .chips a, .album .pager a, .album .albumCard h2 a',
     )
-    if (!control || !control.closest('header, .interactive-paper, footer')) return
+    if (!control || !control.closest('header, .interactive-paper, .album, footer')) return
     // Large, transparent hit areas should animate only their visible artwork.
-    const target = control.querySelector('.tabby-art, .arrow') ?? control
+    const target =
+      control.closest('.albumCard h2')?.closest('article') ??
+      control.querySelector('.tabby-art, .arrow') ??
+      control
     active.get(target)?.cancel()
     const animation = target.animate(
       [{ scale: 1 }, { scale: 0.95, offset: 0.27 }, { scale: 1.025, offset: 0.68 }, { scale: 1 }],

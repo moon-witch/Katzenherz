@@ -1,0 +1,74 @@
+@keyframes album-sheet {
+  from {
+    translate: 0 12%;
+    opacity: 0;
+  }
+}
+@keyframes album-heart {
+  45% {
+    scale: 1.24;
+    rotate: -7deg;
+  }
+}
+@keyframes album-glint {
+  from {
+    opacity: 0;
+    translate: 0 5px;
+  }
+  35% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+    translate: 0 -16px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .album .opening,
+  .album .pick[open] a,
+  .album .notice span,
+  .album .chips a {
+    animation: kh-rise 370ms ease-out backwards;
+  }
+  .album dialog[open] {
+    animation: album-sheet 250ms ease-out;
+  }
+  .album :is(button, input, select, a) {
+    transition:
+      background-color 0.2s,
+      border-color 0.2s,
+      color 0.2s,
+      box-shadow 0.2s;
+  }
+  .album .albumCard {
+    transition:
+      transform 0.28s ease,
+      box-shadow 0.28s ease;
+  }
+  .album .albumCard .picture > img {
+    transition: transform 0.45s ease;
+  }
+  .album .albumCard .heart button.justSaved svg {
+    animation: album-heart 0.42s ease;
+  }
+  .album .albumCard .heart button.justSaved::after {
+    content: '✦ ˚ ✧';
+    position: absolute;
+    top: -2px;
+    pointer-events: none;
+    opacity: 0;
+    animation: album-glint 0.6s ease-out;
+  }
+  .album .chips a:active {
+    scale: 0.95;
+  }
+  @media (hover: hover) {
+    .album .albumCard:hover {
+      transform: translateY(-4px);
+      box-shadow: 0 10px 26px #543a251a;
+    }
+    .album .albumCard:hover .picture > img {
+      transform: scale(1.026);
+    }
+  }
+}

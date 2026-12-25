@@ -1,22 +1,51 @@
 <script lang="ts">
+  import { enhance } from '$app/forms'
+  import type { SubmitFunction } from '@sveltejs/kit'
   import Icon from './Icon.svelte'
   import { messages, type Locale } from './i18n'
   let {
     cat,
     locale,
     preview = false,
+    onSaved,
   }: {
     cat: { id: string; name: string | null; location: string; saved: boolean }
     locale: Locale
     preview?: boolean
+    onSaved?: () => void
   } = $props()
   let t = $derived(messages[locale])
+  let pending = $state(false)
+  let justSaved = $state(false)
+  const submit: SubmitFunction = () => {
+    const adding = !cat.saved
+    pending = true
+    justSaved = false
+    return async ({ result, update }) => {
+      try {
+        await update({ reset: false })
+        if (adding && result.type === 'success' && cat.saved) {
+          justSaved = true
+          onSaved?.()
+        }
+      } finally {
+        pending = false
+      }
+    }
+  }
+  function feedback(form: HTMLFormElement) {
+    if (onSaved) {
+      const action = enhance(form, submit)
+      return () => action.destroy()
+    }
+  }
 </script>
 
-<form method="POST">
+<form method="POST" {@attach feedback}>
   <input type="hidden" name="id" value={cat.id} />
   <button
-    disabled={preview}
+    class={{ justSaved }}
+    disabled={preview || pending}
     aria-pressed={cat.saved}
     name={cat.saved ? 'remove' : 'save'}
     aria-label={[cat.saved ? t.remove : t.save, cat.name ?? t.colony, cat.location].join(' ')}

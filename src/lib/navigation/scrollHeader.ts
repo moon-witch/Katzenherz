@@ -34,7 +34,7 @@ export function scrollHeader(node: HTMLElement) {
     if (
       node.matches(':focus-within') ||
       focus?.matches('input,textarea,select,[contenteditable=true]') ||
-      document.querySelector(':popover-open,dialog[open],#facets:not([hidden])')
+      document.querySelector(':popover-open,dialog[open]')
     ) {
       distance = 0
       return

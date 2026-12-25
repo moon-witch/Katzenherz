@@ -14,6 +14,7 @@
     cat,
     locale,
     catalogue = false,
+    onSaved,
     detail = false,
     preview = false,
   }: {
@@ -34,6 +35,7 @@
     preview?: boolean
     locale: Locale
     catalogue?: boolean
+    onSaved?: () => void
     detail?: boolean
   } = $props()
   let query = $derived(searchSuffix(searchValues(page.url.searchParams)))
@@ -61,7 +63,7 @@
 {#if detail && !preview}<a class="back" href={routePrefix() + '/katzen' + query + '#cat-' + cat.id}
     ><Icon name="left" />{t.cats}</a
   >{/if}
-<article class={{ detail }}>
+<article class={{ detail, albumCard: catalogue }}>
   <div>
     <div class="picture">
       {#if cat.photo}<img
@@ -84,7 +86,7 @@
       {:else}<div class="photo">
           <img src={placeholderIcon} width="120" height="120" alt={t.photo} />
         </div>{/if}
-      <div class="heart"><Favourite {locale} {cat} {preview} /></div>
+      <div class="heart"><Favourite {locale} {cat} {preview} {onSaved} /></div>
     </div>
     {#if photos.length > 1}
       <div class="strip">
@@ -115,7 +117,10 @@
           >{cat.name ?? t.colony}</a
         >
       </h2>{/if}
-    {#if !detail}{cat.location}{/if}
+    {#if catalogue}
+      <span class="place"><Icon name="pin" size={14} />{cat.location}</span>
+      {#if cat.story}<p class="line" lang={cat.language}>{cat.story}</p>{/if}
+    {:else if !detail}{cat.location}{/if}
     {#if !cat.available}<p>{t.closed}</p>{/if}
     {#if detail}
       {#if locale !== cat.language}<p>{t.fallback}</p>{/if}
@@ -326,6 +331,104 @@
     img,
     .photo {
       aspect-ratio: 1.3;
+    }
+  }
+  article.albumCard {
+    padding: 9px 9px 15px;
+    border-radius: 15px;
+    background: var(--kh-surface-photo);
+    box-shadow: 0 3px 14px #49351a10;
+    overflow-wrap: anywhere;
+    align-self: start;
+  }
+  .albumCard .picture {
+    overflow: hidden;
+    border-radius: 9px;
+  }
+  .albumCard .picture > img,
+  .albumCard .photo {
+    aspect-ratio: 1/1.05;
+  }
+  .albumCard .heart {
+    top: 7px;
+    right: 7px;
+  }
+  .albumCard .heart :global(button) {
+    background: #fffdf5ec;
+    box-shadow: 0 2px 6px #37230d16;
+  }
+  .albumCard .heart :global(button:hover) {
+    background: white;
+  }
+  .albumCard:nth-child(9n + 2)::before {
+    content: '';
+    position: absolute;
+    width: 25%;
+    height: 17px;
+    background: #ead4aed4;
+    left: 37%;
+    top: -3px;
+    rotate: -5deg;
+    z-index: 1;
+    pointer-events: none;
+  }
+  article.albumCard h2 {
+    margin: 12px 6px 5px;
+  }
+  article.albumCard h2 a {
+    font-size: clamp(27px, 2.2vw, 34px);
+    line-height: 1.02;
+    letter-spacing: normal;
+  }
+  .place {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    color: #506558;
+    font-size: 14px;
+    margin-inline: 6px;
+  }
+  .line {
+    font: italic 400 17px/1.36 var(--kh-family-display);
+    margin: 10px 6px 0;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+    line-clamp: 3;
+    overflow: hidden;
+  }
+  @media (max-width: 599px) {
+    article.albumCard {
+      padding: 6px 6px 12px;
+    }
+    .albumCard .picture > img,
+    .albumCard .photo {
+      aspect-ratio: 0.86;
+    }
+    .albumCard .heart {
+      top: 3px;
+      right: 3px;
+    }
+    .albumCard .heart :global(button) {
+      background: radial-gradient(circle, #fffdf5ed 56%, transparent 59%);
+      box-shadow: none;
+    }
+    article.albumCard h2 {
+      margin: 9px 4px 4px;
+    }
+    .place,
+    .line {
+      margin-inline: 4px;
+    }
+    .line {
+      font-size: 15px;
+      margin-top: 7px;
+    }
+    .place {
+      font-size: 13px;
+    }
+    .albumCard:nth-child(9n + 2)::before {
+      height: 12px;
     }
   }
 </style>
