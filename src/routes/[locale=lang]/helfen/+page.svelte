@@ -62,7 +62,11 @@
         {day(c, l)}
         {item.lang !== l ? ' · ' + messages[l].fallback : ''}
       </small>
-      <h2><a href={item.href} lang={item.lang}>{item.title}</a></h2>
+      <h2>
+        <a href={item.href} lang={item.lang}
+          >{item.title}{#if !c.open}<Icon name="arrow" size={21} />{/if}</a
+        >
+      </h2>
       <p lang={item.lang}>{item.purpose}</p>
       <div class="meter">
         <div class="numbers">
@@ -98,8 +102,6 @@
               size={18}
             /></a
           >
-        {:else}
-          <a class="report" href={item.href}>{journey[l].open}<Icon name="arrow" size={18} /></a>
         {/if}
       </div>
     </div>
@@ -206,6 +208,7 @@
     font-size: clamp(26px, 2.2vw, 34px);
   }
   .fund h2 a {
+    gap: 10px;
     font-weight: inherit;
   }
   a:hover,
