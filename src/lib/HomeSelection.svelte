@@ -67,10 +67,7 @@
   .highlights {
     container-type: inline-size;
     min-width: 0;
-    margin-top: clamp(32px, 4vw, 56px);
-    padding: clamp(16px, 3%, 40px);
-    border-radius: 26px;
-    background: var(--kh-palette-petal);
+    margin-top: 28px;
   }
   h2 {
     display: flex;

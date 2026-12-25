@@ -17,8 +17,29 @@
   }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .interactive-paper details[open] > div {
-    animation: kh-story 300ms ease-out;
+  @supports (interpolate-size: allow-keywords) and selector(details::details-content) {
+    .interactive-paper details::details-content {
+      interpolate-size: allow-keywords;
+      overflow: clip;
+      block-size: 0;
+      opacity: 0;
+      transition:
+        block-size 320ms ease,
+        opacity 240ms ease,
+        content-visibility 320ms allow-discrete;
+    }
+    .interactive-paper details[open]::details-content {
+      block-size: auto;
+      opacity: 1;
+    }
+  }
+  @supports not ((interpolate-size: allow-keywords) and selector(details::details-content)) {
+    .interactive-paper details[open] > div {
+      animation: kh-story 300ms ease-out;
+    }
+  }
+  .interactive-paper summary span {
+    transition: transform 240ms ease;
   }
   .interactive-paper summary {
     transition: color var(--kh-motion-feedback) ease;

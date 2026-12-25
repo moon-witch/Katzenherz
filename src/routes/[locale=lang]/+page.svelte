@@ -2,6 +2,9 @@
   import '$lib/motion/hover.css'
   import { pressFeedback } from '$lib/motion/press'
   import { reveal } from '$lib/motion/reveal'
+  import { onMount } from 'svelte'
+  import { journal } from '$lib/homeJournal'
+  import HomeLetter from '$lib/HomeLetter.svelte'
   import HomeCat from '$lib/HomeCat.svelte'
   import HomePhotos from '$lib/HomePhotos.svelte'
   import SearchHead from '$lib/SearchHead.svelte'
@@ -17,7 +20,7 @@
   import '$lib/motion/appeal.css'
   import { mission } from '$lib/mission'
   import Icon from '$lib/Icon.svelte'
-  import { money, giving } from '$lib/giving'
+  import { giving } from '$lib/giving'
   import { impact } from '$lib/impact'
   let { data } = $props()
   let l = $derived(data.locale),
@@ -43,8 +46,31 @@
         .slice(0, 2)
         .map((a) => appeal(a, l, base)),
     )
-  const urgent = $derived(
-    c && !item?.demo && new Date(c.closes).getTime() - Date.now() < 3 * 86400000,
+  let companion = $state(true)
+  onMount(() => {
+    try {
+      companion = localStorage.getItem('kh-hide-cat') !== 'yes'
+    } catch {
+      /* Storage is optional. */
+    }
+  })
+  function toggleCat() {
+    companion = !companion
+    try {
+      localStorage.setItem('kh-hide-cat', companion ? 'no' : 'yes')
+    } catch {
+      /* Keep this visit's preference. */
+    }
+  }
+  const note = $derived(journal[l])
+  const francs = $derived(
+    new Intl.NumberFormat(l, {
+      style: 'currency',
+      currency: 'CHF',
+      currencyDisplay: 'code',
+      minimumFractionDigits: 0,
+      maximumFractionDigits: 2,
+    }),
   )
   // Give a second cat a story when Pirate is already in the postcard stack.
   const bandito = $derived(data.deck.some((cat) => cat.name?.toLowerCase() === 'pirate'))
@@ -67,19 +93,13 @@
   class="interactive-paper"
   {@attach pressFeedback}
   {@attach reveal(
-    '.current, .mission h2, .points > div, .people figure, .people blockquote, #arbeit h2, .places a, .picks a, .recovery, .closing h2',
+    '.letter, .current, .mission h2, .points > div, .people figure, .people blockquote, #arbeit h2, .places a, .picks a, .recovery, .closing h2',
   )}
 >
-  <HomeCat locale={l} />
-  {#if item && urgent}<a class="rapid" href={item.href}
-      >{#if item.src}<img src={item.src} alt="" />{/if}<strong
-        ><small>{j.project}{item.lang !== l ? ' · ' + t.fallback : ''}</small><span lang={item.lang}
-          >{item.title}</span
-        ></strong
-      >→</a
-    >{/if}
+  {#if companion}<HomeCat locale={l} />{/if}
   {#if active}<Deck
       secondary={donate}
+      member={data.member}
       cats={data.deck}
       locale={l}
       {active}
@@ -88,6 +108,7 @@
   {:else}<section class="intro">
       <HomePhotos locale={l} />
       <div class="story-entry">
+        <span class="identity">{note.identity}</span>
         <h1>{copy.title[0]} <em>{copy.title[1]}</em></h1>
         <p>{copy.intro}</p>
         <div class="intro-links">
@@ -109,7 +130,7 @@
     <p>{copy.monthly}</p>
     <div class="points">
       {#each mission[l].items as row, i (row[0])}<div>
-          <span><Icon name={icons[i]} size={26} /></span>
+          <span><Icon name={icons[i]} size={30} /></span>
           <div>
             <h3>{row[0]}</h3>
             <p>{row[1]}</p>
@@ -126,6 +147,7 @@
       >
     {/if}
   </section>
+  <HomeLetter locale={l} />
   {#if item}
     <article class="current" id="hauptaktion">
       {#if item.src}<figure>
@@ -134,12 +156,13 @@
       <div>
         <small><b>{j.project}</b>{item.lang !== l ? ' · ' + t.fallback : ''}</small>
         <h2 lang={item.lang}>{item.title}</h2>
-        <p lang={item.lang}>{item.purpose}</p>
+        <p lang={item.demo ? l : item.lang}>{item.demo ? note.winter : item.purpose}</p>
         <small>{giving[l].by} {day(c, l)}{item.demo ? ' · ' + j.demo : ''}</small>
       </div>
       <div class="target">
         <div>
-          <strong>{money(l, c.total)}</strong> <span>{giving[l].goal} {money(l, c.target)}</span>
+          <strong>{francs.format(c.total / 100)}</strong>
+          <span>{giving[l].goal} {francs.format(c.target / 100)}</span>
         </div>
         <div
           class="appeal-track"
@@ -150,7 +173,9 @@
         >
           <div><span><Icon name="paw" size={16} /></span></div>
         </div>
-        {#if c.total > 0}<small class="thanks">{copy.thanks}</small>{/if}
+        {#if c.total > 0}<small class="thanks"
+            >{c.total >= c.target ? note.reached : copy.thanks}</small
+          >{/if}
         <a class="action" href={item.href}>{item.demo ? copy.shelter : j.give}</a>
       </div>
     </article>
@@ -161,8 +186,9 @@
               : ''}{a.lang !== l ? ' · ' + t.fallback : ''}</a
           >{/each}<a href={base + '/helfen#aktionen'}>{j.more} ({data.count})</a>
       </div>{/if}
-  {:else if data.unavailable}<p role="status">{j.failed}</p>{:else if data.results}<a
-      href={base + '/helfen#ergebnisse'}>{j.projects} · {impact[l].results}</a
+  {:else if data.unavailable}<p role="status">{j.failed}</p>{/if}
+  {#if data.results}<a class="results" href={base + '/helfen#ergebnisse'}
+      >{j.projects} · {impact[l].results}</a
     >{/if}
   <section class="people">
     <div>
@@ -177,18 +203,23 @@
       <figure>
         <img
           loading="lazy"
-          src={'/photos/' + person + '-collage.webp'}
-          alt={person === 'piroska' ? 'Piroska · Chania' : 'Dora · Peristeri'}
+          src={person === 'piroska' ? '/photos/piroska-puck.webp' : '/photos/dora-aizac.webp'}
+          alt={note[person]}
         />
         <figcaption>
           <strong>{person === 'piroska' ? 'Piroska · Chania' : 'Dora · Peristeri'}</strong>{copy[
             person
           ]}
           <details>
-            <summary>{copy.day[person][0]}</summary>
+            <summary>{copy.day[person][0]}<span aria-hidden="true">+</span></summary>
             <div>
               <p>{copy.day[person][1]}</p>
               <p>{copy.day[person][2]}</p>
+              <img
+                src={'/photos/' + person + '-collage.webp'}
+                loading="lazy"
+                alt={copy.day[person][0]}
+              />
             </div>
           </details>
         </figcaption>
@@ -196,28 +227,52 @@
     {/each}
   </section>
   <Work locale={l} revision={data.pages.arbeit} />
-  <HomeSelection home={data.home} locale={l} />
-  <article class="recovery">
-    <figure>
-      <img
-        src={bandito ? '/photos/bandito.webp' : '/photos/pirate.webp'}
-        loading="lazy"
-        alt={bandito ? 'Bandito' : 'Pirate'}
-      />
-      <figcaption>{bandito ? 'Bandito · Chania' : 'Pirate · Peristeri'}</figcaption>
-    </figure>
-    <div>
-      <h2>{bandito ? copy.veranda : copy.story}</h2>
-      <p>{bandito ? copy.bandito : copy.recovery}</p>
-      <a href={base + '/arbeit/' + region}>{site[region][0]} →</a>
-    </div>
-  </article>
+  <div class="journal">
+    <article class="recovery">
+      <figure>
+        <img
+          src={bandito ? '/photos/bandito.webp' : '/photos/pirate.webp'}
+          loading="lazy"
+          alt={bandito ? 'Bandito' : 'Pirate'}
+        />
+        <figcaption>{bandito ? 'Bandito · Chania' : 'Pirate · Peristeri'}</figcaption>
+      </figure>
+      <div>
+        <h2>{bandito ? copy.veranda : copy.story}</h2>
+        <p>{bandito ? copy.bandito : copy.recovery}</p>
+        <a href={base + '/arbeit/' + region}>{site[region][0]} →</a>
+      </div>
+    </article>
+    <HomeSelection home={data.home} locale={l} />
+  </div>
   <section class="closing">
     <div class="perch"><span class="keepsake"><Icon name="heart" size={24} /></span></div>
     <h2>{copy.closing[0]} <em>{copy.closing[1]}</em></h2>
-    <p>{data.canSponsor ? copy.invitation : copy.empty}</p>
+    {#if active?.photo}
+      <img
+        class="portrait"
+        src={mediaURL(active.photo, false, 480)}
+        loading="lazy"
+        alt={active.alt ?? active.name ?? t.colony}
+        width="88"
+        height="88"
+      />
+    {/if}
+    <p>
+      {active?.name ? note.together(active.name) : data.canSponsor ? copy.invitation : copy.empty}
+    </p>
     <div class="intro-links">
-      {#if data.canSponsor}
+      {#if active}
+        <a class="action" href={base + '/patenschaft/' + active.id}
+          >{active.name ? j.support(active.name) : giving[l].sponsor}<Icon
+            name="heart"
+            size={18}
+          /></a
+        >
+        <div class="alternatives">
+          <a href={base + '/katzen'}>{note.other}</a>{@render donate()}
+        </div>
+      {:else if data.canSponsor}
         <a class="action" href={base + '/katzen'}
           >{giving[l].sponsor} <Icon name="heart" size={18} /></a
         >
@@ -227,12 +282,16 @@
       {/if}
     </div>
   </section>
+  <button type="button" class="companion-toggle" onclick={toggleCat}>
+    <Icon name="paw" size={16} />{companion ? note.hide : note.show}
+  </button>
 </div>
 
 <style>
   .interactive-paper {
     position: relative;
     isolation: isolate;
+    padding-bottom: 48px;
   }
   @media (prefers-reduced-motion: no-preference) {
     .interactive-paper :global(.places) {
@@ -306,9 +365,7 @@
       font-size: 14px;
     }
   }
-  .rapid {
-    display: none;
-  }
+
   .current {
     display: grid;
     grid-template-columns: 20% minmax(0, 1fr) 29%;
@@ -399,14 +456,14 @@
     max-width: 49ch;
   }
   .mission .catalogue {
-    margin-top: 24px;
+    margin-top: 34px;
   }
   .points {
     text-align: left;
   }
   .current,
   .people,
-  .recovery {
+  .journal {
     margin-top: clamp(48px, 6vw, 88px);
   }
   .people {
@@ -423,10 +480,9 @@
     box-shadow: none;
     transform: none;
   }
-  .people img {
-    aspect-ratio: 5/4;
+  .people figure > img {
+    aspect-ratio: 1;
     object-fit: contain;
-    rotate: -2deg;
     border: 6px solid white;
     box-shadow: var(--kh-shadow-print);
     background: white;
@@ -445,8 +501,8 @@
     margin: 0 0 12px;
   }
 
-  .people figure:last-child img {
-    rotate: 2deg;
+  .people figure:last-child > img {
+    object-fit: cover;
   }
   .people strong,
   .recovery figcaption,
@@ -461,20 +517,29 @@
   }
   blockquote {
     margin: 20px 0;
-    font: italic 22px/1.4 var(--kh-family-display);
+    font: italic clamp(23px, 2.1vw, 30px)/1.32 var(--kh-family-display);
     color: var(--kh-text-accent);
   }
   cite {
     display: block;
     font: 600 24px/1.3 var(--kh-family-hand);
   }
+  .journal {
+    background: var(--kh-palette-petal);
+    border-radius: 24px;
+    padding: clamp(20px, 4vw, 48px);
+  }
   .recovery {
+    background: none;
+    border: none;
+    box-shadow: none;
+    padding: 0;
     display: grid;
     grid-template-columns: minmax(160px, 24%) 1fr;
     align-items: center;
     gap: 7%;
     max-width: 900px;
-    margin-inline: auto;
+    margin: 0 auto;
   }
   .recovery img {
     aspect-ratio: 1;
@@ -486,7 +551,7 @@
     font-size: 21px;
   }
   .closing {
-    margin: 48px auto 72px;
+    margin: 32px auto 18px;
   }
   .perch {
     height: 80px;
@@ -539,7 +604,7 @@
       max-width: 340px;
       margin: 0 auto;
     }
-    .people img {
+    .people figure > img {
       width: 86%;
       margin: auto;
     }
@@ -548,7 +613,7 @@
       margin: 0 auto;
     }
     .closing {
-      margin: 24px auto 48px;
+      margin: 18px auto 12px;
     }
     .intro-links {
       justify-content: center;
@@ -564,7 +629,7 @@
   }
   .points {
     display: grid;
-    margin-top: 28px;
+    margin-top: 36px;
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 3%;
   }
@@ -585,9 +650,9 @@
     display: grid;
     place-items: center;
     flex: none;
-    width: 50px;
-    height: 50px;
-    border-radius: 50%;
+    width: 56px;
+    height: 55px;
+    border-radius: 49% 56% 44% 60%;
     background: var(--kh-palette-cream);
     color: var(--kh-text-accent);
   }
@@ -603,7 +668,6 @@
   a:not(.action, .catalogue) {
     color: var(--kh-text-accent);
   }
-  .rapid img,
   .more img {
     width: 38px;
     height: 38px;
@@ -620,24 +684,6 @@
     }
   }
   @media (max-width: 1150px) {
-    .rapid {
-      display: flex;
-      gap: 6px;
-      padding: 6px 10px;
-      border-radius: 14px;
-      background: #edf1e8;
-      font-size: 14px;
-      margin: 0 0 10px;
-      line-height: 1.2;
-    }
-    .rapid strong {
-      flex: 1;
-      color: var(--kh-text-primary);
-    }
-    .rapid small {
-      display: block;
-      font-size: 12px;
-    }
     .current {
       grid-template-columns: 26% auto;
       row-gap: 12px;
@@ -671,8 +717,8 @@
     }
 
     .points span {
-      width: 42px;
-      height: 42px;
+      width: 48px;
+      height: 48px;
     }
     .current {
       display: block;
@@ -690,6 +736,106 @@
     .points {
       grid-template-columns: auto;
       gap: 20px;
+    }
+  }
+  .interactive-paper :global(.identity) {
+    display: block;
+    color: #506348;
+    letter-spacing: 0.085em;
+    text-transform: uppercase;
+    font-weight: 800;
+    font-size: clamp(10px, 0.92vw, 12px);
+    line-height: 1.55;
+    margin-bottom: 12px;
+  }
+  .companion-toggle {
+    display: inline-flex;
+    align-items: center;
+    border-radius: 24px;
+    position: absolute;
+    bottom: 0;
+    left: 50%;
+    transform: translateX(-50%);
+    background: transparent;
+    color: #53634f;
+    min-height: 44px;
+    width: max-content;
+    padding: 6px 12px;
+    font-size: 13px;
+    gap: 6px;
+  }
+  .companion-toggle:hover {
+    background: var(--kh-palette-petal);
+  }
+  @media (prefers-reduced-motion: reduce), (scripting: none) {
+    .companion-toggle {
+      display: none;
+    }
+  }
+  .portrait {
+    display: block;
+    border: 4px solid white;
+    box-shadow: var(--kh-shadow-print);
+    border-radius: 50%;
+    object-fit: cover;
+    margin: 20px auto;
+  }
+  .closing .intro-links {
+    flex-direction: column;
+    gap: 10px;
+  }
+  .alternatives {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0 24px;
+  }
+  .results {
+    display: inline-flex;
+    align-items: center;
+    margin-top: 8px;
+    min-height: 44px;
+  }
+  .mission h2 em {
+    position: relative;
+  }
+  .mission h2 em::after {
+    content: '';
+    position: absolute;
+    inset: auto 0 3% 0;
+    height: 6%;
+    border-top: 2px solid currentColor;
+    border-radius: 50%;
+    transform: rotate(-2deg);
+    opacity: 0.54;
+  }
+  .people summary {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    list-style: none;
+  }
+  .people summary::-webkit-details-marker {
+    display: none;
+  }
+  .people summary span {
+    font: 400 25px/1 var(--kh-family-display);
+  }
+  .people details img {
+    aspect-ratio: 5/4;
+    object-fit: contain;
+  }
+  .people details[open] summary span {
+    transform: rotate(45deg);
+  }
+  .people details > div {
+    overflow: hidden;
+  }
+  @media (max-width: 760px) {
+    .interactive-paper :global(.identity) {
+      margin-bottom: 7px;
+      letter-spacing: 0.065em;
     }
   }
 </style>

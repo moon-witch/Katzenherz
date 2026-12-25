@@ -1,6 +1,7 @@
 <script lang="ts">
   import './motion/postcards.css'
   import { routePrefix } from '$lib/routePrefix'
+  import { journal } from './homeJournal'
   import { journey } from './journey'
   import Stamp from './Stamp.svelte'
   import Icon from './Icon.svelte'
@@ -12,11 +13,13 @@
   import { tick, type Snippet } from 'svelte'
   let {
     secondary,
+    member,
     cats,
     active,
     locale,
     choose,
   }: {
+    member: boolean
     secondary?: Snippet
     cats: Cat[]
     active: Cat
@@ -160,6 +163,7 @@
           }}
           inert={i !== front}
         >
+          <span class="identity">{journal[locale].identity}</span>
           {#snippet title()}<span lang={cat.headline ? cat.language : locale}
               >{cat.headline ? cat.headline : cat.location + ' ·'}</span
             > <em>{cat.name || t.colony}</em>{/snippet}
@@ -173,6 +177,7 @@
             <Favourite {cat} {locale} />
           </div>
           <small><b>{g.monthly}</b> · {j.updates}</small>
+          {#if !member}<small class="reassurance">{journal[locale].reassurance}</small>{/if}
           <div class="read">
             <a href={routePrefix() + '/katzen/' + cat.id}
               >{j.story} <Icon name="arrow" size={16} /></a
@@ -234,7 +239,7 @@
     grid-area: 1/1;
     align-self: center;
     justify-self: center;
-    width: 78%;
+    width: 81%;
     aspect-ratio: 1.13;
     position: relative;
     display: block;
@@ -300,9 +305,9 @@
   h1,
   h2 {
     margin: 0 0 18px;
-    font: 400 clamp(36px, 4vw, 58px)/1.08 var(--kh-family-display);
+    font: 400 clamp(36px, 4vw, 56px)/1.12 var(--kh-family-display);
     letter-spacing: var(--kh-tracking-display);
-    text-wrap: balance;
+    text-wrap: pretty;
     color: inherit;
   }
   h1 em,
@@ -323,7 +328,7 @@
   }
   .support {
     gap: 12px;
-    margin: 24px 0 8px;
+    margin: 26px 0 10px;
   }
   .action {
     width: auto;
@@ -332,9 +337,15 @@
     text-align: center;
     font-size: 17px;
   }
+  .reassurance {
+    margin-top: 3px;
+    font-size: 13px;
+    color: #535d4d;
+  }
   .support :global(button) {
     box-shadow: none;
-    background: var(--kh-surface-photo);
+    background: transparent;
+    border: 1px solid var(--kh-border-panel);
   }
   small {
     font-size: 14px;
@@ -343,7 +354,7 @@
   .read {
     flex-wrap: wrap;
     column-gap: 22px;
-    margin-top: 12px;
+    margin-top: 6px;
     font-size: 15px;
   }
   .read a {
@@ -381,7 +392,7 @@
     width: 8px;
     height: 8px;
     border-radius: 50%;
-    background: #c5b7a5;
+    background: #d3c7b6;
   }
   .dot[aria-pressed='true']::after,
   .dot:hover::after {
@@ -415,7 +426,7 @@
       margin-top: 16px;
     }
     .printLink {
-      width: 82%;
+      width: 83%;
     }
   }
   @media (max-width: 760px) and (min-height: 481px), (max-width: 599px) {
@@ -425,14 +436,14 @@
     }
     .stack {
       grid-template-columns: minmax(0, 1fr);
-      padding: 28px 6% 14px;
+      padding: 24px 6% 12px;
     }
     .post {
       grid-area: 1/1/4/2;
     }
     .copy {
       grid-area: 3/1;
-      padding: 12px 0 0;
+      padding: 5px 0 0;
     }
     h1,
     h2 {
@@ -440,8 +451,8 @@
       margin-bottom: 12px;
     }
     .printLink {
-      width: 80%;
-      aspect-ratio: 1.24;
+      width: 82%;
+      aspect-ratio: 1.29;
       font-size: clamp(16px, 4.7vw, 21px);
     }
     .action {

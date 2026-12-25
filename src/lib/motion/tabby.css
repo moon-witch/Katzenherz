@@ -101,7 +101,7 @@ button.tabby:hover {
   .tabby .eyes {
     transform-box: fill-box;
     transform-origin: center;
-    animation: tabby-blink 4.7s infinite;
+    animation: tabby-blink 11s infinite;
   }
   .tabby .tail {
     transform-origin: 36px 48px;
@@ -216,12 +216,16 @@ button.tabby:hover {
 }
 @keyframes tabby-blink {
   0%,
-  46%,
-  50%,
+  32%,
+  42%,
+  79%,
+  81%,
   100% {
     scale: 1;
   }
-  48% {
+  36%,
+  38%,
+  80% {
     scale: 1 0.06;
   }
 }
@@ -331,10 +335,10 @@ button.tabby:hover {
     transform-origin: 42px 68px;
     animation: tabby-stretch 520ms ease-out;
   }
-  .tabby[data-pose='sit'] .body {
+  .tabby:is([data-pose='sit'], [data-pose='watch'], [data-pose='glance']) .body {
     display: none;
   }
-  .tabby[data-pose='sit'] .sitting {
+  .tabby:is([data-pose='sit'], [data-pose='watch'], [data-pose='glance']) .sitting {
     display: block;
   }
   .tabby[data-pose='sit'] .head {

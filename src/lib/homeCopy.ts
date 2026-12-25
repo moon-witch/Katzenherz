@@ -4,7 +4,7 @@ const de = {
   title: ['Ein kleines Herz.', 'Eine grosse Chance.'],
   intro:
     'Auf Griechenlands Straßen beginnt Vertrauen oft mit einem vollen Napf. Mit einer Patenschaft für CHF 15 im Monat hilfst du, eine Katze zu versorgen.',
-  once: 'Einmalig spenden',
+  once: 'Einmalig helfen',
   meet: 'Eine Katze kennenlernen',
   impact: ['Was deine', '15 Franken', 'bewirken'],
   monthly: 'Jeden Monat ein kleiner Beitrag. Jeden Tag ein bisschen mehr Sicherheit.',
@@ -50,7 +50,7 @@ export const homeCopy = {
     title: ['A little heart.', 'A big chance.'],
     intro:
       'On the streets of Greece, trust often starts with a full bowl. A sponsorship of CHF 15 a month helps care for a cat.',
-    once: 'Give once',
+    once: 'Help once',
     meet: 'Meet a cat',
     impact: ['What your', 'CHF 15', 'can do'],
     monthly: 'A small gift each month brings a little more security every day.',

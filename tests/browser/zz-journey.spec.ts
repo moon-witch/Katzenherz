@@ -144,6 +144,12 @@ test('Approved journey · source publication, stack, catalogue, login and benefi
     await page.locator('.front .printLink').focus()
     await page.keyboard.press('ArrowRight')
     await expect(page.locator('.front .action')).toContainText('Onkel')
+    await expect(page.locator('.closing .action')).toHaveAttribute(
+      'href',
+      '/de/patenschaft/' + ids[1],
+    )
+    await expect(page.locator('.closing .action')).toContainText('Onkel')
+    await expect(page.locator('.letter')).toContainText('Jaron')
     await expect(page.locator('#menu a').nth(1)).toHaveAttribute('href', '/de/aktuelles')
     await expect(page.locator('.rapid')).toHaveCount(0)
     await expect(page.locator('.mission .catalogue')).toBeVisible()
@@ -222,8 +228,12 @@ test('Approved journey · source publication, stack, catalogue, login and benefi
     await expect(page.locator('[name=animal]')).toHaveValue(ids[2])
     await sql`insert into campaigns(id,slug,title,purpose,target,closes,open) values(${example},${example},${'Μια δράση για τις γάτες '.repeat(5)},'Test',1000,now()+interval '1 day',true)`
     await page.goto('/el')
-    await expect(page.locator('.rapid')).toHaveAttribute('href', '/el/aktionen/' + example)
-    await expect(page.locator('.rapid img')).toHaveCount(0)
+    await expect(page.locator('.rapid')).toHaveCount(0)
+    await expect(page.locator('.current .action')).toHaveAttribute(
+      'href',
+      '/el/aktionen/' + example,
+    )
+    await expect(page.locator('.current img')).toHaveCount(0)
     await expect(page.locator('#menu a').nth(1)).toHaveAttribute('href', '/el/aktuelles')
     await page.goto('/el/aktionen')
     await expect(page.locator('.projects a.action')).toHaveCount(2)

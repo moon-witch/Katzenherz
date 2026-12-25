@@ -7,7 +7,7 @@ export function pressFeedback() {
     if (reduced.matches || event.button !== 0 || !(event.target instanceof Element)) return
     if (event.type === 'click' && event.detail !== 0) return
     const control = event.target.closest(
-      'button:enabled, a.action, a.catalogue, a.give, .social a, #menu a, #languages a, .rapid',
+      'button:enabled, a.action, a.catalogue, a.give, .social a, #menu a, #languages a, .people summary',
     )
     if (!control || !control.closest('header, .interactive-paper, footer')) return
     // Large, transparent hit areas should animate only their visible artwork.
