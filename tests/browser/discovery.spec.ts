@@ -156,8 +156,13 @@ test('Catalogue uses one stable result set for direct and legacy links, facets a
     await page.evaluate(() => scrollTo(0, document.body.scrollHeight))
     await expect(page.locator('.more button')).toBeVisible()
     await expect(page.locator('.grid article')).toHaveCount(24)
+    const retryY = await page.evaluate(() => {
+      scrollTo(0, document.documentElement.scrollHeight)
+      return scrollY
+    })
     await page.locator('.more button').click()
     await expect(page.locator('.grid article')).toHaveCount(27)
+    expect(await page.evaluate(() => scrollY)).toBe(retryY)
     await expect(page).toHaveURL(/katzen\?q=Probe&order=za$/)
     const all = await page.locator('.grid h2 a').evaluateAll((as) => as.map((a) => a.id))
     expect(all.slice(0, 24)).toEqual(first)

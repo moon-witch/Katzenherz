@@ -123,7 +123,6 @@
     retryDepth = end
     const from = loaded
     loading = true
-    failed = false
     try {
       const res = await fetch(
         base + '/batch' + searchSuffix({ ...v, page: String(end) }) + '&start=' + from,
@@ -134,6 +133,7 @@
       if (controller.signal.aborted || key !== currentKey) return
       const seen = new Set(cards.map((cat) => cat.id))
       extra = [...extra, ...result.cats.filter((cat) => !seen.has(cat.id))]
+      failed = false
       depth = end
       exhausted = end * data.size >= result.total
       if (restoreY !== undefined) {
@@ -449,8 +449,11 @@
     {#if data.total > data.size}
       <div class="more" role="status">
         {#if failed}
-          <span>{labels[3]}</span><button type="button" onclick={() => loadMore(retryDepth)}
-            >{install[l].retry}</button
+          <!-- Keep the retry row in place until the new cards extend the grid. -->
+          <span>{labels[3]}</span><button
+            type="button"
+            disabled={loading}
+            onclick={() => loadMore(retryDepth)}>{loading ? labels[2] : install[l].retry}</button
           >
         {:else if loading}
           <span>{labels[2]}</span>
