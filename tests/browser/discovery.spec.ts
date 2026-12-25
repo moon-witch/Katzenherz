@@ -151,6 +151,8 @@ test('Catalogue uses one stable result set for direct and legacy links, facets a
     await expect(page.locator('.chips')).toContainText('Patras')
     await page.locator('.chips a').click()
     await expect(page).toHaveURL(/katzen\?q=Probe&order=za$/)
+    // Let the outgoing filter finish collapsing before measuring document height.
+    await expect(page.locator('.chips a')).toHaveCount(0)
     const first = await page.locator('.grid h2 a').evaluateAll((as) => as.map((a) => a.id))
     await page.route('**/katzen/batch?*', (route) => route.fulfill({ status: 503 }), { times: 1 })
     await page.evaluate(() => scrollTo(0, document.body.scrollHeight))
