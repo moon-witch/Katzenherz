@@ -14,6 +14,7 @@
     cat,
     locale,
     catalogue = false,
+    depth,
     onSaved,
     detail = false,
     preview = false,
@@ -29,16 +30,22 @@
       photo: string | null
       gallery?: { asset?: string; alt: string }[]
       alt: string | null
-      caption: string | null
-      personality: string | null
+      caption?: string | null
+      personality?: string | null
     }
     preview?: boolean
     locale: Locale
     catalogue?: boolean
+    depth?: number
     onSaved?: () => void
     detail?: boolean
   } = $props()
-  let query = $derived(searchSuffix(searchValues(page.url.searchParams)))
+  let query = $derived(
+    searchSuffix({
+      ...searchValues(page.url.searchParams),
+      ...(depth ? { page: String(depth) } : {}),
+    }),
+  )
   let t = $derived(messages[locale])
   let choice = $state('')
   let photos = $derived(

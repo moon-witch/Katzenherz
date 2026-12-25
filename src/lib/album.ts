@@ -25,7 +25,6 @@ const de = {
   reset: 'Alle Katzen anzeigen',
   range: (a: number, b: number, n: number) => 'Katzen ' + a + '–' + b + ' von ' + n,
   next: 'Weitere Katzen entdecken',
-  prev: 'Vorherige Seite',
 }
 export const album = {
   de: { ...de, close: 'Schließen' },
@@ -53,7 +52,6 @@ export const album = {
     reset: 'Show all cats',
     range: (a: number, b: number, n: number) => 'Cats ' + a + '–' + b + ' of ' + n,
     next: 'Discover more cats',
-    prev: 'Previous page',
   },
   el: {
     intro:
@@ -82,6 +80,5 @@ export const album = {
     reset: 'Όλες οι γάτες',
     range: (a: number, b: number, n: number) => 'Γάτες ' + a + '–' + b + ' από ' + n,
     next: 'Γνώρισε κι άλλες γάτες',
-    prev: 'Προηγούμενη σελίδα',
   },
 }

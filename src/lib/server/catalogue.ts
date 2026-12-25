@@ -41,8 +41,8 @@ function sortBy(v: Record<string, string>) {
   const sort = byAge ? sql`${a.birth}` : sql`lower(${a.name})`
   return sql`${sort} ${v.order === 'young' || v.order === 'za' ? sql`desc` : sql`asc`} nulls last`
 }
-// Only public discovery fields. Use the same order and name search as the paged query.
-export function browseIndex({ db, fixtures }: App.Locals, v: Record<string, string>) {
+// Use the same visibility, member favourites and sort order for every batch.
+export function browseIndex({ db, fixtures, member }: App.Locals, v: Record<string, string>) {
   return db
     .select({
       id: a.id,
@@ -53,10 +53,15 @@ export function browseIndex({ db, fixtures }: App.Locals, v: Record<string, stri
       sex: a.sex,
       location: l.name,
       need: a.needs,
+      saved: sql<boolean>`${f.userId} is not null`,
     })
     .from(a)
     .innerJoin(p, eq(a.id, p.animalId))
     .innerJoin(l, eq(a.locationId, l.id))
+    .leftJoin(
+      f,
+      and(eq(f.animalId, a.id), eq(f.userId, member ?? '00000000-0000-0000-0000-000000000000')),
+    )
     .where(
       and(
         published(fixtures),

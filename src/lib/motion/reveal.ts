@@ -1,7 +1,7 @@
 import './reveal.css'
 
 // Leave server-rendered content visible, including when scripting is disabled.
-export function reveal(selector: string) {
+export function reveal(selector: string, append = false) {
   return (node: HTMLElement) => {
     if (
       !('IntersectionObserver' in window) ||
@@ -19,6 +19,17 @@ export function reveal(selector: string) {
       }
     })
     node.querySelectorAll(selector).forEach((element) => observer.observe(element))
-    return () => observer.disconnect()
+    const additions = append
+      ? new MutationObserver((records) => {
+          for (const record of records)
+            for (const child of record.addedNodes)
+              if (child instanceof Element && child.matches(selector)) observer.observe(child)
+        })
+      : undefined
+    additions?.observe(node, { childList: true })
+    return () => {
+      additions?.disconnect()
+      observer.disconnect()
+    }
   }
 }

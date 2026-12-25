@@ -68,8 +68,102 @@
   }
   const copy = $derived(album[l])
   const title = $derived(t.cats.split(' '))
-  const index = $derived(Number(v.page || 1))
-  const end = $derived(Math.min(index * data.size, data.total))
+  type Row = (typeof data.cats)[number]
+  const key = $derived(base + searchSuffix(v))
+  const initial = $derived(Number(v.page || 1))
+  let extra = $state.raw<Row[]>([])
+  let depth = $state(1)
+  let loading = $state(false)
+  let failed = $state(false)
+  let exhausted = $state(false)
+  let request: AbortController | undefined
+  let retryDepth: number | undefined
+  let restoreY: number | undefined
+  let returnTo: string | undefined
+  const loaded = $derived(Math.max(initial, depth))
+  const cards = $derived.by(() => {
+    const current = new Map(data.index.map((cat) => [cat.id, cat]))
+    const seen = new Set(data.cats.map((cat) => cat.id))
+    return [
+      ...data.cats,
+      ...extra.flatMap((cat) => {
+        const row = current.get(cat.id)
+        return !row || seen.has(cat.id) ? [] : [{ ...cat, saved: row.saved }]
+      }),
+    ]
+  })
+  // Keep only the depth and scroll offset in history. Read fresh public profiles
+  // and member favourites when the visitor returns from a cat's story.
+  export const snapshot = {
+    capture: () => ({ key, depth: loaded, y: window.scrollY }),
+    restore: (value: { key: string; depth: number; y: number }) => {
+      if (value?.key === key && value.depth > initial) {
+        restoreY = value.y
+        void loadMore(value.depth)
+      }
+    },
+  }
+  function resetList() {
+    request?.abort()
+    request = undefined
+    extra = []
+    retryDepth = undefined
+    depth = 1
+    loading = false
+    failed = false
+    exhausted = false
+    restoreY = undefined
+  }
+  onDestroy(() => request?.abort())
+  async function loadMore(end = loaded + 1) {
+    if (loading || exhausted || cards.length >= data.total) return
+    const controller = new AbortController()
+    request = controller
+    const currentKey = key
+    retryDepth = end
+    const from = loaded
+    loading = true
+    failed = false
+    try {
+      const res = await fetch(
+        base + '/batch' + searchSuffix({ ...v, page: String(end) }) + '&start=' + from,
+        { signal: controller.signal },
+      )
+      if (!res.ok) throw Error('Batch unavailable')
+      const result: { cats: Row[]; total: number } = await res.json()
+      if (controller.signal.aborted || key !== currentKey) return
+      const seen = new Set(cards.map((cat) => cat.id))
+      extra = [...extra, ...result.cats.filter((cat) => !seen.has(cat.id))]
+      depth = end
+      exhausted = end * data.size >= result.total
+      if (restoreY !== undefined) {
+        await tick()
+        if (controller.signal.aborted) return
+        window.scrollTo(0, restoreY)
+        restoreY = undefined
+        if (returnTo) document.getElementById('cat-' + returnTo)?.focus({ preventScroll: true })
+      }
+    } catch {
+      if (!controller.signal.aborted) failed = true
+    } finally {
+      if (request === controller) loading = false
+    }
+  }
+  function observeEnd(node: HTMLElement) {
+    if (!('IntersectionObserver' in window)) {
+      failed = true
+      return
+    }
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting && !failed && !navigating.to) void loadMore()
+      },
+      // A jump to the bottom can put the marker above a short viewport.
+      { rootMargin: '1000px 0px 240px' },
+    )
+    observer.observe(node)
+    return () => observer.disconnect()
+  }
   const filtered = $derived(Boolean(active.length || v.q))
   function matches(values: Record<string, string>) {
     return data.index.filter(
@@ -146,7 +240,9 @@
     close()
     void goto(base + searchSuffix(values), { keepFocus: typing, noScroll: typing })
   }
-  afterNavigate(({ type, from }) => {
+  afterNavigate(({ type, from, to }) => {
+    if (from?.url.search !== to?.url.search || from?.url.pathname !== to?.url.pathname) resetList()
+    returnTo = type === 'popstate' ? from?.params?.id : undefined
     close()
     card?.close()
     if (type === 'popstate' && from?.params?.id)
@@ -298,11 +394,17 @@
     {/if}
   </div>
   {#if !data.failed}
-    {#key searchSuffix(v)}
-      <div class="grid" {@attach reveal('.albumCard,.invite')}>
-        {#each data.cats as cat, i (cat.id)}
-          <Card catalogue {cat} locale={l} onSaved={() => saved(cat.name ?? t.colony)} />
-          {#if i === 11 && !filtered && index === 1 && pool.length}
+    {#key key}
+      <div class="grid" {@attach reveal('.albumCard,.invite', true)}>
+        {#each cards as cat, i (cat.id)}
+          <Card
+            catalogue
+            depth={loaded}
+            {cat}
+            locale={l}
+            onSaved={() => saved(cat.name ?? t.colony)}
+          />
+          {#if i === 11 && !filtered && pool.length}
             <aside class="invite">
               <img
                 loading="lazy"
@@ -345,19 +447,20 @@
         {copy.returning} <a href={data.prefix + '/mein-bereich/favoriten'}>{t.saved} →</a>
       </div>{/if}
     {#if data.total > data.size}
-      <nav class="pager">
-        <span>{copy.range((index - 1) * data.size + 1, end, data.total)}</span>
-        <progress value={end} max={data.total} aria-label={t.cats}></progress>
-        <div>
-          {#if index > 1}<a rel="prev" href={href({ page: String(index - 1) })}>← {copy.prev}</a
-            >{/if}
-          {#if end < data.total}<a
-              class="action"
-              rel="next"
-              href={href({ page: String(index + 1) })}><Icon name="paw" size={18} />{copy.next} ↓</a
-            >{/if}
-        </div>
-      </nav>
+      <div class="more" role="status">
+        {#if failed}
+          <span>{labels[3]}</span><button type="button" onclick={() => loadMore(retryDepth)}
+            >{install[l].retry}</button
+          >
+        {:else if loading}
+          <span>{labels[2]}</span>
+        {:else if !exhausted && cards.length < data.total}
+          <div class="edge" {@attach observeEnd}></div>
+          <noscript><a href={href({ page: String(loaded + 1) })}>{copy.next}</a></noscript>
+        {/if}
+        {copy.range(1, cards.length, data.total)}
+        <progress value={cards.length} max={data.total} aria-label={t.cats}></progress>
+      </div>
     {/if}
   {/if}
   <div role="status" class="notice">
@@ -390,7 +493,8 @@
     gap: 12px;
     flex-wrap: wrap;
   }
-  :global(main:has(.filters)) {
+  /* Prevent the footer becoming the scroll anchor as cards are inserted above it. */
+  :global(html:has(.album)) {
     overflow-anchor: none;
   }
   .tools {
@@ -638,8 +742,7 @@
   .filters > button,
   .quick a,
   .surprise,
-  .notice span,
-  .pager a {
+  .notice span {
     display: inline-flex;
     align-items: center;
     gap: 8px;
@@ -772,8 +875,7 @@
     margin: 12px 0;
   }
   .invite a,
-  .returning a,
-  .pager a[rel='prev'] {
+  .returning a {
     color: var(--kh-text-accent);
     font-weight: 750;
     display: inline-flex;
@@ -781,13 +883,12 @@
     min-height: 44px;
   }
   .invite a:hover,
-  .returning a:hover,
-  .pager a[rel='prev']:hover {
+  .returning a:hover {
     text-decoration: underline;
   }
   .empty,
   .returning,
-  .pager {
+  .more {
     margin: 32px auto;
     text-align: center;
     max-width: 60ch;
@@ -797,23 +898,19 @@
     margin-bottom: 16px;
   }
   .empty .action,
-  .pager .action {
+  .more button {
     width: fit-content;
     padding: 14px 24px;
     display: inline-flex;
   }
-  .pager {
+  .more .edge {
+    width: 100%;
+  }
+  .more {
     display: grid;
     justify-items: center;
     gap: 14px;
     margin-top: 48px;
-  }
-  .pager div {
-    display: flex;
-    align-items: center;
-    gap: 16px;
-    justify-content: center;
-    flex-wrap: wrap;
   }
   progress {
     accent-color: var(--kh-palette-rose);

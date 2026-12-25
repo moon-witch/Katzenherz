@@ -1,15 +1,17 @@
 import { test, expect } from '@playwright/test'
 import postgres from 'postgres'
+// Ensure Playwright can intercept the simulated failed batch in both engines.
+test.use({ serviceWorkers: 'block' })
 test('Catalogue uses one stable result set for direct and legacy links, facets and Back', async ({
   page,
 }) => {
   const url = process.env.DATABASE_URL!
   if (!/\/kh_test_[a-f0-9]{32}$/.test(url)) throw Error('Use pnpm e2e')
   const sql = postgres(url)
-  const ids = Array.from({ length: 27 }, () => crypto.randomUUID())
+  const ids = Array.from({ length: 53 }, () => crypto.randomUUID())
   try {
     for (const [i, id] of ids.entries()) {
-      await sql`insert into animals(id,name,sex,"locationId",listed) select ${id},${'Probe ' + String(i).padStart(2, '0')},'w',id,true from locations where name='Patras'`
+      await sql`insert into animals(id,name,sex,"locationId",listed) select ${id},${(i < 27 ? 'Probe ' : 'Other ') + String(i).padStart(2, '0')},'w',id,true from locations where name='Patras'`
       await sql`insert into profiles("animalId",author,story,"publishedAt",current) select ${id},"userId",'Test',now(),true from staff where active`
     }
     await page.goto('/de/katzen?page=2&ref=example')
@@ -22,7 +24,8 @@ test('Catalogue uses one stable result set for direct and legacy links, facets a
     }
     await expect(page.locator('.tabby')).toHaveCount(0)
     await expect(page.locator('.invite')).toHaveCount(1)
-    await expect(page.locator('.pager progress')).toHaveAttribute('value', '24')
+    await expect(page.locator('.pager,main [rel=next],main [rel=prev]')).toHaveCount(0)
+    await expect(page.locator('.more progress')).toHaveAttribute('value', '24')
     await page.locator('.quick .surprise').click()
     await expect(page.locator('dialog.pick a')).toHaveAttribute('href', /^\/de\/katzen\//)
     await page.keyboard.press('Escape')
@@ -39,20 +42,23 @@ test('Catalogue uses one stable result set for direct and legacy links, facets a
     await expect(page.locator('[aria-controls=facets]')).toBeFocused()
     for (const [width, height] of [
       [390, 844],
+      [820, 1050],
       [1440, 960],
     ]) {
-      await page.setViewportSize({ width, height })
-      await page.goto('/de/katzen')
-      await page.waitForSelector('html[data-hydrated=true]')
-      await page.evaluate(() => document.fonts.ready.then(() => true))
+      // Isolate history snapshots between screen sizes.
+      const screen = await page.context().newPage()
+      await screen.setViewportSize({ width, height })
+      await screen.goto('/de/katzen')
+      await screen.waitForSelector('html[data-hydrated=true]')
+      await screen.evaluate(() => document.fonts.ready.then(() => true))
       expect(
-        await page
+        await screen
           .locator('.quick > *')
           .evaluateAll((nodes) => nodes.every((n) => n.scrollWidth <= n.clientWidth + 1)),
       ).toBe(true)
-      const scroll = async (y: number) => page.evaluate((y) => scrollTo(0, y), y)
+      const scroll = async (y: number) => screen.evaluate((y) => scrollTo(0, y), y)
       const aligned = (shown: boolean) =>
-        page.evaluate((shown) => {
+        screen.evaluate((shown) => {
           const rect = (selector: string) =>
             document.querySelector(selector)!.getBoundingClientRect()
           const header = rect('header'),
@@ -69,19 +75,19 @@ test('Catalogue uses one stable result set for direct and legacy links, facets a
       await scroll(1350)
       await expect.poll(() => aligned(false)).toBe(true)
       await scroll(1346)
-      await page.waitForTimeout(220)
+      await screen.waitForTimeout(220)
       expect(await aligned(false)).toBe(true)
       await scroll(935)
       await expect.poll(() => aligned(true)).toBe(true)
       // A locator click scrolls sticky elements into view before dispatching.
-      const trigger = await page.locator('[aria-controls=facets]').boundingBox()
+      const trigger = await screen.locator('[aria-controls=facets]').boundingBox()
       if (!trigger) throw Error('Missing filter')
-      await page.mouse.click(trigger.x + trigger.width / 2, trigger.y + trigger.height / 2)
-      await page.selectOption('[name=age]', 'adult')
-      await page.locator('.cancel').click()
-      await expect(page.locator('[aria-controls=facets]')).toBeFocused()
-      await expect.poll(() => page.evaluate(() => scrollY)).toBe(935)
-      await page.evaluate(
+      await screen.mouse.click(trigger.x + trigger.width / 2, trigger.y + trigger.height / 2)
+      await screen.selectOption('[name=age]', 'adult')
+      await screen.locator('.cancel').click()
+      await expect(screen.locator('[aria-controls=facets]')).toBeFocused()
+      await expect.poll(() => screen.evaluate(() => scrollY)).toBe(935)
+      await screen.evaluate(
         () =>
           new Promise<void>((resolve) =>
             requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
@@ -89,19 +95,39 @@ test('Catalogue uses one stable result set for direct and legacy links, facets a
       )
       await scroll(1350)
       await expect.poll(() => aligned(false)).toBe(true)
-      const control = page.locator(width === 390 ? 'header .toggle' : 'header .brand')
+      const control = screen.locator(width === 390 ? 'header .toggle' : 'header .brand')
       await control.evaluate((el) => (el as HTMLElement).focus({ preventScroll: true }))
       await expect.poll(() => aligned(true)).toBe(true)
       if (width === 390) {
         await control.press('Enter')
-        await expect(page.locator('#menu')).toBeVisible()
-        await page.keyboard.press('Escape')
+        await expect(screen.locator('#menu')).toBeVisible()
+        await screen.keyboard.press('Escape')
         await expect(control).toBeFocused()
       }
+      const total = Number(await screen.locator('.more progress').getAttribute('max'))
+      const original = await screen.locator('.grid article').first().elementHandle()
       await scroll(100000)
-      await expect(page.locator('footer .toggle')).toBeInViewport()
+      const beforeAppend = await screen.evaluate(() => scrollY)
+      await expect(screen.locator('.grid article')).toHaveCount(48)
+      await expect.poll(() => screen.evaluate(() => scrollY)).toBe(beforeAppend)
+      await scroll(100000)
+      await expect(screen.locator('.grid article')).toHaveCount(total)
+      expect(
+        await original.evaluate((node) => node === document.querySelector('.grid article')),
+      ).toBe(true)
+      await original.dispose()
+      await expect(screen.locator('.invite')).toHaveCount(1)
+      await expect(screen).toHaveURL(/katzen$/)
+      await scroll(100000)
+      await expect(screen.locator('footer .toggle')).toBeInViewport()
       await scroll(0)
+      if (width === 390) {
+        await screen.reload()
+        await expect(screen.locator('.grid article')).toHaveCount(total)
+      }
+      await screen.close()
     }
+    await page.setViewportSize({ width: 1440, height: 960 })
     await page.goto('/de/aktuelles?page=999')
     await expect(page).toHaveURL(/\/de\/aktuelles$/)
     await page.goto('/de/katzen?order=old&page=999')
@@ -126,17 +152,25 @@ test('Catalogue uses one stable result set for direct and legacy links, facets a
     await page.locator('.chips a').click()
     await expect(page).toHaveURL(/katzen\?q=Probe&order=za$/)
     const first = await page.locator('.grid h2 a').evaluateAll((as) => as.map((a) => a.id))
-    await page.locator('a[rel=next]').click()
-    await expect(page.locator('.grid article')).toHaveCount(3)
-    expect(
-      new Set([
-        ...first,
-        ...(await page.locator('.grid h2 a').evaluateAll((as) => as.map((a) => a.id))),
-      ]).size,
-    ).toBe(27)
+    await page.route('**/katzen/batch?*', (route) => route.fulfill({ status: 503 }), { times: 1 })
+    await page.evaluate(() => scrollTo(0, document.body.scrollHeight))
+    await expect(page.locator('.more button')).toBeVisible()
+    await expect(page.locator('.grid article')).toHaveCount(24)
+    await page.locator('.more button').click()
+    await expect(page.locator('.grid article')).toHaveCount(27)
+    await expect(page).toHaveURL(/katzen\?q=Probe&order=za$/)
+    const all = await page.locator('.grid h2 a').evaluateAll((as) => as.map((a) => a.id))
+    expect(all.slice(0, 24)).toEqual(first)
+    expect(new Set(all).size).toBe(27)
     const last = page.locator('.grid h2 a').last()
+    await last.scrollIntoViewIfNeeded()
     await last.click()
     await expect(page).toHaveTitle(/Probe 00 · Patras/)
+    await page.goBack()
+    await expect(page.locator('.grid article')).toHaveCount(27)
+    await expect(last).toBeFocused()
+    await expect(last).toBeInViewport()
+    await last.click()
     await page.locator('a.back').click()
     await expect(last).toBeFocused()
     await expect(page).toHaveURL(/order=za&page=2#cat-/)
