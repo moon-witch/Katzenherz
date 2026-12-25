@@ -1,0 +1,37 @@
+@keyframes diary-settle {
+  from {
+    rotate: -6deg;
+    translate: 0 -6px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .diary .letter figure {
+    animation: diary-settle 640ms var(--kh-motion-ease) backwards;
+  }
+  .diary .taped::before,
+  .diary :is(a, button, .read svg, .crop img, .actions svg) {
+    transition:
+      color 200ms ease,
+      background-color 200ms ease,
+      transform 300ms ease,
+      box-shadow 280ms ease;
+  }
+  @media (hover: hover) {
+    .diary .story:not(.memory):hover {
+      transform: translateY(-4px);
+      box-shadow: 0 10px 30px #45240817;
+    }
+    .diary .story:hover .crop img {
+      transform: scale(1.035);
+    }
+    .diary a:hover .taped:before {
+      transform: rotate(-3deg);
+    }
+    .diary a:hover :is(.read svg, .actions svg) {
+      transform: translateX(4px);
+    }
+    .diary :is(.end a, .actions a:not(.action), form button):hover {
+      color: var(--kh-palette-berry);
+    }
+  }
+}

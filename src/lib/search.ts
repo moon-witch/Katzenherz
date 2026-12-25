@@ -21,7 +21,9 @@ export function publicPath(path: string) {
 }
 export function indexPolicy(path: string, query: URLSearchParams) {
   const list = path === '/katzen' || path === '/aktuelles'
-  const filtered = path === '/katzen' && Object.keys(searchValues(query)).some((k) => k !== 'page')
+  const filtered =
+    (path === '/katzen' && Object.keys(searchValues(query)).some((k) => k !== 'page')) ||
+    (path === '/aktuelles' && (query.has('q') || query.has('filter')))
   const preview = ['homePreview', 'preview', 'vorschau', 'assistant', 'token'].some((k) =>
     query.has(k),
   )
