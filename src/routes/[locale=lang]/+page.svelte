@@ -203,7 +203,7 @@
       <figure>
         <img
           loading="lazy"
-          src={person === 'piroska' ? '/photos/piroska-puck.webp' : '/photos/dora-aizac.webp'}
+          src={person === 'piroska' ? '/photos/piroska-tabby.jpg' : '/photos/dora-aizac.webp'}
           alt={note[person]}
         />
         <figcaption>
@@ -501,6 +501,9 @@
     margin: 0 0 12px;
   }
 
+  .people figure:first-of-type > img {
+    object-view-box: inset(4% 35% 31% 0);
+  }
   .people figure:last-child > img {
     object-fit: cover;
   }
@@ -741,10 +744,9 @@
   .interactive-paper :global(.identity) {
     display: block;
     color: #506348;
-    letter-spacing: 0.085em;
-    text-transform: uppercase;
-    font-weight: 800;
-    font-size: clamp(10px, 0.92vw, 12px);
+    letter-spacing: 0.015em;
+    font-weight: 700;
+    font-size: clamp(12px, 1vw, 14px);
     line-height: 1.55;
     margin-bottom: 12px;
   }
@@ -835,7 +837,6 @@
   @media (max-width: 760px) {
     .interactive-paper :global(.identity) {
       margin-bottom: 7px;
-      letter-spacing: 0.065em;
     }
   }
 </style>
