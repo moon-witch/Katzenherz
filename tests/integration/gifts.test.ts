@@ -19,11 +19,17 @@ async function member() {
   await sql`insert into users(id,name,email,"emailVerified") values(${id},'Test',${id + '@example.test'},true)`
   return id
 }
-async function purchase(start: string, months: number, email: string | null = null) {
+async function purchase(
+  start: string,
+  months: number,
+  email: string | null = null,
+  currency = 'CHF',
+) {
   const buyer = await member()
   const q = {
     key: uuid(),
     animal,
+    currency,
     method: months === 6 ? 'PayPal' : 'TWINT',
     locale: 'de',
     rappen: months * 1500,
@@ -36,7 +42,7 @@ async function purchase(start: string, months: number, email: string | null = nu
   const id = await checkout(sql, buyer, q)
   expect(await checkout(sql, buyer, q)).toBe(id)
   const event = uuid()
-  await sql`insert into local_provider_events(id,reference,intent,method,account,currency,amount,kind,period,occurred) values(${event},${uuid()},${id},${q.method},'kh-local','CHF',${q.rappen},'paid',0,now())`
+  await sql`insert into local_provider_events(id,reference,intent,method,account,currency,amount,kind,period,occurred) values(${event},${uuid()},${id},${q.method},'kh-local',${currency},${q.rappen},'paid',0,now())`
   await Promise.all([reconcile(sql, event), reconcile(sql, event)])
   const [row] = await sql`select generation,"endDay"::text as last from gifts where contract=${id}`
   expect(await sql`select from mandates where contract=${id}`).toHaveLength(0)
@@ -177,4 +183,12 @@ test('S5 mixed intervals retain the union of paid posts and exclude unpaid gaps'
     ['2096-08-01T10:00Z', false],
   ] as const)
     expect(await access('2096-09-01', post)).toBe(ok)
+})
+
+test('EUR gift is a one-off six-month payment recorded in both currencies', async () => {
+  await sql`insert into ecb_rates values((now() at time zone 'Europe/Zurich')::date-1,0.93) on conflict do nothing`
+  const { id } = await purchase('2096-08-31', 6, null, 'EUR')
+  const [entry] =
+    await sql`select currency,amount,"reportingChf"=round(9000*rate) converted from ledger join ecb_rates on day="rateDay" where intent=${id}`
+  expect(entry).toMatchObject({ currency: 'EUR', amount: 9000, converted: true })
 })

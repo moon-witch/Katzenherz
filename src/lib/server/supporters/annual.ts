@@ -22,7 +22,7 @@ export async function annualReview(sql: Sql | TransactionSql, year: number) {
   if (!Number.isInteger(year) || year < 1900 || year > 9998) throw Error('Invalid review year')
   const entries = await sql<
     Source[]
-  >`select id,paid::text,amount,reference,payer,email,verified,name,kind,unresolved,cross_year from annual_evidence
+  >`select id,paid::text,amount::float8 amount,reference,payer,email,verified,name,kind,unresolved,cross_year from annual_evidence
  where paid>=make_date(${year},1,1) and paid<make_date(${year + 1},1,1) order by paid,id`
   const prior = await sql<
     { id: string; recipient: string; evidence: string; state: string; items: string[] }[]

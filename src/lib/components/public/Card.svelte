@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { disclosure } from '$lib/motion/disclosure'
+  import { priceText } from '$lib/giving'
   import { routePrefix } from '$lib/routePrefix'
   import { searchSuffix, searchValues } from '$lib/navigation/browse'
   import { page } from '$app/state'
@@ -11,7 +13,9 @@
   import { giving } from '$lib/giving'
   import { placeholderIcon, mediaURL } from '$lib/profile'
   import { gallery, messages, type Locale } from '$lib/i18n'
+  import { supportFlow } from '$lib/supportFlow'
   let {
+    sponsoring = false,
     cat,
     locale,
     catalogue = false,
@@ -38,6 +42,7 @@
     managing?: boolean
     preview?: boolean
     locale: Locale
+    sponsoring?: boolean
     catalogue?: boolean
     depth?: number
     onSaved?: () => void
@@ -119,13 +124,18 @@
   <div>
     {#if detail}<div class="name">
         <h1><em>{cat.name || t.colony}</em><small>{cat.location}</small></h1>
-        {#if cat.available && !preview}<a class="jump" href="#offer">{gallery[locale].monthly}</a
+        {#if cat.available && !preview}<a class="jump" href="#offer"
+            >{priceText(gallery[locale].monthly, page.data.currency)}</a
           >{/if}
       </div>{:else}<h2>
         <a
           id={catalogue ? 'cat-' + cat.id : undefined}
-          href={routePrefix() + '/katzen/' + cat.id + (catalogue ? query : '')}
-          >{cat.name ?? t.colony}</a
+          href={sponsoring && cat.available
+            ? routePrefix() + '/patenschaft/' + cat.id + '?auswahl=1'
+            : routePrefix() + '/katzen/' + cat.id + (catalogue ? query : '')}
+          >{cat.name ?? t.colony}{#if sponsoring && cat.available}<span class="select"
+              >{supportFlow[locale].select} →</span
+            >{/if}</a
         >
       </h2>{/if}
     {#if catalogue}
@@ -138,19 +148,20 @@
       {#if cat.personality}<strong lang={cat.language}>{cat.personality}</strong>{/if}
       <p lang={cat.language} class="story">{cat.story}</p>
       {#if cat.available}<section id="offer">
-          <h2>{gallery[locale].monthly}</h2>
+          <h2>{priceText(gallery[locale].monthly, page.data.currency)}</h2>
           <p>{gallery[locale].impact} {discovery[locale].offer}</p>
-          <details class="benefits">
+          <details class="benefits" {@attach disclosure}>
             <summary>{tierCopy.impact}</summary>
-            {#each levels as amount, i (amount)}
-              <p>
-                <strong>CHF {amount / 100} · {tierCopy.tiers[i][0]}</strong><br />{tierCopy.tiers[
-                  i
-                ][1]}
-                {#if amount === recognition}<br />{tierCopy.optional}{/if}
-              </p>
-            {/each}
-            <p>{tierCopy.equal}</p>
+            <div>
+              {#each levels as amount, i (amount)}
+                <p>
+                  <strong>{page.data.currency} {amount / 100} · {tierCopy.tiers[i][0]}</strong><br
+                  />{tierCopy.tiers[i][1]}
+                  {#if amount === recognition}<br />{tierCopy.optional}{/if}
+                </p>
+              {/each}
+              <p>{tierCopy.equal}</p>
+            </div>
           </details>
           {#if managing}<a class="action" href={routePrefix() + '/mein-bereich/patenschaften'}
               >{tierCopy.manage}</a
@@ -169,6 +180,17 @@
 </article>
 
 <style>
+  article.albumCard h2 a:has(.select) {
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 10px;
+  }
+  .select {
+    display: block;
+    color: var(--kh-text-accent);
+    font: 700 0.88rem/1.5 var(--kh-family-body, system-ui);
+    margin: 0.2rem 0;
+  }
   h1 small {
     display: block;
     font: 600 1rem var(--kh-family-body);
@@ -310,6 +332,10 @@
     padding: 10px 0;
     cursor: pointer;
     font-weight: 650;
+  }
+  .benefits > div {
+    display: flow-root;
+    overflow: clip;
   }
   .benefits p {
     font-size: 0.95rem;

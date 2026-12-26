@@ -1,6 +1,11 @@
 import { z } from 'zod'
-import { minimum, maxRappen } from '../../contribution'
-export { donationAmount } from '../../contribution'
+import { donationAmount, minimum, maxRappen } from '../../contribution'
+export { donationAmount }
+
+export function selectedMonthly(q: URLSearchParams) {
+  const amount = donationAmount(q.get('monthly') ?? '')
+  return amount && amount >= minimum ? amount : null
+}
 export const monthly = z
   .object({
     method: z.enum(['PayPal', 'TWINT']),

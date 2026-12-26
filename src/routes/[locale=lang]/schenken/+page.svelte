@@ -32,7 +32,11 @@
       <GiftCard card={{ ...cat, months, start, sender, recipient, message }} locale={data.locale} />
     </div>
     <form method="POST" class="paper">
-      <input type="hidden" name="key" value={data.key} />
+      <input type="hidden" name="currency" value={data.currency} /><input
+        type="hidden"
+        name="key"
+        value={data.key}
+      />
       <label
         >{t.cat}<select name="animal" bind:value={animal}
           >{#each data.cats as c (c.id)}<option value={c.id}
@@ -43,7 +47,7 @@
       <label
         >{t.term}<select name="months" bind:value={months}
           >{#each [3, 6, 12] as n (n)}<option value={n}
-              >{n} {t.months} · CHF {giftPrice(n) / 100}</option
+              >{n} {t.months} · {data.currency} {giftPrice(n) / 100}</option
             >{/each}</select
         ></label
       >
@@ -81,6 +85,7 @@
         ><input name="consent" type="checkbox" required />{t.once} · {money(
           data.locale,
           giftPrice(months),
+          data.currency,
         )}</label
       >
       {#if data.simulation && !data.methods.length}<p>

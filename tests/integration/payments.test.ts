@@ -41,10 +41,11 @@ async function event(
   occurred = '2026-01-31T12:00Z',
   ref: string = uuid(),
   amount = 1500,
+  currency = 'CHF',
 ) {
   const key = uuid()
   await sql`insert into local_provider_events(id,reference,intent,method,account,currency,amount,kind,period,occurred)
- select ${key},${ref},id,method,'kh-local','CHF',${amount},${kind},${period},${occurred} from payment_orders where id=${id}`
+ select ${key},${ref},id,method,'kh-local',${currency},${amount},${kind},${period},${occurred} from payment_orders where id=${id}`
   return key
 }
 async function access(user: string, instant: string, published: string | null = null) {
@@ -869,3 +870,56 @@ test.each(['TWINT', 'PayPal'])(
     }
   },
 )
+
+test('EUR orders keep native evidence, aggregate in CHF and fully reverse split refunds', async () => {
+  const slug = uuid(),
+    payer = await member()
+  const [c] =
+    await sql`insert into campaigns(slug,title,purpose,target,closes,open) values(${slug},'Test','Test',100000,now()+interval '1 day',true) returning id`
+  const q = { ...quote('PayPal'), animal: null, campaign: c.id, currency: 'EUR' }
+  await expect(checkout(sql, payer, { ...q, method: 'TWINT' })).rejects.toThrow()
+  const id = await checkout(sql, payer, q)
+  await expect(checkout(sql, payer, { ...q, currency: 'CHF' })).rejects.toThrow()
+  const post = async (kind: string, amount: number, date = '2026-12-25T10:00Z') =>
+    reconcile(sql, await event(id, kind, 0, date, uuid(), amount, 'EUR'))
+  expect(await post('paid', 1500)).toBe('paid')
+  expect(
+    await sql`select "rateDay"::text as day,"reportingChf"::int chf from ledger where intent=${id}`,
+  ).toMatchObject([{ day: '2026-12-24', chf: 1387 }])
+  await expect(sql`update payment_orders set currency='CHF' where id=${id}`).rejects.toThrow()
+  const other = await checkout(sql, payer, { ...q, key: uuid(), currency: 'CHF' })
+  await reconcile(sql, await event(other, 'paid'))
+  const { report } = await import('../../src/lib/server/payments/settlements')
+  await report(sql)
+  const [summary] =
+    await sql`select "eurProvider","eurBooked" from settlement_reports where day='2026-12-25'`
+  expect(summary).toMatchObject({ eurProvider: '1500', eurBooked: '1500' })
+  expect((await results(sql, slug))[0].total).toBe(2887)
+  expect(await contributions(sql, payer)).toMatchObject({
+    total: 2887,
+    payments: [
+      { amount: 1500, currency: 'EUR' },
+      { amount: 1500, currency: 'CHF' },
+    ],
+  })
+  expect(await post('refund', 7, '2027-01-03T10:00Z')).toBe('refund')
+  expect(await post('refund', 1493, '2027-01-05T10:00Z')).toBe('refund')
+  expect((await results(sql, slug))[0]).toMatchObject({ total: 1500, refunds: 1387 })
+  const [annual] =
+    await sql`select sum(amount)::int net,bool_and(cross_year) flagged from annual_evidence where payer=${payer} and id in (select id from ledger where intent=${id})`
+  expect(annual).toMatchObject({ net: 0, flagged: true })
+})
+test('EUR sponsorships wait for rates, reject mismatches and create coverage on retry', async () => {
+  const q = { ...quote('PayPal'), currency: 'EUR' }
+  const bad = await checkout(sql, await member(), q)
+  expect(await reconcile(sql, await event(bad, 'paid'))).not.toBe('paid')
+  const id = await checkout(sql, await member(), { ...q, key: uuid() })
+  const e = await event(id, 'paid', 0, '2026-01-31T12:00Z', uuid(), 1500, 'EUR')
+  expect(await reconcile(sql, e)).toBe('awaiting-rate')
+  const reversal = await event(id, 'refund', 0, '2026-02-01T10:00Z', uuid(), 1500, 'EUR')
+  expect(await reconcile(sql, reversal)).toBe('awaiting-prior-payment')
+  await sql`insert into ecb_rates values('2026-01-30',0.95)`
+  expect(await reconcile(sql, e)).toBe('paid')
+  expect(await reconcile(sql, reversal)).toBe('refund')
+  expect(await sql`select from coverage where contract=${id}`).toHaveLength(1)
+})

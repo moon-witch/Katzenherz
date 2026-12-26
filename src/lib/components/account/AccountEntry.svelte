@@ -6,17 +6,19 @@
     locale,
     copy,
     first,
+    initialMode,
     form,
     back,
   }: {
     locale: Locale
     copy: ReturnType<typeof entryCopy>
     first: boolean
+    initialMode?: 'login' | 'create'
     form?: { email?: string; invalid?: boolean; wait?: boolean; mode?: string } | null
     back: string
   } = $props()
   let t = $derived(messages[locale])
-  let mode = $state(untrack(() => form?.mode ?? ''))
+  let mode = $state(untrack(() => form?.mode ?? initialMode ?? ''))
   let code = $state(untrack(() => !!form?.email))
   let busy = $state(false),
     offline = $state(false),

@@ -33,7 +33,7 @@ export async function deliver(sql: Sql, operation: string) {
     await tx`select from mandates m join notices n on m.contract=n.target
       where n.id=${id} and n.purpose in ('renewal','failure') and n.state='queued' for update of m`
     const [row] =
-      await tx`select l.amount paid_amount,n.state,n.purpose,n.target,n."renewalDue",o.method,coalesce(m."nextAmount",o.rappen) rappen,case when n.recipient is null then o."receiptEmail" else u.email end email,coalesce(p.locale,q.locale,o.locale,'de') as lang,
+      await tx`select l.amount paid_amount,n.state,n.purpose,n.target,n."renewalDue",o.currency,o.method,coalesce(m."nextAmount",o.rappen) rappen,case when n.recipient is null then o."receiptEmail" else u.email end email,coalesce(p.locale,q.locale,o.locale,'de') as lang,
     (u."emailVerified" or (n.purpose='receipt' and n.recipient is null and o.payer is null and o."receiptEmail" is not null)) and (n.purpose not in ('failure','renewal') or not exists(select from collection_holds where contract=n.target)) and case n.purpose
     when 'update' then may_read_update(u.id,s) and has_access(u.id,s.animal,null,now()) and not a.memorial
       and coalesce(case when s.recipient is null then p.shared else p.personal end,true)
@@ -87,7 +87,8 @@ export async function deliver(sql: Sql, operation: string) {
           en: 'Thank you for your support!',
           el: 'Σε ευχαριστούμε για τη στήριξή σου!',
         }[lang],
-        'CHF ' +
+        message.currency +
+          ' ' +
           (message.paid_amount / 100).toFixed(2) +
           ' · ' +
           message.method +
@@ -109,7 +110,7 @@ export async function deliver(sql: Sql, operation: string) {
     const locale = message.lang === 'de-CH' ? 'de-CH' : lang
     const amount = new Intl.NumberFormat(locale, {
       style: 'currency',
-      currency: 'CHF',
+      currency: message.currency,
       currencyDisplay: 'code',
     }).format(message.rappen / 100)
     const due = new Intl.DateTimeFormat(locale, {

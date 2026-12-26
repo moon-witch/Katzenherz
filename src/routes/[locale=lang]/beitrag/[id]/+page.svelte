@@ -19,8 +19,8 @@
   <h2>{o.name ?? (o.animal ? messages[data.locale].colony : t.association)} {o.location ?? ''}</h2>
   <p>
     {o.method} · {o.animal && !gift
-      ? money(data.locale, o.rappen) + ' ' + directCopy(data.locale).month
-      : money(data.locale, o.rappen)}
+      ? money(data.locale, o.rappen, o.currency) + ' ' + directCopy(data.locale).month
+      : money(data.locale, o.rappen, o.currency)}
   </p>
   {#if o.state && o.state !== 'active'}<p>{stopLabel(data.locale, o.state, o.stopKind)}</p>{/if}
   {#if o.due}<p>
@@ -28,7 +28,7 @@
         data.locale,
         o.due,
       )}{#if o.upcoming && o.upcoming !== o.rappen}
-        · {money(data.locale, o.upcoming)}{/if}
+        · {money(data.locale, o.upcoming, o.currency)}{/if}
     </p>{/if}
   {#if o.status === 'paid'}{#if !o.animal && !gift}<p>{t.receipt}</p>{/if}
     <p>{t.certificate}</p>{/if}
@@ -49,7 +49,7 @@
             ? '/patenschaft/' + o.animal
             : o.slug
               ? '/aktionen/' + o.slug
-              : '/spenden')}>{t.retry}</a
+              : '/spenden?donation=verein')}>{t.retry}</a
     >{/if}
   {#if gift}<p>{gifts[data.locale].once}</p>
     {#if o.status === 'paid'}<a class="action" href={base + '/mein-bereich/geschenke'}

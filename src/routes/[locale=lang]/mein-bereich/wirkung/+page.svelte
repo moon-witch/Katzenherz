@@ -35,7 +35,7 @@
           >
           <small>{when(locale, row.booked)}</small></span
         >
-        <span>{money(locale, row.amount)}</span>
+        <span>{money(locale, row.amount, row.currency)}</span>
       </a>
     {:else}<p>{t.empty}</p>{/each}
     <HistoryLinks next={data.next} />

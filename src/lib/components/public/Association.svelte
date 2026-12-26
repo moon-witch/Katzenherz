@@ -5,6 +5,7 @@
   import Work from '$lib/Work.svelte'
   import type { Snippet } from 'svelte'
   import PageIntro from '$lib/components/common/PageIntro.svelte'
+  import About from './About.svelte'
   import Help from './Help.svelte'
   import Postcard from '$lib/Postcard.svelte'
   let {
@@ -29,19 +30,17 @@
   let base = $derived(routePrefix())
   let copy = $derived(revision?.fields ?? t[section])
   let language = $derived(revision?.language ?? locale)
-  let about = $derived(section === 'verein')
 </script>
 
 {#if section === 'arbeit'}<Work {locale} {revision} preview />
 {:else if section === 'helfen'}
   <Help {locale} {language} {copy} {projects} />
-{:else}
+{:else if section === 'verein'}<About {locale} {language} {copy} />{:else}
   <div class="hero">
-    <Postcard variant="poster" scene={section === 'verein' ? 'team' : section} />
+    <Postcard variant="poster" scene={section} />
     <div>
       <PageIntro fields={copy} {language} {locale} />
       <a class="action" href={(base || '/') + '#arbeit'}>{t.nav.arbeit}</a>
-      {#if about}<a href={base + '/kontakt'}>{t.nav.kontakt}</a>{/if}
     </div>
   </div>
   <section>

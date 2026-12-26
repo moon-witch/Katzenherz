@@ -8,7 +8,8 @@ export async function login(page: Page, email: string) {
   }
   const previous = await find()
   await page.locator('html[data-hydrated=true]').waitFor()
-  await page.locator('.choices button').first().click()
+  if (!(await page.locator('[name=email]').isVisible()))
+    await page.locator('.choices button').first().click()
   const address = page.locator('[name=email]')
   await address.fill(email)
   await expect(address).toHaveValue(email)

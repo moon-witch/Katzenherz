@@ -1,4 +1,5 @@
-import { disableScrollHandling } from '$app/navigation'
+import { page } from '$app/state'
+import { disableScrollHandling, pushState } from '$app/navigation'
 import type { OnNavigate } from '@sveltejs/kit'
 import './scroll.css'
 
@@ -90,4 +91,26 @@ export function resultsNavigation({ type, from, to }: OnNavigate) {
     }
     frame = requestAnimationFrame(step)
   })
+}
+
+export function jumpToSection(event: MouseEvent & { currentTarget: HTMLAnchorElement }) {
+  if (
+    event.defaultPrevented ||
+    event.button ||
+    event.metaKey ||
+    event.ctrlKey ||
+    event.shiftKey ||
+    event.altKey
+  )
+    return
+  const hash = event.currentTarget.hash
+  const target = document.getElementById(hash.slice(1))
+  if (!target) return
+  event.preventDefault()
+  if (location.hash !== hash) {
+    // eslint-disable-next-line svelte/no-navigation-without-resolve -- A fragment keeps the current base, path and query.
+    pushState(hash, page.state)
+  }
+  target.focus({ preventScroll: true })
+  target.scrollIntoView({ behavior: reduced() ? 'instant' : 'smooth', block: 'start' })
 }

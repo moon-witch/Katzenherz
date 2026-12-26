@@ -96,7 +96,7 @@ Use the local provider commands below with synthetic orders. An outdated donatio
 
 Only use synthetic records. Choose a listed cat with open sponsorship, sign in and confirm the monthly agreement at /de/patenschaft/<animal-id>. Alternatively open /de/spenden for a guest payment to the association or winter campaign. Copy the reference on the pending status page. Refresh that page after running the operator command. Find contracts at /de/mein-bereich/zahlungen. A verified editor can review provider evidence and process pending timeout events at /de/admin/beitraege without initiating any debits.
 
-For a settled campaign donation, `pnpm provider <order-id> refund <unique-reference> 250` simulates a CHF 2.50 refund in integer rappen. Replaying the same reference must leave the total unchanged. Partial reversals go to editor review. Amounts above the remaining balance are recorded for review and excluded from totals. Closing a campaign blocks new donations and sends later payments to review. It does not prevent confirmed refunds.
+For a settled campaign donation, `pnpm provider <order-id> refund <unique-reference> 250` simulates a 2.50 refund in the payment currency using integer minor units. Replaying the same reference must leave the total unchanged. Partial reversals go to editor review. Amounts above the remaining balance are recorded for review and excluded from totals. Closing a campaign blocks new donations and sends later payments to review. It does not prevent confirmed refunds.
 
 The local operator command `pnpm provider <order-id> paid` records a simulated provider event and reconciles it. Replace paid with failed, timeout, mismatch, dispute, refund, cancelled or revoked to exercise those outcomes. Timeout leaves the event pending for a separate reconciliation. After an initial payment the next paid or failed event represents the next billing period. Use it only when due. These commands require the isolated Compose configuration. No real payment credentials, external webhooks or collection scheduler are enabled.
 
@@ -124,7 +124,7 @@ Use a verified editor session at /de/admin/inhalte. Create a story with a German
 
 ### Campaign results
 
-Open /de/aktionen for the public list and /de/aktionen/winter for the seeded example. To attach a report, select the released campaign in the story editor before saving and reviewing. The campaign shows the latest approved version of each attached report. The campaign total covers all participants over its full lifetime, independently of personal date filters. Only accepted CHF entries count. Refunds reduce the total even after closure. Closed campaigns keep their result pages and reject new orders.
+Open /de/aktionen for the public list and /de/aktionen/winter for the seeded example. To attach a report, select the released campaign in the story editor before saving and reviewing. The campaign shows the latest approved version of each attached report. The campaign total covers all participants over its full lifetime, independently of personal date filters. Accepted payments count in CHF using the [settlement rate policy](ops/checkout.md#currency-and-reporting). Refunds reduce the total even after closure. Closed campaigns keep their result pages and reject new orders.
 
 ### Protected video
 
@@ -167,7 +167,7 @@ See [implementation status](docs/implementation-status.md) for boundaries, evide
 
 Run `pnpm migrate` and `pnpm build` before restarting the worker. The local worker scans on startup and every 30 seconds. Set `KH_RENEWAL_LEAD_HOURS` to an integer from 1 through 672. The default 72 hours is for simulation only. Confirm the contractual timing for each provider before enabling real delivery. A restart catches up within the remaining window up to but excluding the due instant. Changing the lead time affects new scheduling.
 
-Each verified payer gets one essential reminder per monthly agreement and due instant, regardless of optional update settings. The email includes CHF amount, method, short reference, Zurich time and a link to authenticated billing. Gifts and donations do not renew. A stop suppresses queued mail. Once SMTP handoff begins it cannot be recalled. Review uncertain delivery manually. This worker never initiates a debit.
+Each verified payer gets one essential reminder per monthly agreement and due instant, regardless of optional update settings. The email includes the amount in the original currency, method, short reference, Zurich time and a link to authenticated billing. Gifts and donations do not renew. A stop suppresses queued mail. Once SMTP handoff begins it cannot be recalled. Review uncertain delivery manually. This worker never initiates a debit.
 
 Run `pnpm e2e giving` to exercise the reminder with isolated checkouts and Mailpit. The test uses a due time twelve hours away, scans with six hours then twice with 24 hours, checks the single email and opens its billing link in authenticated and signed-out contexts.
 
@@ -187,7 +187,7 @@ After migration and build, keep `pnpm worker` running. It queues a journal sync 
 
 ### Prepaid gifts
 
-1. Open /de/schenken and use a synthetic supporter account. Select a cat, a start date and a term of 3, 6 or 12 months. The prepaid totals are CHF 45, 90 and 180. Preview the personalised card and choose personal sharing or delivery by email on the start date.
+1. Open /de/schenken and use a synthetic supporter account. Select a cat, a start date and a term of 3, 6 or 12 months. The prepaid totals are 45, 90 and 180 in CHF or EUR. Preview the personalised card and choose personal sharing or delivery by email on the start date.
 2. Submit the one-time payment. Run `pnpm provider <order-id> paid` and refresh the pending page. Visit /de/mein-bereich/geschenke to download the PNG or use the browser print dialog for PDF. There is no renewal.
 3. For personal sharing, privately copy the complete link, including the fragment. Anyone holding it can claim once. Replacing an unclaimed invitation invalidates the previous link. For scheduled delivery use a synthetic Mailpit address. Keep the worker running with the same local origin and secret. Inspect delivery status in the buyer account or open gifts in /de/admin/beitraege as a verified editor.
 4. Open the link in a separate browser profile with JavaScript enabled. The browser exchanges the fragment for a 15-minute HTTP-only cookie. Sign in, using the invited email for scheduled gifts, and explicitly accept. Reopen the link if the cookie expires. The recipient sees the original dates under /de/mein-bereich/patenschaften. Eligibility begins at Zurich midnight on the start day and ends after the final displayed day. After expiry only shared posts published during coverage remain accessible.

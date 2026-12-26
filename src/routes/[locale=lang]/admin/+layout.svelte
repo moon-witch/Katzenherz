@@ -83,7 +83,7 @@
       content?: { name: string; location: string }
       row?: { name: string; location: string }
       cat?: { name: string; location: string }
-      item?: { method: string; rappen: number }
+      item?: { currency: string; method: string; rappen: number }
       subject?: { action: string; title: string }
       items?: { title: string; number: number }[]
       detail?: boolean
@@ -128,7 +128,10 @@
         case 'uebernahme':
           return ['Beiträge', 'Bestehende Spender einladen']
         case 'beitraege':
-          return ['Beiträge', d.item && d.item.method + ' · ' + money(data.locale, d.item.rappen)]
+          return [
+            'Beiträge',
+            d.item && d.item.method + ' · ' + money(data.locale, d.item.rappen, d.item.currency),
+          ]
         case 'verlauf':
           return [
             'Verlauf',

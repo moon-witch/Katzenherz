@@ -30,7 +30,7 @@
       <p>{t.local}</p>
     </section>
     <div class="paper">
-      <h2>{money(data.locale, plan.amount)} · {plan.method}</h2>
+      <h2>{money(data.locale, plan.amount, plan.currency)} · {plan.method}</h2>
       {#if plan.deadline && plan.recoverable}
         <p>{t.grace} {when(data.locale, plan.deadline)}</p>
         <p>{info}</p>

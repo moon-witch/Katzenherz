@@ -8,15 +8,17 @@
 <div class="finance">
   <h1>Vorgang <IdHint value={data.item.id} label="Vorgang" /></h1>
   <p>
-    {data.item.method} · Ursprünglich {money(data.locale, data.item.rappen)} · {data.item.status}
+    {data.item.method} · Ursprünglich {money(data.locale, data.item.rappen, data.item.currency)} · {data
+      .item.status}
   </p>
   {#if data.item.current_paid}<p>
-      Zuletzt bezahlt · {money(data.locale, data.item.current_paid)}
+      Zuletzt bezahlt · {money(data.locale, data.item.current_paid, data.item.currency)}
     </p>{/if}
   {#if data.item.upcoming}<p>
       {data.item.paused ? 'Einzug pausiert' : 'Nächster Beitrag'} · {money(
         data.locale,
         data.item.upcoming,
+        data.item.currency,
       )}
     </p>{/if}
   {#if data.diagnostics}
@@ -38,10 +40,8 @@
       <strong>{data.diagnostics.review.mismatches} abweichende Zahlungen</strong>
       {#each data.diagnostics.review.examples as issue (issue)}
         <p>
-          Periode {issue.period} · erwartet {money(data.locale, issue.expected)} · eingegangen {money(
-            data.locale,
-            issue.received,
-          )}
+          Periode {issue.period} · erwartet {money(data.locale, issue.expected, data.item.currency)} ·
+          eingegangen {money(data.locale, issue.received, data.item.currency)}
         </p>
       {/each}
     {/if}

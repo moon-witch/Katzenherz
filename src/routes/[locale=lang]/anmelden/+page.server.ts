@@ -1,3 +1,4 @@
+import { selectedMonthly } from '$lib/server/payments/quote'
 import { rememberLanguage } from '$lib/server/auth/language'
 import { isLocale } from '$lib/i18n'
 import { searchSuffix, searchValues } from '$lib/navigation/browse'
@@ -27,6 +28,9 @@ export const load: PageServerLoad = async ({ locals, url }) => {
       : null
   if ((intent === 'save' || intent === 'sponsor' || (intent === 'gift' && id)) && !cat) error(404)
   return {
+    donation: intent === 'account' ? donationTarget(q) : undefined,
+    monthly: intent === 'sponsor' ? selectedMonthly(q) : null,
+    donationLogin: q.get('login') === '1',
     context: searchSuffix(searchValues(q)),
     months: giftMonths(q),
     intent,
@@ -43,6 +47,9 @@ export const load: PageServerLoad = async ({ locals, url }) => {
     draftOwner: locals.editor,
     enrolId: locals.editorPending ? locals.sid : null,
   }
+}
+function donationTarget(q: URLSearchParams) {
+  return z.union([z.literal('verein'), z.uuid()]).safeParse(q.get('donation')).data
 }
 function giftMonths(params: URLSearchParams) {
   return z.enum(['3', '6', '12']).safeParse(params.get('months')).data
@@ -114,7 +121,18 @@ export const actions = {
     const claim = z.uuid().safeParse(url.searchParams.get('claim'))
     if (claim.success) redirect(303, root + '/einladung/' + claim.data)
     const sponsor = z.uuid().safeParse(url.searchParams.get('sponsor'))
-    if (sponsor.success) redirect(303, root + '/patenschaft/' + sponsor.data)
+    if (sponsor.success) {
+      const monthly = selectedMonthly(url.searchParams)
+      redirect(
+        303,
+        root +
+          '/patenschaft/' +
+          sponsor.data +
+          (monthly ? '?monthly=' + (monthly / 100).toFixed(2) : ''),
+      )
+    }
+    const donation = donationTarget(url.searchParams)
+    if (donation) redirect(303, root + '/spenden?donation=' + donation)
     const intent = z.uuid().safeParse(url.searchParams.get('save'))
     if (intent.success) {
       await save({ ...locals, member: result.user.id }, intent.data)

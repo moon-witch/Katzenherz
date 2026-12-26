@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { priceText } from '$lib/giving'
   import {
     levels,
     contributionsCopy,
@@ -11,61 +12,78 @@
   import type { Locale } from '$lib/i18n'
   import PublicName from './PublicName.svelte'
   let {
+    currency,
     locale,
     initial,
     allowName = true,
     editing = false,
-  }: { locale: Locale; initial: number; allowName?: boolean; editing?: boolean } = $props()
+    stage = 'all',
+  }: {
+    currency: string
+    locale: Locale
+    initial: number
+    allowName?: boolean
+    editing?: boolean
+    stage?: 'all' | 'selection' | 'payment'
+  } = $props()
   const t = $derived(contributionsCopy[locale])
   let choice = $derived(levels.includes(initial) ? initial : 0)
   let custom = $derived(levels.includes(initial) ? '' : (initial / 100).toFixed(2))
   const amount = $derived(choice || donationAmount(custom) || 0)
-  const formatted = $derived(money(locale, amount))
+  const formatted = $derived(money(locale, amount, currency))
 </script>
 
 <fieldset class="monthly-options">
-  <legend>{t.title}</legend>
-  {#each levels as value, i (value)}
-    <label class="tier">
-      <input type="radio" name="tier" {value} bind:group={choice} />
-      <span
-        ><b>CHF {value / 100}</b> · {t.tiers[i][0]}<small>{t.tiers[i][1]}</small>
-        {#if value === recognition}<small class="perk">{t.optional}</small>{/if}</span
-      >
-    </label>
-  {/each}
-  <label class="tier"
-    ><input type="radio" name="tier" value={0} bind:group={choice} /><span>{t.custom}</span></label
-  >
-  {#if choice === 0}
-    <label class="custom"
-      >{t.minimum}<input
-        required
-        inputmode="decimal"
-        name="monthly"
-        placeholder="CHF"
-        bind:value={custom}
-        oninput={(e) =>
-          e.currentTarget.setCustomValidity(
-            (donationAmount(e.currentTarget.value) ?? 0) >= minimum ? '' : t.minimum,
-          )}
-      /></label
+  {#if stage === 'payment'}
+    <input type="hidden" name="monthly" value={(initial / 100).toFixed(2)} />
+  {:else}
+    <legend>{t.title}</legend>
+    {#each levels as value, i (value)}
+      <label class="tier">
+        <input type="radio" name="tier" {value} bind:group={choice} />
+        <span
+          ><b>{currency} {value / 100}</b> · {t.tiers[i][0]}<small>{t.tiers[i][1]}</small>
+          {#if value === recognition}<small class="perk">{t.optional}</small>{/if}</span
+        >
+      </label>
+    {/each}
+    <label class="tier"
+      ><input type="radio" name="tier" value={0} bind:group={choice} /><span>{t.custom}</span
+      ></label
     >
-  {:else}<input type="hidden" name="monthly" value={choice / 100} />{/if}
-  <p>{t.equal}</p>
-  {#if amount >= recognition && allowName}<PublicName {locale} />{/if}
-  {#key amount}
-    {#if amount >= minimum}
-      <strong aria-live="polite"
-        >{editing ? t.next + ' · ' : ''}{formatted} {directCopy(locale).month}</strong
+    {#if choice === 0}
+      <label class="custom"
+        >{priceText(t.minimum, currency)}<input
+          required
+          inputmode="decimal"
+          name="monthly"
+          placeholder={currency}
+          bind:value={custom}
+          oninput={(e) =>
+            e.currentTarget.setCustomValidity(
+              (donationAmount(e.currentTarget.value) ?? 0) >= minimum
+                ? ''
+                : priceText(t.minimum, currency),
+            )}
+        /></label
       >
-      <label class="agreement"
-        ><input type="checkbox" required name="consent" value="yes" />{giving[
-          locale
-        ].consent.replace('{amount}', formatted)}</label
-      >
-    {/if}
-  {/key}
+    {:else}<input type="hidden" name="monthly" value={choice / 100} />{/if}
+    <p>{t.equal}</p>
+  {/if}
+  {#if stage !== 'selection'}
+    {#if amount >= recognition && allowName}<PublicName {currency} {locale} />{/if}
+    {#key amount}
+      {#if amount >= minimum}
+        <strong aria-live="polite"
+          >{editing ? t.next + ' · ' : ''}{formatted} {directCopy(locale).month}</strong
+        >
+        <label class="agreement"
+          ><input type="checkbox" required name="consent" value="yes" />{giving[
+            locale
+          ].consent.replace('{amount}', formatted)}</label
+        >
+      {/if}
+    {/key}{/if}
 </fieldset>
 
 <style>

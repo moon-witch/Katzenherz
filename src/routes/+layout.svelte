@@ -90,7 +90,7 @@
     return (data.path || '/') + '?' + params + (fragment ? '#' + fragment : '')
   }
   let edited = false
-  function changeLanguage(e: MouseEvent) {
+  function changePreference(e: MouseEvent) {
     if (edited)
       void confirmLeave(
         e,
@@ -283,7 +283,7 @@
           data-sveltekit-reload
           hreflang={lang}
           aria-current={lang === data.locale ? 'true' : undefined}
-          onclick={changeLanguage}
+          onclick={changePreference}
           href={languageLink(lang)}
           >{languages[lang]}{#if lang === data.locale}<span aria-hidden="true"> ✓</span>{/if}</a
         >{/each}
@@ -300,6 +300,21 @@
 <main {@attach smoothImages} id="main" class={{ opening: !area }}>{@render children()}</main>
 {#if !office}
   <SiteFooter locale={data.locale} donate={appealFooter ? donation : undefined}>
+    <div class="currencies" data-sveltekit-preload-data="off" data-sveltekit-reload>
+      {#each ['CHF', 'EUR', 'auto'] as unit (unit)}
+        <a
+          rel="nofollow"
+          onclick={changePreference}
+          aria-current={(
+            unit === 'auto' ? data.automatic : !data.automatic && data.currency === unit
+          )
+            ? 'true'
+            : undefined}
+          href={(data.search ? data.search + '&' : '?') + 'waehrung=' + unit}
+          >{unit === 'auto' ? (data.automatic ? 'Auto · ' + data.currency : 'Auto') : unit}</a
+        >
+      {/each}
+    </div>
     <button class="toggle" bind:this={anchor} aria-label={languageLabel} popovertarget="languages"
       >{languages[data.locale]} ▴</button
     >
@@ -309,7 +324,7 @@
           {lang}
           hreflang={lang}
           data-sveltekit-reload
-          onclick={changeLanguage}
+          onclick={changePreference}
           href={languageLink(lang)}
           aria-current={lang === data.locale ? 'true' : undefined}
           >{languages[lang]}{#if lang === data.locale}<span aria-hidden="true">✓</span>{/if}</a
@@ -540,6 +555,25 @@
   }
   .toggle span {
     font-size: 1.35rem;
+  }
+  .currencies {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    font-size: 0.86rem;
+  }
+  .currencies a {
+    white-space: nowrap;
+    font-weight: 650;
+    padding: 10px 8px;
+    border-radius: 20px;
+    text-decoration: none;
+    color: inherit;
+    transition: background 0.2s;
+  }
+  .currencies a:hover,
+  .currencies a[aria-current] {
+    background: var(--kh-palette-petal);
   }
   .toggle[popovertarget='languages'] {
     min-height: 44px;

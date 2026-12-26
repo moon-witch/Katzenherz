@@ -36,7 +36,7 @@ test('D3 D4 checkout, owner-only pending return and independent cancellation', a
   for (const value of ['14.99', '15.001']) {
     const response = await page.request.post(page.url(), {
       headers: { Origin: origin, Accept: 'text/html' },
-      form: { method, consent: 'yes', key: crypto.randomUUID(), monthly: value },
+      form: { currency: 'CHF', method, consent: 'yes', key: crypto.randomUUID(), monthly: value },
     })
     expect(response.status()).toBe(400)
   }
@@ -201,12 +201,13 @@ test('D3 D4 checkout, owner-only pending return and independent cancellation', a
     await outsider.goto(path)
     await expect(outsider).toHaveURL(/anmelden\?next=(zahlungen|wirkung)$/)
     await page.goto('/de/spenden')
+    await page.locator('#donation .general').click()
     await expect(page.getByText(/einmal im Jahr eine Spendenbescheinigung/)).toBeVisible()
     await expect(page.getByText(/Diese Spende/)).toBeVisible()
     await page.locator('[name=amount]').fill('8,25')
     await page.getByLabel(method).check()
     await page.getByText('Weiter →').click()
-    await page.locator('#donation button').click()
+    await page.locator('#donation form button').click()
     const donation = await page.locator('code').innerText()
     await page.goto('/de/mein-bereich')
     await page
@@ -249,7 +250,7 @@ test('D5 D6 guest campaign settlement and refund', async ({ page, browser }) => 
   await page.locator('[name=amount]').fill('8,25')
   await page.getByLabel('TWINT').check()
   await page.getByText('Weiter →').click()
-  await page.locator('#donation button').click()
+  await page.locator('#donation form button').click()
   await expect(page.getByText('Bestätigung ausstehend')).toBeVisible()
   await expect(page.getByText(/Bestätigung deiner einmaligen Spende/)).toHaveCount(0)
   await inspectLayout(page, 'donation-receipt')
@@ -530,13 +531,13 @@ test('S4 closed campaign remains readable without checkout', async ({ page }) =>
     await page.locator('a[href="/el/aktionen/' + slug + '"]').click()
     await expect(page.getByText('Έκλεισε', { exact: true })).toBeVisible()
     await expect(page.locator('header nav .give')).toHaveAttribute('href', '#donation')
-    await expect(page.locator('#donation a[href="/el/spenden"]')).toBeVisible()
+    await expect(page.locator('#donation a[href="/el/spenden?donation=verein"]')).toBeVisible()
     await expect(page.locator('form')).toHaveCount(0)
     expect(
       (
         await page.request.post(page.url(), {
           headers: { Origin: new URL(page.url()).origin, Accept: 'text/html' },
-          form: { method: 'TWINT', key: crypto.randomUUID(), amount: '10' },
+          form: { currency: 'CHF', method: 'TWINT', key: crypto.randomUUID(), amount: '10' },
         })
       ).status(),
     ).toBe(400)

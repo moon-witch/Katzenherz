@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { priceText } from '$lib/giving'
   import Monthly from '../giving/Monthly.svelte'
   import PublicName from '../giving/PublicName.svelte'
   import { contributionsCopy } from '$lib/contribution'
@@ -18,7 +19,10 @@
     data,
     billing = false,
   }: {
-    data: Awaited<ReturnType<typeof billingData | typeof sponsorships>> & { locale: Locale }
+    data: Awaited<ReturnType<typeof billingData | typeof sponsorships>> & {
+      locale: Locale
+      currency: string
+    }
     billing?: boolean
   } = $props()
   const copy = $derived(contributionsCopy[data.locale])
@@ -77,7 +81,10 @@
 {#each data.plans as plan (plan.id)}
   <section class="paper" id={'plan-' + plan.id} data-contract={plan.id}>
     <h2>{plan.name ?? messages[data.locale].colony} · {plan.location}</h2>
-    <p>{plan.method} · {money(data.locale, plan.current)} {directCopy(data.locale).month}</p>
+    <p>
+      {plan.method} · {money(data.locale, plan.current, plan.currency)}
+      {directCopy(data.locale).month}
+    </p>
     {#if plan.paused && plan.state === 'active'}<p>
         {data.locale === 'en'
           ? 'Collection paused for review'
@@ -94,7 +101,7 @@
         {when(data.locale, plan.cancelAt)}
       </p>
     {:else if plan.state === 'active' && plan.current !== plan.upcoming}<p>
-        <strong>{copy.next} · {money(data.locale, plan.upcoming)}</strong>
+        <strong>{copy.next} · {money(data.locale, plan.upcoming, plan.currency)}</strong>
       </p>{/if}
     {#if plan.editable}
       <details>
@@ -111,6 +118,7 @@
             value={data.credits.find((row) => row.animal === plan.animal)?.version ?? 'new'}
           />
           <Monthly
+            currency={plan.currency}
             editing
             locale={data.locale}
             initial={plan.upcoming}
@@ -179,7 +187,7 @@
     <h2>{copy.public} · {row.label}</h2>
     {#if row.display}
       <strong>{row.display}</strong>
-      {#if row.pending}<p>{copy.pending}</p>{/if}
+      {#if row.pending}<p>{priceText(copy.pending, row.currency)}</p>{/if}
       <form method="post" action={base + '/patenschaften?/update'}>
         <input type="hidden" name="animal" value={row.animal} />
         <button name="op" value="remove">{copy.remove}</button>
@@ -191,7 +199,12 @@
         <form method="post" action={base + '/patenschaften?/update'}>
           <input type="hidden" name="animal" value={row.animal} />
           <input type="hidden" name="consentVersion" value={row.version} />
-          <PublicName locale={data.locale} initial={row.display ?? ''} required />
+          <PublicName
+            currency={row.currency}
+            locale={data.locale}
+            initial={row.display ?? ''}
+            required
+          />
           <button class="action" name="op" value="name">{copy.save}</button>
         </form>
       </details>
@@ -203,7 +216,7 @@
   <h2>{t.history}</h2>
   {#each data.payments as payment (payment)}<p>
       {payment.name ?? (payment.animal ? messages[data.locale].colony : t.association)} · {payment.method}
-      · {when(data.locale, payment.booked)} · {money(data.locale, payment.amount)}
+      · {when(data.locale, payment.booked)} · {money(data.locale, payment.amount, payment.currency)}
     </p>{/each}
   <HistoryLinks next={data.next} />
   <p>{t.total} · {money(data.locale, data.total)}</p>

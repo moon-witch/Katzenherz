@@ -42,7 +42,12 @@ test('real catalogue query matches index across birthday boundaries, ties, facet
   const first = await albumBatch(locals, search, 0, 1)
   const second = await albumBatch(locals, search, 1, 2, first.continuation)
   expect([...first.cats, ...second.cats].map((c) => c.id)).toEqual(ids)
-  const lookup = (animalId: string) => offers({ locals, params: { animalId } })
+  const lookup = (animalId: string) =>
+    offers({
+      locals,
+      params: { animalId },
+      url: new URL('http://localhost/patenschaft/' + animalId),
+    })
   expect((await lookup(ids[0])).cat?.id).toBe(ids[0])
   await sql`update animals set listed=false where id=${ids[0]}`
   await expect(albumBatch(locals, search, 1, 2, first.continuation)).rejects.toMatchObject({

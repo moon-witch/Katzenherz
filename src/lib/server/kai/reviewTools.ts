@@ -67,7 +67,7 @@ export const history = readTool(
   }),
   async (tx, { order }) => {
     const [row] = await tx`with postings as (
- select l.id,l.amount,to_char(e.occurred at time zone 'Europe/Zurich','YYYY-MM') as month from ledger l join payment_events e on e.id=l.event where l.intent=${order} and l.accepted and l.currency='CHF')
+ select l.id,l."reportingChf" amount,to_char(e.occurred at time zone 'Europe/Zurich','YYYY-MM') as month from ledger l join payment_events e on e.id=l.event where l.intent=${order} and l.accepted )
  select coalesce((select jsonb_agg(m order by month desc) from (select month,sum(amount) net from postings group by month order by month desc limit 12) m),'[]') as months,count(l.id)::int entries,coalesce(sum(greatest(l.amount,0)),0)::float8 paid,
  coalesce(sum(greatest(-l.amount,0)),0)::float8 refunds,coalesce(sum(l.amount),0)::float8 net
  from payment_orders o left join postings l on true where o.id=${order} group by o.id`
@@ -94,7 +94,7 @@ export const investigate = readTool(
     if (!row) throw Error()
     const issues = await tx`with charges as (
  select e.id,e.period,e.amount received,coalesce((select t.amount from contribution_terms t where t.contract=o.id and e.period>0 and t.effective_period<=e.period order by effective_period desc,version desc limit 1),o.rappen) expected
- from payment_orders o join payment_events e on o.id=e.intent where o.id=${order} and e.kind='paid' and e.recognized_account and e.method=o.method and e.currency='CHF')
+ from payment_orders o join payment_events e on o.id=e.intent where o.id=${order} and e.kind='paid' and e.recognized_account and e.method=o.method and e.currency=o.currency)
  select period,expected,received,count(*) over()::int total from charges where expected<>received order by period desc,id limit 10`
     return {
       paused: row.paused,

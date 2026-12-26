@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { page } from '$app/state'
   import { routePrefix } from '$lib/routePrefix'
   import { appeal, journey, day } from '$lib/journey'
   import Postcard from '$lib/Postcard.svelte'
@@ -6,19 +7,21 @@
   import { impact } from '$lib/impact'
   import type { Locale } from '$lib/i18n'
   import { messages } from '$lib/i18n'
-  import { giving, money, when } from '$lib/giving'
+  import { giving, campaignMoney, when } from '$lib/giving'
   let {
     campaign,
     locale,
     detail = false,
     preview = false,
     meterOnly = false,
+    summaryOnly = false,
   }: {
     campaign: Campaign
     locale: Locale
     detail?: boolean
     preview?: boolean
     meterOnly?: boolean
+    summaryOnly?: boolean
   } = $props()
   let t = $derived(impact[locale]),
     g = $derived(giving[locale]),
@@ -63,8 +66,8 @@
     <p lang={language}>{copy.purpose}</p>
   {/if}
   <div class="numbers">
-    <strong>{money(locale, campaign.total)}</strong><span
-      >{g.goal} {money(locale, campaign.target)}</span
+    <strong>{campaignMoney(locale, campaign.total, page.data)}</strong><span
+      >{g.goal} {campaignMoney(locale, campaign.target, page.data)}</span
     >
   </div>
   <progress
@@ -89,8 +92,8 @@
       >
       <p>
         {t.paid}
-        {money(locale, campaign.settled)} · {t.refunds}
-        {money(locale, campaign.refunds)}
+        {campaignMoney(locale, campaign.settled, page.data)} · {t.refunds}
+        {campaignMoney(locale, campaign.refunds, page.data)}
       </p>
       <p>
         {locale === 'en'
@@ -100,7 +103,7 @@
             : 'Wir zählen bestätigte Spenden abzüglich Erstattungen. Nach Abschluss nehmen wir keine neuen Spenden für diese Aktion an. Ergebnisse und veröffentlichte Berichte bleiben hier verfügbar.'}
       </p>
     </details>
-  {:else if !meterOnly && campaign.open && !preview}<a
+  {:else if !summaryOnly && !meterOnly && campaign.open && !preview}<a
       class="action"
       href={href + '#donation'}
       aria-label={j.give + ' · ' + copy.title}>{j.give}</a

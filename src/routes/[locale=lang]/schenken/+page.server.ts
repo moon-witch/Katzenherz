@@ -25,7 +25,8 @@ export const load: PageServerLoad = async ({ locals, url }) => {
   )
   if (selected && !cats.some((c) => c.id === selected)) error(404)
   return {
-    methods: checkoutRoutes().gift,
+    currency: locals.currency,
+    methods: checkoutRoutes(undefined, locals.currency).gift,
     months: Number(months || 3),
     selected,
     today: day.today,
@@ -40,6 +41,7 @@ export const actions = {
     const sql = locals.db.$client
     if ((await limit(sql, 'checkout', getClientAddress(), 60, 600)).blocked) error(429)
     const f = await request.formData()
+    if (f.get('currency') !== locals.currency) return fail(400, { invalid: true })
     if (!['personal', 'scheduled'].includes(String(f.get('mode'))))
       return fail(400, { invalid: true })
     let id: string
@@ -48,6 +50,7 @@ export const actions = {
         key: f.get('key'),
         animal: f.get('animal'),
         campaign: null,
+        currency: locals.currency,
         method: f.get('method'),
         rappen: Number(f.get('rappen')),
         locale: locals.locale,

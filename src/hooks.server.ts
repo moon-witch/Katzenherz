@@ -1,3 +1,4 @@
+import { visitorCurrency } from '$lib/server/country'
 import { indexPolicy } from '$lib/search'
 import { timingSafeEqual } from 'node:crypto'
 import { verified } from '$lib/server/auth/editor'
@@ -75,6 +76,36 @@ export const handle: Handle = async ({ event, resolve }) => {
     event.setHeaders({ 'x-robots-tag': 'noindex, nofollow' })
   const locals = event.locals
   Object.assign(locals, (instance ??= services(env)))
+  const selected = searchParams.get('waehrung')
+  if (
+    localized &&
+    event.request.method === 'GET' &&
+    !event.isDataRequest &&
+    !pathname.startsWith('//') &&
+    (selected === 'EUR' || selected === 'CHF' || selected === 'auto')
+  ) {
+    if (selected === 'auto') event.cookies.delete('kh-currency', { path: '/' })
+    else
+      event.cookies.set('kh-currency', selected, {
+        path: '/',
+        maxAge: 31536000,
+        httpOnly: true,
+        sameSite: 'lax',
+        secure: event.url.protocol === 'https:',
+      })
+    const rest = new URLSearchParams(searchParams)
+    rest.delete('waehrung')
+    redirect(303, pathname + (rest.size ? '?' + rest : ''))
+  }
+  // One trusted ingress appends the connecting peer. Never use forwarded addresses for authentication.
+  const forwarded =
+    env.KH_COUNTRY_PROXY === '1' || env.KH_STAGE === 'staging'
+      ? event.request.headers.get('x-forwarded-for')?.split(',').at(-1)?.trim()
+      : undefined
+  locals.currency = visitorCurrency(
+    event.cookies.get('kh-currency'),
+    forwarded || event.getClientAddress(),
+  )
   locals.locale = locale
   locals.prefix = prefix
   locals.editor = null

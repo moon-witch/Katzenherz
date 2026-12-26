@@ -14,6 +14,9 @@ importers:
       '@aws-sdk/s3-request-presigner':
         specifier: 3.1194.0
         version: 3.1194.0
+      '@ip-location-db/geo-whois-asn-country-mmdb':
+        specifier: 2.3.2026061719
+        version: 2.3.2026061719
       '@modelcontextprotocol/sdk':
         specifier: 1.32.3
         version: 1.32.3(zod@4.6.7)
@@ -35,6 +38,9 @@ importers:
       echarts:
         specifier: ^6.1.0
         version: 6.1.0
+      mmdb-lib:
+        specifier: 3.0.5
+        version: 3.0.5
       nodemailer:
         specifier: 10.6.10
         version: 10.6.10
@@ -950,6 +956,9 @@ packages:
     engines: {node: '>=20.9.0'}
     cpu: [x64]
     os: [win32]
+
+  '@ip-location-db/geo-whois-asn-country-mmdb@2.3.2026061719':
+    resolution: {integrity: sha512-xemBDNQl4mCYDuVbqe3jKGKsVDykZGkfvebhtOh/3VGLadq8vsp7t7ontpMUt3hH7sAGT0eLDyJ99SV+0waxZg==}
 
   '@isaacs/nonrecursive-glob-match@1.1.10':
     resolution: {integrity: sha512-pQMvZGBgtTvvolXXMI9LP5wlvBWgSXYV9tsjn46E7oh6+LSm+xKCLwBEGblk6XUlyjcbKd1m4khoIwaiMCXs+w==}
@@ -2171,6 +2180,10 @@ packages:
     resolution: {integrity: sha512-1/hfIjxy9W/DwrhEJSixQiEok82IMlLFK8Wsov3AkQrDz4nYD2jkRhSApxw0enJAodDGUf6Z14aS0IFj5f9SxA==}
     engines: {node: 20 || >=22}
 
+  mmdb-lib@3.0.5:
+    resolution: {integrity: sha512-fBhq5SQHKXwL4dPwF4/Xesw6Ai5nsPlft7RWQwBOm5fhfrQs0r1dR7FbLCaaKH9pkub2s4BKrHAeZUjq+KrX7g==}
+    engines: {node: '>=10', npm: '>=6'}
+
   mri@1.2.0:
     resolution: {integrity: sha512-tzzskb3bG8LvYGFF/mDTpq3jpI6Q9wc3LEmBaghu+DdCssd1FakN7Bc0hVNmEyGq1bq3RgfkCb3cmQLpNPOroA==}
     engines: {node: '>=4'}
@@ -3379,6 +3392,8 @@ snapshots:
 
   '@img/sharp-win32-x64@0.35.6':
     optional: true
+
+  '@ip-location-db/geo-whois-asn-country-mmdb@2.3.2026061719': {}
 
   '@isaacs/nonrecursive-glob-match@1.1.10': {}
 
@@ -4590,6 +4605,8 @@ snapshots:
     dependencies:
       '@isaacs/nonrecursive-glob-match': 1.1.10
       brace-expansion: 5.1.6
+
+  mmdb-lib@3.0.5: {}
 
   mri@1.2.0: {}
 

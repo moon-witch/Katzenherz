@@ -1,4 +1,8 @@
 <script lang="ts">
+  import { priceText } from '$lib/giving'
+  import SponsorSteps from '$lib/components/giving/SponsorSteps.svelte'
+  import { directCopy } from '$lib/direct'
+  import { giving, money } from '$lib/giving'
   import { giftPrice } from '$lib/donations/gifts'
   import { confirmAction } from '$lib/navigation/confirmAction'
   import { journey } from '$lib/journey'
@@ -19,14 +23,22 @@
   let name = $derived(cat?.name ?? t.colony)
   let copy = $derived(entryCopy(data.locale, name, cat?.location ?? ''))
   let back = $derived(
-    data.prefix +
-      (cat
-        ? '/katzen/' + cat.id + data.context
-        : data.intent === 'saved'
-          ? '/katzen'
-          : data.intent === 'gift'
-            ? '/helfen'
-            : '') || '/',
+    data.donation
+      ? data.prefix + '/spenden?donation=' + data.donation
+      : data.monthly && cat
+        ? data.prefix +
+          '/patenschaft/' +
+          cat.id +
+          '?auswahl=1&monthly=' +
+          (data.monthly / 100).toFixed(2)
+        : data.prefix +
+            (cat
+              ? '/katzen/' + cat.id + data.context
+              : data.intent === 'saved'
+                ? '/katzen'
+                : data.intent === 'gift'
+                  ? '/helfen'
+                  : '') || '/',
   )
   let heading = $derived(
     {
@@ -36,7 +48,11 @@
       save: copy.save,
       saved: copy.saved,
       answer: t.login,
-      account: data.member || data.pending || data.editor ? t.login : copy.account,
+      account: data.donation
+        ? giving[data.locale].donation
+        : data.member || data.pending || data.editor
+          ? t.login
+          : copy.account,
     }[data.intent],
   )
   let busy = $state(false)
@@ -75,6 +91,11 @@
 </script>
 
 <svelte:head><title>{heading} · {t.verify} · KatzenHerz</title></svelte:head>
+{#if data.monthly && data.intent === 'sponsor' && cat}<SponsorSteps
+    locale={data.locale}
+    step={3}
+    previous={back}
+  />{/if}
 <div class={{ split: true, context: data.intent !== 'account' }}>
   <div class="moment">
     {#if cat?.photo}<img
@@ -89,14 +110,18 @@
     <h1>{heading}</h1>
     {#if cat}<strong>{cat.name ?? t.colony} · {cat.location}</strong>{/if}
     {#if data.intent === 'sponsor'}<p>
-        {gallery[data.locale].monthly}. {copy.updates}
+        {data.monthly
+          ? money(data.locale, data.monthly, data.currency) + ' ' + directCopy(data.locale).month
+          : priceText(gallery[data.locale].monthly, data.currency)}. {copy.updates}
         {j.free}
       </p>{:else if data.intent === 'gift'}<p>
         {copy.gift}
         {#if data.months}{data.months}
-          {gifts[data.locale].months} · CHF {giftPrice(Number(data.months)) / 100}. {gifts[
-            data.locale
-          ].once}{:else}{j.terms}{/if}
+          {gifts[data.locale].months} · {data.currency}
+          {giftPrice(Number(data.months)) / 100}. {gifts[data.locale].once}{:else}{priceText(
+            j.terms,
+            data.currency,
+          )}{/if}
         {j.free}
       </p>{:else if data.intent === 'claim'}<p>{gifts[data.locale].notice}</p>{/if}
     {#if data.pending || data.member || data.editor}
@@ -113,11 +138,12 @@
       {:else if data.intent === 'save'}<p>{copy.why}</p>
       {:else if data.intent === 'answer'}<p>{copy.answer}</p>{/if}
       {#if ['gift', 'sponsor', 'account'].includes(data.intent)}<p>{copy.free}</p>{/if}
-      {#key data.intent + (cat?.id ?? '')}<AccountEntry
+      {#key data.intent + (cat?.id ?? '') + (data.donation ?? '') + data.donationLogin}<AccountEntry
           locale={data.locale}
           {copy}
           {form}
           {back}
+          initialMode={data.donation ? (data.donationLogin ? 'login' : 'create') : undefined}
           first={['account', 'claim', 'answer'].includes(data.intent)}
         />{/key}
     {/if}

@@ -24,6 +24,7 @@ try {
       : z.coerce.number().int().positive().max(2147483647).parse(partial)
   const ref = reference ?? [o.method, o.id, period, kind].join('-')
   const event = await recordSimulation(db, {
+    currency: o.currency,
     provider: o.method,
     externalId: crypto.randomUUID(),
     intent,

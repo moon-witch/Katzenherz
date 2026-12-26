@@ -427,7 +427,10 @@
           {:else}
             {#if c.linked}<a href={base + '/beitraege/' + c.intent}>Buchungen und Vertragsstatus</a
               >{/if}
-            {#if c.expected}<p>Vereinbarte Erstattung · CHF {(c.expected / 100).toFixed(2)}</p>{/if}
+            {#if c.expected}<p>
+                Vereinbarte Erstattung · {c.currency}
+                {(c.expected / 100).toFixed(2)}
+              </p>{/if}
             {#if c.ticket}<p>Anbieterfall <IdHint value={c.ticket} label="Anbieterfall" /></p>{/if}
             {#if c.settled}<p>
                 {c.outcome === 'refund'
@@ -452,7 +455,7 @@
                 <input type="hidden" name="version" value={c.source} />
                 {#if c.kind === 'gift' && !c.ticket}
                   <label
-                    >Vereinbarter Erstattungsbetrag in CHF<input
+                    >Vereinbarter Erstattungsbetrag in {c.currency}<input
                       name="amount"
                       required
                       inputmode="decimal"

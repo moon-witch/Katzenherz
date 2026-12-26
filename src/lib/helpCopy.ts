@@ -5,24 +5,27 @@ const de = {
   jump: 'Wie möchtest du helfen?',
   choose: ['Welche Hilfe', 'passt zu dir?'],
   terms: ['Ab CHF 15 pro Monat', 'Dein Wunschbetrag', '3, 6 oder 12 Monate'],
+  giftTitle: 'Patenschaft zum Verschenken',
   benefits: [
     {
       impact:
-        'Wähle eine Katze, die dir ans Herz wächst. Dein monatlicher Beitrag hilft uns, Futter und Medikamente verlässlich einzuplanen.',
+        'Such dir eine Patenkatze aus, die dir ans Herz wächst. Mit deinem monatlichen Beitrag können wir Futter, Medikamente und einen sicheren Schlafplatz verlässlich einplanen.',
       experience:
-        'In deinem persönlichen Mitgliederbereich bekommst du Fotos und persönliche Nachrichten von deiner Patenkatze. Du kannst dem Team auch Fragen stellen.',
+        'In deinem persönlichen Mitgliederbereich bekommst du Fotos und Nachrichten von deiner Patenkatze. Dort kannst du auch direkt dem Team schreiben und Fragen stellen.',
+      more: 'Du kannst auch mehrere Katzen begleiten. Für jede deiner Patenkatzen findest du die Neuigkeiten separat in deinem Mitgliederbereich.',
     },
     {
       impact:
-        'Wenn eine Katze plötzlich nicht mehr frisst, zählt ein schneller Besuch beim Tierarzt. Mit deiner Spende an den Verein oder eine Aktion hilfst du uns, solche Kosten zu tragen.',
+        'Wenn eine Katze plötzlich nicht mehr frisst oder einen Unfall hat, zählt jede Stunde. Mit deiner Spende an den Verein hilfst du uns, den Tierarztbesuch sofort zu bezahlen. Mit einer Spende für eine unserer Aktionen machst du gezielt ein Projekt möglich.',
       experience:
-        'Du siehst den Zahlungsstatus und deine Referenznummer direkt auf der Seite. Sobald die Spende bestätigt ist, bekommst du auch ohne Account eine E-Mail.',
+        'Du kannst einmalig mit oder ohne Account spenden. Sobald deine Spende eingegangen ist, schicken wir dir in jedem Fall eine Bestätigung per E-Mail.',
     },
     {
       impact:
-        'Schenke einem lieben Menschen die Freude, eine Katze durch ihren Alltag zu begleiten. Du hilfst mit, sie über mehrere Monate zu versorgen.',
+        'Schenke einem lieben Menschen die Freude, eine Katze durch ihren Alltag zu begleiten. Mit deiner Geschenkpatenschaft trägst du mehrere Monate lang dazu bei, sie zu versorgen.',
       experience:
-        'Du gestaltest eine Karte zum Herunterladen. Die beschenkte Person bekommt Fotos und Neuigkeiten. Die Patenschaft endet automatisch.',
+        'Du gestaltest eine persönliche Urkunde und kannst sie herunterladen oder direkt von uns per E-Mail verschicken lassen.',
+      more: 'Nach der Anmeldung bekommt die beschenkte Person Fotos und Neuigkeiten von ihrer Patenkatze. Die Patenschaft endet automatisch nach der vereinbarten Zeit.',
     },
   ],
   gift: 'Freude verschenken',
@@ -50,25 +53,27 @@ export const helpCopy = {
     pick: 'Choose a cat',
     jump: 'How would you like to help?',
     choose: ['Find your way', 'to help'],
+    giftTitle: 'Gift sponsorship',
     terms: ['From CHF 15 a month', 'Any amount', '3, 6 or 12 months'],
     benefits: [
       {
         impact:
-          'Choose a cat who steals your heart. Your monthly support helps us plan ahead for food and medication.',
+          'Choose a cat who steals your heart. Your monthly support helps us plan ahead for food, medication and a safe place to sleep.',
         experience:
           'You’ll find photos and personal updates about your cat in your account. You can ask the team questions, too.',
+        more: 'You can sponsor several cats and follow each one’s news separately.',
       },
       {
         impact:
-          'When a cat suddenly stops eating, a trip to the vet can’t wait. A gift to the association or a campaign helps cover costs like these.',
+          'When a cat has an accident or suddenly stops eating, a trip to the vet can’t wait. Your gift helps us cover the cost. You can also support a specific project through a campaign.',
         experience:
           'You’ll see your payment status and reference on screen. We’ll email you once your donation is confirmed, even without an account.',
       },
       {
         impact:
           'Give someone you love the joy of following a cat’s everyday life. Your gift helps provide care for several months.',
-        experience:
-          'You can personalise a card to download. Your loved one gets photos and updates. The sponsorship ends automatically.',
+        experience: 'Personalise a certificate, download it or let us email it for you.',
+        more: 'Once they sign in, your loved one gets photos and news of their cat. The sponsorship ends automatically after the chosen term.',
       },
     ],
     gift: 'Give a gift',
@@ -92,17 +97,19 @@ export const helpCopy = {
     pick: 'Διάλεξε γάτα',
     jump: 'Πώς θέλεις να βοηθήσεις;',
     choose: ['Ποιος τρόπος', 'σου ταιριάζει;'],
+    giftTitle: 'Αναδοχή ως δώρο',
     terms: ['Από 15 CHF τον μήνα', 'Ποσό της επιλογής σου', '3, 6 ή 12 μήνες'],
     benefits: [
       {
         impact:
-          'Διάλεξε μια γάτα που σου κλέβει την καρδιά. Η μηνιαία σου στήριξη μας βοηθά να προγραμματίζουμε τις αγορές τροφής και φαρμάκων.',
+          'Διάλεξε μια γάτα που σου κλέβει την καρδιά. Η μηνιαία σου στήριξη μας βοηθά να προγραμματίζουμε τις αγορές τροφής και φαρμάκων και να εξασφαλίζουμε ένα ασφαλές μέρος για ύπνο.',
         experience:
           'Στον λογαριασμό σου θα βρίσκεις φωτογραφίες και προσωπικά νέα της γάτας σου. Μπορείς επίσης να ρωτάς την ομάδα μας ό,τι θέλεις.',
+        more: 'Μπορείς να στηρίζεις πολλές γάτες και να λαμβάνεις ξεχωριστά τα νέα της καθεμιάς.',
       },
       {
         impact:
-          'Όταν μια γάτα σταματά ξαφνικά να τρώει, πρέπει να τη δει άμεσα κτηνίατρος. Με μια δωρεά στον σύλλογο ή σε μια δράση βοηθάς να καλυφθούν τέτοια έξοδα.',
+          'Όταν μια γάτα τραυματίζεται ή σταματά ξαφνικά να τρώει, πρέπει να τη δει άμεσα κτηνίατρος. Με μια δωρεά στον σύλλογο ή σε μια δράση βοηθάς να καλυφθούν τέτοια έξοδα.',
         experience:
           'Βλέπεις την κατάσταση της πληρωμής και τον αριθμό αναφοράς στην οθόνη. Μόλις επιβεβαιωθεί η δωρεά, λαμβάνεις email ακόμη και χωρίς λογαριασμό.',
       },
@@ -110,7 +117,8 @@ export const helpCopy = {
         impact:
           'Χάρισε σε ένα αγαπημένο σου πρόσωπο τη χαρά να παρακολουθεί την καθημερινότητα μιας γάτας. Το δώρο σου βοηθά στη φροντίδα της για μήνες.',
         experience:
-          'Δημιουργείς μια προσωπική κάρτα που μπορείς να κατεβάσεις. Το αγαπημένο σου πρόσωπο λαμβάνει φωτογραφίες και νέα. Η αναδοχή λήγει αυτόματα.',
+          'Μπορείς να δημιουργήσεις ένα προσωπικό πιστοποιητικό και να το κατεβάσεις ή να το στείλουμε εμείς με email.',
+        more: 'Μετά την εγγραφή, το αγαπημένο σου πρόσωπο λαμβάνει φωτογραφίες και νέα. Η αναδοχή λήγει αυτόματα στο τέλος της περιόδου.',
       },
     ],
     gift: 'Χάρισε χαρά',

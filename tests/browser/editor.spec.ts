@@ -2019,6 +2019,7 @@ async function campaignJourney(
         key: crypto.randomUUID(),
         amount: '12',
         receiptEmail: 'editor-guest@example.test',
+        currency: 'CHF',
         method: 'TWINT',
       })
     ).status(),
@@ -2054,6 +2055,7 @@ async function campaignJourney(
         key: crypto.randomUUID(),
         amount: '12',
         receiptEmail: 'editor-guest@example.test',
+        currency: 'CHF',
         method: 'TWINT',
       })
     ).status(),

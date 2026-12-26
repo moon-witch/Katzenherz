@@ -135,7 +135,13 @@ test('Kai links a verified direct donor without charging and only switches after
       (
         await donor.request.post(donor.url(), {
           headers: { Origin: origin, Accept: 'text/html' },
-          form: { method: 'PayPal', key: crypto.randomUUID(), monthly: '52.50', consent: 'yes' },
+          form: {
+            currency: 'CHF',
+            method: 'PayPal',
+            key: crypto.randomUUID(),
+            monthly: '52.50',
+            consent: 'yes',
+          },
         })
       ).status(),
     ).toBe(400)
@@ -147,6 +153,7 @@ test('Kai links a verified direct donor without charging and only switches after
     const duplicate = await donor.request.post('/de-CH/patenschaft/' + cat, {
       headers: { Origin: origin, Accept: 'text/html' },
       form: {
+        currency: 'CHF',
         method: 'PayPal',
         key: crypto.randomUUID(),
         monthly: '52.50',

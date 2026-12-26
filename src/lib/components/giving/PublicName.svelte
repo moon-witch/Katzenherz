@@ -1,11 +1,13 @@
 <script lang="ts">
+  import { priceText } from '$lib/giving'
   import { contributionsCopy, validName } from '$lib/contribution'
   import type { Locale } from '$lib/i18n'
   let {
+    currency,
     locale,
     initial = '',
     required = false,
-  }: { locale: Locale; initial?: string; required?: boolean } = $props()
+  }: { currency: string; locale: Locale; initial?: string; required?: boolean } = $props()
   const t = $derived(contributionsCopy[locale])
   let opted = $state(false)
   let name = $derived(initial)
@@ -13,7 +15,7 @@
 
 <div class="recognition">
   <strong>{t.optional}</strong>
-  <p>{t.explain}</p>
+  <p>{priceText(t.explain, currency)}</p>
   <label class="opt"
     ><input
       type="checkbox"

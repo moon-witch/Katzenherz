@@ -21,10 +21,14 @@ export const selection = z.object({
 })
 export type Selection = z.infer<typeof selection>
 export type Highlight = { id: string; version: string; name: string; alt: string }
-export async function composition(sql: Sql | TransactionSql, chosen?: Selection) {
+export async function publishedSelection(sql: Sql | TransactionSql) {
   const [head] = await sql<
     { id: string; selection: Selection }[]
   >`select id,selection from kai_compositions where published is not null order by published desc limit 1`
+  return head
+}
+export async function composition(sql: Sql | TransactionSql, chosen?: Selection) {
+  const head = await publishedSelection(sql)
   const choice: Selection = chosen ??
     head?.selection ?? { story: null, chania: null, peristeri: null }
   const [story] = choice.story

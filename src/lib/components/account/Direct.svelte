@@ -11,7 +11,12 @@
     overview = false,
     problem = false,
   }: {
-    data: { direct: Awaited<ReturnType<typeof memberRecord>>; locale: Locale; simulation?: boolean }
+    data: {
+      direct: Awaited<ReturnType<typeof memberRecord>>
+      locale: Locale
+      currency: string
+      simulation?: boolean
+    }
     overview?: boolean
     problem?: boolean
   } = $props()
@@ -52,7 +57,11 @@
               {:else if term.available}
                 <p>{t.unchanged}</p>
                 {#if data.simulation}<a href={base + '/patenschaft/' + term.animal}
-                    >{t.switch} · {money(data.locale, Math.max(minimum, term.amount))} →</a
+                    >{t.switch} · {money(
+                      data.locale,
+                      Math.max(minimum, term.amount),
+                      data.currency,
+                    )} →</a
                   >{/if}
               {/if}
             </div>

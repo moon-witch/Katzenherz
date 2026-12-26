@@ -11,10 +11,10 @@ export const load: PageServerLoad = async ({ locals, url }) => {
   >`
     with dates as (select (now() at time zone 'Europe/Zurich')::date as today),
     bookings as (
-      select (e.occurred at time zone 'Europe/Zurich')::date as day,l.amount,o.method
+      select (e.occurred at time zone 'Europe/Zurich')::date as day,l."reportingChf" amount,o.method
       from ledger l join payment_events e on e.id=l.event
       join payment_orders o on o.id=l.intent cross join dates
-      where l.accepted and l.currency='CHF' and e.occurred >= ((today-89)::timestamp at time zone 'Europe/Zurich')
+      where l.accepted and l.currency=o.currency and e.occurred >= ((today-89)::timestamp at time zone 'Europe/Zurich')
     )
     select (today-i)::text as day,coalesce(sum(amount) filter(where amount>0),0)::float8 paid,
       coalesce(-sum(amount) filter(where amount<0),0)::float8 refunded,
@@ -36,12 +36,14 @@ export const load: PageServerLoad = async ({ locals, url }) => {
     {
       day: string
       checked: string
+      eurProvider: string
+      eurBooked: string
       provider: string
       booked: string
-      issues: { reference: string; reason: string; amount: number }[]
+      issues: { currency?: string; reference: string; reason: string; amount: number }[]
       open: boolean
     }[]
-  >`select day::text,checked,provider,booked,issues, day=(now() at time zone 'Europe/Zurich')::date as open from settlement_reports order by day desc`
+  >`select day::text,checked,provider,booked,"eurProvider","eurBooked",issues, day=(now() at time zone 'Europe/Zurich')::date as open from settlement_reports order by day desc`
   const [sync] = await locals.db.$client<
     { last: string | null; next: string; failed: number }[]
   >`select max(done) as last,coalesce(min(due) filter(where done is null and attempts<5),to_timestamp((floor(extract(epoch from now())/300)+1)*300)) as next,count(*) filter(where attempts>=5 and done is null)::int as failed from jobs where kind in ('sync','settle')`

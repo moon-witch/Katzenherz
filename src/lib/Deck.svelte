@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { priceText } from '$lib/giving'
+  import { page } from '$app/state'
   import './motion/postcards.css'
   import { routePrefix } from '$lib/routePrefix'
   import { journal } from './homeJournal'
@@ -176,7 +178,7 @@
             >
             <Favourite {cat} {locale} />
           </div>
-          <small><b>{g.monthly}</b> · {j.updates}</small>
+          <small><b>{priceText(g.monthly, page.data.currency)}</b> · {j.updates}</small>
           {#if !member}<small class="reassurance">{journal[locale].reassurance}</small>{/if}
           <div class="read">
             <a href={routePrefix() + '/katzen/' + cat.id}

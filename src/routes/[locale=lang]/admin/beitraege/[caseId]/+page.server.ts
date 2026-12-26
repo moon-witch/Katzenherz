@@ -13,6 +13,7 @@ export const load: PageServerLoad = async ({ locals, params, url }) => {
   const [item] = await sql<
     {
       id: string
+      currency: string
       method: string
       status: string
       rappen: number
@@ -26,7 +27,7 @@ export const load: PageServerLoad = async ({ locals, params, url }) => {
       state: string | null
       retryable: boolean
     }[]
-  >`select o.id,o.method,o.status,o.rappen,s.current_paid,s.upcoming,s.paused,s.unresolved,s.releasable,s.evidence,m.state,m."stopKind",
+  >`select o.id,o.currency,o.method,o.status,o.rappen,s.current_paid,s.upcoming,s.paused,s.unresolved,s.releasable,s.evidence,m.state,m."stopKind",
  (j.done is null and (j.failure is not null or j.attempts>=5) and (j.lease is null or j.due<=now())) retryable
  from payment_orders o join payment_summary s on s.id=o.id left join mandates m on m.contract=o.id left join jobs j on j.operation='stop:'||o.id where o.id=${id(params.caseId)}`
   if (!item) error(404)

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { campaignMoney } from '$lib/giving'
   import SearchHead from '$lib/SearchHead.svelte'
   import { archiveText } from '$lib/editorial/story'
   import { journey, appeal, day } from '$lib/journey'
@@ -20,15 +21,6 @@
   const l = $derived(data.locale)
   const g = $derived(giving[l])
   const t = $derived(helpCopy[l])
-  const francs = $derived(
-    new Intl.NumberFormat(l, {
-      style: 'currency',
-      currency: 'CHF',
-      currencyDisplay: 'code',
-      minimumFractionDigits: 0,
-      maximumFractionDigits: 2,
-    }),
-  )
   function progress(c: Campaign) {
     return Math.max(0, Math.min(100, (c.total / c.target) * 100))
   }
@@ -71,8 +63,8 @@
       <p lang={item.lang}>{item.purpose}</p>
       <div class="meter">
         <div class="numbers">
-          <strong>{francs.format(c.total / 100)}</strong><span
-            >{g.goal} {francs.format(c.target / 100)}</span
+          <strong>{campaignMoney(l, c.total, data)}</strong><span
+            >{g.goal} {campaignMoney(l, c.target, data)}</span
           >
         </div>
         <div

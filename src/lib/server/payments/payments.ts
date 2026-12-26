@@ -13,6 +13,7 @@ const request = z
   .object({
     key: z.uuid(),
     receiptEmail: z.string().trim().max(254).pipe(z.email()).optional(),
+    currency: z.enum(['CHF', 'EUR']).default('CHF'),
     method: z.enum(providers),
     locale: z.enum(['de', 'de-CH', 'en', 'el']),
     animal: z.uuid().nullable(),
@@ -67,6 +68,7 @@ export async function checkout(db: Sql, payer: string | null, input: unknown) {
         prior.animal !== v.animal ||
         prior.campaign !== v.campaign ||
         prior.campaignVersion !== (v.campaignVersion ?? null) ||
+        prior.currency !== v.currency ||
         prior.method !== v.method ||
         prior.rappen !== v.rappen
       )
@@ -106,8 +108,8 @@ export async function checkout(db: Sql, payer: string | null, input: unknown) {
     )
       throw new PaymentConflict()
     const [intent] =
-      await tx`insert into payment_orders(request,payer,"receiptEmail",animal,campaign,"campaignVersion",method,rappen,locale)
- values(${v.key},${payer},${v.receiptEmail ?? null},${v.animal},${v.campaign},${v.campaignVersion ?? null},${v.method},${v.rappen},${v.locale}) returning id`
+      await tx`insert into payment_orders(request,payer,"receiptEmail",animal,campaign,"campaignVersion",method,rappen,locale,currency)
+ values(${v.key},${payer},${v.receiptEmail ?? null},${v.animal},${v.campaign},${v.campaignVersion ?? null},${v.method},${v.rappen},${v.locale},${v.currency}) returning id`
     if (v.display && payer && v.animal)
       await credit(tx, payer, v.animal, v.display, intent.id, true)
     if (direct?.active)
@@ -154,15 +156,16 @@ export async function requestCancellation(sql: Sql, operation: string, outage?: 
   const contract = operation.slice('stop:'.length)
   const event = await sql.begin(async (tx) => {
     const [m] =
-      await tx`select o.method,coalesce(m."nextAmount",o.rappen) rappen,m.period,m."stopKind" from mandates m join payment_orders o on o.id=m.contract
+      await tx`select o.currency,o.method,coalesce(m."nextAmount",o.rappen) rappen,m.period,m."stopKind" from mandates m join payment_orders o on o.id=m.contract
  where m.contract=${contract} and m.state='cancelling' for update of m`
     if (!m) return
     const kind = m.stopKind === 'revoke' ? 'revoked' : 'cancelled'
     const [prior] =
-      await tx`select id from payment_events where intent=${contract} and reference=${operation} and kind=${kind} and account='kh-local' and method=${m.method} and currency='CHF'`
+      await tx`select id from payment_events where intent=${contract} and reference=${operation} and kind=${kind} and account='kh-local' and method=${m.method} and currency=${m.currency}`
     if (prior) return prior.id
     if (outage === m.method) throw Error('Local cancellation service unavailable')
     return recordSimulation(tx, {
+      currency: m.currency,
       provider: m.method,
       externalId: operation,
       intent: contract,
@@ -193,8 +196,17 @@ export async function reconcile(db: Sql, event: string, secret?: string) {
     await tx`select from animals a join payment_orders o on o.animal=a.id where o.id=${e.intent} for update of a`
     const [o] = await tx`select * from payment_orders where id=${e.intent} for update`
     if (!o) return finish('unmatched', true)
+    // A refund or cancellation can arrive before an earlier charge has a published rate.
+    // Retry in provider order so later events cannot invalidate the pending settlement.
+    if (
+      o.currency === 'EUR' &&
+      (
+        await tx`select from payment_events where intent=${o.id} and processed is null and kind='paid' and occurred<${e.occurred} and recognized_account and method=${o.method} and currency=${o.currency} limit 1`
+      ).length
+    )
+      return 'awaiting-prior-payment'
     const [m] = await tx`select * from mandates where contract=${o.id} for update`
-    const matches = e.recognized_account && e.currency === 'CHF' && e.method === o.method
+    const matches = e.recognized_account && e.currency === o.currency && e.method === o.method
     const gift = !!o.animal && (await tx`select from gifts where contract=${o.id}`).length > 0
     const [terms] =
       m && e.period > 0
@@ -203,7 +215,7 @@ export async function reconcile(db: Sql, event: string, secret?: string) {
     const expected = terms?.amount ?? o.rappen
     if (matches && ['paid', 'failed', 'refund', 'cancelled', 'revoked'].includes(e.kind)) {
       const conflict =
-        await tx`select from payment_events where intent=${o.id} and period=${e.period} and occurred=${e.occurred} and id<>${event} and recognized_account and method=${o.method} and currency='CHF' and (processed is null or result='ambiguous') and kind<>${e.kind} and (kind='paid' or ${e.kind}='paid')`
+        await tx`select from payment_events where intent=${o.id} and period=${e.period} and occurred=${e.occurred} and id<>${event} and recognized_account and method=${o.method} and currency=${o.currency} and (processed is null or result='ambiguous') and kind<>${e.kind} and (kind='paid' or ${e.kind}='paid')`
       if (conflict.length) {
         if (o.status === 'pending')
           await tx`update payment_orders set status='review' where id=${o.id}`
@@ -287,6 +299,10 @@ export async function reconcile(db: Sql, event: string, secret?: string) {
     const [balance] =
       await tx`select coalesce(sum(amount),0)::int as net from ledger where intent=${o.id} and period=${e.period} and accepted`
     const accepted = refund ? matches && amount < 0 && balance.net >= e.amount : eligible
+    if (accepted && !refund && o.currency === 'EUR') {
+      const [rate] = await tx`select settlement_rate(${e.occurred}) as day`
+      if (!rate.day) return 'awaiting-rate'
+    }
     const [entry] =
       await tx`insert into ledger(event,reference,intent,period,amount,currency,accepted)
  values(${event},${e.reference},${o.id},${e.period},${amount},${e.currency},${accepted}) returning id`

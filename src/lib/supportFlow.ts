@@ -1,0 +1,48 @@
+import type { Locale } from './i18n'
+const de = {
+  steps: ['Patenkatze', 'Monatsbeitrag', 'Zahlung'],
+  welcome: 'Schön, dass du eine Patenschaft übernehmen willst!',
+  joy: 'Unsere Katzen freuen sich schon auf dich.',
+  first: 'Als Erstes suchst du dir hier deine Patenkatze aus.',
+  select: 'Auswählen',
+  next: 'Weiter zur Zahlung',
+  change: 'Betrag ändern',
+  others: 'Weitere Aktionen',
+  general: 'Vereinsspende',
+  flexible:
+    'Wir setzen deine Spende dort ein, wo unsere Katzen sie gerade am dringendsten brauchen.',
+  guest: 'Spenden ohne Account',
+  account: 'Mit einem kostenlosen Account siehst du jederzeit, wann und wofür du gespendet hast.',
+}
+export const supportFlow: Record<Locale, typeof de> = {
+  de,
+  'de-CH': de,
+  en: {
+    steps: ['Cat', 'Monthly gift', 'Payment'],
+    welcome: 'We’re so glad you want to sponsor a cat!',
+    joy: 'Our cats can’t wait to meet you.',
+    first: 'First, choose the cat you’d like to sponsor.',
+    select: 'Choose',
+    next: 'Continue to payment',
+    change: 'Change amount',
+    others: 'More campaigns',
+    general: 'Donate to the association',
+    flexible: 'We’ll use your gift where our cats need it most.',
+    guest: 'Donate without an account',
+    account: 'A free account keeps your donations and confirmations together.',
+  },
+  el: {
+    steps: ['Γάτα', 'Μηνιαίο ποσό', 'Πληρωμή'],
+    welcome: 'Χαιρόμαστε που θέλεις να γίνεις ανάδοχος!',
+    joy: 'Οι γάτες μας ανυπομονούν να σε γνωρίσουν.',
+    first: 'Πρώτα διάλεξε τη γάτα που θέλεις να στηρίξεις.',
+    select: 'Επιλογή',
+    next: 'Συνέχεια στην πληρωμή',
+    change: 'Αλλαγή ποσού',
+    others: 'Άλλες δράσεις',
+    general: 'Δωρεά στον σύλλογο',
+    flexible: 'Χρησιμοποιούμε τη δωρεά σου εκεί όπου οι γάτες μας τη χρειάζονται περισσότερο.',
+    guest: 'Δωρεά χωρίς λογαριασμό',
+    account: 'Με έναν δωρεάν λογαριασμό βρίσκεις πάντα τις δωρεές και τις επιβεβαιώσεις σου.',
+  },
+}

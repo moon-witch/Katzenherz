@@ -13,12 +13,14 @@ export function localSimulation(origin: string, stage = process.env.KH_STAGE) {
   return !stage && ['localhost', '127.0.0.1'].includes(new URL(origin).hostname)
 }
 // A misspelled stop must never silently enable a payment.
-export function checkoutRoutes(setting = process.env.KH_PAUSED_CHECKOUTS) {
+export function checkoutRoutes(setting = process.env.KH_PAUSED_CHECKOUTS, currency = 'CHF') {
   const paused = new Set(setting?.trim() ? setting.split(',').map((s) => s.trim()) : [])
   const valid = new Set(purposes.flatMap((p) => providers.map((m) => p + ':' + m)))
   const blocked = [...paused].some((key) => !valid.has(key))
   const enabled = (p: Purpose): Provider[] =>
-    providers.filter((m) => !blocked && !paused.has(p + ':' + m))
+    providers.filter(
+      (m) => (currency === 'CHF' || m === 'PayPal') && !blocked && !paused.has(p + ':' + m),
+    )
   return {
     donation: enabled('donation'),
     campaign: enabled('campaign'),
@@ -27,8 +29,13 @@ export function checkoutRoutes(setting = process.env.KH_PAUSED_CHECKOUTS) {
   }
 }
 export class CheckoutPaused extends Error {}
-export function requireRoute(order: Parameters<typeof purpose>[0] & { method: Provider }) {
-  if (process.env.KH_STAGE || !checkoutRoutes()[purpose(order)].includes(order.method))
+export function requireRoute(
+  order: Parameters<typeof purpose>[0] & { currency?: string; method: Provider },
+) {
+  if (
+    process.env.KH_STAGE ||
+    !checkoutRoutes(undefined, order.currency)[purpose(order)].includes(order.method)
+  )
     throw new CheckoutPaused('Checkout paused')
 }
 export function requireSimulator() {

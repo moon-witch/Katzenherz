@@ -30,6 +30,7 @@ type Payment = {
   id: string
   entry: string
   amount: number
+  currency: string
   booked: string
   method: string
   name: string | null
@@ -55,23 +56,24 @@ export async function contributions(
     : sql``
   const rows = await sql<(Payment & { settled: string; refunds: string })[]>`
  with entries as (
- select o.id,l.id entry,l.amount,e.occurred booked,o.method,o.animal,o.campaign
+ select o.id,l.id entry,l.amount,l.currency,l."reportingChf",e.occurred booked,o.method,o.animal,o.campaign
  from payment_orders o join ledger l on l.intent=o.id join payment_events e on e.id=l.event
- where o.payer=${payer} and l.accepted and l.currency='CHF' ${bounds}
+ where o.payer=${payer} and l.accepted and l.currency=o.currency ${bounds}
  ), totals as (
- select coalesce(sum(greatest(amount,0)),0)::text settled,(-coalesce(sum(least(amount,0)),0))::text refunds from entries
+ select coalesce(sum(greatest("reportingChf",0)),0)::text settled,(-coalesce(sum(least("reportingChf",0)),0))::text refunds from entries
  ), page as (
  select * from entries where ${before}::uuid is null or (booked,entry)<(select booked,entry from entries where entry=${before})
  order by booked desc,entry desc limit 26)
- select t.*,p.id,p.entry,p.amount,p.booked,p.method,coalesce(a.name,c.title) name,p.animal,g.contract is not null gift,c.slug
+ select t.*,p.id,p.entry,p.currency,p.amount,p.booked,p.method,coalesce(a.name,c.title) name,p.animal,g.contract is not null gift,c.slug
  from totals t left join page p on true left join animals a on a.id=p.animal left join campaigns c on c.id=p.campaign left join gifts g on g.contract=p.id
  order by p.booked desc,p.entry desc`
   const payments: Payment[] = rows
     .filter((r) => r.entry)
     .slice(0, 25)
-    .map(({ id, entry, amount, booked, method, name, animal, gift, slug }) => ({
+    .map(({ id, entry, currency, amount, booked, method, name, animal, gift, slug }) => ({
       id,
       entry,
+      currency,
       amount,
       booked,
       method,

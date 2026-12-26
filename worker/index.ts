@@ -1,3 +1,4 @@
+import { refreshRates } from '../src/lib/server/payments/rates'
 import { checkVideo } from './codecs'
 import { assertRevision, assertSchema } from '../src/lib/server/release'
 import { pull, expireImports } from '../src/lib/server/imports/instagramLive'
@@ -16,6 +17,7 @@ import { setTimeout as delay } from 'node:timers/promises'
 import { runNext, recoverInterrupted, type Handler, type Lane } from '../src/lib/server/jobs'
 import { expireTransfers } from './transfers'
 import { workerConfig } from '../src/lib/server/config'
+let nextRateCheck = 0
 assertRevision(process.env)
 const config = workerConfig.parse(process.env)
 let videoReady = true
@@ -76,6 +78,14 @@ async function schedule() {
         cleaning = undefined
       })
   await recoverInterrupted(sql)
+  if (
+    !process.argv.includes('--drain') &&
+    !process.argv.includes('--once') &&
+    Date.now() > nextRateCheck
+  ) {
+    nextRateCheck = Date.now() + 3600000
+    void refreshRates(sql).catch(() => console.warn('ECB refresh deferred'))
+  }
   await scheduleChecks(sql)
   await scheduleOverdue(sql)
   await scheduleRenewals(sql, config.KH_RENEWAL_LEAD_HOURS)

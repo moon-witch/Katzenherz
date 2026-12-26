@@ -4,6 +4,7 @@ import { recognitionSettings } from './sponsorship'
 import { minimum } from '../../contribution'
 import { memberRecord } from '../supporters/direct'
 import { accountAnimals } from '../supporters/coverage'
+import { publishedSelection } from '../kai/routine'
 import { results } from '../content/campaigns'
 import type { Story } from '../../editorial/story'
 import { error, fail, redirect, type RequestEvent } from '@sveltejs/kit'
@@ -11,15 +12,24 @@ import { z } from 'zod'
 import { contributions, cursor } from '../supporters/impact'
 import { localSimulation, CheckoutPaused, checkoutRoutes } from './routes'
 import { checkout, PaymentConflict } from './payments'
-import { donationAmount } from './quote'
+import { donationAmount, selectedMonthly } from './quote'
 import { catalogue } from '../catalogue'
 import { limit } from '../auth/editor'
 
-export async function offers({ locals, params }: Pick<RequestEvent, 'locals' | 'params'>) {
+export async function offers({
+  locals,
+  params,
+  url,
+}: Pick<RequestEvent, 'locals' | 'params' | 'url'>) {
+  const selection = !!params.animalId && url.searchParams.get('auswahl') === '1'
+  const monthly = params.animalId ? selectedMonthly(url.searchParams) : null
   const { animalId, slug } = params
   if (animalId !== undefined && !z.uuid().safeParse(animalId).success) error(404)
-  if (animalId && !locals.member)
-    redirect(303, locals.prefix + '/anmelden?sponsor=' + encodeURIComponent(animalId))
+  if (animalId && !locals.member && !selection) {
+    const q = new URLSearchParams({ sponsor: animalId })
+    if (monthly) q.set('monthly', (monthly / 100).toFixed(2))
+    redirect(303, locals.prefix + '/anmelden?' + q)
+  }
   const cat = animalId
     ? (await catalogue(locals, { id: animalId, availableOnly: true, limit: 1 }))[0]
     : null
@@ -44,14 +54,26 @@ export async function offers({ locals, params }: Pick<RequestEvent, 'locals' | '
       ? await locals.db
           .$client`select s.amount from direct_sponsorships s join direct_donors d on s.donor=d.id where d.member=${locals.member} and s.animal=${animalId} and direct_access(d.member,s.animal,null,now())`
       : []
+  const open = (campaigns ?? []).filter((c) => c.open)
+  // Honour the same published homepage pin as the hero, unless the donor
+  // has explicitly chosen a target. A closed pin falls back to the open list.
+  let donation = !animalId && !slug ? url.searchParams.get('donation') : null
+  if (!animalId && !slug && donation === null && open.length > 1) {
+    const pinned = (await publishedSelection(locals.db.$client))?.selection.campaign
+    donation = open.find((c) => c.id === pinned)?.id ?? null
+  }
   return {
-    methods: checkoutRoutes(),
+    selection,
+    payment: !!monthly && !selection,
+    donation,
+    currency: locals.currency,
+    methods: checkoutRoutes(undefined, locals.currency),
     direct: !!direct,
-    initial: Math.max(minimum, Number(direct?.amount ?? minimum)),
+    initial: monthly ?? Math.max(minimum, Number(direct?.amount ?? minimum)),
     cat: cat ?? null,
     campaign: campaign ?? null,
     unavailable: campaigns === null,
-    campaigns: (campaigns ?? []).filter((c) => c.open),
+    campaigns: open,
     reports: campaign
       ? Array.from(
           await locals.db.$client<
@@ -66,6 +88,7 @@ export async function pay(event: RequestEvent) {
   const { locals, params, request, cookies, getClientAddress } = event
   if (!localSimulation(locals.origin)) error(503)
   const data = await request.formData()
+  if (data.get('currency') !== locals.currency) return fail(400, { invalid: true })
   const sql = locals.db.$client
   const animal = params.animalId ?? null
   if (animal && !locals.member) error(403)
@@ -85,6 +108,7 @@ export async function pay(event: RequestEvent) {
   try {
     id = await checkout(sql, locals.member, {
       key,
+      currency: locals.currency,
       method: data.get('method'),
       receiptEmail: data.get('receiptEmail') ?? undefined,
       animal,
@@ -117,6 +141,7 @@ type Plan = {
   period: number
   editable: boolean
   id: string
+  currency: string
   method: string
   animal: string
   name: string | null
@@ -138,7 +163,7 @@ async function agreements({ locals, url }: AccountRequest) {
   const sql = locals.db.$client
   const plans = await sql<
     Plan[]
-  >`select o.id,o.method,o.animal,a.name,l.name as location,m.state,paid.amount as current,coalesce(m."nextAmount",o.rappen) upcoming,m.period,h.contract is not null paused,d.cancel_at "cancelAt",(h.contract is null and m.due>now() and m.failure is null and m.state='active') editable,m."stopKind",m.confirmed,m.due,m.failure+interval '168 hours' as grace,
+  >`select o.id,o.currency,o.method,o.animal,a.name,l.name as location,m.state,paid.amount as current,coalesce(m."nextAmount",o.rappen) upcoming,m.period,h.contract is not null paused,d.cancel_at "cancelAt",(h.contract is null and m.due>now() and m.failure is null and m.state='active') editable,m."stopKind",m.confirmed,m.due,m.failure+interval '168 hours' as grace,
  c.starts<=now() and now()<c.ends as active,c.ends "paidEnd",coalesce(m.failure+interval '168 hours'<=now(),false) as "graceEnded"
  from payment_orders o join mandates m on m.contract=o.id join coverage c on c.contract=m.contract and c.period=m.period
  left join collection_holds h on h.contract=m.contract left join overdue_notices d on d.contract=m.contract join ledger paid on paid.id=c.entry join animals a on o.animal=a.id join locations l on l.id=a."locationId"
@@ -174,7 +199,7 @@ export async function overview({ locals }: Pick<RequestEvent, 'locals'>) {
   >`
  select name "displayName",exists(select from gifts g join payment_orders o on o.id=g.contract where o.payer=u.id) gift,
  exists(select from payment_orders o join mandates m on m.contract=o.id where o.payer=u.id and m.state='active' and m.failure+interval '168 hours'>now()) grace,
- (select coalesce(sum(l.amount),0)::float8 from payment_orders o join ledger l on l.intent=o.id join payment_events e on e.id=l.event where o.payer=u.id and l.accepted and l.currency='CHF') total
+ (select coalesce(sum(l."reportingChf"),0)::float8 from payment_orders o join ledger l on l.intent=o.id join payment_events e on e.id=l.event where o.payer=u.id and l.accepted and l.currency=o.currency) total
  from users u where u.id=${user}`
   return {
     ...summary,

@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { priceText } from '$lib/giving'
+  import { page } from '$app/state'
   import type { Snippet } from 'svelte'
   import type { Locale } from '$lib/i18n'
   import { routePrefix } from '$lib/routePrefix'
@@ -10,6 +12,7 @@
   import { helpFaq, isLegacyHelpAnswer } from '$lib/helpFaq'
   import Icon from '$lib/Icon.svelte'
   import PageIntro from '../common/PageIntro.svelte'
+  import { jumpToSection } from '$lib/motion/scroll'
   import { reveal } from '$lib/motion/reveal'
   import { pressFeedback } from '$lib/motion/press'
   import '$lib/motion/help.css'
@@ -33,9 +36,9 @@
       : copy[1],
   )
   const options = $derived([
-    { path: 'katzen', photo: 'amber', icon: 'heart', title: site.offers[0], cta: t.pick },
+    { path: 'patenschaft', photo: 'amber', icon: 'heart', title: site.offers[0], cta: t.pick },
     { path: 'spenden', photo: 'jaron', icon: 'bowl', title: site.offers[4], cta: g.donate },
-    { path: 'schenken', photo: 'cali', icon: 'gift', title: site.offers[2], cta: t.gift },
+    { path: 'schenken', photo: 'cali', icon: 'gift', title: t.giftTitle, cta: t.gift },
   ] as const)
   // Keep edited regional content while replacing the original imported answer.
   const customImpact = $derived(
@@ -61,14 +64,16 @@
   <div class="opening">
     <div>
       <PageIntro fields={[copy[0], intro]} {language} locale={l} />
-      <a class="jump" href="#hilfe">{t.jump}<Icon name="arrow" size={19} /></a>
+      <a class="jump" href="#hilfe" onclick={jumpToSection}
+        >{t.jump}<Icon name="arrow" size={19} /></a
+      >
     </div>
     <figure class="printout">
       <img src="/photos/dora-aizac.webp" alt={journal[l].dora} />
       <figcaption>Dora &amp; Aizac <Icon name="heart" size={20} /></figcaption>
     </figure>
   </div>
-  <section id="hilfe">
+  <section id="hilfe" tabindex="-1">
     {@render title(t.choose)}
     <div class="tiles">
       {#each options as option, i (option.path)}
@@ -81,11 +86,12 @@
           <div class="words">
             <div class="option-title">
               <h3>{option.title}</h3>
-              <strong>{t.terms[i]}</strong>
+              <strong>{priceText(t.terms[i], page.data.currency)}</strong>
             </div>
             <div class="details">
               <p>{t.benefits[i].impact}</p>
               <p>{t.benefits[i].experience}</p>
+              {#if t.benefits[i].more}<p>{t.benefits[i].more}</p>{/if}
             </div>
             <span class="go">{option.cta} <Icon name="arrow" size={18} /></span>
           </div>
@@ -117,7 +123,7 @@
         <summary>{question}<span class="plus" aria-hidden="true"></span></summary>
         <div>
           {#each paragraphs as text, i (i)}
-            <p>{text}</p>
+            <p>{priceText(text, page.data.currency)}</p>
           {/each}
           {#if key === 'transfer'}<a href={base + '/kontakt'}
               >{t.write} <Icon name="arrow" size={18} /></a
@@ -473,6 +479,27 @@
     }
     .portrait img {
       aspect-ratio: 1.32;
+    }
+  }
+  @media (min-width: 741px) and (max-width: 980px) {
+    .tiles {
+      grid-template-columns: 1fr;
+    }
+    .tiles a {
+      display: grid;
+      grid-template-columns: 27% 1fr;
+      gap: 20px;
+      align-items: start;
+      padding: 22px;
+    }
+    .portrait img {
+      aspect-ratio: 0.86;
+    }
+    .words {
+      padding: 0;
+    }
+    .go {
+      padding-inline: 18px;
     }
   }
   @media (max-width: 740px) {

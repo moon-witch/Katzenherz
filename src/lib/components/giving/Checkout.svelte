@@ -1,5 +1,10 @@
 <script lang="ts">
+  import { priceText } from '$lib/giving'
   import { directCopy } from '$lib/direct'
+  import DonationTarget from './DonationTarget.svelte'
+  import SponsorSteps from './SponsorSteps.svelte'
+  import { supportFlow } from '$lib/supportFlow'
+  import { entryCopy } from '$lib/account/entry'
   import Monthly from './Monthly.svelte'
   import { routePrefix } from '$lib/routePrefix'
   import SearchHead from '$lib/SearchHead.svelte'
@@ -10,7 +15,7 @@
   import Campaign from './Campaign.svelte'
   import { impact } from '$lib/impact'
   import type { offers } from '$lib/server/payments/giving'
-  import { giving } from '$lib/giving'
+  import { giving, money } from '$lib/giving'
   import { messages, gallery, type Locale } from '$lib/i18n'
   import { mediaURL } from '$lib/profile'
   let {
@@ -27,13 +32,26 @@
   let t = $derived(giving[data.locale]),
     cat = $derived(data.cat),
     campaign = $derived(data.campaign)
+  const flow = $derived(supportFlow[data.locale])
   let base = $derived(routePrefix())
+  const previous = $derived(
+    base + '/patenschaft/' + cat?.id + '?auswahl=1&monthly=' + (data.initial / 100).toFixed(2),
+  )
+
   let j = $derived(journey[data.locale])
-  let choice = $state(''),
+  // The server orders open campaigns by featured status and then closing date.
+  let choice = $derived(
+      data.donation === 'verein' ? '' : (data.donation ?? data.campaigns[0]?.id ?? ''),
+    ),
+    guest = $state(false),
     amount = $state(''),
     receiptEmail = $state(''),
     method = $state('')
   let target = $derived(campaign ?? data.campaigns.find((c) => c.id === choice))
+  const account = $derived(base + '/anmelden?donation=' + (choice || 'verein'))
+  const entry = $derived(entryCopy(data.locale, '', ''))
+  const needsAccountChoice = $derived(!cat && !campaign && !data.member)
+  const missing = $derived(!campaign && !!choice && !target)
   let allowed: string[] = $derived(
     cat ? data.methods.monthly : target ? data.methods.campaign : data.methods.donation,
   )
@@ -46,12 +64,22 @@
   )
   let reviewed = $state('')
   let signature = $derived(
-    JSON.stringify([data.key, target?.id, target?.revision, amount, method, receiptEmail]),
+    JSON.stringify([
+      data.currency,
+      data.key,
+      target?.id,
+      target?.revision,
+      amount,
+      method,
+      receiptEmail,
+    ]),
   )
   export function capture() {
-    return { choice, amount, method }
+    return { currency: data.currency, choice, amount, method, guest }
   }
   export function restore(v: ReturnType<typeof capture>) {
+    if (v.currency !== data.currency) return
+    guest = v.guest
     choice = v.choice
     amount = v.amount
     method = v.method
@@ -74,7 +102,12 @@
   />
 {/if}
 
-{#if cat}<a class="back" href={base + '/katzen/' + cat.id}
+{#if cat && (data.selection || data.payment)}<SponsorSteps
+    locale={data.locale}
+    step={data.selection ? 2 : 3}
+    {previous}
+  />
+{:else if cat}<a class="back" href={base + '/katzen/' + cat.id}
     >← {cat.name ?? messages[data.locale].colony}</a
   >{/if}
 <div class={{ purchase: true, fundraiser: !!campaign, monthly: !!cat, guest: !cat && !campaign }}>
@@ -93,7 +126,11 @@
       <div>
         {#if !cat.photo}<strong>{cat.name || messages[data.locale].colony} · {cat.location}</strong
           >{/if}
-        <h2>{gallery[data.locale].monthly}</h2>
+        <h2>
+          {data.payment
+            ? money(data.locale, data.initial, data.currency) + ' ' + directCopy(data.locale).month
+            : priceText(gallery[data.locale].monthly, data.currency)}
+        </h2>
         <p>{gallery[data.locale].impact}</p>
       </div>
     {:else if campaign}
@@ -117,7 +154,39 @@
   <div id="donation" role="region" tabindex="-1" aria-label={label}>
     {#if cat}<h1>{t.title}</h1>{/if}
 
-    {#if !campaign || campaign.open}
+    {#if !cat && !campaign}
+      <DonationTarget
+        locale={data.locale}
+        campaigns={data.campaigns}
+        bind:choice={
+          () => choice,
+          (value) => {
+            choice = value
+            reviewed = ''
+          }
+        }
+      />
+    {/if}
+    {#if missing}
+      <p role="alert">{t.invalid}</p>
+    {:else if needsAccountChoice && !guest}
+      <div class="account paper">
+        <p>{flow.account}</p>
+        <a class="action" href={account}>{entry.create} →</a>
+        <a href={account + '&login=1'}>{entry.existing}</a>
+        <button class="without" type="button" onclick={() => (guest = true)}>{flow.guest}</button>
+      </div>
+    {:else if cat && data.selection}
+      <form method="get" action={base + '/patenschaft/' + cat.id}>
+        {#key data.initial}<Monthly
+            currency={data.currency}
+            locale={data.locale}
+            initial={data.initial}
+            stage="selection"
+          />{/key}
+        <button>{flow.next} →</button>
+      </form>
+    {:else if !campaign || campaign.open}
       <form
         method="POST"
         class={{ paper: !cat }}
@@ -134,31 +203,26 @@
           }
         }}
       >
-        {#if !cat && !campaign}<label
-            >{j.target}<select
-              name="beneficiary"
-              bind:value={choice}
-              onchange={() => (reviewed = '')}
-              ><option value="">{t.association}</option
-              >{#each data.campaigns.map( (c) => ({ ...appeal(c, data.locale), id: c.id }) ) as item (item.id)}<option
-                  value={item.id}
-                  lang={item.lang}
-                  >{item.demo ? j.demo + ' · ' : ''}{item.title}{item.lang !== data.locale
-                    ? ' · ' + messages[data.locale].fallback
-                    : ''}</option
-                >{/each}</select
-            ></label
-          >{/if}
+        {#if !cat && !campaign}<input type="hidden" name="beneficiary" value={choice} />{/if}
+        {#if needsAccountChoice}<a href={account}>{entry.create} →</a>{/if}
         {#if campaign}<strong lang={appeal(campaign, data.locale).lang}>{label}</strong>{/if}
         {#if target}<input type="hidden" name="campaign" value={target.id} />{/if}
         {#if !cat && data.member}<p>{impact[data.locale].saved}</p>{/if}
         {#if target?.revision}<input type="hidden" name="revision" value={target.revision} />{/if}
-        <input type="hidden" name="key" value={data.key} />
-        {#if cat}{#key cat.id}<Monthly
+        <input type="hidden" name="currency" value={data.currency} /><input
+          type="hidden"
+          name="key"
+          value={data.key}
+        />
+        {#if cat}
+          {#if data.payment}<a href={previous}>← {flow.change}</a>{/if}
+          {#key data.key}<Monthly
+              currency={data.currency}
+              stage={data.payment ? 'payment' : 'all'}
               locale={data.locale}
               initial={data.initial}
             />{/key}{:else}<label
-            >{t.amount}<input
+            >{priceText(t.amount, data.currency)}<input
               required
               name="amount"
               bind:value={amount}
@@ -196,18 +260,17 @@
         {#if invalid}<p role="alert">{t.invalid}</p>{/if}
         <p>{data.simulation ? (allowed.length ? t.local : t.paused) : j.review}</p>
         {#if !cat && allowed.includes(method) && amount}<p aria-live="polite">
-            <strong>{label}</strong> · CHF {amount} · {method}
+            <strong>{label}</strong> · {data.currency}
+            {amount} · {method}
           </p>{/if}
-        {#if choice && !target}<p role="alert">
-            {t.invalid}
-          </p>{:else if data.simulation && allowed.length}<button
+        {#if data.simulation && allowed.length}<button
             >{!cat && reviewed === signature
-              ? label + ' · CHF ' + amount + ' · ' + method
+              ? label + ' · ' + data.currency + ' ' + amount + ' · ' + method
               : t.submit} →</button
           >{/if}
       </form>{/if}
     {#if campaign}
-      <a href={base + '/spenden'}>{j.general}</a>
+      <a href={base + '/spenden?donation=verein'}>{j.general}</a>
       {#if !campaign.open}{#each data.campaigns as c (c.id)}<p>
             <a href={appeal(c, data.locale, base).href}>{appeal(c, data.locale).title}</a>
           </p>{/each}{/if}
@@ -221,12 +284,32 @@
 </div>
 
 <style>
+  .account {
+    display: grid;
+    gap: 14px;
+    text-align: center;
+    justify-items: center;
+  }
+  .account p {
+    margin: 0;
+    text-wrap: balance;
+  }
+  button.without {
+    width: fit-content;
+    background: transparent;
+    color: var(--kh-text-accent);
+    border: 1px solid currentColor;
+    padding: 9px 16px;
+    font-size: 0.95rem;
+    min-height: 44px;
+  }
+  button.without:hover {
+    background: var(--kh-palette-petal);
+  }
+
   #donation {
     scroll-margin: 20px;
     min-width: 0;
-  }
-  select {
-    max-width: 100%;
   }
   .purchase {
     display: grid;
@@ -319,9 +402,6 @@
     #donation {
       scroll-margin: 20px;
       min-width: 0;
-    }
-    select {
-      max-width: 100%;
     }
     .purchase {
       display: block;

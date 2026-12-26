@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { priceText } from '$lib/giving'
+  import { campaignMoney } from '$lib/giving'
   import '$lib/motion/hover.css'
   import { pressFeedback } from '$lib/motion/press'
   import { reveal } from '$lib/motion/reveal'
@@ -63,15 +65,6 @@
     }
   }
   const note = $derived(journal[l])
-  const francs = $derived(
-    new Intl.NumberFormat(l, {
-      style: 'currency',
-      currency: 'CHF',
-      currencyDisplay: 'code',
-      minimumFractionDigits: 0,
-      maximumFractionDigits: 2,
-    }),
-  )
   // Give a second cat a story when Pirate is already in the postcard stack.
   const bandito = $derived(data.deck.some((cat) => cat.alternate === 'bandito'))
   const region = $derived(bandito ? 'chania' : 'peristeri')
@@ -80,7 +73,7 @@
 
 <SearchHead
   heading={labels(l).home}
-  body={copy.intro}
+  body={priceText(copy.intro, data.currency)}
   photo={data.deck[0]?.photo ? mediaURL(data.deck[0].photo) : ''}
   alt={data.deck[0]?.alt}
 />
@@ -110,7 +103,7 @@
       <div class="story-entry">
         <span class="identity">{note.identity}</span>
         <h1>{copy.title[0]} <em>{copy.title[1]}</em></h1>
-        <p>{copy.intro}</p>
+        <p>{priceText(copy.intro, data.currency)}</p>
         <div class="intro-links">
           {#if data.canSponsor}
             <a class="action" href={base + '/katzen'}>{copy.meet} <Icon name="arrow" size={18} /></a
@@ -126,7 +119,7 @@
       </div>
     </section>{/if}
   <section class="mission">
-    <h2>{copy.impact[0]} <em>{copy.impact[1]}</em> {copy.impact[2]}</h2>
+    <h2>{copy.impact[0]} <em>{priceText(copy.impact[1], data.currency)}</em> {copy.impact[2]}</h2>
     <p>{copy.monthly}</p>
     <div class="points">
       {#each mission[l].items as row, i (row[0])}<div>
@@ -161,8 +154,8 @@
       </div>
       <div class="target">
         <div>
-          <strong>{francs.format(c.total / 100)}</strong>
-          <span>{giving[l].goal} {francs.format(c.target / 100)}</span>
+          <strong>{campaignMoney(l, c.total, data)}</strong>
+          <span>{giving[l].goal} {campaignMoney(l, c.target, data)}</span>
         </div>
         <div
           class="appeal-track"
@@ -259,7 +252,11 @@
       />
     {/if}
     <p>
-      {active?.name ? note.together(active.name) : data.canSponsor ? copy.invitation : copy.empty}
+      {active?.name
+        ? priceText(note.together(active.name), data.currency)
+        : data.canSponsor
+          ? copy.invitation
+          : copy.empty}
     </p>
     <div class="intro-links">
       {#if active}

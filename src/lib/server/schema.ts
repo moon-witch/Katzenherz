@@ -4,6 +4,8 @@ import {
   text,
   timestamp,
   integer,
+  numeric,
+  bigint,
   boolean,
   date,
   primaryKey,
@@ -230,6 +232,7 @@ export const campaigns = pgTable('campaigns', {
   open: boolean().default(false).notNull(),
 })
 export const orders = pgTable('payment_orders', {
+  currency: text().notNull().default('CHF'),
   receiptEmail: text(),
   campaignVersion: uuid(),
   id: id(),
@@ -273,7 +276,13 @@ export const providerEvents = pgTable('local_provider_events', {
   processed: time(),
   result: text(),
 })
+export const ecbRates = pgTable('ecb_rates', {
+  day: date().primaryKey(),
+  rate: numeric({ precision: 10, scale: 6 }).notNull(),
+})
 export const entries = pgTable('ledger', {
+  rateDay: date().references(() => ecbRates.day),
+  reportingChf: bigint({ mode: 'number' }),
   id: id(),
   event: uuid()
     .notNull()
@@ -367,6 +376,8 @@ export const taskNotes = pgTable('editor_task_notes', {
 })
 
 export const settlementReports = pgTable('settlement_reports', {
+  eurProvider: text().notNull().default('0'),
+  eurBooked: text().notNull().default('0'),
   day: date().primaryKey(),
   checked: time().notNull(),
   provider: text().notNull(),

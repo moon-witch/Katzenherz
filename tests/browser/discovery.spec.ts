@@ -11,9 +11,21 @@ test('Catalogue uses one stable result set for direct and legacy links, facets a
   const ids = Array.from({ length: 53 }, () => crypto.randomUUID())
   try {
     for (const [i, id] of ids.entries()) {
-      await sql`insert into animals(id,name,sex,"locationId",listed) select ${id},${(i < 27 ? 'Probe ' : 'Other ') + String(i).padStart(2, '0')},'w',id,true from locations where name='Patras'`
+      await sql`insert into animals(id,name,sex,"locationId",listed,available) select ${id},${(i < 27 ? 'Probe ' : 'Other ') + String(i).padStart(2, '0')},'w',id,true,true from locations where name='Patras'`
       await sql`insert into profiles("animalId",author,story,"publishedAt",current) select ${id},"userId",'Test',now(),true from staff where active`
     }
+    await page.goto('/de/patenschaft?q=Probe')
+    await page.locator('html[data-hydrated=true]').waitFor()
+    await expect(page.locator('.grid article')).toHaveCount(24)
+    await page.evaluate(() => scrollTo(0, document.body.scrollHeight))
+    await expect(page.locator('.grid article')).toHaveCount(27)
+    const chosen = page.locator('.grid article h2 a').last()
+    await expect(chosen).toHaveAttribute('href', /^\/de\/patenschaft\//)
+    await chosen.click()
+    await expect(page.locator('.steps [aria-current=step]')).toContainText('Monatsbeitrag')
+    await page.goBack()
+    await expect(page.locator('.grid article')).toHaveCount(27)
+    await expect(chosen).toBeFocused()
     await page.goto('/de/katzen?page=2&ref=example')
     await expect(page.locator('link[rel=canonical]')).toHaveAttribute('href', /katzen\?page=2$/)
     await expect(page.locator('link[hreflang=en]')).toHaveAttribute('href', /en\/katzen\?page=2$/)

@@ -42,15 +42,25 @@
             </div>
           {/each}
         </dl>
+        {#if report.eurProvider !== '0' || report.eurBooked !== '0'}<p>
+            Anbieter · {money(data.locale, Number(report.eurProvider), 'EUR')} · Gebucht · {money(
+              data.locale,
+              Number(report.eurBooked),
+              'EUR',
+            )}
+          </p>{/if}
         {#each report.issues as issue, i (i)}
           <p role="alert">
             <a href={'?q=' + encodeURIComponent(issue.reference)}>Fall prüfen</a>
             <IdHint value={issue.reference} label="Referenz" /> · {issue.reason} · {money(
               data.locale,
               issue.amount,
+              issue.currency,
             )}
           </p>
-        {:else}{#if report.booked === report.provider}<small>Keine Abweichungen</small>{/if}{/each}
+        {:else}{#if report.booked === report.provider && report.eurBooked === report.eurProvider}<small
+              >Keine Abweichungen</small
+            >{/if}{/each}
       {:else}<p>Für diesen Tag liegt noch kein Abgleich vor.</p>{/each}
       {#if data.reports.some((r) => r.issues.length)}
         <label
@@ -128,7 +138,7 @@
         value={item.id}
         label="Vorgang"
       />{#if item.reference}<IdHint value={item.reference} label="Referenz" />{/if}<br />
-      {item.method} · {money(data.locale, item.rappen)} · {item.status} · {item.result}
+      {item.method} · {money(data.locale, item.rappen, item.currency)} · {item.status} · {item.result}
     </p>{/each}
   <HistoryLinks next={data.next} />
 </div>

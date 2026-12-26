@@ -19,7 +19,7 @@
       <div><GiftCard card={item} locale={data.locale} download /></div>
       <div class="paper">
         <h2>{item.name}</h2>
-        <p>{money(data.locale, item.rappen)} · {t.once}</p>
+        <p>{money(data.locale, item.rappen, item.currency)} · {t.once}</p>
         <p>{item.expired ? t.expired : item.claimed ? t.claimed : t[item.delivery]}</p>
         {#if item.link}<label>{t.link}<input readonly value={item.link} /></label>
           <p>{t.share}</p>{/if}

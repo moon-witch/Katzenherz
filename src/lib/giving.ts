@@ -154,10 +154,10 @@ export const giving: Record<Locale, typeof de> = {
     save: 'Αποθήκευση',
   },
 }
-export function money(locale: Locale, amount: number) {
+export function money(locale: Locale, amount: number, currency = 'CHF') {
   return new Intl.NumberFormat(locale, {
     style: 'currency',
-    currency: 'CHF',
+    currency,
     currencyDisplay: 'code',
   }).format(amount / 100)
 }
@@ -167,4 +167,19 @@ export function when(locale: Locale, date: string) {
     timeStyle: 'short',
     timeZone: 'Europe/Zurich',
   }).format(new Date(date))
+}
+
+export function priceText(text: string, currency: string) {
+  return currency === 'EUR'
+    ? text.replaceAll('CHF', 'EUR').replaceAll('15 Franken', '15 Euro')
+    : text
+}
+export function campaignMoney(
+  locale: Locale,
+  amount: number,
+  settings: { currency: string; eurRate: number | null },
+) {
+  if (settings.currency === 'EUR' && settings.eurRate)
+    return '≈ ' + money(locale, Math.round(amount / settings.eurRate), 'EUR')
+  return money(locale, amount)
 }

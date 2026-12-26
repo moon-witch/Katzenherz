@@ -13,7 +13,8 @@ test('Visible sections never restart after navigation and slow photos fade indep
     await gate
     await route.continue()
   })
-  await page.goto('/de/verein')
+  // The about page also shows Dora. Begin on a page without the delayed photo.
+  await page.goto('/de/anmelden')
   await page.locator('html[data-hydrated=true]').waitFor()
   await page.evaluate(() => {
     const animate = Element.prototype.animate
@@ -93,4 +94,31 @@ test('Section links glide to their target and respect reduced motion', async ({ 
     )
     await page.goto('about:blank')
   }
+})
+
+test('Cat contribution details expand and collapse smoothly with keyboard and reduced motion', async ({
+  page,
+}) => {
+  await page.goto('/de/katzen/00000000-0000-4000-8000-000000000010')
+  await page.locator('html[data-hydrated=true]').waitFor()
+  const details = page.locator('.benefits')
+  const summary = details.locator('summary')
+  const panel = details.locator('div')
+  await summary.scrollIntoViewIfNeeded()
+  for (const key of ['Enter', 'Space']) {
+    await summary.press(key)
+    await expect
+      .poll(
+        () =>
+          panel.evaluate((node) => node.clientHeight > 0 && node.clientHeight < node.scrollHeight),
+        { intervals: [20, 40, 60] },
+      )
+      .toBe(true)
+    await expect.poll(() => panel.evaluate((node) => node.getAnimations().length)).toBe(0)
+    await expect(details).toHaveJSProperty('open', key === 'Enter')
+  }
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await summary.click()
+  await expect(panel).toBeVisible()
+  expect(await panel.evaluate((node) => node.getAnimations().length)).toBe(0)
 })

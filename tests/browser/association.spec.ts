@@ -32,6 +32,9 @@ test('W1 mobile menu, desktop destinations and deep links in every locale', asyn
       'http://localhost:54173/' + next + '/arbeit/peristeri?ref=test#main',
     )
     await expect(page.locator('html')).toHaveAttribute('lang', next)
+    // The language link reloads the document. Let WebKit finish the navigation before starting another.
+    await page.locator('html[data-hydrated=true]').waitFor()
+    await page.waitForLoadState()
     await page.goto('/')
     await expect(page).toHaveURL('http://localhost:54173/')
     await expect(page.locator('html')).toHaveAttribute('lang', next)
@@ -140,7 +143,7 @@ test('W1 public screens fit the dock and help routes stay separate', async ({ pa
   await expect(page.locator('#ergebnisse .action')).toHaveCount(0)
   const links = page.locator('main .tiles a')
   await expect(links).toHaveCount(3)
-  for (const [i, key] of ['katzen', 'spenden', 'schenken'].entries())
+  for (const [i, key] of ['patenschaft', 'spenden', 'schenken'].entries())
     await expect(links.nth(i)).toHaveAttribute('href', '/el/' + key)
   await page.locator('main details:not(.archive) summary').last().press('Enter')
   await expect(page.locator('main details:not(.archive) a')).toHaveAttribute('href', '/el/kontakt')

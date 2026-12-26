@@ -1,0 +1,18 @@
+@media (prefers-reduced-motion: no-preference) {
+  .about .montage :is(figure, .letter) {
+    transition:
+      transform 0.32s var(--kh-motion-ease),
+      box-shadow 0.3s ease;
+  }
+  .about .letter:hover,
+  .about .letter:focus-visible {
+    transform: translateY(-5px) rotate(3deg);
+    box-shadow: 0 10px 24px #5d39242b;
+  }
+  .about .montage:has(.letter:hover) .piroska {
+    transform: rotate(-3deg);
+  }
+  .about .montage:has(.letter:hover) .dora {
+    transform: rotate(3deg);
+  }
+}
