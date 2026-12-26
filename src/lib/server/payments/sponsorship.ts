@@ -9,21 +9,31 @@ export async function credit(
   animal: string,
   display: string,
   pending: string | null,
+  checkoutOrigin = false,
 ) {
-  await tx`insert into sponsor_names(person,animal,display,pending) values(${person},${animal},${display.trim()},${pending})
-  on conflict(person,animal) do update set display=excluded.display,consented=now(),pending=excluded.pending
+  await tx`insert into sponsor_names(person,animal,display,pending,checkout_origin) values(${person},${animal},${display.trim()},${pending},${checkoutOrigin ? pending : null})
+  on conflict(person,animal) do update set display=excluded.display,consented=now(),pending=excluded.pending,checkout_origin=excluded.checkout_origin
   where sponsor_names.pending is not null or excluded.pending is null`
 }
 
 export async function recognitionSettings(sql: Sql, person: string) {
   return Array.from(
     await sql<
-      { animal: string; label: string; display: string | null; pending: boolean; earned: boolean }[]
+      {
+        animal: string
+        label: string
+        display: string | null
+        version: string
+        pending: boolean
+        earned: boolean
+      }[]
     >`
- select choices.animal,coalesce(a.name,'Mitfutter-Katze')||' · '||l.name label,n.display,n.pending is not null pending,q.person is not null earned
+ select choices.animal,coalesce(v.version::text,'new') as version,coalesce(a.name,'Mitfutter-Katze')||' · '||l.name label,n.display,n.pending is not null pending,q.person is not null earned
  from (select animal from qualified_sponsors where person=${person}
- union select animal from sponsor_names where person=${person}) choices
+ union select animal from sponsor_names where person=${person}
+ union select v.animal from recognition_versions v join open_sponsorships o on o.payer=v.person and o.animal=v.animal where v.person=${person}) choices
  join animals a on a.id=choices.animal join locations l on l.id=a."locationId"
+ left join recognition_versions v on v.animal=a.id and v.person=${person}
  left join sponsor_names n on n.animal=a.id and n.person=${person}
  left join qualified_sponsors q on q.animal=a.id and q.person=${person}
  order by label,a.id`,
@@ -42,6 +52,11 @@ export async function updateSponsorship({ locals, request }: RequestEvent) {
     await tx`select id from animals where id=${animal} for update`
     const display = data.get('publish') === 'yes' ? String(data.get('display') ?? '').trim() : null
     if (display !== null && !validName(display)) return false
+    if (display) {
+      const [current] =
+        await tx`select version from recognition_versions where person=${payer} and animal=${animal}`
+      if ((current?.version ?? 'new') !== data.get('consentVersion')) return false
+    }
     if (op === 'remove') {
       await tx`delete from sponsor_names where person=${payer} and animal=${animal}`
     } else if (op === 'name') {

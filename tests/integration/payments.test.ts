@@ -470,15 +470,24 @@ test('F1 a reviewed first payment cannot be retried without resolution', async (
     await sql`select id from open_sponsorships where id=${id} and status='review'`,
   ).toHaveLength(1)
 })
-test('F3 baseline: changed publication preference on checkout retry', async () => {
+test('F3 withdrawal wins over a stale checkout and a delayed settlement', async () => {
   const user = await member(),
     q = { ...quote(), rappen: 5000 }
   const id = await checkout(sql, user, { ...q, display: 'Ada' })
   expect(await checkout(sql, user, q)).toBe(id)
+  await expect(checkout(sql, user, { ...q, display: 'Ada' })).rejects.toThrow()
   await reconcile(sql, await event(id, 'paid', 0, undefined, uuid(), 5000))
   expect(
     await sql`select from sponsor_names where person=${user} and pending is null`,
-  ).toHaveLength(1)
+  ).toHaveLength(0)
+})
+test('F3 withdrawal also wins if settlement commits first', async () => {
+  const user = await member(),
+    q = { ...quote(), rappen: 5000 }
+  const id = await checkout(sql, user, { ...q, display: 'Ada' })
+  await reconcile(sql, await event(id, 'paid', 0, undefined, uuid(), 5000))
+  expect(await checkout(sql, user, q)).toBe(id)
+  expect(await sql`select from sponsor_names where person=${user}`).toHaveLength(0)
 })
 test('F4 old renewal price is an amount mismatch', async () => {
   const { id } = await monthlyFixture()

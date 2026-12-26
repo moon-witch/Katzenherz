@@ -75,8 +75,14 @@ test('custom monthly amount, next renewal, public thank-you and withdrawal', asy
     await expect(plan).toContainText('Ab der nächsten Zahlung')
     await visitor.reload()
     await expect(visitor.locator('.thanks')).toContainText(name)
+    const version = await page.locator('.acknowledgement [name=consentVersion]').inputValue()
     await page.getByText('Namen entfernen').click()
     await expect(page.getByText('Namen entfernen')).toHaveCount(0)
+    const stale = await page.request.post('/de/mein-bereich/patenschaften?/update', {
+      headers: { Origin: new URL(page.url()).origin, Accept: 'text/html' },
+      form: { animal: cat, publish: 'yes', op: 'name', display: name, consentVersion: version },
+    })
+    expect(stale.status()).toBe(409)
     await visitor.reload()
     await expect(visitor.locator('main')).not.toContainText(name)
   } finally {

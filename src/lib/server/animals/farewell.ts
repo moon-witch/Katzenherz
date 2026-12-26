@@ -14,6 +14,8 @@ where id=${animal} and not memorial and ${died}::date<=(now() at time zone 'Euro
 and (birth is null or birth<=${died}::date) returning id`
   if (!cat) return false
   await tx`insert into farewells(animal,actor,died) values(${animal},${actor},${died})`
+  await tx`insert into followups(animal,direct_relationship,kind,contact)
+ select animal,relationship,'direct',email from direct_outreach where animal=${animal}`
   await tx`insert into audit(actor,action,target,request) values(${actor},'private-stop',${animal},${request})`
   await tx`update mandates m set state='cancelling',"stopKind"='cancel',cancelled=coalesce(cancelled,now()) from payment_orders o
  where m.contract=o.id and o.animal=${animal} and m.state='active'`

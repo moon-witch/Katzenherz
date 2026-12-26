@@ -9,6 +9,7 @@
     root = $derived(data.prefix + '/admin'),
     path = $derived(root + '/gedenken/' + data.animal)
   const labels: Record<string, string> = {
+    direct: 'Patenschaft per Überweisung',
     sponsor: 'Patin oder Pate',
     buyer: 'Schenkende Person',
     recipient: 'Beschenkte Person',
@@ -138,7 +139,10 @@
             {task.start} – {task.last} · Gesamtbetrag {money(data.locale, task.rappen)}
           </p>{/if}
         {#if task.reason}<p>{task.reason}</p>{/if}
-        <a href={root + '/beitraege/' + task.contract}>Beitrag prüfen →</a>
+        {#if task.kind === 'direct'}<p>
+            Bitte persönlich klären, ob der Dauerauftrag bei der Bank beendet wurde. Eine andere
+            Katze nur auf ausdrücklichen Wunsch auswählen.
+          </p>{:else}<a href={root + '/beitraege/' + task.contract}>Beitrag prüfen →</a>{/if}
         {#if task.completed}
           <p>{task.resolution}</p>
           <small>{task.editor} · {when(data.locale, task.completed)}</small>

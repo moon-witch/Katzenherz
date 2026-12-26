@@ -95,6 +95,11 @@
           <input type="hidden" name="animal" value={plan.animal} />
           <input type="hidden" name="period" value={plan.period} />
           <input type="hidden" name="expected" value={plan.upcoming} />
+          <input
+            type="hidden"
+            name="consentVersion"
+            value={data.credits.find((row) => row.animal === plan.animal)?.version ?? 'new'}
+          />
           <Monthly
             editing
             locale={data.locale}
@@ -159,7 +164,7 @@
     {/if}
   </section>
 {:else}<a href={routePrefix() + '/katzen'}>{messages[data.locale].cats}</a>{/each}
-{#each data.credits as row (row.animal)}
+{#each data.credits.filter((row) => row.earned || row.display) as row (row.animal)}
   <section class="paper acknowledgement">
     <h2>{copy.public} · {row.label}</h2>
     {#if row.display}
@@ -175,6 +180,7 @@
         <summary>{row.display ? copy.change : copy.optional}</summary>
         <form method="post" action={base + '/patenschaften?/update'}>
           <input type="hidden" name="animal" value={row.animal} />
+          <input type="hidden" name="consentVersion" value={row.version} />
           <PublicName locale={data.locale} initial={row.display ?? ''} required />
           <button class="action" name="op" value="name">{copy.save}</button>
         </form>

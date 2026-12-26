@@ -709,3 +709,11 @@ Migration 0043 blocks a second monthly checkout through the paid end date. A ful
 The worker now queues one overdue email per unpaid period. A successful SMTP handoff starts a 336-hour window. At the deadline the worker checks the same period, pending provider events and review holds before queuing the existing cancellation operation. Failed or uncertain handoffs require attention and do not start a timer. An accepted historical notice without a timestamp receives a fresh 14 days from migration. The existing seven-day access rule is unchanged. Verified on the local simulator and Mailpit only.
 
 All 62 integration tests passed including concurrent scans, failed delivery, recovery, early and due deadlines, changed amounts and refund review. The reminder and member journeys passed eight Chromium and WebKit checks. The integration run caught an interaction with immutable editorial delivery history. Timestamp writes are now restricted to payment notifications. The populated recovery drill passed in 1,166 ms.
+
+### 05 · Consent and personal follow-up
+
+Migration 0044 tracks recognition revisions without keeping deleted display names. An old account form cannot republish a withdrawn name. Checkout retries can withdraw their own consent before or after settlement, without removing later account edits. Older published names have no proven checkout origin, so changes to them require the account controls.
+
+Farewells include current invited and accepted bank-transfer sponsors exactly once, with separate manual contact instructions. Drafts, expired terms and completed switches are excluded. Recording a farewell closes ongoing direct access while preserving earlier posts.
+
+All 63 integration and 54 unit checks passed, together with lint and type checks. The expanded recovery drill compared individual entries, coverage intervals and open cases. A CHF 12.50 partial refund against CHF 50 left CHF 37.50 and a collection hold after both upgrades. The drill took 905 ms. Applied migrations through 0044 to the verified local development database. The complete browser run is in progress.

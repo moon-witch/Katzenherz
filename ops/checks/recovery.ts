@@ -45,7 +45,10 @@ const snapshot = async (sql: postgres.Sql) =>
     await sql`select
 (select count(*) from profiles) profiles,(select sum(amount) from ledger where accepted) total,
 (select count(*) from mandates where state='active') agreements,
-(select count(*) from coverage) periods,(select count(*) from sponsor_names where pending is null) names,
+(select jsonb_agg(jsonb_build_array(intent,period,amount,currency,accepted,reference) order by id) from ledger) entries,
+(select jsonb_agg(jsonb_build_array(contract,period,entry,starts,ends) order by contract,period) from coverage) periods,
+(select jsonb_agg(jsonb_build_array(id,event,reason,checked) order by id) from payment_cases) cases,
+(select count(*) from sponsor_names where pending is null) names,
 (select count(*) from jobs where done is null) pending,
 (select count(*) from direct_sponsorships) imported`,
   )
@@ -74,6 +77,10 @@ try {
   await source`insert into mandates(contract,state,anchor,due,period) values(${o.id},'active',now(),now()+interval '1 month',0)`
   await source`insert into coverage(contract,period,entry,starts,ends) values(${o.id},0,${l.id},now(),now()+interval '1 month')`
   await source`insert into sponsor_names(person,animal,display) values(${user},${cat},'Sample')`
+  const [refund] =
+    await source`insert into local_provider_events(id,reference,intent,method,account,currency,amount,kind,period,occurred,processed,result) values(gen_random_uuid(),${uuid()},${o.id},'TWINT','kh-local','CHF',1250,'refund',0,now(),now(),'refund') returning id,reference`
+  await source`insert into ledger(event,reference,intent,period,amount,currency,accepted) values(${refund.id},${refund.reference},${o.id},0,-1250,'CHF',true)`
+  await source`insert into payment_cases(event,reason) values(${refund.id},'refund')`
   const original = await snapshot(source)
   const body = new TextEncoder().encode(uuid())
   await store.send(new PutObjectCommand({ Bucket: 'kh-private', Key: objects[0], Body: body }))
@@ -93,6 +100,11 @@ try {
   await verifyHistory(restore, true)
   await assertSchema(restore)
   assert.deepEqual(await snapshot(restore), original)
+  for (const sql of [source, restore]) {
+    const [state] =
+      await sql`select exists(select from collection_holds where contract=${o.id}) held, (select sum(amount)::int from ledger where intent=${o.id} and accepted) net`
+    assert.deepEqual(state, { held: true, net: 3750 })
+  }
   console.log('Isolated upgrade, restore and re-upgrade passed in ms', Date.now() - started)
 } finally {
   await Promise.all([source.end(), restore.end()])

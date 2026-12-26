@@ -309,6 +309,13 @@
       "when": 1798285007851,
       "tag": "0043_renewal_lifecycle",
       "breakpoints": true
+    },
+    {
+      "idx": 44,
+      "version": "7",
+      "when": 1798285242068,
+      "tag": "0044_consent_farewell",
+      "breakpoints": true
     }
   ]
 }

@@ -52,8 +52,8 @@ export const load: PageServerLoad = async ({ locals, params, url }) => {
       reason: string | null
     }[]
   >`
- select t.id,t.contract,t.kind,t.contact,t.resolution,t.completed,u.email as editor,g."startDay"::text as start,(g."endDay"-1)::text as last,o.rappen,c.reason
- from followups t join payment_orders o on o.id=t.contract left join gifts g on g.contract=o.id
+ select t.id,coalesce(t.contract,t.direct_relationship) as contract,t.kind,t.contact,t.resolution,t.completed,u.email as editor,g."startDay"::text as start,(g."endDay"-1)::text as last,coalesce(o.rappen,0) as rappen,c.reason
+ from followups t left join payment_orders o on o.id=t.contract left join gifts g on g.contract=o.id
  left join users u on t.actor=u.id left join payment_cases c on t.kind='case:'||c.event
  where t.animal=${animal} order by o.created,t.kind`
   const pending = await sql<

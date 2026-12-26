@@ -16,7 +16,7 @@ The first proof of value is a complete journey. A supporter chooses a cat on a p
 
 The full offer stays in scope. Internal increments and a closed pilot allow early feedback. Public launch requires all committed features, including **automatic monthly CHF payments through both PayPal and TWINT**. The original €1,500 and two to three months are reference points for re-estimation. No feature is silently deferred to meet them.
 
-Each sponsorship supports one animal at CHF 15 or more per month. Multiple people may independently sponsor the same cat. A supporter can have several cats, with separate amounts and cancellations. Show that sponsorship is shared before checkout. Keep other sponsors’ identities private.
+Each sponsorship supports one animal at CHF 15 or more per month. Multiple people may independently sponsor the same cat. A supporter can have several cats, with separate amounts and cancellations. Show that sponsorship is shared before checkout. Keep sponsor identities private by default. From CHF 50 per month, a donor may explicitly choose a public first name or nickname after confirmed payment or a verified direct sponsorship. The exact amount stays private, though the threshold may be inferred. The acknowledgement remains after reduction, cancellation or a refund unless withdrawn. A donor can change or remove their name at any time. Never republish withdrawn consent on a retry.
 
 ### Timeline access and renewals
 

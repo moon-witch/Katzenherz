@@ -71,6 +71,15 @@ export async function checkout(db: Sql, payer: string | null, input: unknown) {
           await tx`select from gifts where contract=${prior.id} and "startDay"=${g.start} and sender=${g.sender} and recipient=${g.recipient} and message=${g.message} and email is not distinct from ${g.email}`
         if (!same) throw new PaymentConflict()
       }
+      if (!v.gift && prior.animal && prior.payer) {
+        // A replay can withdraw its own consent but must never recreate a withdrawn name.
+        await tx`select from animals where id=${prior.animal} for update`
+        const [name] =
+          await tx`select display,checkout_origin from sponsor_names where person=${prior.payer} and animal=${prior.animal} for update`
+        if (!v.display && name?.checkout_origin === prior.id)
+          await tx`delete from sponsor_names where checkout_origin=${prior.id}`
+        if (v.display && name?.display !== v.display) throw new PaymentConflict()
+      }
       return String(prior.id)
     }
     if (!(await available(tx, v))) throw new PaymentConflict()
@@ -92,7 +101,8 @@ export async function checkout(db: Sql, payer: string | null, input: unknown) {
     const [intent] =
       await tx`insert into payment_orders(request,payer,animal,campaign,"campaignVersion",method,rappen,locale)
  values(${v.key},${payer},${v.animal},${v.campaign},${v.campaignVersion ?? null},${v.method},${v.rappen},${v.locale}) returning id`
-    if (v.display && payer && v.animal) await credit(tx, payer, v.animal, v.display, intent.id)
+    if (v.display && payer && v.animal)
+      await credit(tx, payer, v.animal, v.display, intent.id, true)
     if (direct?.active)
       await tx`update direct_sponsorships set online=${intent.id} where donor=${direct.donor} and animal=${v.animal}`
     if (v.gift) {
