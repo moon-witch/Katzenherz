@@ -1,8 +1,10 @@
 <script lang="ts">
+  import RefreshResults from '$lib/components/public/RefreshResults.svelte'
   import { resultsNavigation } from '$lib/motion/scroll'
 
   import { onDestroy, tick } from 'svelte'
-  import { beforeNavigate, onNavigate } from '$app/navigation'
+  import { navigating } from '$app/state'
+  import { afterNavigate, beforeNavigate, onNavigate } from '$app/navigation'
   import SearchHead from '$lib/SearchHead.svelte'
   import PageIntro from '$lib/components/common/PageIntro.svelte'
   import Icon from '$lib/Icon.svelte'
@@ -51,6 +53,8 @@
   // Place the invitation between complete rows of archive photographs.
   const inviteAt = $derived(recent >= 6 ? 6 : recent > 0 && recent < 3 ? recent + 6 : recent || 6)
   let request: AbortController | undefined
+  let changed = $state(false)
+  let after = $derived(data.continuation)
   let loading = $state(false)
   let failed = $state(false)
   let resume: { depth: number; y: number } | undefined
@@ -66,9 +70,13 @@
   function cancel() {
     request?.abort()
     request = undefined
+
     loading = failed = false
     resume = undefined
   }
+  afterNavigate(() => {
+    changed = false
+  })
   beforeNavigate(cancel)
   onDestroy(cancel)
   async function append() {
@@ -78,12 +86,22 @@
     request = controller
     loading = true
     try {
-      const res = await fetch(base + '/batch' + suffix(data.filter, next) + '&start=' + depth, {
-        signal: controller.signal,
-      })
+      const res = await fetch(
+        base + '/batch' + suffix(data.filter, next) + '&start=' + depth + '&after=' + after,
+        {
+          signal: controller.signal,
+        },
+      )
+      if (controller.signal.aborted || request !== controller) return
+      if (res.status === 409) {
+        changed = true
+        return
+      }
       if (!res.ok) throw Error('Stories unavailable')
-      const batch: { stories: Item[]; total: number } = await res.json()
-      if (controller.signal.aborted) return
+      const batch: { stories: Item[]; total: number; continuation: string | null } =
+        await res.json()
+      if (controller.signal.aborted || request !== controller) return
+      after = batch.continuation
       const seen = new Set(rows.map((item) => item.kind + item.id))
       rows = [...rows, ...batch.stories.filter((item) => !seen.has(item.kind + item.id))]
       total = batch.total || rows.length
@@ -104,7 +122,7 @@
     if (!('IntersectionObserver' in window)) return
     const io = new IntersectionObserver(
       ([entry]) => {
-        if (entry.isIntersecting && !failed) void append()
+        if (entry.isIntersecting && !failed && !navigating.to) void append()
       },
       { rootMargin: '1000px 0px 220px' },
     )
@@ -217,6 +235,7 @@
         {/if}
         <a
           class={['story', { memory: item.kind === 'erinnerung', note: !item.image }]}
+          id={'story-' + item.kind + item.id}
           href={data.prefix + '/' + item.kind + '/' + item.id}
         >
           {#if item.image}
@@ -254,7 +273,11 @@
           href={(data.prefix || '/') + '#arbeit'}>{association[l].nav.arbeit}</a
         >{/if}
     {:else if depth * data.size < total}
-      {#if failed}
+      {#if changed}<RefreshResults
+          href={base + suffix(data.filter, depth + 1)}
+          selector="#stories [id^=story-]"
+        />
+      {:else if failed}
         <button disabled={loading} onclick={() => append()}>{t.retry}</button>
       {:else}
         {#key key + depth}<a

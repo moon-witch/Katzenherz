@@ -882,3 +882,9 @@ Tested 27 matching orders and 110 newer events on one order. The oldest match wa
 ### P2 13a · S3 and T10
 
 Checkout validates the UUID and requests one visible, available profile by ID. Removed the independent in-memory filter and its unit test after moving the cases onto the production database query. The 28-profile fixture covers the sixth birthday in Zurich, an unknown age, accented duplicate names, combined facets, both directions, ties and index parity across two batches. Hidden, unavailable and malformed IDs fail closed. Passed 87 integration tests, the remaining 57 unit tests, type and lint.
+
+### P2 13b · R3
+
+Public continuations identify the last record and the revision of the ordered result. The database locates that record in the current filtered order. Album hydration reads the selected IDs in the same repeatable-read snapshot. The revision check still visits matching keys, so measure it before scaling further. A changed order offers a localized refresh and restores the nearest surviving card. Shared page links remain cumulative.
+
+An early refresh race in Chromium led to deferring the reset through navigation. Four Chromium and WebKit checks then passed including unlisting an earlier cat, publishing a story between requests, changing filters, failed requests and Back. The database regression also checks reordering and the former boundary record. Type, lint, build, 87 integration and 57 unit checks passed.

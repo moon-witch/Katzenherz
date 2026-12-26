@@ -1,4 +1,5 @@
-import { catalogue } from './catalogue'
+import { anchor, checkRevision } from './continuation'
+import { catalogue, albumKeys } from './catalogue'
 import { introduction } from './introductions'
 
 export const batchSize = 24
@@ -10,25 +11,43 @@ export async function albumBatch(
   filters: Record<string, string>,
   start: number,
   end: number,
+  after: string | null = null,
 ) {
-  const rows = await catalogue(locals, {
-    filters,
-    excerpts: true,
-    offset: start * batchSize,
-    limit: (end - start) * batchSize,
-  })
-  return {
-    total: rows[0]?.total ?? 0,
-    cats: rows.map((cat) => ({
-      id: cat.id,
-      name: cat.name,
-      location: cat.location,
-      photo: cat.photo,
-      alt: cat.alt,
-      available: cat.available,
-      language: cat.language,
-      story: introduction(cat),
-      saved: cat.saved,
-    })),
-  }
+  const prior = start ? anchor(after) : null
+  return locals.db.transaction(
+    async (tx) => {
+      const db = tx
+      const keys = await albumKeys(
+        db,
+        locals.fixtures,
+        filters,
+        prior?.id ?? null,
+        (end - start) * batchSize,
+      )
+      const last = keys.at(-1)
+      checkRevision(prior, last?.revision)
+      const rows = last
+        ? await catalogue(
+            { ...locals, db },
+            { filters, excerpts: true, ids: keys.map((k) => k.id) },
+          )
+        : []
+      return {
+        continuation: last ? last.revision + '.' + last.id : null,
+        total: last?.total ?? 0,
+        cats: rows.map((cat) => ({
+          id: cat.id,
+          name: cat.name,
+          location: cat.location,
+          photo: cat.photo,
+          alt: cat.alt,
+          available: cat.available,
+          language: cat.language,
+          story: introduction(cat),
+          saved: cat.saved,
+        })),
+      }
+    },
+    { isolationLevel: 'repeatable read', accessMode: 'read only' },
+  )
 }

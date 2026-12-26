@@ -8,7 +8,7 @@ export const load: PageServerLoad = async ({ locals, url }) => {
   const size = batchSize
   const depth = Number(filters.page || 1)
   try {
-    const [{ cats, total }, places, index, saved] = await Promise.all([
+    const [{ cats, total, continuation }, places, index, saved] = await Promise.all([
       albumBatch(locals, filters, 0, depth),
       locals.db.$client<
         { name: string }[]
@@ -21,6 +21,7 @@ export const load: PageServerLoad = async ({ locals, url }) => {
     return {
       filters,
       cats,
+      continuation,
       index,
       saved: saved[0]?.total ?? 0,
       total,
@@ -30,7 +31,17 @@ export const load: PageServerLoad = async ({ locals, url }) => {
     }
   } catch (e) {
     if (isRedirect(e)) throw e
-    return { filters, cats: [], index: [], saved: 0, total: 0, size, locations: [], failed: true }
+    return {
+      filters,
+      cats: [],
+      continuation: null,
+      index: [],
+      saved: 0,
+      total: 0,
+      size,
+      locations: [],
+      failed: true,
+    }
   }
 }
 export const actions = { default: toggle }

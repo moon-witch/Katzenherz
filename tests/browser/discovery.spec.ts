@@ -210,6 +210,13 @@ test('Catalogue uses one stable result set for direct and legacy links, facets a
     await expect(page.locator('.empty .action')).toBeVisible()
     await page.locator('.count a').click()
     await expect(page).toHaveURL(/\/de\/katzen$/)
+    await page.goto('/de/katzen?q=Probe')
+    await page.locator('html[data-hydrated=true]').waitFor()
+    await sql`update animals set listed=false where id=${ids[0]}`
+    await page.evaluate(() => scrollTo(0, document.body.scrollHeight))
+    await page.getByText('Liste geändert · Aktualisieren').click()
+    await expect(page.locator('.grid article')).toHaveCount(26)
+    await expect(page.locator('#cat-' + ids[24])).toHaveCount(1)
   } finally {
     await sql`update animals set listed=false where id in ${sql(ids)}`
     await sql.end()

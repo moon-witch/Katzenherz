@@ -1,7 +1,7 @@
 import { effectiveProfiles } from './animals/profileOptions'
 import type { Locale } from '../i18n'
 import { searchSuffix, searchValues } from '../navigation/browse'
-import { sql, and, eq, isNotNull } from 'drizzle-orm'
+import { sql, and, eq, inArray, isNotNull } from 'drizzle-orm'
 import {
   animals as a,
   profiles as p,
@@ -18,6 +18,7 @@ type Query = {
   offset?: number
   places?: string[]
   id?: string
+  ids?: string[]
   excerpts?: boolean
   featured?: boolean
   savedOnly?: boolean
@@ -68,7 +69,57 @@ export function browseIndex({ db, fixtures, member }: App.Locals, v: Record<stri
     )
     .orderBy(sortBy(v), a.id)
 }
-export function catalogue({ db, member, locale, fixtures }: App.Locals, options: Query = {}) {
+function facets(v: Record<string, string>) {
+  return and(
+    v.q ? sql`strpos(lower(coalesce(${a.name},'')),lower(${v.q}))>0` : undefined,
+    v.sex ? eq(a.sex, v.sex) : undefined,
+    v.location ? sql`lower(${l.name})=lower(${v.location})` : undefined,
+    v.need ? sql`${v.need}=any(${a.needs})` : undefined,
+    v.age ? sql`${ageBand}=${v.age}` : undefined,
+  )
+}
+export function albumKeys(
+  db: Pick<App.Locals['db'], 'select' | '$with' | 'with'>,
+  fixtures: boolean,
+  v: Record<string, string>,
+  after: string | null,
+  limit: number,
+) {
+  const order = sql`${sortBy(v)},${a.id}`
+  const ordered = db.$with('ordered').as(
+    db
+      .select({
+        id: a.id,
+        position: sql<number>`row_number() over(order by ${order})`.as('pos'),
+        total: sql<number>`count(*) over()::int`.as('n'),
+        profile: sql<string>`${p.id}`.as('profile'),
+      })
+      .from(a)
+      .innerJoin(p, eq(a.id, p.animalId))
+      .innerJoin(l, eq(a.locationId, l.id))
+      .where(and(published(fixtures), facets(v))),
+  )
+  return db
+    .with(ordered)
+    .select({
+      id: ordered.id,
+      total: ordered.total,
+      revision: sql<string>`(select md5(string_agg(id::text||profile::text,',' order by pos)) from ordered)`,
+    })
+    .from(ordered)
+    .where(after ? sql`${ordered.position}>(select pos from ordered where id=${after})` : undefined)
+    .orderBy(ordered.position)
+    .limit(limit)
+}
+export function catalogue(
+  {
+    db,
+    member,
+    locale,
+    fixtures,
+  }: Pick<App.Locals, 'member' | 'locale' | 'fixtures'> & { db: Pick<App.Locals['db'], 'select'> },
+  options: Query = {},
+) {
   const v = options.filters ?? {}
   const rank = sql`coalesce((${r.content}->>'featured')::int,0)`
 
@@ -119,11 +170,8 @@ export function catalogue({ db, member, locale, fixtures }: App.Locals, options:
         options.places
           ? sql`${a.available} and lower(${l.name}) in ${options.places.map((place) => place.toLowerCase())}`
           : undefined,
-        v.q ? sql`strpos(lower(coalesce(${a.name},'')),lower(${v.q}))>0` : undefined,
-        v.sex ? eq(a.sex, v.sex) : undefined,
-        v.location ? sql`lower(${l.name})=lower(${v.location})` : undefined,
-        v.need ? sql`${v.need}=any(${a.needs})` : undefined,
-        v.age ? sql`${ageBand}=${v.age}` : undefined,
+        options.ids ? inArray(a.id, options.ids) : undefined,
+        facets(v),
         published(fixtures),
       ),
     )

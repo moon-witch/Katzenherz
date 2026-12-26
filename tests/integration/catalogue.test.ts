@@ -37,9 +37,23 @@ test('real catalogue query matches index across birthday boundaries, ties, facet
   expect(
     await catalogue(locals, { filters: { ...filters, age: 'unknown', sex: 'm' } }),
   ).toHaveLength(0)
+  const { albumBatch } = await import('../../src/lib/server/album')
+  const search = { q: 'Mélia' }
+  const first = await albumBatch(locals, search, 0, 1)
+  const second = await albumBatch(locals, search, 1, 2, first.continuation)
+  expect([...first.cats, ...second.cats].map((c) => c.id)).toEqual(ids)
   const lookup = (animalId: string) => offers({ locals, params: { animalId } })
   expect((await lookup(ids[0])).cat?.id).toBe(ids[0])
   await sql`update animals set listed=false where id=${ids[0]}`
+  await expect(albumBatch(locals, search, 1, 2, first.continuation)).rejects.toMatchObject({
+    status: 409,
+  })
+  const refreshed = await albumBatch(locals, search, 0, 2)
+  expect(refreshed.cats.map((c) => c.id)).toEqual(ids.slice(1))
+  await sql`update animals set name='Mélia A' where id=${ids[27]}`
+  await expect(albumBatch(locals, search, 1, 2, refreshed.continuation)).rejects.toMatchObject({
+    status: 409,
+  })
   await sql`update animals set available=false where id=${ids[1]}`
   for (const id of [ids[0], ids[1], 'invalid'])
     await expect(lookup(id)).rejects.toMatchObject({ status: 404 })

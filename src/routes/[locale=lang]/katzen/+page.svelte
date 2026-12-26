@@ -1,4 +1,5 @@
 <script lang="ts">
+  import RefreshResults from '$lib/components/public/RefreshResults.svelte'
   import { resultsNavigation } from '$lib/motion/scroll'
 
   import { liveSearch } from '$lib/navigation/liveSearch'
@@ -75,6 +76,8 @@
   const initial = $derived(Number(v.page || 1))
   let extra = $state.raw<Row[]>([])
   let depth = $state(1)
+  let changed = $state(false)
+  let after = $derived(data.continuation)
   let loading = $state(false)
   let failed = $state(false)
   let exhausted = $state(false)
@@ -108,6 +111,8 @@
   function resetList() {
     request?.abort()
     request = undefined
+    changed = false
+    after = data.continuation
     extra = []
     retryDepth = undefined
     depth = 1
@@ -127,12 +132,24 @@
     loading = true
     try {
       const res = await fetch(
-        base + '/batch' + searchSuffix({ ...v, page: String(end) }) + '&start=' + from,
+        base +
+          '/batch' +
+          searchSuffix({ ...v, page: String(end) }) +
+          '&start=' +
+          from +
+          '&after=' +
+          after,
         { signal: controller.signal },
       )
+      if (controller.signal.aborted) return
+      if (res.status === 409) {
+        changed = true
+        return
+      }
       if (!res.ok) throw Error('Batch unavailable')
-      const result: { cats: Row[]; total: number } = await res.json()
+      const result: { cats: Row[]; total: number; continuation: string | null } = await res.json()
       if (controller.signal.aborted || key !== currentKey) return
+      after = result.continuation
       const seen = new Set(cards.map((cat) => cat.id))
       extra = [...extra, ...result.cats.filter((cat) => !seen.has(cat.id))]
       failed = false
@@ -451,7 +468,11 @@
       </div>{/if}
     {#if data.total > data.size}
       <div class="more" role="status">
-        {#if failed}
+        {#if changed}<RefreshResults
+            href={href({ page: String(loaded + 1) })}
+            selector=".grid [id^=cat-]"
+          />
+        {:else if failed}
           <!-- Keep the retry row in place until the new cards extend the grid. -->
           <span>{labels[3]}</span><button
             type="button"

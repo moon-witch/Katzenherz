@@ -55,6 +55,16 @@ test('Diary keeps search, archive order and reading position across batches', as
     await page.locator('.end a').click()
     await expect(cards.first()).toBeVisible()
     await expect(page.locator('.support')).toHaveCount(1)
+    await page.goto('/de/aktuelles?q=Diary')
+    await page.locator('html[data-hydrated=true]').waitFor()
+    const lead = crypto.randomUUID()
+    ids.push(lead)
+    await sql`insert into story_revisions(entry,author,content,approval,review,published) select ${lead},"userId",'{"title":"Diary new","story":"Neu","translations":{},"location":"Chania","source":"","byline":"Team"}',gen_random_uuid(),'{}',now() from staff where active limit 1`
+    await bottom()
+    await page.getByText('Liste geändert · Aktualisieren').click()
+    await expect(cards.first()).toContainText('Diary new')
+    await bottom()
+    await expect(cards).toHaveCount(29)
   } finally {
     await sql`delete from story_revisions where entry in ${sql(ids)}`
     await sql.end()
