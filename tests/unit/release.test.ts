@@ -20,6 +20,31 @@ test('release renders a packaged image and one revision for all three commands',
   expect(() => assertRevision({ KH_EXPECTED_REVISION: rev, KH_IMAGE_REVISION: 'other' })).toThrow()
 })
 
+test('verified release sources install frozen dependencies before copying app content', () => {
+  const sha = execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim()
+  for (const input of ['--public', digest]) {
+    const image = execFileSync(process.execPath, ['ops/release-image.mjs', sha, input], {
+      encoding: 'utf8',
+    })
+    expect(image).toContain('AS base')
+    expect(image).toContain('FROM base AS source')
+    expect(image).toContain(
+      [
+        'FROM base AS build',
+        'COPY --from=source /app/package.json /app/pnpm-lock.yaml ./',
+        'RUN pnpm install --frozen-lockfile',
+        'COPY --from=source /app/ ./',
+      ].join('\n'),
+    )
+    if (input === '--public') {
+      expect(image).toContain('git ls-tree -r --full-tree FETCH_HEAD')
+      expect(image).toContain('sha256sum -c -')
+      expect(image).toContain('node ops/pack-catalogue.mjs --files')
+      expect(image).not.toContain('KH_BUNDLE_LINK')
+    } else expect(image).toContain('Release download or checksum failed')
+  }
+})
+
 test('deployed services require an explicit matching release', () => {
   for (const KH_STAGE of ['production', 'staging']) {
     expect(() => assertRevision({ KH_STAGE })).toThrow()

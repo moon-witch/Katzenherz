@@ -1,7 +1,19 @@
 name: checks
-on: [push, pull_request]
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: checks-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
-  verify:
+  build:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -24,15 +36,78 @@ jobs:
           path: .local/inventory/
           retention-days: 30
       - run: pnpm check && pnpm lint && pnpm test && pnpm build
-      - run: cp .env.example .env && sh ops/local.sh
-      - run: pnpm migrate && pnpm seed && pnpm migrate && pnpm seed
-      - run: pnpm worker --once && pnpm integration && sh ops/restore.sh
-      - run: pnpm exec tsx ops/checks/recovery.ts
+      # All jobs exercise the same production bundle, built before creating .env.
+      - uses: actions/upload-artifact@v7
+        with:
+          name: test-build
+          path: build/
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 1
+
+  test:
+    needs: build
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - suite: data
+          - suite: workspace
+            browsers: chromium webkit
+          - suite: editor
+            browsers: chromium
+          - suite: chromium
+            browsers: chromium
+          - suite: webkit
+            browsers: webkit
+    steps:
+      - uses: actions/checkout@v7
+        if: matrix.suite == 'data'
+      - uses: actions/checkout@v7
+        if: matrix.suite != 'data'
+        with:
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !/docs/design/assets/website/
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - uses: actions/download-artifact@v8
+        with:
+          name: test-build
+          path: build
+      - run: pnpm exec svelte-kit sync && cp .env.example .env && sh ops/local.sh
+      - name: Verify migrations, workers, integration and recovery
+        if: matrix.suite == 'data'
+        run: |
+          pnpm migrate && pnpm seed && pnpm migrate && pnpm seed
+          pnpm worker --once && pnpm integration && sh ops/restore.sh
+          pnpm exec tsx ops/checks/recovery.ts
       - name: Rehearse reviewed catalogue and regional imports
+        if: matrix.suite == 'data'
         run: |
           node ops/pack-catalogue.mjs
           node --env-file=.env ops/checks/test-catalogue.mjs
           node --env-file=.env ops/checks/test-catalogue.mjs --regional
-      - run: pnpm exec playwright install --with-deps chromium webkit
-      - run: sudo apt-get update && sudo apt-get install -y ffmpeg
-      - run: pnpm e2e
+      - name: Install browser dependencies
+        if: matrix.suite != 'data'
+        run: pnpm exec playwright install --with-deps --only-shell ${{ matrix.browsers }}
+      - name: Install video codecs
+        if: matrix.suite == 'editor'
+        run: sudo apt-get install -y ffmpeg
+      - name: Run browser journeys
+        if: matrix.suite != 'data'
+        run: pnpm e2e --suite ${{ matrix.suite }}
+
+  # Preserve the existing required check name and fail closed on skipped jobs.
+  verify:
+    if: always()
+    needs: [build, test]
+    runs-on: ubuntu-latest
+    steps:
+      - run: test "${{ needs.build.result }}" = success && test "${{ needs.test.result }}" = success

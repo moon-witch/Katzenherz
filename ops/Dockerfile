@@ -1,7 +1,8 @@
-FROM node:26.15.1-bookworm-slim AS build
+FROM node:26.15.1-bookworm-slim AS base
 WORKDIR /app
 RUN npm install -g pnpm@10.34.10
 # begin inputs
+FROM base AS build
 COPY package.json pnpm-lock.yaml ./
 RUN pnpm install --frozen-lockfile
 COPY *.config.* tsconfig.json ./
