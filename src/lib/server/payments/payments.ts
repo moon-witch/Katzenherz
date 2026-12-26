@@ -10,6 +10,7 @@ import { monthly } from './quote'
 const request = z
   .object({
     key: z.uuid(),
+    receiptEmail: z.string().trim().max(254).pipe(z.email()).optional(),
     method: z.enum(['PayPal', 'TWINT']),
     locale: z.enum(['de', 'de-CH', 'en', 'el']),
     animal: z.uuid().nullable(),
@@ -46,6 +47,7 @@ export async function checkout(db: Sql, payer: string | null, input: unknown) {
     (!v.animal || v.rappen !== giftPrice(v.gift.months) || !['PayPal', 'TWINT'].includes(v.method))
   )
     throw new PaymentConflict()
+  if (payer ? v.receiptEmail !== undefined : !v.receiptEmail) throw new PaymentConflict()
   if (v.display && (!v.animal || v.gift || v.rappen < recognition)) throw new PaymentConflict()
   if (v.animal) {
     if (!payer || v.campaign) throw new PaymentConflict()
@@ -59,6 +61,7 @@ export async function checkout(db: Sql, payer: string | null, input: unknown) {
       if (
         prior.gift !== Boolean(v.gift) ||
         prior.payer !== payer ||
+        prior.receiptEmail !== (v.receiptEmail ?? null) ||
         prior.animal !== v.animal ||
         prior.campaign !== v.campaign ||
         prior.campaignVersion !== (v.campaignVersion ?? null) ||
@@ -100,8 +103,8 @@ export async function checkout(db: Sql, payer: string | null, input: unknown) {
     )
       throw new PaymentConflict()
     const [intent] =
-      await tx`insert into payment_orders(request,payer,animal,campaign,"campaignVersion",method,rappen,locale)
- values(${v.key},${payer},${v.animal},${v.campaign},${v.campaignVersion ?? null},${v.method},${v.rappen},${v.locale}) returning id`
+      await tx`insert into payment_orders(request,payer,"receiptEmail",animal,campaign,"campaignVersion",method,rappen,locale)
+ values(${v.key},${payer},${v.receiptEmail ?? null},${v.animal},${v.campaign},${v.campaignVersion ?? null},${v.method},${v.rappen},${v.locale}) returning id`
     if (v.display && payer && v.animal)
       await credit(tx, payer, v.animal, v.display, intent.id, true)
     if (direct?.active)
@@ -301,7 +304,6 @@ export async function reconcile(db: Sql, event: string, secret?: string) {
     await tx`update payment_orders set status='paid' where id=${o.id}`
     if (gift) {
       await issue(tx, o.id, secret)
-      await enqueue(tx, o.payer, 'receipt', o.id, 'receipt:' + entry.id)
     } else if (o.animal) {
       if (m)
         await tx`update notices set state='suppressed' where target=${o.id} and purpose='failure' and state='queued'`
@@ -315,8 +317,9 @@ export async function reconcile(db: Sql, event: string, secret?: string) {
       await tx`insert into coverage(contract,period,entry,starts,ends) values(${o.id},${e.period},${entry.id},${m?.due ?? anchor},${period.due})`
       if (!m)
         await tx`update direct_sponsorships set switched=${e.occurred} where online=${o.id} and switched is null`
-      await enqueue(tx, o.payer, 'receipt', o.id, 'receipt:' + entry.id)
     }
+    if (o.payer || o.receiptEmail)
+      await enqueue(tx, o.payer, 'receipt', o.id, 'receipt:' + entry.id)
     return finish('paid')
   })
 }

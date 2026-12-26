@@ -284,6 +284,7 @@ test('Guest beneficiary changes invalidate review and bind simulated receipts', 
     await expect(form.locator('select')).toHaveValue(winter.id)
     await expect(form.locator('[name=amount]')).toHaveValue('30')
     await expect(form.locator('form')).toHaveAttribute('action', '/de/aktionen/winter')
+    await form.locator('[name=receiptEmail]').fill('guest@example.test')
     await form.locator('button').click()
     await form.locator('button').click()
     const failed = await page.locator('code').innerText()
@@ -298,6 +299,7 @@ test('Guest beneficiary changes invalidate review and bind simulated receipts', 
       const pick = page.locator('#donation select'),
         button = page.locator('#donation button')
       await expect(pick).toHaveValue('')
+      await page.locator('[name=receiptEmail]').fill('guest@example.test')
       await page.locator('[name=amount]').fill('30')
       await page.getByLabel('TWINT').check()
       if (!target) await pick.selectOption(winter.id)
@@ -330,6 +332,7 @@ test('Guest beneficiary changes invalidate review and bind simulated receipts', 
           await page.goto('/de/aktionen/winter')
           await expect(page.locator('progress')).toHaveAttribute('value', '1000')
           await expect(page.locator('.numbers strong')).toContainText('30,00')
+          await page.locator('[name=receiptEmail]').fill('guest@example.test')
           await page.locator('[name=amount]').fill('8')
           await page.getByLabel('PayPal').check()
           await button.click()

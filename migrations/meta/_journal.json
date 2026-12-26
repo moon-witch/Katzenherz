@@ -323,6 +323,13 @@
       "when": 1798285918784,
       "tag": "0045_invitation_attempts",
       "breakpoints": true
+    },
+    {
+      "idx": 46,
+      "version": "7",
+      "when": 1798286488107,
+      "tag": "0046_guest_receipts",
+      "breakpoints": true
     }
   ]
 }

@@ -82,6 +82,7 @@ export async function pay(event: RequestEvent) {
     id = await checkout(sql, locals.member, {
       key,
       method: data.get('method'),
+      receiptEmail: data.get('receiptEmail') ?? undefined,
       animal,
       campaign: campaign?.id ?? null,
       campaignVersion: campaign ? data.get('revision') || null : null,

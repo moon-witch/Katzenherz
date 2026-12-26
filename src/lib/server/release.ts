@@ -4,7 +4,7 @@ export function assertRevision(env: NodeJS.ProcessEnv) {
     throw Error('Image revision does not match the requested release')
 }
 export async function assertSchema(sql: Sql) {
-  await sql`select a.summary, m."nextAmount", o.status, q.person, n.pending, d.switched
- from audit a cross join editorial_suggestions cross join mandates m cross join open_sponsorships o
+  await sql`select a.summary, m."nextAmount", o.status, payments."receiptEmail", q.person, n.pending, d.switched
+ from audit a cross join editorial_suggestions cross join mandates m cross join payment_orders payments cross join open_sponsorships o
  cross join qualified_sponsors q cross join sponsor_names n cross join direct_sponsorships d cross join sponsorship_records cross join contribution_terms cross join payment_summary cross join overdue_notices cross join recognition_versions cross join direct_outreach cross join invitation_attempts limit 0`
 }

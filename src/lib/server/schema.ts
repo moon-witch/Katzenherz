@@ -230,6 +230,7 @@ export const campaigns = pgTable('campaigns', {
   open: boolean().default(false).notNull(),
 })
 export const orders = pgTable('payment_orders', {
+  receiptEmail: text(),
   campaignVersion: uuid(),
   id: id(),
   request: uuid().unique().notNull(),
@@ -313,7 +314,7 @@ export const notices = pgTable('notices', {
   renewalDue: time(),
   id: id(),
   operation: text().unique().notNull(),
-  recipient: owner(),
+  recipient: uuid().references(() => user.id),
   purpose: text().notNull(),
   target: uuid().notNull(),
   state: text().notNull().default('queued'),

@@ -682,7 +682,7 @@ Record the owner, linked finding IDs, approved policy decisions, implementation 
 | 04 | Payments | Renewal, arrears, refund and cancellation rules verified locally. Require provider cancellation and delivery confirmation before launch. |
 | 05 | Member and admin | Verified locally. Recheck existing recognition and active direct donors before importing live data. |
 | 06 | Platform | Local worker checks verified. Rehearse SIGTERM draining and monitor queue age during the next controlled rollout. |
-| 07 | Delivery owner | Invitation recovery verified locally. Individual donation receipts and live destination approval remain open. |
+| 07 | Delivery owner | Invitation recovery verified locally. Guest and member receipts verified in simulation. Live destination approval remains open. |
 | 08–11 and P2 | Roadmap owners above | Planned. Review at the next package handover. |
 
 ## Implementation log
@@ -760,3 +760,9 @@ All 69 integration tests and 54 unit tests passed, including lost replies, inter
 A build of FFmpeg without libwebp rejected valid uploads during the first editor rerun. Workers now leave videos unclaimed when a required encoder is missing and continue cancellations and other jobs. Restore the codecs and restart the worker. The full browser runner also checks libx264 for generating video fixtures. The existing project binary in .local/bin contains all required codecs.
 
 All 70 integration tests and 55 unit tests, lint, types and build passed. Across clean group reruns all 78 browser checks passed, including 68 site tests, six workspace checks, one direct invitation, one assistant and two editor journeys. The editor journey covered the complete video workflow and farewell. The payment link contrast assertion now targets the link specifically because the contribution form has its own button. Tests used Chromium and WebKit with synthetic records, local email and simulated payments.
+
+### 07b · Guest and member donation confirmations
+
+The association approved an email and on-screen confirmation for both groups. Migration 0046 stores the guest address against the order without making an account. A guest checkout now requires a valid address. A repeat request cannot change its destination. Verified members use their account address. The existing owner-only payment result page shows settlement. One transactional notice per accepted ledger entry covers general and campaign donations. An annual certificate is separate. Older anonymous orders without a destination cannot be emailed retrospectively.
+
+Applied locally. All 72 integration tests and 55 unit tests, types, lint, build and the 1,081 ms restore drill passed. Ten Chromium and WebKit payment and beneficiary checks passed, including an actual guest confirmation in isolated Mailpit. No live mail was sent.

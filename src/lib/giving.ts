@@ -7,6 +7,7 @@ const de = {
   intro:
     'Mit deiner einmaligen Spende hilfst du uns, Futter und Tierarztbesuche zu bezahlen. Du brauchst dafür kein Konto.',
   association: 'KatzenHerz · Verein',
+  receiptEmail: 'E-Mail für deine Spendenbestätigung',
   amount: 'Betrag in CHF',
   method: 'Wie möchtest du bezahlen?',
   consent: 'Ich erlaube die monatliche Abbuchung von {amount} bis zu meiner Kündigung.',
@@ -55,6 +56,7 @@ export const giving: Record<Locale, typeof de> = {
     intro:
       'Your one-time donation helps us pay for food and vet visits. You don’t need an account to donate.',
     association: 'KatzenHerz association',
+    receiptEmail: 'Email for your donation confirmation',
     amount: 'Amount in CHF',
     method: 'How would you like to pay?',
     consent: 'I authorise a monthly charge of {amount} until I cancel.',
@@ -99,6 +101,7 @@ export const giving: Record<Locale, typeof de> = {
     intro:
       'Με την εφάπαξ δωρεά σου μας βοηθάς να καλύψουμε τα έξοδα για τροφή και επισκέψεις στον κτηνίατρο. Δεν χρειάζεσαι λογαριασμό.',
     association: 'Σύλλογος KatzenHerz',
+    receiptEmail: 'Email για την επιβεβαίωση της δωρεάς σου',
     amount: 'Ποσό σε CHF',
     method: 'Πώς θέλεις να πληρώσεις;',
     consent: 'Επιτρέπω τη μηνιαία χρέωση {amount} μέχρι να ακυρώσω.',

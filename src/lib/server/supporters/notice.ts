@@ -1,7 +1,7 @@
 import type { TransactionSql } from 'postgres'
 export async function enqueue(
   tx: TransactionSql,
-  recipient: string,
+  recipient: string | null,
   purpose: string,
   target: string,
   operation: string,

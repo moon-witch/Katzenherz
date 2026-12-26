@@ -243,6 +243,8 @@ test('D5 D6 guest campaign settlement and refund', async ({ page, browser }) => 
   await page.goto('/de/spenden')
   await page.goto('/de/aktionen/winter')
   await expect(page).toHaveURL(/aktionen\/winter$/)
+  const email = crypto.randomUUID() + '@example.test'
+  await page.locator('[name=receiptEmail]').fill(email)
   await page.locator('[name=amount]').fill('8,25')
   await page.getByLabel('TWINT').check()
   await page.getByText('Weiter →').click()
@@ -260,6 +262,12 @@ test('D5 D6 guest campaign settlement and refund', async ({ page, browser }) => 
   expect(await outsider.content()).not.toContain(id)
   await page.reload()
   await expect(page.getByText('Zahlung bestätigt')).toBeVisible()
+  execFileSync('pnpm', ['worker', '--drain'])
+  const receipts = await (
+    await fetch('http://127.0.0.1:58025/api/v1/search?query=' + encodeURIComponent('to:' + email))
+  ).json()
+  expect(receipts.messages).toHaveLength(1)
+  expect(receipts.messages[0].Subject).toContain('Zahlung bestätigt')
   provider(id, 'refund')
   await page.reload()
   await expect(page.getByText('Erstattet')).toBeVisible()

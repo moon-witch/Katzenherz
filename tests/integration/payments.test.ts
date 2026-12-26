@@ -120,7 +120,12 @@ test('D5 D6 guest settlement and refund once, closed campaign blocked', async ()
   expect(donationAmount('10,05')).toBe(1005)
   for (const amount of ['1.235', '-1', '1e4', '0']) expect(donationAmount(amount)).toBeNull()
   const [campaign] = await sql`select id from campaigns where slug='winter'`
-  const input = { ...quote(), animal: null, campaign: campaign.id }
+  const input = {
+    ...quote(),
+    receiptEmail: 'guest@example.test',
+    animal: null,
+    campaign: campaign.id,
+  }
   const id = await checkout(sql, null, input)
   await reconcile(sql, await event(id, 'paid'))
   const key = await event(id, 'refund')
@@ -168,7 +173,11 @@ test('S5 expired shared history uses the union of paid periods, personal notes s
 
 test('D7 missed settlement, refund and unmatched evidence on Zurich days', async () => {
   const { report, scheduleChecks } = await import('../../src/lib/server/payments/settlements')
-  const id = await checkout(sql, null, { ...quote(), animal: null })
+  const id = await checkout(sql, null, {
+    ...quote(),
+    receiptEmail: 'guest@example.test',
+    animal: null,
+  })
   const ref = uuid()
   await event(id, 'paid', 0, '2019-04-01T22:30Z', ref)
   await event(id, 'paid', 0, '2019-04-01T22:31Z', ref)
@@ -188,7 +197,12 @@ test('D7 missed settlement, refund and unmatched evidence on Zurich days', async
 test('S4 scopes CHF totals to payer and settlement date across Zurich midnight', async () => {
   const payer = await member(),
     other = await member()
-  const order = async (user: string | null) => checkout(sql, user, { ...quote(), animal: null })
+  const order = async (user: string | null) =>
+    checkout(sql, user, {
+      ...quote(),
+      receiptEmail: user ? undefined : 'guest@example.test',
+      animal: null,
+    })
   const id = await order(payer)
   await order(payer)
   for (const target of [id, await order(other), await order(null)])
@@ -224,7 +238,12 @@ test('S4 campaign results survive closure, omit unpublished drafts, late payment
   await sql`update campaigns set open=true where id=${c.id}`
   const payer = await member()
   const create = (user: string | null) =>
-    checkout(sql, user, { ...quote(), animal: null, campaign: c.id })
+    checkout(sql, user, {
+      ...quote(),
+      receiptEmail: user ? undefined : 'guest@example.test',
+      animal: null,
+      campaign: c.id,
+    })
   const a = await create(null),
     b = await create(payer),
     late = await create(payer)
@@ -386,7 +405,13 @@ test('D6 lock waits respect the deadline and closed refunds cannot overdraw', as
   const slug = uuid()
   const [c] =
     await sql`insert into campaigns(slug,title,purpose,target,closes,open) values(${slug},'Test','Test',100000,now()+interval '1 hour',true) returning id`
-  const create = () => checkout(sql, null, { ...quote(), animal: null, campaign: c.id })
+  const create = () =>
+    checkout(sql, null, {
+      ...quote(),
+      receiptEmail: 'guest@example.test',
+      animal: null,
+      campaign: c.id,
+    })
   const paid = await create(),
     late = await create()
   await reconcile(sql, await event(paid, 'paid'))
@@ -575,11 +600,32 @@ test('two competing payments produce only one accepted renewal', async () => {
   ])
   expect(await sql`select from ledger where intent=${id} and period=1 and accepted`).toHaveLength(1)
 })
-test('B3 baseline: signed-in one-time donation has no email receipt', async () => {
-  const user = await member(),
-    id = await checkout(sql, user, { ...quote(), animal: null })
-  await reconcile(sql, await event(id, 'paid'))
-  expect(await sql`select from notices where target=${id} and purpose='receipt'`).toHaveLength(0)
+test.each([true, false])('B3 donation confirmation exactly once, member=%s', async (signedIn) => {
+  const user = signedIn ? await member() : null
+  if (user) await sql`update users set "emailVerified"=true where id=${user}`
+  const q = { ...quote(), animal: null, receiptEmail: user ? undefined : 'guest@example.test' }
+  const id = await checkout(sql, user, q)
+  await expect(
+    checkout(sql, user, { ...q, receiptEmail: 'changed@example.test' }),
+  ).rejects.toThrow()
+  const payment = await event(id, 'paid')
+  await reconcile(sql, payment)
+  await reconcile(sql, payment)
+  const rows = await sql`select id from notices where target=${id} and purpose='receipt'`
+  expect(rows).toHaveLength(1)
+  smtp.mockClear().mockResolvedValue({ accepted: ['ok'] })
+  await Promise.all([deliver(sql, 'notice:' + rows[0].id), deliver(sql, 'notice:' + rows[0].id)])
+  expect(smtp).toHaveBeenCalledTimes(1)
+  expect(smtp).toHaveBeenCalledWith(
+    expect.objectContaining({
+      to: user ? user + '@example.test' : q.receiptEmail,
+      text: expect.stringContaining('CHF 15.00'),
+    }),
+  )
+})
+test('B3 guest email is required and validated', async () => {
+  for (const receiptEmail of [undefined, 'invalid'])
+    await expect(checkout(sql, null, { ...quote(), animal: null, receiptEmail })).rejects.toThrow()
 })
 test('F1 reviewed orders require current evidence and explicit confirmation to retry', async () => {
   const user = await member(),

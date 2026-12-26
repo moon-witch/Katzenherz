@@ -57,7 +57,7 @@ Standard German (de) is the source. Provide complete interfaces in German, Swiss
 
 Use one-time email codes for sign-in. Require a passkey after the email code, with a second passkey registered on another device, for the sole editor, who administers all locations, content, questions and payment exceptions. No staff assignment or location permission system is needed at launch. Plan a recovery path for loss of the editor’s device and test it before release. Operational responsibilities in the launch checklist can belong to the same person.
 
-Require sign-in before monthly sponsorship or gift checkout. Recipients sign in to claim gifts. One-time donations, including campaign donations, allow guest checkout. Keep guest contributions separate from account history unless ownership is verified.
+Require sign-in before monthly sponsorship or gift checkout. Recipients sign in to claim gifts. One-time donations, including campaign donations, allow guest checkout. Collect an email for guests and use the verified account address for members. Show confirmation after settlement and send one payment confirmation per accepted entry. Annual certificates remain separate. Keep guest contributions separate from account history unless ownership is verified.
 
 ## People and navigation
 

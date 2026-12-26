@@ -1968,6 +1968,7 @@ async function campaignJourney(
   await expect(guest.getByText('Στα γερμανικά')).toBeVisible()
   const donate = async (method: string) => {
     await guest.goto(live)
+    await guest.locator('[name=receiptEmail]').fill('editor-guest@example.test')
     await guest.locator('[name=amount]').fill('12,50')
     await guest.getByLabel(method).check()
     await guest.getByText('Weiter →').click()
@@ -2011,6 +2012,7 @@ async function campaignJourney(
         revision: ready.version,
         key: crypto.randomUUID(),
         amount: '12',
+        receiptEmail: 'editor-guest@example.test',
         method: 'TWINT',
       })
     ).status(),
@@ -2045,6 +2047,7 @@ async function campaignJourney(
         revision: revised.version,
         key: crypto.randomUUID(),
         amount: '12',
+        receiptEmail: 'editor-guest@example.test',
         method: 'TWINT',
       })
     ).status(),

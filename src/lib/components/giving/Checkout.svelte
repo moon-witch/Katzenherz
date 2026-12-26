@@ -31,6 +31,7 @@
   let j = $derived(journey[data.locale])
   let choice = $state(''),
     amount = $state(''),
+    receiptEmail = $state(''),
     method = $state('')
   let target = $derived(campaign ?? data.campaigns.find((c) => c.id === choice))
   let label = $derived(
@@ -41,7 +42,9 @@
         : t.association,
   )
   let reviewed = $state('')
-  let signature = $derived(JSON.stringify([data.key, target?.id, target?.revision, amount, method]))
+  let signature = $derived(
+    JSON.stringify([data.key, target?.id, target?.revision, amount, method, receiptEmail]),
+  )
   export function capture() {
     return { choice, amount, method }
   }
@@ -158,6 +161,16 @@
               bind:value={amount}
               inputmode="decimal"
               placeholder="30.00"
+            /></label
+          >{/if}
+        {#if !cat && !data.member}<label
+            >{t.receiptEmail}<input
+              name="receiptEmail"
+              type="email"
+              required
+              maxlength="254"
+              autocomplete="email"
+              bind:value={receiptEmail}
             /></label
           >{/if}
         <p>{t.certificate}</p>
