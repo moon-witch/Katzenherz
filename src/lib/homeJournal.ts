@@ -3,7 +3,7 @@
 // (49885fe6) on https://www.katzenherz.ch/elefsiaathen.
 const de = {
   identity: 'Schweizer Tierschutzverein · Griechenland',
-  reassurance: 'Kostenloses Konto. Beim Anmelden wird nichts abgebucht.',
+  reassurance: 'Kostenloser Account. Beim Anmelden wird nichts abgebucht.',
   hide: 'Katze ausblenden',
   show: 'Katze einblenden',
   from: 'Post aus',
@@ -11,12 +11,12 @@ const de = {
   example: 'Aus dem Tagebuch von KatzenHerz',
   note: 'Bei Piroska fanden Jaron und Nyra eine neue Freundin, Pepa. Und dann kam die schönste Nachricht. Die beiden durften zusammen in ihr neues Zuhause ziehen!',
   promise:
-    'Als Patin oder Pate bekommst du Fotos und persönliche Nachrichten über deine Katze direkt in dein Konto.',
+    'Als Patin oder Pate bekommst du Fotos und persönliche Nachrichten über deine Katze in deinem Mitgliederbereich.',
   piroska: 'Piroska mit einer getigerten Katze',
   dora: 'Dora mit Aizac',
   other: 'Andere Katzen kennenlernen',
   together: (name: string) =>
-    `Mit CHF 15 im Monat hilfst du, ${name} zu versorgen. Mit jedem Foto und jeder Nachricht bist du ein kleines Stück näher dabei.`,
+    `Schon ab CHF 15 im Monat hilfst du, ${name} zu versorgen. Mit jedem Foto und jeder Nachricht bist du ein kleines Stück näher dabei.`,
   winter:
     'Wenn die Nächte kalt und nass werden, brauchen die Katzen einen trockenen Platz. Mit deiner Spende hilfst du uns, wetterfeste Schlafplätze zu schaffen.',
   reached: 'Ziel erreicht. Vielen Dank!',
@@ -39,7 +39,7 @@ export const journal = {
     dora: 'Dora with Aizac',
     other: 'Meet the other cats',
     together: (name: string) =>
-      `CHF 15 a month helps care for ${name}. Every photo and message brings you a little closer.`,
+      `You can help care for ${name} from CHF 15 a month. Every photo and message brings you a little closer.`,
     winter:
       'On cold, wet nights, the cats need somewhere dry to sleep. Your gift helps provide weatherproof shelters.',
     reached: 'Goal reached. Thank you!',
@@ -59,7 +59,7 @@ export const journal = {
     dora: 'Η Ντόρα με τον Aizac',
     other: 'Γνώρισε τις άλλες γάτες',
     together: (name: string) =>
-      `Με 15 CHF τον μήνα στηρίζεις τη φροντίδα της γάτας με το όνομα ${name}. Κάθε φωτογραφία και μήνυμα σας φέρνει λίγο πιο κοντά.`,
+      `Από 15 CHF τον μήνα βοηθάς στη φροντίδα της γάτας ${name}. Κάθε φωτογραφία και μήνυμα σας φέρνει λίγο πιο κοντά.`,
     winter:
       'Τις κρύες και βροχερές νύχτες οι γάτες χρειάζονται ένα στεγνό μέρος για ύπνο. Η δωρεά σου προσφέρει καταφύγια που αντέχουν στην κακοκαιρία.',
     reached: 'Πετύχαμε τον στόχο. Ευχαριστούμε!',

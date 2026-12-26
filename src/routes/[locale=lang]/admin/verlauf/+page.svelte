@@ -73,7 +73,7 @@
     'key-added': 'Ein neuer Passkey wurde für deinen Redaktionszugang registriert.',
     'key-revoked': 'Dieser Passkey kann nicht mehr für die Anmeldung verwendet werden.',
     'enrol-authorised': 'Die Einrichtung eines Passkeys auf einem Gerät wurde freigegeben.',
-    'revoke-sessions': 'Die aktiven Sitzungen deines Kontos wurden beendet.',
+    'revoke-sessions': 'Die aktiven Sitzungen deines Accounts wurden beendet.',
     'page-review': 'Die Fassung wurde vor der Veröffentlichung geprüft.',
     'question-closed': 'Die private Unterhaltung wurde geschlossen.',
     'private-stop':

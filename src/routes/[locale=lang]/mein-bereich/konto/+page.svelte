@@ -35,7 +35,7 @@
             'Η αποθήκευση απέτυχε. Ελέγξτε το όνομα και τη γλώσσα και δοκιμάστε ξανά.',
           ]
         : [
-            'Dein Konto',
+            'Dein Account',
             'Angemeldet als',
             'Anzeigename',
             'Sprache der Website',

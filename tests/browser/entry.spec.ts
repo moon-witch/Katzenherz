@@ -24,7 +24,7 @@ test('Account paths retain intent, cancel safely and handle expired, throttled a
     await page.locator('html[data-hydrated=true]').waitFor()
     await page.locator('.choices .login').click()
     await page.locator('.switch').click()
-    await expect(page.locator('main h2')).toContainText('Kostenloses Konto')
+    await expect(page.locator('main h2')).toContainText('Kostenlosen Account')
     await page.locator('[name=email]').fill(email)
     await page.context().setOffline(true)
     await expect(page.locator('.continue')).toBeDisabled()

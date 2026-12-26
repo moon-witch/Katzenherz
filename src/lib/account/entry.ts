@@ -22,7 +22,7 @@ export function entryCopy(l: Locale, name: string, place: string) {
       devices: 'Save cats and find them on all your devices.',
       account: 'Welcome to KatzenHerz',
       area: 'Find your sponsorships, private updates and donations here.',
-      updates: 'Your account gives you access to private updates.',
+      updates: 'As a sponsor, you’ll find private updates in your members’ area.',
       gift: 'Design your card and manage your gift in your account.',
       free: 'Your account is free.',
     }
@@ -48,14 +48,14 @@ export function entryCopy(l: Locale, name: string, place: string) {
       devices: 'Αποθήκευσε γάτες σε όλες τις συσκευές σου.',
       account: 'Καλώς ήρθες στο KatzenHerz',
       area: 'Εδώ θα βρεις τις αναδοχές, τις προσωπικές ενημερώσεις και τις δωρεές σου.',
-      updates: 'Λαμβάνεις προσωπικές ενημερώσεις στον λογαριασμό σου.',
+      updates: 'Ως ανάδοχος λαμβάνεις προσωπικές ενημερώσεις στον χώρο μελών.',
       gift: 'Σχεδίασε την κάρτα σου και διαχειρίσου το δώρο σου.',
       free: 'Ο λογαριασμός είναι δωρεάν.',
     }
   return {
-    create: 'Kostenloses Konto erstellen',
+    create: 'Kostenlosen Account erstellen',
     login: 'Anmelden',
-    existing: 'Schon ein Konto? Anmelden',
+    existing: 'Schon einen Account? Anmelden',
     back: 'Zurück',
     correct: 'E-Mail-Adresse ändern',
     resend: 'Neuen Code anfordern',
@@ -69,13 +69,14 @@ export function entryCopy(l: Locale, name: string, place: string) {
     done: name + ' wurde in deinen Favoriten gespeichert.',
     answer: 'Melde dich an, um deine private Antwort zu lesen.',
     save: name + ' merken',
-    why: 'Mit einem kostenlosen Konto findest du ' + name + ' aus ' + place + ' jederzeit wieder.',
+    why:
+      'Mit einem kostenlosen Account findest du ' + name + ' aus ' + place + ' jederzeit wieder.',
     saved: 'Deine Lieblingskatzen',
     devices: 'Speichere Katzen und finde sie auf all deinen Geräten wieder.',
     account: 'Willkommen bei KatzenHerz',
     area: 'Hier findest du deine Patenschaften, persönlichen Updates und Spenden.',
-    updates: 'In deinem Konto erhältst du persönliche Updates.',
-    gift: 'Gestalte deine Karte und verwalte dein Geschenk im Konto.',
-    free: 'Dein Konto ist kostenlos.',
+    updates: 'Als Patin oder Pate bekommst du persönliche Nachrichten im Mitgliederbereich.',
+    gift: 'Gestalte deine Karte und verwalte dein Geschenk im Mitgliederbereich.',
+    free: 'Dein Account ist kostenlos.',
   }
 }

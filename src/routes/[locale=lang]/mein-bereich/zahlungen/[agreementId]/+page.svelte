@@ -6,10 +6,10 @@
     plan = $derived(data.plan)
   let info = $derived(
     data.locale === 'en'
-      ? 'Further attempts do not extend the deadline. Afterwards only paid periods count.'
+      ? 'Checking your payment status won’t extend access to new posts.'
       : data.locale === 'el'
-        ? 'Η προθεσμία δεν παρατείνεται. Μετά ισχύουν μόνο πληρωμένες περίοδοι.'
-        : 'Weitere Versuche verlängern die Frist nicht. Danach zählen nur bezahlte Zeiträume.',
+        ? 'Ο έλεγχος της πληρωμής δεν παρατείνει την πρόσβαση σε νέες αναρτήσεις.'
+        : 'Wenn du den Zahlungsstatus prüfst, verlängert sich der Zugang zu neuen Beiträgen dadurch nicht.',
   )
 </script>
 
@@ -34,6 +34,7 @@
       {#if plan.deadline && plan.recoverable}
         <p>{t.grace} {when(data.locale, plan.deadline)}</p>
         <p>{info}</p>
+        <p>{t.overdue}</p>
         {#if plan.expired}<strong>{t.failed}</strong>{/if}
         <form method="post">
           <input type="hidden" name="period" value={plan.period} /><button>{t.refresh} →</button>

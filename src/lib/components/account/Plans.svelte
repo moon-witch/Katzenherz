@@ -27,7 +27,7 @@
     base = $derived(routePrefix() + '/mein-bereich')
 </script>
 
-{#if billing}<a href={base}>← {t.plans}</a>{/if}
+{#if billing}<a href={base}>← {t.overview}</a>{/if}
 <h1>
   {#if data.locale.startsWith('de')}{#if billing}Zahlungen &amp; <em>Laufzeiten</em>{:else}Meine <em
         >Patenschaften</em

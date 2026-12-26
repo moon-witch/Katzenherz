@@ -160,7 +160,8 @@ test('D3 D4 checkout, owner-only pending return and independent cancellation', a
     await page.reload()
     await expect(page.getByText(/Bei ausbleibender Zahlung/)).toBeVisible()
     await page.locator('section .action').click()
-    await expect(page.getByText(/Weitere Versuche/)).toBeVisible()
+    await expect(page.getByText(/Zugang zu neuen Beiträgen bis/)).toBeVisible()
+    await expect(page.getByText(/14 Tage nach dieser E-Mail/)).toBeVisible()
     await inspectLayout(page, 'recovery')
     for (const width of [1440, 320, 768, 1024, 390]) {
       await page.setViewportSize({ width, height: width === 1440 ? 960 : 844 })
@@ -250,6 +251,7 @@ test('D5 D6 guest campaign settlement and refund', async ({ page, browser }) => 
   await page.getByText('Weiter →').click()
   await page.locator('#donation button').click()
   await expect(page.getByText('Bestätigung ausstehend')).toBeVisible()
+  await expect(page.getByText(/Bestätigung deiner einmaligen Spende/)).toHaveCount(0)
   await inspectLayout(page, 'donation-receipt')
   const id = await page.locator('code').innerText()
   const outsider = await browser.newPage()
@@ -263,6 +265,8 @@ test('D5 D6 guest campaign settlement and refund', async ({ page, browser }) => 
   await page.reload()
   await expect(page.getByText('Zahlung bestätigt')).toBeVisible()
   execFileSync('pnpm', ['worker', '--drain'])
+  await expect(page.getByText(/Bestätigung deiner einmaligen Spende/)).toBeVisible()
+  await expect(page.getByText(/einmal im Jahr eine Spendenbescheinigung/)).toBeVisible()
   const receipts = await (
     await fetch('http://127.0.0.1:58025/api/v1/search?query=' + encodeURIComponent('to:' + email))
   ).json()

@@ -7,7 +7,7 @@
   import { homeCopy } from '$lib/homeCopy'
   import { journal } from '$lib/homeJournal'
   import { giving } from '$lib/giving'
-  import { helpFaq, importedHelpAnswer } from '$lib/helpFaq'
+  import { helpFaq, isLegacyHelpAnswer } from '$lib/helpFaq'
   import Icon from '$lib/Icon.svelte'
   import PageIntro from '../common/PageIntro.svelte'
   import { reveal } from '$lib/motion/reveal'
@@ -39,7 +39,7 @@
   ] as const)
   // Keep edited regional content while replacing the original imported answer.
   const customImpact = $derived(
-    copy[3] && copy[3] !== association[language].helfen[3] && copy[3] !== importedHelpAnswer,
+    copy[3] && copy[3] !== association[language].helfen[3] && !isLegacyHelpAnswer(copy[3]),
   )
   const faq = $derived(
     Object.entries(helpFaq[l]).map(([key, [question, ...paragraphs]]) =>

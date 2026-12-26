@@ -1,6 +1,6 @@
 const de = {
   intro:
-    'Auf den Straßen Griechenlands leben viele Katzen. Mit einer Patenschaft für CHF 15 im Monat hilfst du uns, sie zu versorgen.',
+    'Auf den Straßen Griechenlands leben viele Katzen. Mit einer Patenschaft ab CHF 15 im Monat hilfst du uns, sie zu versorgen.',
   action: 'Unsere Katzen kennenlernen',
   items: [
     [
@@ -22,7 +22,7 @@ export const mission = {
   'de-CH': { ...de, intro: de.intro.replace('ß', 'ss') },
   en: {
     intro:
-      'Many cats live on the streets of Greece. Sponsoring a cat for CHF 15 a month helps us care for them.',
+      'Many cats live on the streets of Greece. You can help care for them by sponsoring a cat from CHF 15 a month.',
     action: 'Meet our cats',
     items: [
       ['A full bowl', 'Piroska and Dora bring food to the cats in their colonies every day.'],
@@ -35,7 +35,7 @@ export const mission = {
   },
   el: {
     intro:
-      'Πολλές γάτες ζουν στους δρόμους της Ελλάδας. Με αναδοχή 15 CHF τον μήνα μας βοηθάς να τις φροντίζουμε.',
+      'Πολλές γάτες ζουν στους δρόμους της Ελλάδας. Με αναδοχή από 15 CHF τον μήνα μας βοηθάς να τις φροντίζουμε.',
     action: 'Γνώρισε τις γάτες μας',
     items: [
       ['Ένα γεμάτο μπολ', 'Η Πιρόσκα και η Ντόρα ταΐζουν καθημερινά τις γάτες στις αποικίες τους.'],

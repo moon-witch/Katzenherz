@@ -16,7 +16,7 @@ const de = {
   title: 'Ein kleines Stück',
   accent: 'Geborgenheit',
   support:
-    'Mit CHF 15 im Monat hilfst du bei Futter und medizinischer Versorgung. Fotos und persönliche Nachrichten zeigen dir, wie es deiner Katze geht.',
+    'Schon ab CHF 15 im Monat hilfst du bei Futter und medizinischer Versorgung. Fotos und persönliche Nachrichten zeigen dir, wie es deiner Katze geht.',
   how: 'So funktioniert eine Patenschaft',
   saved: (name: string) => name + ' ist jetzt bei deinen Favoriten.',
   returning: 'Schon jemanden ins Herz geschlossen?',
@@ -43,7 +43,7 @@ export const album = {
     title: 'A little bit of',
     accent: 'comfort',
     support:
-      'CHF 15 a month helps pay for food and veterinary care. Photos and personal updates show you how your cat is doing.',
+      'From CHF 15 a month, you can help pay for food and veterinary care. Photos and personal updates show you how your cat is doing.',
     how: 'How sponsorship works',
     saved: (name: string) => name + ' is now in your favourites.',
     returning: 'Has someone caught your eye?',
@@ -71,7 +71,7 @@ export const album = {
     title: 'Λίγη',
     accent: 'ζεστασιά',
     support:
-      'Με 15 CHF τον μήνα βοηθάς με την τροφή και την κτηνιατρική φροντίδα. Με φωτογραφίες και προσωπικά νέα μαθαίνεις πώς είναι η γάτα σου.',
+      'Από 15 CHF τον μήνα βοηθάς με την τροφή και την κτηνιατρική φροντίδα. Με φωτογραφίες και προσωπικά νέα μαθαίνεις πώς είναι η γάτα σου.',
     how: 'Πώς λειτουργεί η αναδοχή',
     saved: (name: string) => 'Προστέθηκε στα αγαπημένα σου η γάτα ' + name + '.',
     returning: 'Ξεχώρισες κάποια γάτα;',

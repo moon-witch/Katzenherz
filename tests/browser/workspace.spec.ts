@@ -767,7 +767,7 @@ test('workspace', async ({ page, browserName }) => {
   await expect(finishedRows.first()).toBeVisible()
   await expect(reader).toHaveTitle('Übersicht · KatzenHerz')
   await reader.locator('.member nav a[href$="/konto"]').click()
-  await expect(reader).toHaveTitle('Konto · KatzenHerz')
+  await expect(reader).toHaveTitle('Account · KatzenHerz')
   await reader.goBack()
   await expect(reader).toHaveTitle('Übersicht · KatzenHerz')
   await inspectRoutes(reader, {

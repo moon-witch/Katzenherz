@@ -267,7 +267,7 @@
         <div>
           <h3>Wieder online</h3>
           <p>
-            Öffne Offline-Uploads im selben Browser oder in derselben App mit deinem Konto. Wähle
+            Öffne Offline-Uploads im selben Browser oder in derselben App mit deinem Account. Wähle
             die Notiz und die Katze aus. Tippe auf „Als Entwurf übertragen“ oder bei einem
             unterbrochenen Upload auf „Fortsetzen“.
           </p>

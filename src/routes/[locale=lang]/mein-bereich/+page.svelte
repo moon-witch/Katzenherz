@@ -55,7 +55,7 @@
 </script>
 
 <Direct {data} overview problem={form?.directError} />
-{#if data.grace}<a class="action" href={base + '/zahlungen'}>{t.billing} · {t.retry}</a>{/if}
+{#if data.grace}<a class="action" href={base + '/zahlungen'}>{t.billing} · {t.refresh}</a>{/if}
 <div class="grid">
   <section>
     {#if !navigating.to}

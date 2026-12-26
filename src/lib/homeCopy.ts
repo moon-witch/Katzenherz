@@ -3,7 +3,7 @@
 const de = {
   title: ['Ein kleines Herz.', 'Eine grosse Chance.'],
   intro:
-    'Auf Griechenlands Straßen beginnt Vertrauen oft mit einem vollen Napf. Mit einer Patenschaft für CHF 15 im Monat hilfst du, eine Katze zu versorgen.',
+    'Auf Griechenlands Straßen beginnt Vertrauen oft mit einem vollen Napf. Mit einer Patenschaft ab CHF 15 im Monat hilfst du, eine Katze zu versorgen.',
   once: 'Einmalig helfen',
   meet: 'Eine Katze kennenlernen',
   impact: ['Was deine', '15 Franken', 'bewirken'],
@@ -16,7 +16,7 @@ const de = {
   day: {
     piroska: [
       'Piroskas tägliche Runde',
-      'Neben ihrer Arbeit versorgt die 67-jährige Piroska auf Kreta mehr als 15 Katzenkolonien. Entdeckt sie einen Neuankömmling, organisiert sie möglichst bald einen Termin zur Kastration.',
+      'Neben ihrer Arbeit versorgt Piroska auf Kreta mehr als 15 Katzenkolonien. Entdeckt sie einen Neuankömmling, organisiert sie möglichst bald einen Termin zur Kastration.',
       'Kranke Katzen und besonders gefährdete Kitten nimmt Piroska mit nach Hause. Dort päppelt sie die Kleinen auf und sucht für sie ein Zuhause.',
     ],
     dora: [
@@ -49,7 +49,7 @@ export const homeCopy = {
   en: {
     title: ['A little heart.', 'A big chance.'],
     intro:
-      'On the streets of Greece, trust often starts with a full bowl. A sponsorship of CHF 15 a month helps care for a cat.',
+      'On the streets of Greece, trust often starts with a full bowl. You can sponsor a cat from CHF 15 a month.',
     once: 'Help once',
     meet: 'Meet a cat',
     impact: ['What your', 'CHF 15', 'can do'],
@@ -62,7 +62,7 @@ export const homeCopy = {
     day: {
       piroska: [
         'On the rounds with Piroska',
-        'Alongside her job, 67-year-old Piroska looks after more than 15 colonies on Crete. When a new cat arrives, she arranges a neutering appointment as soon as possible.',
+        'Alongside her job, Piroska looks after more than 15 colonies on Crete. When a new cat arrives, she arranges a neutering appointment as soon as possible.',
         'She takes sick cats and vulnerable kittens home, nurses them back to health and looks for families to adopt them.',
       ],
       dora: [
@@ -87,7 +87,7 @@ export const homeCopy = {
   el: {
     title: ['Μια μικρή καρδιά.', 'Μια μεγάλη ευκαιρία.'],
     intro:
-      'Στους δρόμους της Ελλάδας η εμπιστοσύνη συχνά ξεκινά με ένα γεμάτο μπολ. Με αναδοχή 15 CHF τον μήνα βοηθάς στη φροντίδα μιας γάτας.',
+      'Στους δρόμους της Ελλάδας η εμπιστοσύνη συχνά ξεκινά με ένα γεμάτο μπολ. Με αναδοχή από 15 CHF τον μήνα βοηθάς στη φροντίδα μιας γάτας.',
     once: 'Εφάπαξ δωρεά',
     meet: 'Γνώρισε μια γάτα',
     impact: ['Τι προσφέρεις με', '15 CHF', 'τον μήνα'],
@@ -100,7 +100,7 @@ export const homeCopy = {
     day: {
       piroska: [
         'Η καθημερινή διαδρομή της Πιρόσκα',
-        'Παράλληλα με τη δουλειά της, η 67χρονη Πιρόσκα φροντίζει πάνω από 15 αποικίες στην Κρήτη. Για κάθε νέα γάτα κανονίζει το συντομότερο ραντεβού για στείρωση.',
+        'Παράλληλα με τη δουλειά της, η Πιρόσκα φροντίζει πάνω από 15 αποικίες στην Κρήτη. Για κάθε νέα γάτα κανονίζει το συντομότερο ραντεβού για στείρωση.',
         'Παίρνει στο σπίτι της άρρωστες γάτες και ευάλωτα γατάκια, τα φροντίζει μέχρι να αναρρώσουν και ψάχνει οικογένειες για να τα υιοθετήσουν.',
       ],
       dora: [

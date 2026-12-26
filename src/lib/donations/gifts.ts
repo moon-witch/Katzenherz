@@ -3,7 +3,7 @@ const de = {
   title: 'Ein Geschenk mit Herz',
   give: 'Patenschaft schenken',
   mine: 'Meine Geschenke',
-  once: 'Einmal im Voraus bezahlt · Keine Verlängerung',
+  once: 'Einmalige Vorauszahlung · Keine Verlängerung',
   cat: 'Für welche Katze?',
   term: 'Laufzeit',
   months: 'Monate',
@@ -22,7 +22,7 @@ const de = {
   expired: 'Abgelaufen',
   invalid: 'Diese Einladung ist nicht verfügbar.',
   notice:
-    'Der Zeitraum bleibt fest. Du übernimmst keine Zahlungen. Private Beiträge sind ab dem Starttag verfügbar.',
+    'Der Zeitraum bleibt fest. Du übernimmst keine Zahlungen. Wenn du das Geschenk annimmst, kannst du ab dem Starttag private Beiträge lesen.',
   open: 'Einladung öffnen',
   queued: 'Geplant',
   accepted: 'An Mailserver übergeben',
@@ -58,7 +58,7 @@ const en: typeof de = {
   expired: 'Expired',
   invalid: 'This invitation is unavailable.',
   notice:
-    'The dates are fixed. You pay nothing. Private updates are available from the start date.',
+    'The dates are fixed. You pay nothing. Once you accept the gift, you can read private updates from the start date.',
   open: 'Open invitation',
   queued: 'Scheduled',
   accepted: 'Accepted by mail server',
@@ -94,7 +94,7 @@ const el: typeof de = {
   expired: 'Έληξε',
   invalid: 'Η πρόσκληση δεν είναι διαθέσιμη.',
   notice:
-    'Η διάρκεια είναι σταθερή. Δεν πληρώνεις τίποτα. Οι ενημερώσεις είναι διαθέσιμες από την έναρξη.',
+    'Η διάρκεια είναι σταθερή. Δεν πληρώνεις τίποτα. Αφού αποδεχτείς το δώρο, μπορείς να διαβάζεις ιδιωτικές ενημερώσεις από την ημερομηνία έναρξης.',
   open: 'Άνοιγμα πρόσκλησης',
   queued: 'Προγραμματίστηκε',
   accepted: 'Παραδόθηκε στον διακομιστή',

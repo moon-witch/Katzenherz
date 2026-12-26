@@ -30,7 +30,7 @@
   </div>
   {#key form}
     <form method="POST" class="paper">
-      {#if form?.state === 'sent'}<p role="status">{labels[12]}</p>
+      {#if form?.state === 'sent'}<p role="status">{data.testInbox ? t.testSent : labels[12]}</p>
       {:else if form?.state === 'preview' && values}
         <h2>{labels[8]}</h2>
         <p>{values.name}<br />{values.email}<br />{labels[Number(values.topic)]}</p>
@@ -82,7 +82,10 @@
             value={values?.message}
           ></textarea></label
         >
-        <small>{labels[7]}</small>
+        <small
+          >{labels[7]}{#if data.testInbox}
+            {t.testInbox}{/if}</small
+        >
         <button name="step" value="preview">{labels[8]} →</button>
       {/if}
     </form>

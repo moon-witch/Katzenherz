@@ -15,7 +15,10 @@
 </script>
 
 <h1>Was steht an?</h1>
-<p>{data.summary.total} offene Aufgaben · {data.summary.urgent} dringend</p>
+<p>
+  {data.summary.total}
+  {data.summary.total === 1 ? 'offene Aufgabe' : 'offene Aufgaben'} · {data.summary.urgent} dringend
+</p>
 {#each data.summary.groups as group (group.area)}
   <p>{sections[group.area] ?? 'Redaktion'} · {group.count}</p>
 {/each}

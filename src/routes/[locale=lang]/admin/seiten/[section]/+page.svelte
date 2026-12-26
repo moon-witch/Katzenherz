@@ -15,7 +15,16 @@
   import Association from '$lib/components/public/Association.svelte'
   import { when } from '$lib/giving'
   let { data, form } = $props()
-  const labels = ['Titel', 'Einleitung', 'Zwischentitel', 'Text']
+  const labels = $derived(
+    data.section === 'helfen'
+      ? [
+          'Titel',
+          'Einleitung',
+          'Frage zur Wirkung der Unterstützung',
+          'Antwort zur Wirkung der Unterstützung',
+        ]
+      : ['Titel', 'Einleitung', 'Zwischentitel', 'Text'],
+  )
   let base = $derived(data.prefix + '/admin/seiten/')
   let draft = $derived(data.draft)
   let copy = $derived(draft?.content ?? data.live)

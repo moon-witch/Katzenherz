@@ -14,10 +14,17 @@
   let section = $derived(data.path.split('/')[2] ?? '')
   let tabs = $derived(
     locale === 'en'
-      ? ['Overview', 'Sponsorships', 'Messages', 'Account', 'Welcome', 'back!']
+      ? [giving[locale].overview, 'Sponsorships', 'Messages', 'Account', 'Welcome', 'back!']
       : locale === 'el'
-        ? ['Επισκόπηση', 'Αναδοχές', 'Μηνύματα', 'Λογαριασμός', 'Καλώς', 'ήρθες!']
-        : ['Übersicht', 'Patenschaften', 'Nachrichten', 'Konto', 'Schön, dass du', 'da bist!'],
+        ? [giving[locale].overview, 'Αναδοχές', 'Μηνύματα', 'Λογαριασμός', 'Καλώς', 'ήρθες!']
+        : [
+            giving[locale].overview,
+            'Patenschaften',
+            'Nachrichten',
+            'Account',
+            'Schön, dass du',
+            'da bist!',
+          ],
   )
   const paths = ['', '/patenschaften', '/fragen', '/konto']
   const icons = ['home', 'heart', 'chat', 'person'] as const

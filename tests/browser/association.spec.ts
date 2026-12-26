@@ -135,7 +135,7 @@ test('W1 public screens fit the dock and help routes stay separate', async ({ pa
     '/el/aktionen/winter',
   )
   await expect(page.locator('.tabby')).toHaveCount(0)
-  await expect(page.locator('.questions summary')).toHaveCount(8)
+  await expect(page.locator('.questions summary')).toHaveCount(10)
   await expect(page.locator('#aktionen [role=progressbar]').first()).toBeVisible()
   await expect(page.locator('#ergebnisse .action')).toHaveCount(0)
   const links = page.locator('main .tiles a')
@@ -155,6 +155,7 @@ test('W1 contact preserves input, binds confirmation and delivers once to Mailpi
   await ready.waitFor()
   const text = 'Synthetic ' + crypto.randomUUID()
   const form = { name: 'Nora', email: 'nora@example.test', topic: '4', message: text }
+  await expect(page.locator('form small')).toContainText('test inbox')
   await page.fill('[name=name]', form.name)
   await page.fill('[name=email]', form.email)
   await page.selectOption('[name=topic]', form.topic)
@@ -187,7 +188,7 @@ test('W1 contact preserves input, binds confirmation and delivers once to Mailpi
     })
   expect((await post('changed')).status()).toBe(409)
   await submit('send')
-  await expect(page.locator('form [role=status]')).toContainText('accepted')
+  await expect(page.locator('form [role=status]')).toContainText('test inbox accepted')
   expect((await post(text)).status()).toBe(409)
   await expect
     .poll(
@@ -348,7 +349,11 @@ test('Helfen opens one answer at a time with pointer and keyboard', async ({ pag
   await page.locator('html[data-hydrated=true]').waitFor()
   const answers = page.locator('.questions details')
   const summaries = answers.locator('summary')
-  await expect(answers).toHaveCount(8)
+  await expect(answers).toHaveCount(10)
+  await expect(answers.nth(7)).toContainText('CHF 50')
+  await expect(answers.nth(8)).toContainText('sieben Tage')
+  await expect(answers.nth(8)).toContainText('14 Tage')
+  await expect(answers.nth(9)).toContainText('Dauerauftrag')
   await summaries.first().click()
   await expect(answers.first()).toHaveAttribute('open', '')
   await summaries.nth(1).press('Enter')

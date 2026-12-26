@@ -16,7 +16,7 @@ const de = {
       impact:
         'Wenn eine Katze plötzlich nicht mehr frisst, zählt ein schneller Besuch beim Tierarzt. Mit deiner Spende an den Verein oder eine Aktion hilfst du uns, solche Kosten zu tragen.',
       experience:
-        'Auch ohne Account siehst du nach der Spende den Zahlungsstatus und deine Referenznummer.',
+        'Du siehst den Zahlungsstatus und deine Referenznummer direkt auf der Seite. Sobald die Spende bestätigt ist, bekommst du auch ohne Account eine E-Mail.',
     },
     {
       impact:
@@ -62,7 +62,7 @@ export const helpCopy = {
         impact:
           'When a cat suddenly stops eating, a trip to the vet can’t wait. A gift to the association or a campaign helps cover costs like these.',
         experience:
-          'After you donate, you can see your payment status and reference number, even without an account.',
+          'You’ll see your payment status and reference on screen. We’ll email you once your donation is confirmed, even without an account.',
       },
       {
         impact:
@@ -104,7 +104,7 @@ export const helpCopy = {
         impact:
           'Όταν μια γάτα σταματά ξαφνικά να τρώει, πρέπει να τη δει άμεσα κτηνίατρος. Με μια δωρεά στον σύλλογο ή σε μια δράση βοηθάς να καλυφθούν τέτοια έξοδα.',
         experience:
-          'Μετά τη δωρεά βλέπεις την κατάσταση της πληρωμής και τον αριθμό αναφοράς, ακόμη και χωρίς λογαριασμό.',
+          'Βλέπεις την κατάσταση της πληρωμής και τον αριθμό αναφοράς στην οθόνη. Μόλις επιβεβαιωθεί η δωρεά, λαμβάνεις email ακόμη και χωρίς λογαριασμό.',
       },
       {
         impact:

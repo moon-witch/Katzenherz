@@ -10,7 +10,7 @@ const de = {
   saved: 'Favoriten',
   login: 'Mein Bereich',
   intro:
-    'Wir schicken dir einen einmaligen Code. Bei deinem ersten Besuch erstellen wir damit dein Konto.',
+    'Wir schicken dir einen einmaligen Code. Bei deinem ersten Besuch erstellen wir damit deinen Account.',
   email: 'E-Mail-Adresse',
   code: 'Anmeldecode',
   send: 'Code anfordern',

@@ -262,7 +262,7 @@ test('Guest beneficiary changes invalidate review and bind simulated receipts', 
     await page.locator('html[data-hydrated=true]').waitFor()
     const form = page.locator('#donation')
     await expect(page.locator('main a[href*="/helfen"], main a[href*="/schenken"]')).toHaveCount(0)
-    await expect(page.locator('.guest section')).toContainText('kein Konto')
+    await expect(page.locator('.guest section')).toContainText('keinen Account')
     for (const [width, height] of [
       [390, 844],
       [1440, 960],

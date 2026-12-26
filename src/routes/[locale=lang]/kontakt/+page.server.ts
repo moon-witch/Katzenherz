@@ -6,13 +6,14 @@ import { fail } from '@sveltejs/kit'
 import { z } from 'zod'
 import { limit } from '$lib/server/auth/editor'
 import { association } from '$lib/association'
-import type { Actions } from './$types'
+import type { Actions, PageServerLoad } from './$types'
 const contact = z.object({
   name: z.string().min(1).max(100),
   email: z.email().max(254),
   topic: z.enum(['3', '4', '5']),
   message: z.string().min(1).max(2000),
 })
+export const load: PageServerLoad = () => ({ testInbox: env.KH_STAGE !== 'production' })
 export const actions = {
   default: async ({ locals, request, getClientAddress }) => {
     const sql = locals.db.$client

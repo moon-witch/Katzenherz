@@ -7,27 +7,32 @@
   let t = $derived(giving[data.locale])
   let labels = $derived(
     data.locale === 'en'
-      ? ['Personal notes', 'Email language', 'Payment emails stay on.', 'Saved']
+      ? [
+          'Personal notes',
+          'Email language',
+          'These settings only affect email notifications. You can still read your messages here. We’ll always email you about payments.',
+          'Saved',
+        ]
       : data.locale === 'el'
         ? [
             'Προσωπικά μηνύματα',
             'Γλώσσα email',
-            'Τα μηνύματα πληρωμών παραμένουν ενεργά.',
+            'Οι ρυθμίσεις αφορούν μόνο τα email. Μπορείς πάντα να διαβάζεις τα μηνύματα εδώ. Θα συνεχίσεις να λαμβάνεις email για τις πληρωμές.',
             'Αποθηκεύτηκε',
           ]
         : [
             'Persönliche Nachrichten',
             'E-Mail-Sprache',
-            'Zahlungsinformationen bleiben aktiv.',
+            'Hier wählst du, wann du eine E-Mail bekommst. Deine Nachrichten kannst du weiterhin im Mitgliederbereich lesen. E-Mails zu Zahlungen erhältst du immer.',
             'Gespeichert',
           ],
   )
 </script>
 
 <div class="finance">
-  <a href={data.prefix + '/mein-bereich'}>← {t.plans}</a>
+  <a href={data.prefix + '/mein-bereich'}>← {t.overview}</a>
   <h1>
-    {#if data.locale.startsWith('de')}Deine <em>Nachrichten</em>{:else}{t.preferences}{/if}
+    {#if data.locale.startsWith('de')}Post per <em>E-Mail</em>{:else}{t.preferences}{/if}
   </h1>
   <form method="POST" class="paper">
     <label class="choice"
