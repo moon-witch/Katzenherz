@@ -854,3 +854,9 @@ See [monthly record review](../ops/retention.md) for roles, age definitions, pro
 [Editor handover](../ops/editor-handover.md) covers authorization, alternate credentials, inaccessible local notes, recovery and release evidence. On 26 December 2026 the automated replacement drill passed with virtual Chromium authenticators in 8.3 seconds. The broader editor journey passed in 2.3 minutes. No physical devices or live operators participated. Schedule the real rehearsal and confirm named operators before launch.
 
 Extended the direct donor test through annual review at 390, 820 and 1440 pixels. Verified member refusal, a read-only preview, explicit approval, one accepted submission to Mailpit and no second approval button. The approver is set for disposable tests only and defaults to empty in the validated production Compose overlay. Type, lint and all 58 unit tests passed.
+
+### P1 verification · 26 December 2026
+
+The complete local browser run passed 78 of 80 checks. Chromium and WebKit both identified the old URL-derived archive fixture. Updated the fixture to set archive membership explicitly and verified an undated archived article omits datePublished, then uses a supplied original date with a changed source URL. Both targeted reruns passed. The expanded annual review journey also passed separately. All 80 scenarios now have passing local evidence across the main run and reruns. This is emulation with synthetic data and isolated delivery.
+
+Keep live backups inactive until cutover. Still required for launch are the curated production manifest, provider sandbox and approved mail configuration, operator assignments, physical handover, live volume verification and separate release approval. Independent off-server storage remains a post-launch action.

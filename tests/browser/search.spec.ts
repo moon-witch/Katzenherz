@@ -17,11 +17,12 @@ test('Public discovery is server rendered and excludes unpublished and personal 
       location: 'Chania',
       story: 'Nur öffentlich freigegebene Fakten.',
       byline: 'KatzenHerz',
-      source: 'https://www.katzenherz.ch/kreta#fixture',
+      source: 'https://www.katzenherz.ch/changed-source',
       translations: { en: { title: 'A test in Chania', story: 'Public facts only.' } },
     }
     await sql`insert into story_revisions(entry,author,content,approval,review,published)select ${entry},"userId",${sql.json(story)},gen_random_uuid(),'{}',now() from staff where active limit 1`
     await sql`insert into story_revisions(entry,author,content)select ${draft},"userId",${sql.json(story)} from staff where active limit 1`
+    await sql`update story_origin set archived=true,imported=now() where entry=${entry}`
     const map = await (await request.get('/sitemap.xml')).text()
     expect(map).not.toMatch(/admin|anmelden|mein-bereich|winter|einladung|beitrag/)
     expect(map).not.toContain(draft)
@@ -53,7 +54,9 @@ test('Public discovery is server rendered and excludes unpublished and personal 
     const article = JSON.parse(await ld.innerText())['@graph'][3]
     expect(article.headline).toContain('</script>')
     expect(article.datePublished).toBeUndefined()
+    await sql`update story_origin set original='2021-06-02' where entry=${entry}`
     await page.goto('/en/aktuelles/' + entry)
+    expect(JSON.parse(await ld.innerText())['@graph'][3].datePublished).toBe('2021-06-02')
     await expect(page.locator('meta[name=description]')).toHaveAttribute(
       'content',
       'Public facts only.',
