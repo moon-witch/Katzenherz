@@ -826,3 +826,7 @@ Migration 0051 adds expiring cleanup ownership, retry time and failure count. Th
 ### P1 10c · Recoverable video output
 
 Migration 0052 records output IDs before either write. A successful conditional attachment retires the stage. An interrupted or superseded output becomes eligible after 24 hours, with a playback reference check and repeatable storage deletion. Timeout, checksum disagreement and infrastructure faults go through the bounded job retry path. Recognized invalid input and duration violations remain visible as rejected. Passed 79 integration checks (including invalid bytes, injected timeout, failed output, discarded draft and preserved playback), populated recovery, 57 unit tests, type and lint.
+
+### P1 10b follow-up · Multipart binding
+
+The end-to-end web adapter rejected an array passed through the database driver's JSON helper even though direct SQL tests passed. Bind manifest and parts as serialized text and convert explicitly in PostgreSQL. Rebuilt and passed both Chromium editor journeys, including interrupted offline upload and two-device passkey recovery.
