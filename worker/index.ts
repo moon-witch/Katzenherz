@@ -51,7 +51,7 @@ try {
       if (kind === 'video') return processVideo(sql, key)
       if (kind === 'stop') return requestCancellation(sql, key, process.env.KH_LOCAL_OUTAGE)
       if (kind === 'invite') return sendInvitation(sql, key)
-      if (kind === 'sync') return syncJournal(sql)
+      if (kind === 'sync') return void (await syncJournal(sql))
       if (kind === 'settle') return report(sql)
       if (kind === 'notice') return deliver(sql, key)
       if (kind !== 'probe') throw Error('Unsupported job')

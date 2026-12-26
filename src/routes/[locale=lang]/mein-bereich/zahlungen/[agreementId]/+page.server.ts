@@ -1,7 +1,7 @@
 import { error } from '@sveltejs/kit'
 import { z } from 'zod'
 import { member } from '$lib/server/payments/giving'
-import { reconcile } from '$lib/server/payments/payments'
+import { syncJournal } from '$lib/server/payments/settlements'
 import type { Actions, PageServerLoad } from './$types'
 
 async function agreement(locals: App.Locals, raw: string) {
@@ -35,9 +35,7 @@ export const actions = {
     const fields = await request.formData()
     if (!plan.recoverable || fields.get('period') !== String(plan.period)) error(409)
     const sql = locals.db.$client
-    const pending =
-      await sql`select id from local_provider_events where intent=${plan.id} and processed is null order by occurred,id`
-    for (const event of pending) await reconcile(sql, event.id)
+    await syncJournal(sql, undefined, plan.id)
     return { checked: true }
   },
 } satisfies Actions

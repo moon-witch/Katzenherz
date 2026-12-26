@@ -7,8 +7,55 @@
 
 <div class="finance">
   <h1>Vorgang <IdHint value={data.item.id} label="Vorgang" /></h1>
-  <p>{data.item.method} · {money(data.locale, data.item.rappen)} · {data.item.status}</p>
+  <p>
+    {data.item.method} · Ursprünglich {money(data.locale, data.item.rappen)} · {data.item.status}
+  </p>
+  {#if data.item.current_paid}<p>
+      Zuletzt bezahlt · {money(data.locale, data.item.current_paid)}
+    </p>{/if}
+  {#if data.item.upcoming}<p>
+      {data.item.paused ? 'Einzug pausiert' : 'Nächster Beitrag'} · {money(
+        data.locale,
+        data.item.upcoming,
+      )}
+    </p>{/if}
   <div class="paper">
+    {#each data.resolutions as record (record.id)}<p>
+        Abgeschlossen am {when(data.locale, record.created)} · {record.reason}
+      </p>{/each}
+    {#if data.assistant && (data.item.releasable || data.item.unresolved)}
+      <details>
+        <summary>Prüfung abschliessen</summary>
+        <form method="post">
+          <input type="hidden" name="evidence" value={data.item.evidence} />
+          <label
+            >Grund und Belegreferenz ohne persönliche Daten<textarea
+              required
+              minlength="5"
+              maxlength="500"
+              name="reason"
+            ></textarea></label
+          >
+          <label
+            ><input required type="checkbox" name="verified" value="yes" />
+            {data.item.releasable
+              ? 'Ich habe beim Anbieter geprüft, dass keine Zahlung mehr offen ist und keine weitere Abbuchung erfolgen kann.'
+              : data.item.paused
+                ? 'Alle offenen Zahlungen sind geklärt. Der monatliche Einzug darf wieder starten.'
+                : 'Ich habe alle offenen Vorgänge mit dem Anbieter abgeglichen.'}
+          </label>
+          <button
+            name="resolve"
+            value={data.item.releasable ? 'release' : data.item.paused ? 'resume' : 'reviewed'}
+            >{data.item.releasable
+              ? 'Vorgang schliessen und neuen Versuch erlauben'
+              : data.item.paused
+                ? 'Einzug wieder freigeben'
+                : 'Prüfung abschliessen'}</button
+          >
+        </form>
+      </details>
+    {/if}
     {#if data.item.state === 'cancelling'}
       <p>{data.item.stopKind === 'revoke' ? 'Widerruf' : 'Kündigung'} · Bestätigung ausstehend</p>
       {#if data.item.retryable}{#if data.assistant}<form method="POST">
@@ -34,12 +81,18 @@
           {when(data.locale, event.occurred)} · {event.kind} · {event.amount / 100}
           {event.currency} · {event.result ?? 'Bestätigung ausstehend'}
         </p>
-        {#if event.reason}<p role="alert">Manuelle Prüfung erforderlich · {event.reason}</p>{/if}
+        {#if event.reason && !event.resolution}<p role="alert">
+            Manuelle Prüfung erforderlich · {event.reason}
+          </p>{/if}
         {#if event.checked}<p>Zuletzt geprüft · {when(data.locale, event.checked)}</p>{/if}
       </section>{/each}
     <p>Lokaler Abgleich ohne neue Abbuchung. Abweichungen bleiben zur Klärung offen.</p>
     {#if data.assistant}<form method="POST"><button>Status erneut abgleichen</button></form>{/if}
-    {#if form?.retry}<p role="status">Erneut eingeplant</p>{:else if form}<p role="status">
+    {#if form?.resolved}<p role="status">Prüfung abgeschlossen</p>{:else if form?.retry}<p
+        role="status"
+      >
+        Erneut eingeplant
+      </p>{:else if form}<p role="status">
         {form.count} neue Ereignisse verarbeitet
       </p>{/if}
   </div>

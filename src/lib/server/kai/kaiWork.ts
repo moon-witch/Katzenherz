@@ -128,7 +128,7 @@ export async function provider(
   const [row] =
     await tx`update kai_provider_cases k set reviewer=${actor},settled=now(),evidence=e.id,
  outcome=case e.kind when 'refund' then 'refund' when 'paid' then 'matched' else 'cancelled' end
- from kai_exceptions c join local_provider_events e on (e.intent=c.intent or (c.reason='unmatched' and e.reference=c.reference and e.kind='paid')) and e.method=c.method and e.account='kh-local'
+ from kai_exceptions c join payment_events e on (e.intent=c.intent or (c.reason='unmatched' and e.reference=c.reference and e.kind='paid')) and e.method=c.method and e.recognized_account
  and e.currency='CHF' and c.currency='CHF' and e.processed is not null
  left join ledger l on l.event=e.id and l.accepted and l.intent=e.intent and l.reference=e.reference and l.currency=e.currency
  left join mandates m on m.contract=c.intent

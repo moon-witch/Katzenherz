@@ -153,7 +153,7 @@ export async function requestCancellation(sql: Sql, operation: string, outage?: 
     if (!m) return
     const kind = m.stopKind === 'revoke' ? 'revoked' : 'cancelled'
     const [prior] =
-      await tx`select id from local_provider_events where intent=${contract} and reference=${operation} and kind=${kind} and account='kh-local' and method=${m.method} and currency='CHF'`
+      await tx`select id from payment_events where intent=${contract} and reference=${operation} and kind=${kind} and account='kh-local' and method=${m.method} and currency='CHF'`
     if (prior) return prior.id
     if (outage === m.method) throw Error('Local cancellation service unavailable')
     const id = crypto.randomUUID()
@@ -167,7 +167,7 @@ export async function requestCancellation(sql: Sql, operation: string, outage?: 
 // Only the isolated operator simulator writes the provider journal. No HTTP handler accepts events.
 export async function reconcile(db: Sql, event: string, secret?: string) {
   return db.begin(async (tx) => {
-    const [e] = await tx`select * from local_provider_events where id=${event} for update`
+    const [e] = await tx`select * from payment_events where id=${event} for update`
     if (!e) throw new PaymentConflict()
     if (e.processed) return String(e.result)
     async function finish(result: string, review = false) {
@@ -175,16 +175,29 @@ export async function reconcile(db: Sql, event: string, secret?: string) {
         await tx`insert into payment_cases(event,reason) values(${event},${result})`
         await tx`insert into followups(animal,contract,kind) select f.animal,o.id,${'case:' + event} from payment_orders o join farewells f on f.animal=o.animal where o.id=${e.intent}`
       }
-      await tx`update local_provider_events set processed=now(),result=${result} where id=${event}`
+      await tx`update payment_events set processed=now(),result=${result} where id=${event}`
       return result
     }
     await tx`select from animals a join payment_orders o on o.animal=a.id where o.id=${e.intent} for update of a`
     const [o] = await tx`select * from payment_orders where id=${e.intent} for update`
     if (!o) return finish('unmatched', true)
     const [m] = await tx`select * from mandates where contract=${o.id} for update`
-    const matches = e.account === 'kh-local' && e.currency === 'CHF' && e.method === o.method
+    const matches = e.recognized_account && e.currency === 'CHF' && e.method === o.method
     const gift = !!o.animal && (await tx`select from gifts where contract=${o.id}`).length > 0
-    const expected = m?.nextAmount ?? o.rappen
+    const [terms] =
+      m && e.period > 0
+        ? await tx`select amount from contribution_terms where contract=${o.id} and effective_period<=${e.period} order by effective_period desc,version desc limit 1`
+        : []
+    const expected = terms?.amount ?? o.rappen
+    if (matches && ['paid', 'failed', 'refund', 'cancelled', 'revoked'].includes(e.kind)) {
+      const conflict =
+        await tx`select from payment_events where intent=${o.id} and period=${e.period} and occurred=${e.occurred} and id<>${event} and recognized_account and method=${o.method} and currency='CHF' and (processed is null or result='ambiguous') and kind<>${e.kind} and (kind='paid' or ${e.kind}='paid')`
+      if (conflict.length) {
+        if (o.status === 'pending')
+          await tx`update payment_orders set status='review' where id=${o.id}`
+        return finish('ambiguous', true)
+      }
+    }
     if (e.kind === 'cancelled' || e.kind === 'revoked') {
       if (!matches || !o.animal || gift) return finish('unexpected-cancellation', true)
       // A stop can arrive before the first payment callback.
@@ -236,7 +249,8 @@ export async function reconcile(db: Sql, event: string, secret?: string) {
     const refund = e.kind === 'refund'
     const amount = refund ? -e.amount : e.amount
     await tx`select pg_advisory_xact_lock(hashtextextended(${e.reference},2))`
-    const [prior] = await tx`select * from ledger where reference=${e.reference}`
+    const [prior] =
+      await tx`select * from ledger where provider=${e.method} and reference=${e.reference}`
     if (prior) {
       if (
         !matches ||
@@ -257,7 +271,7 @@ export async function reconcile(db: Sql, event: string, secret?: string) {
     if (!accepted) {
       if (o.status === 'pending')
         await tx`update payment_orders set status='review' where id=${o.id}`
-      return finish(!matches || e.amount !== o.rappen ? 'mismatch' : 'late-or-unexpected', true)
+      return finish(!matches || e.amount !== expected ? 'mismatch' : 'late-or-unexpected', true)
     }
     if (refund) {
       if ((!o.animal || gift) && balance.net === e.amount)

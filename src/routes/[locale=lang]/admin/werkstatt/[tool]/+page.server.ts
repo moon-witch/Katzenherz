@@ -118,7 +118,7 @@ export const load: PageServerLoad = async ({ locals, params, url }) => {
             settled: string | null
             proof: string | null
           }[]
-        >`select c.*,k.ticket,k.expected,k.outcome,k.settled,e.reference proof from kai_exceptions c left join kai_provider_cases k using(source) left join local_provider_events e on e.id=k.evidence where ${entity}::uuid is null or c.source=${entity} order by k.settled nulls first,c.created desc`
+        >`select c.*,k.ticket,k.expected,k.outcome,k.settled,e.reference proof from kai_exceptions c left join kai_provider_cases k using(source) left join payment_events e on e.id=k.evidence where ${entity}::uuid is null or c.source=${entity} order by k.settled nulls first,c.created desc`
       : []
   return {
     tool,

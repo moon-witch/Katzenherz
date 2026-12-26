@@ -58,7 +58,7 @@ export const load: PageServerLoad = async ({ locals, params, url }) => {
  where t.animal=${animal} order by o.created,t.kind`
   const pending = await sql<
     { id: string }[]
-  >`select distinct o.id from local_provider_events e join payment_orders o on e.intent=o.id where o.animal=${animal} and e.processed is null`
+  >`select distinct o.id from payment_events e join payment_orders o on e.intent=o.id where o.animal=${animal} and e.processed is null`
   return {
     animal,
     cat,

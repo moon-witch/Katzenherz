@@ -2,7 +2,8 @@ import { env } from '$env/dynamic/private'
 import type { PageServerLoad, Actions } from './$types'
 import { z } from 'zod'
 import { error } from '@sveltejs/kit'
-import { reconcile } from '$lib/server/payments/payments'
+import { syncJournal } from '$lib/server/payments/settlements'
+import { resolveCase } from '$lib/server/payments/review'
 import { requireEditor } from '$lib/server/auth/editor'
 const id = (value: string) => z.uuid().safeParse(value).data ?? error(404)
 export const load: PageServerLoad = async ({ locals, params }) => {
@@ -13,13 +14,19 @@ export const load: PageServerLoad = async ({ locals, params }) => {
       method: string
       status: string
       rappen: number
+      current_paid: number | null
+      upcoming: number | null
+      paused: boolean
+      unresolved: boolean
+      releasable: boolean
+      evidence: string
       stopKind: string | null
       state: string | null
       retryable: boolean
     }[]
-  >`select o.id,o.method,o.status,o.rappen,m.state,m."stopKind",
+  >`select o.id,o.method,o.status,o.rappen,s.current_paid,s.upcoming,s.paused,s.unresolved,s.releasable,s.evidence,m.state,m."stopKind",
  (j.done is null and (j.failure is not null or j.attempts>=5) and (j.lease is null or j.due<=now())) retryable
- from payment_orders o left join mandates m on m.contract=o.id left join jobs j on j.operation='stop:'||o.id where o.id=${id(params.caseId)}`
+ from payment_orders o join payment_summary s on s.id=o.id left join mandates m on m.contract=o.id left join jobs j on j.operation='stop:'||o.id where o.id=${id(params.caseId)}`
   if (!item) error(404)
   const events = await sql<
     {
@@ -31,20 +38,34 @@ export const load: PageServerLoad = async ({ locals, params }) => {
       currency: string
       reason: string | null
       checked: string | null
+      resolution: string | null
     }[]
-  >`select e.reference,e.result,e.kind,e.occurred,e.amount,e.currency,c.reason,c.checked from local_provider_events e left join payment_cases c on c.event=e.id where e.intent=${item.id} order by occurred`
+  >`select e.reference,e.result,e.kind,e.occurred,e.amount,e.currency,c.reason,c.checked,c.resolution from payment_events e left join payment_cases c on c.event=e.id where e.intent=${item.id} order by occurred`
   const reminders = await sql<{ id: string; due: string; created: string; state: string }[]>`
     select id,"renewalDue" due,created,state from notices
     where target=${item.id} and purpose='renewal' order by "renewalDue" desc`
-  return { item, events: Array.from(events), reminders: Array.from(reminders) }
+  const resolutions = await sql<
+    { id: string; created: string; reason: string }[]
+  >`select id,created,reason from payment_resolutions where contract=${item.id} order by created desc`
+  return {
+    item,
+    resolutions: Array.from(resolutions),
+    events: Array.from(events),
+    reminders: Array.from(reminders),
+  }
 }
 export const actions = {
   default: async ({ locals, params, request }) => {
-    const retry = (await request.formData()).get('retry') === 'stop'
+    const fields = await request.formData()
+    const retry = fields.get('retry') === 'stop'
     const sql = locals.db.$client
     const target = id(params.caseId)
     await sql.begin(async (tx) => {
       const actor = await requireEditor(tx, locals)
+      if (fields.has('resolve')) {
+        if (!(await resolveCase(tx, actor, target, locals.requestId, fields))) error(409)
+        return
+      }
       if (retry) {
         const [job] =
           await tx`update jobs j set attempts=0,due=now(),lease=null,failure=null from mandates m
@@ -55,10 +76,9 @@ export const actions = {
       await tx`insert into audit(actor,action,target,request) values(${actor},${retry ? 'retry-stop' : 'payment-recheck'},${target},${locals.requestId})`
     })
     if (retry) return { retry, count: 0 }
-    const events =
-      await sql`select id from local_provider_events where intent=${target} and processed is null order by occurred`
-    for (const event of events) await reconcile(sql, event.id, env.BETTER_AUTH_SECRET)
-    await sql`update payment_cases c set checked=now() from local_provider_events e where e.intent=${target} and e.id=c.event`
-    return { retry, count: events.length }
+    if (fields.has('resolve')) return { resolved: true, count: 0 }
+    const count = await syncJournal(sql, env.BETTER_AUTH_SECRET, target)
+    await sql`update payment_cases c set checked=now() from payment_events e where e.intent=${target} and e.id=c.event`
+    return { retry, count }
   },
 } satisfies Actions

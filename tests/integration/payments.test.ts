@@ -1,3 +1,4 @@
+import { resolveCase } from '../../src/lib/server/payments/review'
 import { scheduleRenewals } from '../../src/lib/server/payments/renewals'
 import { deliver } from '../../src/lib/server/supporters/delivery'
 import { afterAll, expect, test, vi } from 'vitest'
@@ -479,10 +480,10 @@ test('F3 baseline: changed publication preference on checkout retry', async () =
     await sql`select from sponsor_names where person=${user} and pending is null`,
   ).toHaveLength(1)
 })
-test('F4 baseline: old price on renewal', async () => {
+test('F4 old renewal price is an amount mismatch', async () => {
   const { id } = await monthlyFixture()
   await sql`update mandates set "nextAmount"=5000 where contract=${id}`
-  expect(await reconcile(sql, await event(id, 'paid', 1, '2026-03-01'))).toBe('late-or-unexpected')
+  expect(await reconcile(sql, await event(id, 'paid', 1, '2026-03-01'))).toBe('mismatch')
 })
 test('L2 full refund nets to zero and preserves history', async () => {
   const { user, id } = await monthlyFixture(5000)
@@ -571,4 +572,44 @@ test('B3 baseline: signed-in one-time donation has no email receipt', async () =
     id = await checkout(sql, user, { ...quote(), animal: null })
   await reconcile(sql, await event(id, 'paid'))
   expect(await sql`select from notices where target=${id} and purpose='receipt'`).toHaveLength(0)
+})
+test('F1 reviewed orders require current evidence and explicit confirmation to retry', async () => {
+  const user = await member(),
+    id = await checkout(sql, user, quote()),
+    fields = new FormData()
+  fields.set('resolve', 'release')
+  fields.set('reason', 'Provider confirmed no settlement')
+  fields.set('verified', 'yes')
+  fields.set('evidence', 'none')
+  const close = () =>
+    sql.begin((tx) => resolveCase(tx, '00000000-0000-4000-8000-000000000001', id, uuid(), fields))
+  const receipt = await event(id, 'paid', 0, undefined, uuid(), 1499)
+  expect(await close()).toBe(false)
+  await reconcile(sql, receipt)
+  expect(await close()).toBe(false)
+  fields.set('evidence', receipt)
+  expect((await Promise.all([close(), close()])).sort()).toEqual([false, true])
+  expect(await sql`select from payment_resolutions where contract=${id}`).toHaveLength(1)
+  await expect(checkout(sql, user, quote())).resolves.toBeTruthy()
+  expect(await reconcile(sql, await event(id, 'paid'))).toBe('late-or-unexpected')
+  expect(await sql`select from mandates where contract=${id}`).toHaveLength(0)
+})
+test('E2 conflicting pending outcomes at one timestamp require review in either order', async () => {
+  for (const order of [
+    ['paid', 'failed'],
+    ['failed', 'paid'],
+  ]) {
+    const id = await checkout(sql, await member(), quote())
+    const pending = await Promise.all(order.map((kind) => event(id, kind)))
+    for (const e of pending) expect(await reconcile(sql, e)).toBe('ambiguous')
+    expect(await sql`select from mandates where contract=${id}`).toHaveLength(0)
+  }
+})
+test('A1 unrelated provider references may coincide', async () => {
+  const reference = uuid()
+  for (const method of ['TWINT', 'PayPal']) {
+    const id = await checkout(sql, await member(), quote(method))
+    expect(await reconcile(sql, await event(id, 'paid', 0, undefined, reference))).toBe('paid')
+  }
+  expect(await sql`select from ledger where reference=${reference} and accepted`).toHaveLength(2)
 })

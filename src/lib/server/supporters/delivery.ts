@@ -42,7 +42,7 @@ export async function deliver(sql: Sql, operation: string) {
     when 'receipt' then o.status='paid'
     when 'renewal' then o.status='paid' and m.state='active' and m.failure is null
       and m.due=n."renewalDue" and m.due>clock_timestamp() and not sponsored.memorial
-      and not exists(select from local_provider_events e where e.intent=o.id
+      and not exists(select from payment_events e where e.intent=o.id
         and e.processed is null and e.kind in ('cancelled','revoked'))
     when 'failure' then m.failure is not null and m.state='active' and n.operation='failure:'||o.id||':'||(m.period+1)
     else false end as allowed

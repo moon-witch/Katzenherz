@@ -11,7 +11,7 @@ export const load: PageServerLoad = async ({ locals, url }) => {
     with dates as (select (now() at time zone 'Europe/Zurich')::date as today),
     bookings as (
       select (e.occurred at time zone 'Europe/Zurich')::date as day,l.amount,o.method
-      from ledger l join local_provider_events e on e.id=l.event
+      from ledger l join payment_events e on e.id=l.event
       join payment_orders o on o.id=l.intent cross join dates
       where l.accepted and l.currency='CHF' and e.occurred >= ((today-89)::timestamp at time zone 'Europe/Zurich')
     )
@@ -38,12 +38,12 @@ export const load: PageServerLoad = async ({ locals, url }) => {
       status: string
     }[]
   >`
- select o.id,e.reference,o.method,o.rappen,coalesce(c.reason,e.result,'pending') as result,o.status
- from payment_orders o left join local_provider_events e on e.intent=o.id left join payment_cases c on c.event=e.id
- where position(${query} in o.id::text)>0 or position(${query} in e.reference)>0 order by o.created desc,e.occurred desc limit 100`
+ select o.id,e.reference,o.method,coalesce(e.amount,o.rappen) rappen,case when c.resolution is not null then 'geklärt' else coalesce(c.reason,e.result,'pending') end as result,o.status
+ from payment_orders o left join payment_events e on e.intent=o.id left join payment_cases c on c.event=e.id
+ where position(${query} in o.id::text)>0 or position(${query} in e.reference)>0 order by (c.id is not null and c.resolution is null) desc,coalesce(e.occurred,o.created) desc,o.id limit 100`
   const unmatched = await locals.db.$client<
     { intent: string; reason: string }[]
-  >`select e.intent,c.reason from payment_cases c join local_provider_events e on c.event=e.id where c.reason='unmatched'`
+  >`select e.intent,c.reason from payment_cases c join payment_events e on c.event=e.id where c.reason='unmatched'`
   const reports = await locals.db.$client<
     {
       day: string

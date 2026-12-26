@@ -695,3 +695,9 @@ Wait for the paid term to end before a new recurring charge. Hold settlements at
 Migration 0041 adds a shared sponsorship view, preserves a direct relationship ID through a confirmed switch and records effective monthly terms. The upgrade rejects mismatched historical coverage and switch evidence. New coverage must match an accepted positive CHF entry by contract and period. Gift prices are independent from monthly offers and settlement uses the original quote. Backfilled terms reflect paid amounts and the known upcoming choice. Earlier unsaved edits cannot be reconstructed.
 
 D1 and D2 now have permanent negative and positive checks. The populated 0040 upgrade, restore and re-upgrade passed in 899 ms. All 55 integration tests, 54 unit tests, lint and type checks passed. The upcoming lifecycle slices will consume the new views.
+
+### 03 · Payment evidence and review
+
+The journal now has a shared event view, separate provider reference namespaces for the two simulated methods and one replay path for staff, workers and members. Simultaneously pending contradictory evidence goes to review. New admin controls distinguish rechecking from an audited resolution, reject stale evidence and require provider confirmation before allowing a new attempt. The original, last paid and next amounts are labelled separately. The F4 diagnostic now verifies the correct mismatch reason.
+
+All 58 integration tests and 54 unit tests passed, with clean lint and types. The populated upgrade exposed a conflict between the paid-entry guard and the new provider metadata backfill. The migration now permits that column alone during backfill and restores the guard within the transaction. Recovery passed in 863 ms. No live adapter was introduced. A1 still requires provider-specific identity and settlement checks before any live collection.

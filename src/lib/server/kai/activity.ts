@@ -30,7 +30,7 @@ export async function readActivity(
       )
       select a.id,a.action,a.at,r.revision,u.name editor,
       coalesce(r.title,story.content->>'title',campaign.content->>'title',c.title,
-       case when o.id is not null then coalesce(cause.title,cat.name,'Beitrag')||' · '||upper(o.method)||' · CHF '||round(o.rappen/100.0,2) end,
+       case when o.id is not null then coalesce(cause.title,cat.name,'Beitrag')||' · '||upper(o.method)||' · Startbetrag CHF '||round(o.rappen/100.0,2) end,
        case when w.kind='update' then 'Paten-Update · '||coalesce(cat.name,'Mitfutter-Katze')||' · '||l.name end,
        case when opt.id is not null then (case opt.field when 'location' then 'Standort' else 'Persönlichkeit' end)||' · '||opt.prior||' → '||coalesce(opt.replacement,'Stillgelegt') end,
        option.value,

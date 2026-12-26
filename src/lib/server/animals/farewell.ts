@@ -36,6 +36,6 @@ and (birth is null or birth<=${died}::date) returning id`
  where o.animal=${animal} and o.status='paid' and g.issued is not null and g."endDay">${died}::date`
   await tx`insert into followups(animal,contract,kind)
  select animal,id,'pending' from payment_orders where animal=${animal} and status='pending'
- union all select o.animal,o.id,'case:'||c.event from payment_cases c join local_provider_events e on e.id=c.event join payment_orders o on o.id=e.intent where o.animal=${animal}`
+ union all select o.animal,o.id,'case:'||c.event from payment_cases c join payment_events e on e.id=c.event join payment_orders o on o.id=e.intent where o.animal=${animal}`
   return true
 }

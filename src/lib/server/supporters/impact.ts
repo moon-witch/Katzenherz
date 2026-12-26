@@ -50,7 +50,7 @@ export async function contributions(
   const rows = await sql<
     Payment[]
   >`select o.id,l.id as entry,l.amount,e.occurred booked,o.method,coalesce(a.name,c.title) as name,o.animal,g.contract is not null gift,c.slug
- from payment_orders o join ledger l on l.intent=o.id join local_provider_events e on e.id=l.event
+ from payment_orders o join ledger l on l.intent=o.id join payment_events e on e.id=l.event
  left join animals a on a.id=o.animal left join campaigns c on c.id=o.campaign left join gifts g on g.contract=o.id
  where o.payer=${payer} and l.accepted and l.currency='CHF' ${bounds}
  order by e.occurred desc,l.id desc`

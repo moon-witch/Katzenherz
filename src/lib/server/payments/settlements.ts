@@ -8,10 +8,11 @@ export async function scheduleChecks(sql: Sql) {
  on conflict(operation) do nothing`
 }
 
-export async function syncJournal(sql: Sql, secret?: string) {
+export async function syncJournal(sql: Sql, secret?: string, contract?: string) {
   const pending =
-    await sql`select id from local_provider_events where processed is null order by occurred,id`
+    await sql`select id from payment_events where processed is null and (${contract ?? null}::uuid is null or intent=${contract ?? null}) order by occurred,id`
   for (const row of pending) await reconcile(sql, row.id, secret)
+  return pending.length
 }
 
 // Use provider occurrence dates even when the booking arrives after midnight.
@@ -22,10 +23,10 @@ export async function report(sql: Sql, secret?: string) {
     await tx`select pg_advisory_xact_lock(20261221)`
     await tx`with evidence as (
  select (e.occurred at time zone 'Europe/Zurich')::date as day,e.reference,e.intent,
- case when e.account='kh-local' and e.currency='CHF' and e.result is distinct from 'duplicate'
+ case when e.recognized_account and e.currency='CHF' and e.result is distinct from 'duplicate'
  then case e.kind when 'paid' then e.amount when 'refund' then -e.amount else 0 end else 0 end as expected,
  coalesce(l.amount,0) booked,c.reason
- from local_provider_events e left join ledger l on l.event=e.id and l.accepted
+ from payment_events e left join ledger l on l.event=e.id and l.accepted
  left join payment_cases c on c.event=e.id
  ), days as (
  select day from evidence union select (now() at time zone 'Europe/Zurich')::date-1
