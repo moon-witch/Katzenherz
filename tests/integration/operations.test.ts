@@ -1,7 +1,7 @@
 import { afterAll, test, expect } from 'vitest'
 import postgres from 'postgres'
 import { local } from '../../ops/local/config'
-import { withKai, kaiSearch } from '../../src/lib/server/kai/operations'
+import { withKai, kaiSearch, kaiPreview } from '../../src/lib/server/kai/operations'
 import { searchCats } from '../../src/lib/server/supporters/audience'
 import { operationPath } from '../../src/lib/kai/operations'
 
@@ -36,6 +36,16 @@ test('Kai discovery, bounded manual parity, active direct sponsors and session r
   expect((await kaiSearch(locals, { ...input, below: 1 })).cats.some((c) => c.id === cat)).toBe(
     false,
   )
+  expect(
+    operationPath('Bereite für alle bisherigen Paten von Luna eine persönliche Nachricht vor.'),
+  ).toContain('name=Luna')
+  const before = await sql`select count(*) from notices`
+  expect(await kaiPreview(locals, { animal: cat })).toMatchObject({ active: 1, past: 0 })
+  await sql`update direct_sponsorships set ends=current_date-2 where donor=${donor}`
+  const preview = await kaiPreview(locals, { animal: cat })
+  expect(preview).toMatchObject({ active: 0, past: 1 })
+  expect(JSON.stringify(preview)).not.toContain('@')
+  expect(await sql`select count(*) from notices`).toEqual(before)
   await withKai(locals, async (client) => {
     expect((await client.listTools()).tools.map((t) => t.name)).toContain('search_cats')
     await sql`delete from elevated where session=${locals.sid!}`

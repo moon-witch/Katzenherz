@@ -23,7 +23,12 @@
 <p><a href={link('crete')}>Kreta</a> · <a href={link('athens')}>Athen</a></p>
 <div class="paper">
   {#each data.cats as cat (cat.id)}
-    <p><a href={root + cat.id}>{cat.name} · {cat.location}</a> · {cat.active} aktiv</p>
+    <p>
+      <a href={root + cat.id}>{cat.name} · {cat.location}</a> · {cat.active} aktiv ·
+      <a href={root + 'paten/nachricht?animal=' + cat.id + (data.kai ? '&kai=1' : '')}
+        >Dank vorbereiten</a
+      >
+    </p>
   {:else}
     <p>Keine passenden Profile.</p>
   {/each}

@@ -1,6 +1,6 @@
 import type { TransactionSql } from 'postgres'
 import { requireEditor } from '../auth/editor'
-import { searchInput, searchResult } from '../../kai/operations'
+import { previewInput, previewResult, searchInput, searchResult } from '../../kai/operations'
 
 // One row per member and animal, including claimed gifts and direct-to-online transitions.
 // Unlinked invitations have a donor identity until acceptance links their account.
@@ -23,5 +23,31 @@ export async function searchCats(locals: App.Locals, input: unknown) {
  order by active,name,l.name,a.id limit 26 offset ${offset}`
     await tx`insert into audit(actor,action,target,request)values(${actor},'search_cats',${region + ':' + below + ':' + offset},${locals.requestId})`
     return searchResult.parse({ cats: rows.slice(0, 25), more: rows.length > 25 })
+  })
+}
+
+export async function previewSponsors(locals: App.Locals, input: unknown) {
+  const { animal } = previewInput.parse(input)
+  return locals.db.$client.begin(async (tx) => {
+    const actor = await requireEditor(tx, locals)
+    const [row] = await tx`with people as (${audience(tx)}), recipients as
+ (select person,bool_or(active) active from people where animal=${animal} group by person)
+ select a.id,coalesce(a.name,'Mitfutter-Katze') name,l.name location,
+ (select count(*)::int from recipients where active) active,
+ (select count(*)::int from recipients where not active) past
+ from animals a join locations l on l.id=a."locationId" where a.id=${animal} and not a.memorial`
+    if (!row) throw Error('Profil nicht verfügbar')
+    await tx`insert into audit(actor,action,target,request)values(${actor},'preview_affected_sponsors',${animal},${locals.requestId})`
+    return previewResult.parse({
+      ...row,
+      draft:
+        'Hallo [Vorname],\n\nich möchte dir heute ganz persönlich für deine Unterstützung für ' +
+        row.name +
+        ' danken. Mit deiner Patenschaft hast du dazu beigetragen, dass wir uns in ' +
+        row.location +
+        ' um ' +
+        row.name +
+        ' kümmern können.\n\n[Hier eine persönliche Erinnerung ergänzen.]\n\nHerzliche Grüsse vom KatzenHerz-Team',
+    })
   })
 }

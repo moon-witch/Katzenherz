@@ -912,3 +912,9 @@ Wrote lifecycle regressions before extraction. A delayed result cannot replace t
 Kai handles the German region and sponsor threshold question locally and calls search_cats over an in-process MCP connection. The admin list has a direct route using the same authorized service. Each page contains at most 25 listed profiles, counts and opaque IDs. The query combines started member relationships with unlinked direct invitations and counts a switched person once. Audit records contain filters and the actor. Hosted writing and translation suggestions now use schema validation directly.
 
 Verified discovery, revoked elevation, manual parity, threshold boundaries and switched identity in 89 integration tests. Checks, lint and 59 units passed. The first Chromium run exposed the generic profile component taking precedence over the new static page. Corrected route ordering and reran the Kai journey successfully.
+
+### P2 14d · K3 drafts and previews
+
+Kai resolves the local request to a protected cat chooser. The editor selects an identity by name, location and ID. The preview tool and manual route use the same audience and distinguish former sponsors from current sponsors. They return only counts and a local editable template. Edits are temporary and the preview neither queues messages nor changes profiles. No recipient identity goes to a model.
+
+89 integration tests passed including active-to-former transitions, unchanged notice count and matching manual results. Lint and 59 units passed. Removed a deprecated template tag before the successful build and Chromium journey with two same-name cats in different locations.

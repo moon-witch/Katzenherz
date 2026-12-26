@@ -2,8 +2,8 @@ import { Client } from '@modelcontextprotocol/sdk/client/index.js'
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js'
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
 import { z } from 'zod'
-import { searchInput, searchResult } from '../../kai/operations'
-import { searchCats } from '../supporters/audience'
+import { previewInput, previewResult, searchInput, searchResult } from '../../kai/operations'
+import { previewSponsors, searchCats } from '../supporters/audience'
 
 // Request-scoped transport. No credentials in tool arguments or model context.
 export async function withKai<T>(locals: App.Locals, run: (client: Client) => Promise<T>) {
@@ -23,6 +23,15 @@ export async function withKai<T>(locals: App.Locals, run: (client: Client) => Pr
       structuredContent: await searchCats(locals, args),
     }),
   )
+  server.registerTool(
+    'preview_affected_sponsors',
+    {
+      description: 'Draft a thank-you with counts for current and former sponsors. No delivery.',
+      inputSchema: previewInput,
+      outputSchema: previewResult,
+    },
+    async (args) => ({ content: [], structuredContent: await previewSponsors(locals, args) }),
+  )
   try {
     await server.connect(a)
     await client.connect(b)
@@ -38,5 +47,15 @@ export async function kaiSearch(locals: App.Locals, input: z.infer<typeof search
       arguments: searchInput.parse(input),
     })
     return searchResult.parse(result.structuredContent)
+  })
+}
+
+export async function kaiPreview(locals: App.Locals, input: z.infer<typeof previewInput>) {
+  return withKai(locals, async (client) => {
+    const result = await client.callTool({
+      name: 'preview_affected_sponsors',
+      arguments: previewInput.parse(input),
+    })
+    return previewResult.parse(result.structuredContent)
   })
 }

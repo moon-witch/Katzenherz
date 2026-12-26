@@ -12,6 +12,10 @@ export const catSummary = z.strictObject({
 })
 export const searchResult = z.strictObject({ cats: z.array(catSummary).max(25), more: z.boolean() })
 export function operationPath(input: string) {
+  const draft = input.match(
+    /^bereite (?:für )?(?:alle )?bisherigen Pat(?:en|innen) von (.{1,80}?) eine persönliche Nachricht vor[.!?]?$/iu,
+  )
+  if (draft) return '/katzen/paten/nachricht?' + new URLSearchParams({ kai: '1', name: draft[1] })
   const place = input.match(/\b(Kreta|Athen)\b/i)
   const threshold = input.match(/weniger als (ein(?:en)?|zwei|drei|vier|fünf|\d+) Pat(?:en|innen)/i)
   if (!place || !threshold) return
@@ -26,3 +30,9 @@ export function operationPath(input: string) {
     below
   )
 }
+
+export const previewInput = z.strictObject({ animal: z.uuid() })
+export const previewResult = catSummary.extend({
+  past: z.int().nonnegative(),
+  draft: z.string().max(1200),
+})

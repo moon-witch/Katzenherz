@@ -518,6 +518,15 @@ test('Kai release widgets and protected transitions', async ({ page, browserName
     }
     await askKai('Welche Katzen auf Kreta haben momentan weniger als drei Paten?')
     await expect(panel.getByRole('heading', { name: 'Patenschaften · Kreta' })).toBeVisible()
+    await sql`insert into animals(name,sex,"locationId",listed) select 'LunaPilot','w',id,true from locations where name in ('Chania','Peristeri')`
+    await page.goto('/de/admin?assistant=1')
+    await askKai('Bereite für alle bisherigen Paten von LunaPilot eine persönliche Nachricht vor.')
+    await expect(
+      panel.getByText('Für welche Katze möchtest du die Nachricht vorbereiten?'),
+    ).toBeVisible()
+    await expect(panel.getByRole('link', { name: /LunaPilot ·/ })).toHaveCount(2)
+    await panel.getByRole('link', { name: 'LunaPilot · Chania' }).click()
+    await expect(panel.getByLabel('Nachricht als Vorlage')).toHaveValue(/LunaPilot/)
     await page.goto('/de/admin?assistant=1')
     await askKai('Galerie von Eros sortieren')
     await panel.getByRole('button', { name: /Eros · Chania/ }).click()
