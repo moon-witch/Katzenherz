@@ -15,7 +15,8 @@ export function launchMail(env: NodeJS.ProcessEnv, email: string) {
     !pass ||
     !z.email().safeParse(from).success ||
     !z.email().safeParse(email).success ||
-    email.endsWith('.test')
+    /\.test$/i.test(email) ||
+    /\.test$/i.test(from ?? '')
   )
     throw Error('Live mail configuration unavailable')
   return {

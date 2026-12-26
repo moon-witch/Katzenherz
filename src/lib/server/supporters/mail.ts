@@ -1,3 +1,4 @@
+import { launchMail } from '../auth/launch-mail'
 type Settings = {
   ORIGIN?: string
   SMTP_HOST?: string
@@ -28,4 +29,19 @@ export function mailpit(settings: Settings) {
     }
   }
   throw Error('Isolated Mailpit required')
+}
+
+export function deliveryMail(env: NodeJS.ProcessEnv, recipient: string) {
+  if (env.KH_STAGE === 'production') {
+    const binding = launchMail(env, recipient)
+    if (!binding || env.KH_MAIL_APPROVED !== 'yes') throw Error('Live delivery not configured')
+    return binding
+  }
+  return { transport: mailpit(env), from: 'KatzenHerz <mail@example.test>', to: recipient }
+}
+export function contactMail(env: NodeJS.ProcessEnv) {
+  return deliveryMail(
+    env,
+    env.KH_STAGE === 'production' ? (env.KH_CONTACT_INBOX ?? '') : 'contact@example.test',
+  )
 }

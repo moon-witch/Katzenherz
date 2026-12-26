@@ -1,4 +1,4 @@
-import { mailpit } from '$lib/server/supporters/mail'
+import { contactMail } from '$lib/server/supporters/mail'
 import { createHash } from 'node:crypto'
 import { createTransport } from 'nodemailer'
 import { env } from '$env/dynamic/private'
@@ -46,21 +46,18 @@ export const actions = {
     const [proof] = await sql`delete from throttle where key=${key} and expires>now() returning key`
     if (!proof) return fail(409, invalid)
     try {
-      await createTransport({
-        ...mailpit({
-          ORIGIN: locals.origin,
-          SMTP_HOST: env.SMTP_HOST,
-          SMTP_PORT: env.SMTP_PORT,
-          KH_STAGE: env.KH_STAGE,
-        }),
+      const binding = contactMail({ ...env, ORIGIN: locals.origin })
+      const sent = await createTransport({
+        ...binding.transport,
         connectionTimeout: 3000,
         socketTimeout: 5000,
       }).sendMail({
-        from: 'KatzenHerz <site@example.test>',
-        to: 'contact@example.test',
+        from: binding.from,
+        to: binding.to,
         subject: association[locals.locale].form[Number(values.topic)],
         text: [values.name, values.email, '', values.message].join('\n'),
       })
+      if (sent.accepted.length !== 1) throw Error('Contact not accepted')
     } catch {
       return fail(503, { ...invalid, state: 'failed' })
     }

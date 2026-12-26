@@ -1,4 +1,4 @@
-import { mailpit } from '../supporters/mail'
+import { deliveryMail } from '../supporters/mail'
 import { createHash, createHmac } from 'node:crypto'
 import { createTransport } from 'nodemailer'
 import type { Sql, TransactionSql } from 'postgres'
@@ -60,7 +60,6 @@ export async function claim(sql: Sql, user: string, id: string, token: string) {
 export async function sendInvitation(sql: Sql, key: string) {
   const [, id, generation] = key.split(':')
   const origin = process.env.ORIGIN
-  const smtp = mailpit(process.env)
   const token = invitation(id, generation)
   const [gift] = await sql`update gifts g set delivery=case when delivery='sending' then 'uncertain'
  when a.memorial or o.status<>'paid' or g.claimed is not null or (now() at time zone 'Europe/Zurich')::date>=g."endDay" then 'suppressed'
@@ -76,12 +75,13 @@ export async function sendInvitation(sql: Sql, key: string) {
         : 'Deine Geschenkpatenschaft'
   let state = 'uncertain'
   try {
+    const binding = deliveryMail(process.env, gift.email)
     const result = await createTransport({
-      ...smtp,
+      ...binding.transport,
       connectionTimeout: 5000,
       socketTimeout: 10000,
     }).sendMail({
-      from: 'KatzenHerz <mail@example.test>',
+      from: binding.from,
       to: gift.email,
       messageId: '<' + generation + '@example.test>',
       subject,

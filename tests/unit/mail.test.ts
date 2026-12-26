@@ -1,5 +1,5 @@
 import { test, expect } from 'vitest'
-import { mailpit } from '../../src/lib/server/supporters/mail'
+import { mailpit, contactMail, deliveryMail } from '../../src/lib/server/supporters/mail'
 const staging = {
   KH_STAGE: 'staging',
   ORIGIN: 'https://stage.example.test',
@@ -20,4 +20,28 @@ test('only staging HTTPS can use the internal sink', () => {
     { ORIGIN: 'https://stage.example.test/path' },
   ])
     expect(() => mailpit({ ...staging, ...change })).toThrow()
+})
+
+test('production destinations require explicit approval and an independent contact inbox', () => {
+  const env = {
+    KH_STAGE: 'production',
+    ORIGIN: 'https://www.katzenherz.ch',
+    KH_MAIL_HOST: 'smtp.example.org',
+    KH_MAIL_USER: 'test',
+    KH_MAIL_PASSWORD: 'dummy',
+    KH_MAIL_FROM: 'sender@example.org',
+    KH_CONTACT_INBOX: 'contact@example.org',
+    KH_MAIL_APPROVED: 'yes',
+  }
+  expect(contactMail(env).to).toBe('contact@example.org')
+  expect(deliveryMail(env, 'member@example.org').to).toBe('member@example.org')
+  expect(contactMail({ ...env, ...staging }).to).toBe('contact@example.test')
+  for (const change of [
+    { KH_MAIL_APPROVED: '' },
+    { KH_CONTACT_INBOX: '' },
+    { KH_CONTACT_INBOX: 'fake@example.TEST' },
+    { ORIGIN: 'https://elsewhere.example.org' },
+    { KH_MAIL_PASSWORD: '' },
+  ])
+    expect(() => contactMail({ ...env, ...change })).toThrow()
 })

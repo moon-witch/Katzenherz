@@ -3,6 +3,12 @@ x-live: &live
   profiles: [live]
   environment:
     KH_STAGE: production
+    KH_MAIL_FROM: ${KH_MAIL_FROM:?Set production sender}
+    KH_MAIL_HOST: ${KH_MAIL_HOST:?Set production server}
+    KH_MAIL_USER: ${KH_MAIL_USER:?Set production mailbox}
+    KH_MAIL_PASSWORD: ${KH_MAIL_PASSWORD:?Set production credential}
+    KH_CONTACT_INBOX: ${KH_CONTACT_INBOX:?Set the association inbox}
+    KH_MAIL_APPROVED: ${KH_MAIL_APPROVED:?Confirm mail readiness}
   volumes:
     - media-history:/media
   depends_on:

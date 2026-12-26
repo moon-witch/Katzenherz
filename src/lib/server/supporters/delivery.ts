@@ -1,4 +1,4 @@
-import { mailpit } from './mail'
+import { deliveryMail } from './mail'
 import { createTransport } from 'nodemailer'
 import type { Sql } from 'postgres'
 
@@ -26,7 +26,6 @@ const copy = {
   },
 }
 export async function deliver(sql: Sql, operation: string) {
-  const smtp = mailpit(process.env)
   const id = operation.slice('notice:'.length)
   // After an interrupted SMTP handoff there is no safe automatic replay.
   const message = await sql.begin(async (tx) => {
@@ -61,6 +60,7 @@ export async function deliver(sql: Sql, operation: string) {
     if (row?.state === 'sending')
       await tx`update notices set state='uncertain' where id=${id} and (sending_at is null or sending_at < now()-interval '45 seconds')`
     if (row?.state !== 'queued') return
+    if (row.allowed) row.binding = deliveryMail(process.env, row.email)
     if (row.allowed && ['answer', 'renewal', 'failure'].includes(row.purpose)) {
       const origin = new URL(process.env.ORIGIN ?? '')
       row.link =
@@ -123,14 +123,14 @@ export async function deliver(sql: Sql, operation: string) {
       el: 'Τοπική προσομοίωση · Χωρίς πραγματική χρέωση',
     }
     lines.push(
-      simulation[lang],
+      ...(process.env.KH_STAGE === 'production' ? [] : [simulation[lang]]),
       amount + ' · ' + message.method + ' · #' + message.target.slice(-8),
       due + ' (Europe/Zurich)',
     )
   }
   if (message.link) lines.push(message.link)
   const mail = createTransport({
-    ...smtp,
+    ...message.binding.transport,
     connectionTimeout: 5000,
     socketTimeout: 10000,
   })
@@ -138,8 +138,8 @@ export async function deliver(sql: Sql, operation: string) {
   try {
     const result = await mail.sendMail({
       messageId: '<' + id + '@example.test>',
-      from: 'KatzenHerz <mail@example.test>',
-      to: message.email,
+      from: message.binding.from,
+      to: message.binding.to,
       subject,
       text: lines.join('\n'),
     })

@@ -780,3 +780,9 @@ The local fresh database drill restored 143 profiles, 189 stories, five pages an
 Production is empty and the live profile is disabled. [Activation instructions](../ops/backup/README.md) cover the first live release. Daily verified PostgreSQL 17 base copies and continuous WAL archiving use a separate volume. New primary media writes preserve checksummed versions on private storage before publication. No production data was copied. The isolated Docker drill recovered a commit made after the full backup into a second PostgreSQL instance from archived WAL. An initial replication network denial led to using a shared private socket. All 72 integration tests and 56 unit tests, checks and lint passed, including damaged media detection and concurrent writes.
 
 **Post-launch task, release owner.** Add independent off-server retention and a restore rehearsal. The association chose local and Coolify source copies for now. A single server loss could still destroy all live records. The public source archive cannot recover private records.
+
+### 07c · Mail activation
+
+Contact, supporter notices and gift invitations now use the production mailbox binding only on the approved origin. Set KH_CONTACT_INBOX to the association contact destination. Configure the sender and relay in Coolify. Set KH_MAIL_APPROVED=yes only after mail acceptance checks. Missing settings stop production startup. The local and staging sinks remain isolated. Live provider acceptance remains a go-live check. No real messages were sent.
+
+All 72 integration tests, 57 unit tests, 20 Chromium and WebKit delivery and giving journeys, build, types and lint passed.
