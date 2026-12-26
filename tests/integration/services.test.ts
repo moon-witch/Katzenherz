@@ -6,6 +6,7 @@ import postgres from 'postgres'
 import { S3Client, GetObjectCommand, PutObjectCommand } from '@aws-sdk/client-s3'
 import { runNext, recoverInterrupted } from '../../src/lib/server/jobs'
 import { local } from '../../ops/local/config'
+if (!/\/kh_test_[a-f0-9]{32}$/.test(local.DATABASE_URL)) throw Error('Use pnpm integration')
 test('F5 Garage immutable fixture with range', async () => {
   const client = new S3Client({
     region: 'garage',
@@ -187,6 +188,24 @@ test('a worker without codecs leaves video unclaimed and still handles cancellat
     ).toHaveLength(1)
   } finally {
     await db`delete from jobs where operation=${media}`
+    await db.end()
+  }
+})
+
+import { retention } from '../../ops/checks/retention'
+test('retention inventory omits identifiers and preserves historical operation receipts', async () => {
+  const db = postgres(local.DATABASE_URL)
+  const key = crypto.randomUUID()
+  try {
+    await db`insert into jobs(operation,kind,done)values(${key},'probe','2000-01-01')`
+    const result = await retention(db)
+    expect(JSON.stringify(result)).not.toContain(key)
+    expect(result.find((row) => row.category === 'jobs')?.year_plus).toBeGreaterThanOrEqual(1)
+    for (const row of result) expect(row.recent + row.older + row.year_plus).toBe(row.total)
+    expect(
+      await db`insert into jobs(operation,kind)values(${key},'probe') on conflict do nothing returning id`,
+    ).toHaveLength(0)
+  } finally {
     await db.end()
   }
 })

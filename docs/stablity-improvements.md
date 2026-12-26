@@ -840,3 +840,7 @@ Migration 0053 introduces expiring ownership and per-source staging. The worker 
 The technical maintainer owns monthly dependency reviews. The release owner covers absence and escalates urgent vendor notices the same day. Record affected versions, decision, test evidence, rollback and a review deadline no later than the next monthly review for each exception. Include PostgreSQL, storage, FFmpeg and system packages alongside JavaScript, Node, authentication and CI. Dependabot proposes changes monthly. No automatic merging. Keep one independently reversible update per review.
 
 CI captures the dependency tree, lock hash, tool versions, actions and resolved Node base tag for 30 days. Save the actual deployed image digest and inventory with each release. Run node ops/checks/runtime.mjs locally. Verified Node 22.21.1 and pnpm 10.34.10, deliberate mismatches, frozen lock validation, dependency listing, production build smoke, type, lint and 58 unit tests. Verify the first hosted inventory and first dependency update in CI before relying on alerts.
+
+### P1 11b · Retention inventory
+
+See [monthly record review](../ops/retention.md) for roles, age definitions, protected records, approved temporary storage windows and decisions still open. Verified the read-only CLI locally. A synthetic year-old job remained protected against replay, its identifier was absent from the report and all age buckets reconciled. Passed 82 integration tests, 58 unit tests, type and lint. No general purge enabled.
