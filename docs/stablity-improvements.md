@@ -900,3 +900,9 @@ Verified duplicate names, renames, edited source, replacement covers and missing
 The guide chooses fields in a fixed order by task and uses live file, consent and checkbox state. Labels and DOM position no longer decide consent or visibility. Detailed edits and server form processing use the same sponsorship rule. Public model edits remain restricted by the shared dialog schema. Field constraints and final authorization stay with the existing form and domain validators.
 
 Checks, lint, 57 unit and 88 integration tests passed. Chromium passed Kai and both full editor journeys including moving and renaming the visibility control before hiding the profile.
+
+### P2 14b · T12
+
+ConversationJournal owns save coalescing through Recorder, revision-aware removal, restoration, abandonment and optional reload hints. ConversationJobs cancels and invalidates earlier requests when tasks change, history is restored or the editor leaves. Stored draft formats are unchanged.
+
+Wrote lifecycle regressions before extraction. A delayed result cannot replace the restored draft, failed saves prevent restoration and stale deletion skips file cleanup. Checks, lint, 59 units and six workspace browser cases passed across Chromium and WebKit.

@@ -30,7 +30,8 @@
   import { askOpenAI, sensitive, unavailable, type Suggestion } from '$lib/kai/dialog'
   import { sections, association } from '$lib/association'
   import { onDestroy } from 'svelte'
-  import { ChatStorage, Recorder, forget, ticket, type Ticket } from '$lib/kai/chatStorage'
+  import { ChatStorage } from '$lib/kai/chatStorage'
+  import { ConversationJobs, ConversationJournal } from '$lib/kai/lifecycle'
   import type { ChatRecord, Summary, Saved } from '$lib/kai/chatRecord'
   import ChatLine from '$lib/components/kai/ChatLine.svelte'
   import Thinking from '$lib/components/kai/Thinking.svelte'
@@ -199,15 +200,14 @@
     lines = $state<Message[]>([]),
     pinnedLines = $state<Message[]>([]),
     thinking = $state(false)
-  let controller: AbortController | undefined
-  onDestroy(() => controller?.abort())
+  const jobs = new ConversationJobs()
+  onDestroy(() => jobs.cancel())
   function cancel() {
-    controller?.abort()
-    controller = undefined
+    jobs.cancel()
     thinking = false
   }
   async function generate(input: string) {
-    const job = (controller = new AbortController())
+    const job = jobs.begin()
     message = ''
     mode = 'clarify'
     thinking = true
@@ -224,9 +224,9 @@
           history,
           focus: '',
         },
-        job.signal,
+        job,
       )
-      if (job.signal.aborted) return
+      if (!jobs.current(job)) return
       if (answer.intent === 'clarify') {
         lines.push({
           role: 'assistant',
@@ -236,12 +236,12 @@
       }
       choose(answer.intent, answer.subject || input, answer)
     } catch (e) {
-      if (!job.signal.aborted) {
+      if (jobs.current(job)) {
         message = e instanceof Error ? e.message : 'Bitte erneut versuchen.'
         mode = 'all'
       }
     } finally {
-      if (controller === job) cancel()
+      if (jobs.current(job)) cancel()
     }
   }
   let selected = $state<string[]>([])
@@ -297,8 +297,6 @@
     if (meaning && meaningArea && !event.composedPath().includes(meaningArea)) meaning = null
     if (help && helpArea && !event.composedPath().includes(helpArea)) help = null
   }
-  let writer: Recorder | undefined
-  let starter: Recorder | undefined
   let restore = $state.raw<ChatRecord>()
   let saved = $state('')
   let status = $derived(saved === 'Gespeichert' ? 'Chat gespeichert' : 'Chat wird gespeichert …')
@@ -309,22 +307,19 @@
   let completed = $derived(chats.filter((chat) => chat.done))
   let loading = $state(false)
   let transcript = $state.raw<ChatRecord>()
-  const storage = new ChatStorage(untrack(() => data.stamp))
-  function begin(ref: Ticket = ticket()) {
-    const journal = new Recorder(storage, ref, (status) => {
-      if (journal === writer || journal === starter) saved = status
-    })
-    return journal
-  }
+  const journal = new ConversationJournal(
+    new ChatStorage(untrack(() => data.stamp)),
+    (value) => (saved = value),
+  )
   function retain(record: ChatRecord, files: Record<string, File>) {
     untrack(() => {
-      if (!writer) writer = begin()
-      writer.put(record, files)
+      if (!journal.writer) journal.writer = journal.begin()
+      journal.writer.put(record, files)
     })
   }
   async function finishChat(discard: boolean, transcript?: Message[]) {
     ended = true
-    await writer?.finish(discard, transcript)
+    await journal.writer?.finish(discard, transcript)
   }
   $effect(() => {
     if (!['clarify', 'select', 'pages', 'all', 'start'].includes(mode) || (!lines.length && !text))
@@ -350,15 +345,11 @@
     }
     const state = JSON.parse(JSON.stringify(initial))
     untrack(() => {
-      starter ??= begin()
-      starter.put(state)
+      journal.starter ??= journal.begin()
+      journal.starter.put(state)
     })
   })
-  function flush() {
-    return Promise.all([writer?.flush(), starter?.flush()]).then(
-      (checks) => !checks.includes(false),
-    )
-  }
+  const flush = () => journal.flush()
   // Older chats can carry the route segment instead of a human-readable title.
   function historyTitle(title: string) {
     return (
@@ -375,7 +366,7 @@
     mode = 'history'
     try {
       if (!(await flush())) issue = 'Nicht alle Eingaben sind gesichert.'
-      chats = (await storage.list()).map((chat) => ({ ...chat, title: historyTitle(chat.title) }))
+      chats = (await journal.list()).map((chat) => ({ ...chat, title: historyTitle(chat.title) }))
       finished = !ongoing.length && completed.length > 0
     } catch {
       issue = 'Verlauf nicht erreichbar. Bitte Verbindung prüfen.'
@@ -385,25 +376,28 @@
   }
   async function resume(id: string) {
     if (loading || sending) return
+    cancel()
+    const job = jobs.begin()
     issue = ''
     loading = true
     try {
-      if (!(await flush())) {
+      const item = await journal.restore(id)
+      if (!jobs.current(job)) return
+      if (!item) {
         issue = 'Sichere zuerst deine Änderungen.'
         return
       }
-      const item = await storage.read(id)
       if (item.state.done) {
         transcript = item.state
         return
       }
-      if (writer?.ref.id === id && pinned) {
+      if (journal.writer?.ref.id === id && pinned) {
         mode = 'work'
         return
       }
       if (item.state.start) {
         const s = item.state.start
-        starter = begin({ id, revision: item.revision })
+        journal.starter = journal.begin({ id, revision: item.revision })
         lines = item.state.lines
         mode = s.mode
         intent = intents.find((i) => i === s.intent) ?? 'newCat'
@@ -431,16 +425,14 @@
     )
       return
     try {
-      const latest = await storage.read(chat.id)
-      await storage.remove(chat)
-      for (const file of Object.values(latest.state.files)) void forget(file).catch(() => {})
-      if (writer?.ref.id === chat.id) {
-        writer = undefined
+      await journal.remove(chat)
+      if (journal.writer?.ref.id === chat.id) {
+        journal.writer = undefined
         pinned = actual = ''
         locked = false
       }
-      if (starter?.ref.id === chat.id) {
-        starter = undefined
+      if (journal.starter?.ref.id === chat.id) {
+        journal.starter = undefined
         lines = []
         text = ''
       }
@@ -459,7 +451,7 @@
   )
   async function abandon(anchor: HTMLButtonElement) {
     const work = mode === 'work'
-    const session = work ? writer : starter
+    const session = work ? journal.writer : journal.starter
     if (
       !(await confirmAction(
         anchor,
@@ -470,15 +462,20 @@
       ))
     )
       return
-    if (!canStop || work !== (mode === 'work') || session !== (work ? writer : starter) || sending)
+    if (
+      !canStop ||
+      work !== (mode === 'work') ||
+      session !== (work ? journal.writer : journal.starter) ||
+      sending
+    )
       return
     stopping = true
     stopError = ''
     cancel()
     try {
-      await session?.abandon()
+      await journal.abandon(work)
       if (work) {
-        writer = undefined
+        journal.writer = undefined
         pinned = actual = subject = pendingPath = ''
         pinnedLines = []
         pinnedProposal = restore = undefined
@@ -500,17 +497,16 @@
   }
   function newSession() {
     cancel()
-    void starter?.flush()
-    starter = undefined
+    void journal.starter?.flush()
+    journal.starter = undefined
     text = query = message = ''
     lines = []
     proposal = undefined
     mode = 'start'
   }
   function switchTask(path: string, item?: Saved) {
-    void writer?.flush()
-    writer = item ? begin({ id: item.id, revision: item.revision }) : starter
-    starter = undefined
+    cancel()
+    journal.activate(item)
     restore = item?.state
     saved = ''
     text = ''
@@ -651,9 +647,9 @@
   function returnToChat() {
     if (locked || sending) return
     cancel()
-    void starter?.flush()
-    starter = writer
-    writer = undefined
+    void journal.starter?.flush()
+    journal.starter = journal.writer
+    journal.writer = undefined
     lines = pinnedLines.map((line) =>
       actual.startsWith('/beitraege') && line.role === 'user' && classify(line.text) === 'payment'
         ? { ...line, local: true }
@@ -758,36 +754,19 @@
     }
   }
   let restoring = false
-  const hint = 'kh-chat-resume'
   function leaving() {
-    void flush()
-    const active =
-      mode === 'work' ? writer : mode === 'history' || mode === 'queue' ? undefined : starter
-    try {
-      if (shown && active) sessionStorage.setItem(hint, active.ref.id)
-      else sessionStorage.removeItem(hint)
-    } catch {
-      /* Chat history remains available on the server. */
-    }
+    cancel()
+    journal.leave(mode, shown)
   }
   onMount(() => {
-    try {
-      const latest = sessionStorage.getItem(hint)
-      sessionStorage.removeItem(hint)
-      if (
-        latest &&
-        (performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming)?.type ===
-          'reload'
-      ) {
-        restoring = true
-        mode = 'history'
-        shown = true
-        void resume(latest).finally(() => {
-          restoring = false
-        })
-      }
-    } catch {
-      /* Browser storage is optional. */
+    const latest = journal.reload()
+    if (latest) {
+      restoring = true
+      mode = 'history'
+      shown = true
+      void resume(latest).finally(() => {
+        restoring = false
+      })
     }
     const mq = matchMedia('(max-width:999px)')
     const resize = () => {
@@ -863,6 +842,7 @@
     return () => anim.cancel()
   })
   function back() {
+    cancel()
     if (shown) {
       shown = false
       void tick().then(() => button?.focus({ preventScroll: true }))
