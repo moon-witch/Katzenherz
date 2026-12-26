@@ -683,7 +683,11 @@ Record the owner, linked finding IDs, approved policy decisions, implementation 
 | 05 | Member and admin | Verified locally. Recheck existing recognition and active direct donors before importing live data. |
 | 06 | Platform | Local worker checks verified. Rehearse SIGTERM draining and monitor queue age during the next controlled rollout. |
 | 07 | Delivery owner | Invitation recovery verified locally. Guest and member receipts verified in simulation. Live destination approval remains open. |
-| 08–11 and P2 | Roadmap owners above | Planned. Review at the next package handover. |
+| 08 | Donor team | Direct maintenance, gift continuation and annual review verified locally. Require Pascale’s sign-off and approved live destination. |
+| 09 | Editorial team | Identity, revisions, filters and import rehearsals verified. Review the separate production manifest at cutover. |
+| 10 | Editor and media teams | Offline capture, retry, cleanup and import interruption verified in isolation. Check installed devices at handover. |
+| 11 | Maintainer and association lead | Inventory and runbooks prepared. Confirm named operators, physical devices, retention decisions and hosted dependency review. |
+| P2 | Roadmap owners above | Planned. Review at the next package handover. |
 
 ## Implementation log
 
@@ -844,3 +848,9 @@ CI captures the dependency tree, lock hash, tool versions, actions and resolved 
 ### P1 11b · Retention inventory
 
 See [monthly record review](../ops/retention.md) for roles, age definitions, protected records, approved temporary storage windows and decisions still open. Verified the read-only CLI locally. A synthetic year-old job remained protected against replay, its identifier was absent from the report and all age buckets reconciled. Passed 82 integration tests, 58 unit tests, type and lint. No general purge enabled.
+
+### P1 11c · Handover and coverage
+
+[Editor handover](../ops/editor-handover.md) covers authorization, alternate credentials, inaccessible local notes, recovery and release evidence. On 26 December 2026 the automated replacement drill passed with virtual Chromium authenticators in 8.3 seconds. The broader editor journey passed in 2.3 minutes. No physical devices or live operators participated. Schedule the real rehearsal and confirm named operators before launch.
+
+Extended the direct donor test through annual review at 390, 820 and 1440 pixels. Verified member refusal, a read-only preview, explicit approval, one accepted submission to Mailpit and no second approval button. The approver is set for disposable tests only and defaults to empty in the validated production Compose overlay. Type, lint and all 58 unit tests passed.

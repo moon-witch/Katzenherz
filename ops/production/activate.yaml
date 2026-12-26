@@ -8,6 +8,8 @@ x-live: &live
     KH_MAIL_USER: ${KH_MAIL_USER:?Set production mailbox}
     KH_MAIL_PASSWORD: ${KH_MAIL_PASSWORD:?Set production credential}
     KH_CONTACT_INBOX: ${KH_CONTACT_INBOX:?Set the association inbox}
+    # Leave blank until the annual review has been signed off.
+    KH_STATEMENT_APPROVER: ${KH_STATEMENT_APPROVER:-}
     KH_MAIL_APPROVED: ${KH_MAIL_APPROVED:?Confirm mail readiness}
   volumes:
     - media-history:/media

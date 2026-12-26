@@ -152,6 +152,30 @@ test('Kai links a verified direct donor without charging and only switches after
     expect((await sql`select has_access(${user.id},${cat},null,now()) ok`)[0].ok).toBe(true)
     await donor.goto('/de-CH/mein-bereich/patenschaften')
     await expect(donor.locator('.direct')).toContainText('Auf Onlinezahlung umgestellt')
+    const year = '/de/admin/beitraege/jahresabschluss?year=2023'
+    expect((await donor.request.get(year)).status()).toBe(403)
+    await page.goto(year)
+    const review = page
+      .locator('section')
+      .filter({ has: page.getByRole('heading', { name: new RegExp(email) }) })
+      .last()
+    await expect(review).toContainText('Überweisung')
+    await expect(review).toContainText(/44[.,]50/)
+    for (const width of [390, 820, 1440]) {
+      await page.setViewportSize({ width, height: 900 })
+      expect(await review.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThan(3)
+      await page.screenshot({ path: info.outputPath('year-' + width + '.png') })
+    }
+    const records = () => sql`select state from annual_statements where recipient=${email}`
+    expect(await records()).toHaveLength(0)
+    await review.locator('[name=approve]').check()
+    await review.getByRole('button', { name: 'Freigeben und per E-Mail senden' }).click()
+    await expect(page.getByText('Für den Versand vorgemerkt.')).toBeVisible()
+    execFileSync('pnpm', ['worker', '--drain'], { stdio: 'pipe' })
+    expect(Array.from(await records())).toEqual([{ state: 'accepted' }])
+    await page.reload()
+    await expect(review).toContainText('Vom Mailserver angenommen')
+    await expect(review.locator('[name=approve]')).toHaveCount(0)
   } finally {
     await sql.end()
     await donor.close()
