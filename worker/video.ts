@@ -97,8 +97,17 @@ async function convert(source: Buffer) {
       return null
     return { clip, poster, duration }
   } catch (e) {
-    if (e instanceof Error && 'code' in e && e.code === 'ENOENT') throw e
-    return null
+    if (
+      e instanceof Error &&
+      'stderr' in e &&
+      'code' in e &&
+      typeof e.code === 'number' &&
+      /invalid data found|moov atom not found|matches no streams|invalid nal unit|error while decoding|ebml header parsing failed/i.test(
+        String(e.stderr),
+      )
+    )
+      return null
+    throw e
   } finally {
     await rm(cwd, { recursive: true, force: true })
   }
@@ -107,27 +116,46 @@ async function convert(source: Buffer) {
 export async function processVideo(
   sql: Sql,
   operation: string,
-  media: ReturnType<typeof storage>,
+  media: Pick<ReturnType<typeof storage>, 'videoSource' | 'storeClip'>,
   signal: AbortSignal,
+  transcode = convert,
 ) {
   const video = operation.slice('video:'.length)
   const [row] =
-    await sql`select "videoChecksum" as checksum from supporter_updates where video=${video} and playback is null and not rejected and published is null`
+    await sql`select "videoChecksum" as checksum from supporter_updates where video=${video} and playback is null and not rejected and published is null and discarded is null`
   if (!row) return
 
   const source = Buffer.from(await media.videoSource(video))
   signal.throwIfAborted()
-  const result =
-    createHash('sha256').update(source).digest('hex') === row.checksum
-      ? await convert(source)
-      : null
+  if (createHash('sha256').update(source).digest('hex') !== row.checksum)
+    throw Error('Stored video checksum mismatch')
+  const result = await transcode(source)
   signal.throwIfAborted()
   if (!result) {
-    await sql`update supporter_updates set rejected=true where video=${video} and playback is null and published is null`
+    await sql`update supporter_updates set rejected=true where video=${video} and playback is null and published is null and discarded is null`
     return
   }
   const id = crypto.randomUUID()
+  await sql`insert into clip_staging(id)values(${id})`
   await media.storeClip(id, result.clip, result.poster)
   signal.throwIfAborted()
-  await sql`update supporter_updates set playback=${id},duration=${result.duration},bytes=${result.clip.length},version=gen_random_uuid() where video=${video} and playback is null and not rejected and published is null`
+  await sql.begin(async (tx) => {
+    const [stage] =
+      await tx`select id from clip_staging where id=${id} and cleanup is null for update`
+    if (!stage) throw Error('Clip expired')
+    const [attached] =
+      await tx`update supporter_updates set playback=${id},duration=${result.duration},bytes=${result.clip.length},version=gen_random_uuid()
+    where video=${video} and "videoChecksum"=${row.checksum} and playback is null and not rejected and published is null and discarded is null returning id`
+    if (attached) await tx`delete from clip_staging where id=${id}`
+  })
+}
+
+export async function expireClips(sql: Sql, media: Pick<ReturnType<typeof storage>, 'eraseClip'>) {
+  const rows =
+    await sql`with candidates as (select id from clip_staging s where due<=now() and not exists(select from supporter_updates where playback=s.id) order by due limit 5 for update skip locked)
+ update clip_staging s set cleanup=gen_random_uuid(),due=now()+interval '1 hour' from candidates c where c.id=s.id returning s.id,s.cleanup`
+  for (const row of rows) {
+    await media.eraseClip(row.id)
+    await sql`delete from clip_staging where id=${row.id} and cleanup=${row.cleanup}`
+  }
 }

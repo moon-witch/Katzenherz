@@ -822,3 +822,7 @@ Snapshot text, files and revision before storage permission. A delayed response 
 ### P1 10b · Independent transfer cleanup
 
 Migration 0051 adds expiring cleanup ownership, retry time and failure count. The API rejects attempts to resume retired multipart keys while completed draft receipts remain readable. After five failures inspect storage access and the affected rows, then reset failures and retry_at after repair. The six-transfer test held the oldest back, acquired a fresh row lock during storage access and cleared the remaining five. All 77 integration checks, 57 unit tests, type, lint and populated recovery passed.
+
+### P1 10c · Recoverable video output
+
+Migration 0052 records output IDs before either write. A successful conditional attachment retires the stage. An interrupted or superseded output becomes eligible after 24 hours, with a playback reference check and repeatable storage deletion. Timeout, checksum disagreement and infrastructure faults go through the bounded job retry path. Recognized invalid input and duration violations remain visible as rejected. Passed 79 integration checks (including invalid bytes, injected timeout, failed output, discarded draft and preserved playback), populated recovery, 57 unit tests, type and lint.

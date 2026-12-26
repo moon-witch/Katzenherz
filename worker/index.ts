@@ -5,7 +5,7 @@ import { storage } from '../src/lib/server/media/storage'
 import { multipart } from '../src/lib/server/media/multipart'
 import { writeFile } from 'node:fs/promises'
 import { scheduleOverdue, scheduleRenewals } from '../src/lib/server/payments/renewals'
-import { processVideo } from './video'
+import { processVideo, expireClips } from './video'
 import { requestCancellation } from '../src/lib/server/payments/payments'
 import { sendInvitation } from '../src/lib/server/payments/gifts'
 import { report, scheduleChecks, syncJournal } from '../src/lib/server/payments/settlements'
@@ -69,6 +69,7 @@ async function schedule() {
 
   if (!cleaning)
     cleaning = expireTransfers(sql, uploads)
+      .then(() => expireClips(sql, media))
       .catch(() => console.warn('Staged upload cleanup deferred'))
       .finally(() => {
         cleaning = undefined
