@@ -687,7 +687,9 @@ Record the owner, linked finding IDs, approved policy decisions, implementation 
 | 09 | Editorial team | Identity, revisions, filters and import rehearsals verified. Review the separate production manifest at cutover. |
 | 10 | Editor and media teams | Offline capture, retry, cleanup and import interruption verified in isolation. Check installed devices at handover. |
 | 11 | Maintainer and association lead | Inventory and runbooks prepared. Confirm named operators, physical devices, retention decisions and hosted dependency review. |
-| P2 | Roadmap owners above | Planned. Review at the next package handover. |
+| 12 | Data and payments | Verified locally. Compare incremental and forced settlement on provider sandbox volumes before collection. |
+| 13 | Public site and editorial team | Verified locally. Check curated IDs against the final production archive and watch revision query cost as the catalogue grows. |
+| 14 | Admin team | Verified locally for the three MCP pilot operations. Require a separate approval design and new evidence before expanding delivery scope. |
 
 ## Implementation log
 
@@ -928,3 +930,20 @@ Verified session change, revocation after review, recipient edit without a versi
 ### P2 14f · K3 planner parity
 
 The weekly update planner assembled its candidates from online payments and gifts only. It now includes started direct terms, groups by member and animal and applies the same current access check as the sponsor search. Unlinked invitations have no member inbox and remain outside the planner. Verified an active linked donor appears once and leaves the plan after expiry. Passed type checks, lint, 59 units, 91 integrations and the populated upgrade, restore and re-upgrade rehearsal.
+
+### P2 exit measurements and recovery
+
+Compared the pre-P2 service implementations at `30ce8c4` on the same disposable migrated PostgreSQL database as the updated services. Used the 101-payment tied-date fixture in [payments.test.ts](../tests/integration/payments.test.ts), without a linked direct donor. Counted PostgreSQL client statements, measured UTF-8 bytes from JSON serialization and took the median of 11 sequential calls after one warm-up per variant. These times describe a local sample. They exclude network and browser rendering.
+
+| Service | Statements before → after | JSON bytes before → after | Median elapsed before → after |
+| --- | --- | --- | --- |
+| Member financial overview | 6 → 3 | 25,067 → 88 | 2.67 ms → 1.30 ms |
+| Unchanged settlement run | 5 → 6 | No response body | 2.39 ms → 1.71 ms |
+
+The overview retained the CHF 1,515 total. Details remain reachable on the paged billing screen. Settlement adds a verification check and limits routine writes to affected dates and yesterday. A first run or weekly full scan costs more. The regression for late evidence compares complete results separately. Contribution terms retain the original amount after changing the next payment. Moving and renaming controls still produces a hidden, unavailable draft and leaves the published record unchanged pending approval.
+
+**Recovery.** For a reporting mismatch, retain evidence, run the existing forced verification path and compare per-day issues before relying on the report. Refresh a stale public list from the nearest remaining entry. Correct curated copy by archive ID and locale through a forward migration. For Kai failures, open the underlying editor task directly. Restore saved work through Chats. Before retrying an interrupted invitation, reconcile the original message ID in the protected delivery review. An unresolved handoff stays pending review. Never retry by deleting the attempt.
+
+### P2 verification · 26 December 2026
+
+All 80 cases in the configured browser suite passed across the supported project matrix. This included six workspace cases, one direct migration, one Kai journey, two editor cases and 70 site cases. After planner parity landed, rebuilt and reran the affected Chromium Kai journey successfully. Final checks passed with 59 unit tests, 91 integration tests, lint, type checks and the populated recovery drill. Build warnings include deprecated template syntax in the generated SvelteKit root. Track this with framework upgrades. No staging, live payment or production mail operations formed part of this verification.
