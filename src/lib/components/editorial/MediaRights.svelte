@@ -34,6 +34,7 @@
         (changed instanceof HTMLSelectElement && changed.name === 'recipient')
       )
         box.checked = false
+      box.dataset.needsConsent = String(needed)
       box.labels![0].hidden = !needed
       box.required = needed && mandatory
     }

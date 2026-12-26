@@ -1,4 +1,12 @@
 <script lang="ts">
+  import { sponsorshipAvailable } from '$lib/profile'
+  function syncVisibility(event: Event) {
+    const box = event.target as HTMLInputElement
+    const other = box.form?.elements.namedItem(box.name === 'listed' ? 'available' : 'listed')
+    if (!(other instanceof HTMLInputElement)) return
+    const [listed, available] = box.name === 'listed' ? [box, other] : [other, box]
+    available.checked = sponsorshipAvailable(listed.checked, available.checked)
+  }
   import IdHint from '$lib/components/common/IdHint.svelte'
   import ConfirmButton from '$lib/components/common/ConfirmButton.svelte'
   import MediaRights from '$lib/components/editorial/MediaRights.svelte'
@@ -261,10 +269,16 @@
             confirmed={p.rights}
           />
           <label
-            ><input type="checkbox" name="listed" checked={p.listed} /> Öffentlich sichtbar</label
+            ><input type="checkbox" name="listed" onchange={syncVisibility} checked={p.listed} /> Öffentlich
+            sichtbar</label
           >
           <label
-            ><input type="checkbox" name="available" checked={p.available} /> Patenschaft möglich</label
+            ><input
+              type="checkbox"
+              name="available"
+              onchange={syncVisibility}
+              checked={p.available}
+            /> Patenschaft möglich</label
           >
           <FieldTranslations
             >{#snippet fields(lang)}

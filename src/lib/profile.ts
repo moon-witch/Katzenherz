@@ -86,6 +86,9 @@ export const blank: Profile = {
   listed: true,
   available: false,
 }
+export function sponsorshipAvailable(listed: boolean, requested: boolean) {
+  return listed && requested
+}
 export function ready(p: Profile) {
   return profileIssues(p).length === 0
 }
@@ -97,7 +100,7 @@ export function profileIssues(p: Profile) {
   if (!p.placeholder && !p.alt) issues.push('Ergänze den Alternativtext zum Titelbild.')
   if ((!p.placeholder || p.gallery?.length) && !p.rights)
     issues.push('Bestätige die Nutzungsrechte für die Fotos.')
-  if (!p.listed && p.available)
+  if (p.available !== sponsorshipAvailable(p.listed, p.available))
     issues.push('Blende das Profil ein oder deaktiviere „Patenschaft möglich“.')
   const names = { 'de-CH': 'Deutsch (Schweiz)', en: 'Englisch', el: 'Griechisch' }
   for (const lang of alternatives) {

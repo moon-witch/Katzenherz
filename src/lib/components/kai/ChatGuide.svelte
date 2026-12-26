@@ -201,7 +201,7 @@
     select(next)
   }
   function record(f: Entry) {
-    if (f.name === 'listed' && valueOf(f) === 'Nein' && field('available')) {
+    if (f.name === 'listed' && f instanceof HTMLInputElement && !f.checked && field('available')) {
       assign(field('available')!, 'no')
       completed.push('available')
     }

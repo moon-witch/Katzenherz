@@ -2,7 +2,7 @@ import { error, fail, redirect, isHttpError } from '@sveltejs/kit'
 import { z } from 'zod'
 import { deletionBlock, eraseProfile } from '$lib/server/animals/profileDeletion'
 import { profileOptions } from '$lib/server/animals/profileOptions'
-import { blank, profile, translationsFrom } from '$lib/profile'
+import { blank, profile, translationsFrom, sponsorshipAvailable } from '$lib/profile'
 import {
   Conflict,
   workingCopy,
@@ -108,10 +108,9 @@ export const actions = {
     const parsed = profile.safeParse({
       ...Object.fromEntries(data),
       gallery: undefined,
+      available: sponsorshipAvailable(data.has('listed'), data.has('available')),
       translations: translationsFrom(data),
-      ...Object.fromEntries(
-        ['care', 'colony', 'rights', 'listed', 'available'].map((k) => [k, data.has(k)]),
-      ),
+      ...Object.fromEntries(['care', 'colony', 'rights', 'listed'].map((k) => [k, data.has(k)])),
     })
     if (!parsed.success) return fail(400, { message: 'Bitte Standort und Profilfelder prüfen.' })
     const file = data.get('photo')

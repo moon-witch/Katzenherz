@@ -759,8 +759,14 @@ test('W1 D2 V4 D8 D3 D7 S1 S3 profile → favourite → sponsorship → private 
     farewell(page, other, visitor, animal, capture))
   for (const path of edits.slice(1)) {
     await openTask(page, path)
+    await page.locator('[name=listed]').evaluate((el) => {
+      const label = el.closest('label')!
+      label.lastChild!.textContent = 'Profil anzeigen'
+      label.parentElement!.append(label)
+    })
+    await page.locator('[name=available]').check()
     await page.locator('[name=listed]').uncheck()
-    await page.locator('[name=available]').uncheck()
+    await expect(page.locator('[name=available]')).not.toBeChecked()
     await expect(page.locator('[name=rights]')).toBeHidden()
     await page.getByText('Entwurf speichern und prüfen').click()
     await review(page)

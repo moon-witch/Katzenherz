@@ -21,7 +21,7 @@ export function scopeFor(path: string): PublicKind {
   return 'clarify'
 }
 
-const questions: Record<string, string> = {
+const questions = {
   name: 'Wie heisst die Katze?',
   location: 'Welchen Ort soll ich angeben?',
   personality: 'Was macht die Katze besonders?',
@@ -53,7 +53,7 @@ const questions: Record<string, string> = {
   birth: 'Ist das Geburtsdatum bekannt?',
 }
 export function question(field: Entry) {
-  return questions[field.name] ?? 'Welche Angabe passt hier?'
+  return (questions as Record<string, string>)[field.name] ?? 'Welche Angabe passt hier?'
 }
 export function label(field: Entry) {
   const prefix = field.name.match(/^(en|el|de-CH)-/)?.[1]
@@ -80,45 +80,35 @@ export function assign(field: Entry, value: string) {
   field.dispatchEvent(new Event('input', { bubbles: true }))
   field.dispatchEvent(new Event('change', { bubbles: true }))
 }
+const media = ['photo', 'alt', 'rights'] as const
+const cat = ['name', 'location', 'story', ...media, 'listed', 'available'] as const
+export const workflows = {
+  newCat: cat,
+  profile: cat,
+  story: ['title', 'story', 'location', 'byline', 'source', ...media],
+  campaign: ['title', 'purpose', 'source', 'target', 'day', ...media],
+  page: ['field0', 'field1', 'field2', 'field3'],
+  clarify: ['recipient', 'message', 'story', 'photo', 'de-videoAlt', 'transcript', 'alt', 'rights'],
+} as const satisfies Record<PublicKind, readonly (keyof typeof questions | 'de-videoAlt')[]>
 export function steps(fields: Entry[], kind: PublicKind, hasPhoto: boolean) {
-  const selectedFile = (key: string) =>
-    fields.find((f) => f.name === key && f instanceof HTMLInputElement && f.files?.length)
-  const hasMedia =
-    hasPhoto ||
-    fields.some((f) => f.name === 'photo' && f instanceof HTMLInputElement && f.checked) ||
-    selectedFile('photo') ||
-    selectedFile('camera') ||
-    selectedFile('video')
-  const important = [
-    'recipient',
-    'message',
-    'name',
-    'location',
-    'title',
-    'purpose',
-    'story',
-    'byline',
-    'source',
-    'target',
-    'day',
-    'photo',
-    'alt',
-    'rights',
-    'listed',
-    'available',
-  ]
-  return fields
-    .filter((f) => {
-      if (f.name === 'alt') return !!hasMedia
-      if (f.name === 'rights') return !f.labels?.[0]?.hidden
-      if (f.name === 'transcript') return !!selectedFile('video')
-      if (f.name === 'de-videoAlt')
-        return !!(selectedFile('video') && (selectedFile('photo') || selectedFile('camera')))
-      if (f.name === 'photo') return !hasPhoto
-      if (f.name === 'location' && kind === 'story') return true
-      return f.required || important.includes(f.name)
-    })
-    .sort((a, b) => important.indexOf(a.name) - important.indexOf(b.name))
+  const entries = new Map(fields.map((f) => [f.name, f]))
+  const selected = (key: string) => {
+    const f = entries.get(key)
+    return f instanceof HTMLInputElement && !!(f.files?.length || f.checked)
+  }
+  const image = selected('photo') || selected('camera')
+  const video = selected('video')
+  return workflows[kind].flatMap((key) => {
+    const f = entries.get(key)
+    if (!f) return []
+    if (key === 'rights' && f.dataset.needsConsent !== 'true') return []
+    if (key === 'photo' && hasPhoto) return []
+    if (key === 'alt' && !(image || video || hasPhoto)) return []
+    if (key === 'transcript' && !video) return []
+    if (key === 'de-videoAlt' && !(image && video)) return []
+    if (key === 'available' && !selected('listed')) return []
+    return [f]
+  })
 }
 
 export function fieldHelp(name: string) {

@@ -894,3 +894,9 @@ An early refresh race in Chromium led to deferring the reset through navigation.
 Migration 0055 stores 96 short introductions and three leads by archive identity and locale. Original source text guards editorial overrides. New copy and unapproved translations use normal fallbacks. The home cover alternative follows the original animal and eligible photo. The seed can run before archive import.
 
 Verified duplicate names, renames, edited source, replacement covers and missing translations. The populated recovery drill, 88 integration tests, 57 unit tests, checks, lint and four Chromium and WebKit journey cases passed. Applied locally.
+
+### P2 14a · K1 and K2
+
+The guide chooses fields in a fixed order by task and uses live file, consent and checkbox state. Labels and DOM position no longer decide consent or visibility. Detailed edits and server form processing use the same sponsorship rule. Public model edits remain restricted by the shared dialog schema. Field constraints and final authorization stay with the existing form and domain validators.
+
+Checks, lint, 57 unit and 88 integration tests passed. Chromium passed Kai and both full editor journeys including moving and renaming the visibility control before hiding the profile.
