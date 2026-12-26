@@ -14,7 +14,7 @@ export function inventory(node, manager) {
   )
     throw Error('Node engine floor and type declarations must match .node-version')
   const bases = [
-    ...docker.matchAll(/^FROM (\S+)/gm),
+    ...docker.matchAll(/^FROM (?!base AS build$)(\S+)/gm),
     ...read('ops/backup/image.mjs').matchAll(/FROM (node:\S+)/g),
   ].map((m) => m[1])
   if (
@@ -40,7 +40,7 @@ export function inventory(node, manager) {
     manager,
     bases,
     lock: createHash('sha256').update(read('pnpm-lock.yaml')).digest('hex'),
-    actions: Array.from(ci.matchAll(/uses: (\S+)/g), (m) => m[1]),
+    actions: [...new Set(Array.from(ci.matchAll(/uses: (\S+)/g), (m) => m[1]))],
   }
 }
 if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) {

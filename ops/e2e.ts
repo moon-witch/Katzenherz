@@ -25,26 +25,48 @@ async function run(command: string[]) {
 
 const args = process.argv.slice(2)
 const browser = ['exec', 'playwright', 'test']
-try {
-  if (args[0] === 'integration') {
-    await run(['exec', 'vitest', 'run', 'tests/integration', '--no-file-parallelism'])
-  } else if (args.length) {
-    await run([...browser, ...args])
-  } else {
-    // Fail before creating test data when the editor video fixture cannot run.
-    checkVideo(true)
-    // Workspace needs the original sponsorships and a fresh editor writing budget.
-    // Keep its artifacts when Playwright clears the next run's output directory.
-    await run([...browser, 'workspace.spec.ts', '--output=test-results/workspace'])
-    await run([...browser, 'direct.spec.ts', '--project=chromium', '--output=test-results/direct'])
-    await run([...browser, 'kai.spec.ts', '--project=chromium', '--output=test-results/kai'])
-    await run([...browser, 'editor.spec.ts', '--project=chromium', '--output=test-results/editor'])
+// Each invocation gets its own database. The workspace also launches WebKit
+// from Chromium. Keep it separate from tests that consume editor write budgets.
+const suites = {
+  workspace: ['workspace', 'direct', 'kai'],
+  editor: ['editor'],
+  chromium: ['site-chromium'],
+  webkit: ['site-webkit'],
+}
+const dedicated = [...suites.workspace, ...suites.editor]
+async function suite(name: string) {
+  const output = '--output=test-results/' + name
+  if (name.startsWith('site')) {
+    const project = name === 'site' ? [] : ['--project=' + name.slice(5)]
     await run([
       ...browser,
       '--grep-invert',
-      '(workspace|kai|direct|editor).spec.ts',
-      '--output=test-results/site',
+      '(' + dedicated.join('|') + ')\\.spec\\.ts',
+      ...project,
+      output,
     ])
+  } else {
+    await run([
+      ...browser,
+      name + '.spec.ts',
+      ...(name === 'workspace' ? [] : ['--project=chromium']),
+      output,
+    ])
+  }
+}
+try {
+  if (args[0] === 'integration') {
+    await run(['exec', 'vitest', 'run', 'tests/integration', '--no-file-parallelism'])
+  } else if (args[0] === '--suite') {
+    const key = args[1] as keyof typeof suites
+    if (args.length !== 2 || !Object.hasOwn(suites, key)) throw Error('Unknown browser suite')
+    if (key === 'editor') checkVideo(true)
+    for (const name of suites[key]) await suite(name)
+  } else if (args.length) {
+    await run([...browser, ...args])
+  } else {
+    checkVideo(true)
+    for (const name of [...dedicated, 'site']) await suite(name)
   }
 } finally {
   await db.end()
