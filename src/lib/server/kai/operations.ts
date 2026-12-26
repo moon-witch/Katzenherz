@@ -1,3 +1,10 @@
+import {
+  approved,
+  receipt,
+  executeInvitation,
+  type Delivery,
+  type Approval,
+} from '../supporters/approvedInvitation'
 import { Client } from '@modelcontextprotocol/sdk/client/index.js'
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js'
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
@@ -6,7 +13,11 @@ import { previewInput, previewResult, searchInput, searchResult } from '../../ka
 import { previewSponsors, searchCats } from '../supporters/audience'
 
 // Request-scoped transport. No credentials in tool arguments or model context.
-export async function withKai<T>(locals: App.Locals, run: (client: Client) => Promise<T>) {
+async function connect<T>(
+  locals: App.Locals,
+  run: (client: Client) => Promise<T>,
+  delivery?: Delivery,
+) {
   const identity = { name: 'katzenherz-editor', version: '1.0.0' }
   const server = new McpServer(identity)
   const client = new Client(identity)
@@ -32,6 +43,20 @@ export async function withKai<T>(locals: App.Locals, run: (client: Client) => Pr
     },
     async (args) => ({ content: [], structuredContent: await previewSponsors(locals, args) }),
   )
+  if (delivery)
+    server.registerTool(
+      'send_reviewed_invitation',
+      {
+        description: 'Submit one explicitly approved donor invitation',
+        inputSchema: approved,
+        outputSchema: receipt,
+      },
+      async (args) => {
+        const result = await executeInvitation(locals, args, delivery)
+        if (!result) return { isError: true, content: [{ type: 'text', text: 'Review expired' }] }
+        return { content: [], structuredContent: result }
+      },
+    )
   try {
     await server.connect(a)
     await client.connect(b)
@@ -58,4 +83,23 @@ export async function kaiPreview(locals: App.Locals, input: z.infer<typeof previ
     })
     return previewResult.parse(result.structuredContent)
   })
+}
+
+export function withKai<T>(locals: App.Locals, run: (client: Client) => Promise<T>) {
+  return connect(locals, run)
+}
+// Only the confirmed form action supplies the delivery capability.
+export function kaiInvite(locals: App.Locals, input: Approval, deliver: Delivery) {
+  return connect(
+    locals,
+    async (client) => {
+      const result = await client.callTool({
+        name: 'send_reviewed_invitation',
+        arguments: approved.parse(input),
+      })
+      if (result.isError) return
+      return receipt.parse(result.structuredContent)
+    },
+    deliver,
+  )
 }

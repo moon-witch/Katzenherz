@@ -432,6 +432,10 @@
   <form method="post" action="?/change">
     <input type="hidden" name="version" value={person.version} />
     <input type="hidden" name="op" value={op} />
+    {#if op === 'invite'}
+      <input type="hidden" name="proof" value={data.proof} />
+      {#if data.assistant}<input type="hidden" name="kai" value="yes" />{/if}
+    {/if}
     {#if animal}<input type="hidden" name="animal" value={animal} />{/if}
     <label class="confirm"
       ><input type="checkbox" required name="confirm" value="yes" />{op === 'invite'

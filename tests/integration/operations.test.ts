@@ -1,7 +1,12 @@
+import { record } from '../../src/lib/server/supporters/direct'
+import {
+  invitationProof,
+  executeInvitation,
+} from '../../src/lib/server/supporters/approvedInvitation'
 import { afterAll, test, expect } from 'vitest'
 import postgres from 'postgres'
 import { local } from '../../ops/local/config'
-import { withKai, kaiSearch, kaiPreview } from '../../src/lib/server/kai/operations'
+import { withKai, kaiSearch, kaiPreview, kaiInvite } from '../../src/lib/server/kai/operations'
 import { searchCats } from '../../src/lib/server/supporters/audience'
 import { operationPath } from '../../src/lib/kai/operations'
 
@@ -51,4 +56,58 @@ test('Kai discovery, bounded manual parity, active direct sponsors and session r
     await sql`delete from elevated where session=${locals.sid!}`
     expect((await client.callTool({ name: 'search_cats', arguments: input })).isError).toBe(true)
   })
+})
+async function reviewed(locals: App.Locals) {
+  const [{ id }] =
+    await sql`insert into direct_donors(email,name,language,address,phone,history) values(${uuid() + '@example.test'},'Example','de','','','[]') returning id`
+  const row = (await record(sql, id))!
+  return {
+    id,
+    input: { version: row.version, proof: invitationProof(locals, row), confirm: 'yes' as const },
+  }
+}
+test('only a reviewed session may send one invitation, even across concurrent interfaces', async () => {
+  const locals = await editor()
+  const { input, id } = await reviewed(locals)
+  let sent = 0
+  const send = async () => {
+    sent++
+    return { accepted: ['fixture'] }
+  }
+  await withKai(locals, async (client) => {
+    expect((await client.listTools()).tools.map((t) => t.name)).not.toContain(
+      'send_reviewed_invitation',
+    )
+  })
+  expect(await kaiInvite(await editor(), input, send)).toBeUndefined()
+  const results = await Promise.all([
+    kaiInvite(locals, input, send),
+    executeInvitation(locals, input, send),
+  ])
+  expect(results[0]?.attempt).toBeTruthy()
+  expect(results[0]?.attempt).toEqual(results[1]?.attempt)
+  expect(await kaiInvite(locals, input, send)).toMatchObject({ donor: id, outcome: 'accepted' })
+  expect(sent).toBe(1)
+  expect(
+    await sql`select from audit where request=${input.version} and actor=${locals.editor!} and target=${id} and action='direct-sent'`,
+  ).toHaveLength(1)
+})
+test('changed recipients, revoked sessions and uncertain delivery never trigger an automatic resend', async () => {
+  const locals = await editor()
+  const changed = await reviewed(locals)
+  await sql`update direct_donors set email=${uuid() + '@example.test'} where id=${changed.id}`
+  let attempts = 0
+  const interrupt = async () => {
+    attempts++
+    throw Error('interrupted')
+  }
+  expect(await kaiInvite(locals, changed.input, interrupt)).toBeUndefined()
+  expect(attempts).toBe(0)
+  const lost = await reviewed(locals)
+  for (let i = 0; i < 2; i++)
+    expect((await kaiInvite(locals, lost.input, interrupt))?.outcome).toBe('uncertain')
+  const revoked = await reviewed(locals)
+  await sql`delete from elevated where session=${locals.sid!}`
+  expect(await kaiInvite(locals, revoked.input, interrupt)).toBeUndefined()
+  expect(attempts).toBe(1)
 })

@@ -34,7 +34,7 @@ export async function today(sql: Sql) {
     (await sql`select (now() at time zone 'Europe/Zurich')::date::text as today`)[0].today,
   )
 }
-export async function terms(sql: Sql, id: string) {
+export async function terms(sql: Sql | TransactionSql, id: string) {
   return Array.from(
     await sql<Term[]>`select s.animal,s.starts::text,s.ends::text,s.amount,
  coalesce(a.name,'Mitfutter-Katze')||' · '||l.name as label, o.status,s.switched is not null as switched,
@@ -43,7 +43,7 @@ export async function terms(sql: Sql, id: string) {
  left join payment_orders o on o.id=s.online where donor=${id} order by label,s.animal`,
   )
 }
-export async function record(sql: Sql, id: string) {
+export async function record(sql: Sql | TransactionSql, id: string) {
   const [row] = await sql<
     Donor[]
   >`select id,version,email,name,language,phone,address,case when member is null then history else donor_history(id) end history,delivery,sent,coalesce(sent < now()-interval '14 days' and member is null,false) as expired from direct_donors where id=${id}`

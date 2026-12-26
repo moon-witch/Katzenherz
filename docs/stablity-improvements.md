@@ -918,3 +918,9 @@ Verified discovery, revoked elevation, manual parity, threshold boundaries and s
 Kai resolves the local request to a protected cat chooser. The editor selects an identity by name, location and ID. The preview tool and manual route use the same audience and distinguish former sponsors from current sponsors. They return only counts and a local editable template. Edits are temporary and the preview neither queues messages nor changes profiles. No recipient identity goes to a model.
 
 89 integration tests passed including active-to-former transitions, unchanged notice count and matching manual results. Lint and 59 units passed. Removed a deprecated template tag before the successful build and Chromium journey with two same-name cats in different locations.
+
+### P2 14e · K3 confirmed invitations
+
+Only the confirmed invitation form supplies a delivery capability to send_reviewed_invitation. The normal tool connection cannot discover or call it. Manual and Kai actions share executeInvitation. The session-bound approval covers the editor, action, donor version, contact, terms, history and rendered mail. Execution rechecks elevation, locks the donor and linked animals and checks the reviewed inputs. The unique version identifies the request. An audited claim links to one delivery attempt and message ID. A retry returns the recorded status, including pending or uncertain. Interrupted delivery stays in the existing manual review workflow. No bulk operation is enabled.
+
+Verified session change, revocation after review, recipient edit without a version bump, concurrent manual and MCP confirmation, replay after version rotation, uncertain SMTP handoff and a single audited success. Checks, lint, 59 units, 91 integrations and the Chromium direct migration journey through Mailpit passed.

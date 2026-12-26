@@ -1,16 +1,18 @@
 import { maintain } from '$lib/server/supporters/maintenance'
+import { confirmAttempt } from '$lib/server/supporters/invitations'
 import {
-  beginAttempt,
-  finishAttempt,
-  submitInvitation,
-  confirmAttempt,
-} from '$lib/server/supporters/invitations'
+  approved,
+  executeInvitation,
+  invitationProof,
+  type Delivery,
+} from '$lib/server/supporters/approvedInvitation'
+import { kaiInvite } from '$lib/server/kai/operations'
 import { env } from '$env/dynamic/private'
 import { error, fail, redirect } from '@sveltejs/kit'
 import { createTransport } from 'nodemailer'
 import { z } from 'zod'
 import { invitation, type Donor } from '$lib/direct'
-import { requireEditor, limit } from '$lib/server/auth/editor'
+import { requireEditor } from '$lib/server/auth/editor'
 import { launchMail } from '$lib/server/auth/launch-mail'
 import { mailpit } from '$lib/server/supporters/mail'
 import { record, prepareDonor, log, today } from '$lib/server/supporters/direct'
@@ -55,6 +57,7 @@ export const load: PageServerLoad = async ({ locals, url }) => {
         : null,
     today: await today(sql),
     live: env.KH_STAGE === 'production',
+    proof: selected ? invitationProof(locals, selected) : null,
     preview: selected ? invitation(selected.language, locals.origin) : null,
   }
 }
@@ -79,6 +82,43 @@ export const actions = {
     const animal = z.uuid().safeParse(data.get('animal')).data
     if (!version || !op || data.get('confirm') !== 'yes')
       return fail(400, { problem: 'Bitte bestätige den Schritt.' })
+    if (op === 'invite') {
+      const input = approved.safeParse({
+        version,
+        proof: data.get('proof'),
+        confirm: data.get('confirm'),
+      }).data
+      if (!input) return fail(400, { problem: 'Bitte die Einladung erneut prüfen.' })
+      const deliver: Delivery = async (row, reference) => {
+        const mail = launchMail(env, row.email) ?? {
+          transport: mailpit(env),
+          from: 'KatzenHerz <kontakt@example.test>',
+          to: row.email,
+        }
+        return createTransport({
+          ...mail.transport,
+          connectionTimeout: 5000,
+          greetingTimeout: 5000,
+          socketTimeout: 10000,
+        }).sendMail({
+          messageId: `<${reference}@katzenherz.ch>`,
+          from: mail.from,
+          to: mail.to,
+          ...invitation(row.language, locals.origin),
+        })
+      }
+      const result = await (data.get('kai') === 'yes' ? kaiInvite : executeInvitation)(
+        locals,
+        input,
+        deliver,
+      )
+      if (!result)
+        return fail(409, {
+          problem:
+            'Einladung erneut prüfen. Bei unklarem Versand bitte zuerst den Verlauf prüfen. Maximal drei Einladungen pro Stunde.',
+        })
+      redirect(303, locals.prefix + '/admin/uebernahme?id=' + result.donor)
+    }
     const sql = locals.db.$client
     const result = await sql.begin(async (tx) => {
       const actor = await requireEditor(tx, locals)
@@ -86,7 +126,7 @@ export const actions = {
         Donor[]
       >`select * from direct_donors where version=${version} for update`
       if (!row) return
-      let reference = ''
+
       if (['contact', 'term', 'pause', 'transfer'].includes(op)) {
         if (!(await maintain(tx, actor, version, data))) return
       } else if (op === 'confirmDelivery') {
@@ -105,54 +145,17 @@ export const actions = {
         } else if (op === 'withdraw') {
           if (!['sent', 'sending'].includes(row.delivery)) return
           await tx`update direct_donors set delivery='draft',version=gen_random_uuid(),"updatedAt"=now(),sent=null where id=${row.id}`
-        } else {
-          if (
-            row.delivery === 'sending' ||
-            (await limit(tx, 'direct-mail', row.email, 3, 3600)).blocked
-          )
-            return
-          if (
-            (
-              await tx`select from direct_sponsorships s join animals a on s.animal=a.id where donor=${row.id} and a.memorial`
-            ).length
-          )
-            return
-          reference = await beginAttempt(tx, row.id, version)
         }
       }
       await log(tx, actor, row.id, op, locals.requestId)
-      return { row, actor, reference }
+      return { row }
     })
     if (!result)
       return fail(409, {
         problem:
           'Eintrag geändert, Profil nicht verfügbar oder Versandlimit erreicht. Bitte prüfe die Übersicht. Maximal drei Einladungen pro Stunde.',
       })
-    const { row, actor } = result
-    if (op === 'invite') {
-      const outcome = await submitInvitation(async () => {
-        const mail = launchMail(env, row.email) ?? {
-          transport: mailpit(env),
-          from: 'KatzenHerz <kontakt@example.test>',
-          to: row.email,
-        }
-        return createTransport({
-          ...mail.transport,
-          connectionTimeout: 5000,
-          greetingTimeout: 5000,
-          socketTimeout: 10000,
-        }).sendMail({
-          messageId: `<${result.reference}@katzenherz.ch>`,
-          from: mail.from,
-          to: mail.to,
-          ...invitation(row.language, locals.origin),
-        })
-      })
-      await sql.begin(async (tx) => {
-        if (await finishAttempt(tx, row.id, version, outcome))
-          await log(tx, actor, row.id, outcome === 'accepted' ? 'sent' : outcome, locals.requestId)
-      })
-    }
+    const { row } = result
     redirect(303, locals.prefix + '/admin/uebernahme' + (op === 'remove' ? '' : '?id=' + row.id))
   },
 } satisfies Actions
