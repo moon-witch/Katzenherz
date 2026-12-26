@@ -16,11 +16,7 @@
   let copy = $derived(localStory(item, language))
   let base = $derived(routePrefix() + '/admin')
   let source = $derived(item.content.source)
-  let archive = $derived(
-    meta?.archive ||
-      source === 'https://www.katzenherz.ch/blog/pirate' ||
-      /^https:\/\/www\.katzenherz\.ch\/(kreta|elefsiaathen)#/.test(source),
-  )
+  let archive = $derived(meta?.archive)
 </script>
 
 <svelte:head><title>{copy.title} · KatzenHerz Redaktion</title></svelte:head>

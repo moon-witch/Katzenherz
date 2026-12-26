@@ -6,9 +6,9 @@ export const GET: RequestHandler = async ({ locals }) => {
   const rows = await sql<{ path: string }[]>`
  select '/katzen/'||a.id as path from animals a join profiles p on p."animalId"=a.id
  where a.listed and not a.memorial and p.current and p."publishedAt" is not null
- and (${locals.fixtures} or p.id not between '00000000-0000-4000-8000-000000000020' and '00000000-0000-4000-8000-000000000025')
+ and public_animal('profile',a.id,p.id,${locals.fixtures})
  union select '/aktuelles/'||entry from published_stories
- union select '/erinnerung/'||m.animal from memorials m join animals a on a.id=m.animal where m.published is not null and a.memorial
+ union select '/erinnerung/'||m.animal from memorials m join animals a on a.id=m.animal where m.published is not null and a.memorial and public_animal('memorial',a.id,m.version,${locals.fixtures})
  union select '/aktionen/'||slug from campaigns where released is not null and (slug<>'winter' or revision is not null)
  order by path`
   const paths = [

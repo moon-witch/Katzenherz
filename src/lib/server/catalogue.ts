@@ -27,9 +27,7 @@ const age = sql`extract(year from age((now() at time zone 'Europe/Zurich')::date
 const ageBand = sql`case when ${a.birth} is null then 'unknown' when ${age}<=5 then 'young' when ${age}<=9 then 'adult' else 'senior' end`
 function published(fixtures: boolean) {
   return and(
-    fixtures
-      ? undefined
-      : sql`not (${p.id} between '00000000-0000-4000-8000-000000000020' and '00000000-0000-4000-8000-000000000025')`,
+    sql`public_animal('profile',${a.id},${p.id},${fixtures === true})`,
     eq(a.listed, true),
     eq(a.memorial, false),
     eq(p.current, true),

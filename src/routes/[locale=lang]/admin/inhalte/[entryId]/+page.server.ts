@@ -22,7 +22,7 @@ export const load: PageServerLoad = async ({ locals, params, url }) => {
           appeal: boolean | null
         }[]
       >`select r.version,r.created as saved,c.title as "campaignTitle",r."restoredFrom" is not null as restored,
-  r.review->>'archive'='regional' as archive,r.review->>'appeal'='true' as appeal
+  (select archived from story_origin where entry=r.entry) as archive,r.review->>'appeal'='true' as appeal
   from kai_stories r left join campaigns c on c.id=r.campaign
   where r.entry=${entry} and r.version in (${draft.version},${live?.version ?? draft.version})`
     : []

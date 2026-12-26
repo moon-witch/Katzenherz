@@ -19,6 +19,7 @@ test('Diary keeps search, archive order and reading position across batches', as
         caption: '',
       }
       await sql`insert into story_revisions(entry,author,content,approval,review,published)select ${id},"userId",${sql.json(content)},gen_random_uuid(),'{}',now() from staff where active limit 1`
+      if (i) await sql`update story_origin set archived=true where entry=${id}`
     }
     await page.goto('/de/aktuelles?q=Diary')
     await page.locator('html[data-hydrated=true]').waitFor()

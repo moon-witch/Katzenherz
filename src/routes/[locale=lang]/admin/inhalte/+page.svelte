@@ -31,7 +31,10 @@
             {when(data.locale, item.published ?? item.created)}
           </div>
           <h2>{item.title}</h2>
-          <span>{item.byline} · {item.location}</span>
+          <span
+            >{item.byline} · {item.location}{#if !item.region}
+              · Region prüfen{/if}</span
+          >
           <p>{item.excerpt}</p>
         </div>
         <Icon name="arrow" size={20} />

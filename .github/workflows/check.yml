@@ -17,6 +17,11 @@ jobs:
       - run: pnpm migrate && pnpm seed && pnpm migrate && pnpm seed
       - run: pnpm worker --once && pnpm integration && sh ops/restore.sh
       - run: pnpm exec tsx ops/checks/recovery.ts
+      - name: Rehearse reviewed catalogue and regional imports
+        run: |
+          node ops/pack-catalogue.mjs
+          node --env-file=.env ops/checks/test-catalogue.mjs
+          node --env-file=.env ops/checks/test-catalogue.mjs --regional
       - run: pnpm exec playwright install --with-deps chromium webkit
       - run: sudo apt-get update && sudo apt-get install -y ffmpeg
       - run: pnpm e2e

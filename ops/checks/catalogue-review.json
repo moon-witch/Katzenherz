@@ -1,0 +1,10 @@
+{
+  "scope": "Isolated rehearsal only. Update the reason and expected counts when source manifests change.",
+  "reason": "Reviewed December archive with 140 additional cats, 188 regional entries and five pages. Keep the existing Bandito and contact drafts.",
+  "profiles": 140,
+  "stories": 188,
+  "sha256": {
+    "regional": "dea1b0618e589a300c058be02dc12c4bab8e9ff42aa1d8bf20118ee8b4107806",
+    "catalogue": "dcbf5b64ac4acd577cb7954f3b0872b5a306f20e19831862462fe7dd58f86393"
+  }
+}

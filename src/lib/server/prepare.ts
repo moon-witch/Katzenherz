@@ -89,6 +89,7 @@ try {
           const [place] =
             await tx`insert into locations(name) values(${item.location}) on conflict(name) do update set name=excluded.name returning id`
           await tx`insert into animals(id,"locationId",name,sex,needs,listed,available) values(${id},${place.id},${item.name},${content.sex},'{}',true,true)`
+          await tx`insert into animal_origin(animal,origin,source)values(${id},'archive',${item.source})`
           await tx`insert into profiles(id,"animalId",author,story,photo,alt,rights,languages,"publishedAt",current) values(${revision},${id},${editor.id},${item.story},${revision},${item.alt},true,${JSON.stringify(languages)}::jsonb,now(),true)`
           await tx`insert into profile_publications(operation,revision,asset,content,review,request)
           values(gen_random_uuid(),${revision},${asset.id},${JSON.stringify(content)}::jsonb,${JSON.stringify(review)}::jsonb,gen_random_uuid())`
@@ -119,6 +120,7 @@ try {
       )
       const [story] =
         await tx`insert into story_revisions(entry,author,photo,checksum,content) select ${entry},"userId",${asset.id},${asset.checksum},${JSON.stringify(content)}::jsonb from staff where active order by "userId" limit 1 returning version,author`
+      await tx`update story_origin set archived=true,original=${item.date},imported=now() where entry=${entry}`
       if (example) {
         await media.release(asset.id, story.version)
         await tx`update story_revisions set published=clock_timestamp(),approval=gen_random_uuid(),review=${JSON.stringify({ ...review, campaign: null })}::jsonb where version=${story.version}`

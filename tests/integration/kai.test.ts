@@ -210,3 +210,29 @@ test('campaign history remains readable but ineligible after closure', async () 
     eligible: false,
   })
 })
+test('publication metadata survives revised URLs and production requires reviewed revisions', async () => {
+  const entry = uuid(),
+    version = uuid(),
+    next = uuid()
+  await sql`insert into story_revisions(entry,version,author,content,approval,review,published)values(${entry},${version},${actor},'{"location":"Rethymno"}',gen_random_uuid(),'{}',now()-interval '1 day')`
+  await sql`update story_origin set archived=true,original='2020-05-01',imported=now() where entry=${entry}`
+  await sql`insert into story_revisions(entry,version,previous,author,content,approval,review,published)values(${entry},${next},${version},${actor},'{"source":"https://example.test/changed","location":"Revised"}',gen_random_uuid(),'{}',now())`
+  expect(
+    (await sql`select region,archived,original from published_stories where entry=${entry}`)[0],
+  ).toEqual({ region: 'crete', archived: true, original: '2020-05-01' })
+  for (const place of ['Kreta', 'Crete', 'Κρήτη', 'Ρέθυμνο'])
+    expect((await sql`select story_region(${place}) as code`)[0].code).toBe('crete')
+  const prod = postgres(local.DATABASE_URL, {
+    connection: { options: '-c kh.publication=production' },
+  })
+  try {
+    expect(await prod`select from published_stories where entry=${entry}`).toHaveLength(0)
+    await sql`insert into publication_manifest(kind,entity,revision,approved_by)values('story',${entry},${next},${actor}),('profile',${animal},${next},${actor})`
+    expect(await prod`select from published_stories where entry=${entry}`).toHaveLength(1)
+    expect((await prod`select public_animal('profile',${animal},${next},true) ok`)[0].ok).toBe(
+      false,
+    )
+  } finally {
+    await prod.end()
+  }
+})

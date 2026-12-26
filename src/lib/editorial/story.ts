@@ -34,6 +34,8 @@ export const article = copy.extend({
   translations: z.partialRecord(z.enum(alternatives), copy),
 })
 export type Story = {
+  archived?: boolean
+  original?: string | null
   version: string
   entry: string
   published: string | null

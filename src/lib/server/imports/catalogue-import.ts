@@ -77,6 +77,7 @@ export async function importCatalogue(
         await tx`insert into locations(name) values(${content.location}) on conflict(name) do nothing`
         const [place] = await tx`select id from locations where name=${content.location}`
         await tx`insert into animals(id,"locationId",name,sex,needs,listed,available) values(${id},${place.id},${match},${content.sex},${name ? '{}' : '{colony}'}::text[],true,true)`
+        await tx`insert into animal_origin(animal,origin,source)values(${id},'archive',${source})`
         await tx`insert into profiles(id,"animalId",author,story,photo,alt,rights,languages,"publishedAt",current) values(${revision},${id},${editor.id},${content.story},${revision},${content.alt},true,${JSON.stringify(languages)}::jsonb,now(),true)`
         const request = crypto.randomUUID()
         await tx`insert into profile_publications(operation,revision,asset,content,review,request) values(gen_random_uuid(),${revision},${assets[0]},${JSON.stringify(content)}::jsonb,${JSON.stringify(review)}::jsonb,${request})`

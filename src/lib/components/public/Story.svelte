@@ -1,6 +1,5 @@
 <script lang="ts">
   import { routePrefix } from '$lib/routePrefix'
-  import { archive } from '$lib/search'
   import { page } from '$app/state'
   import { searchValues } from '$lib/navigation/browse'
   import Postcard from '$lib/Postcard.svelte'
@@ -15,7 +14,7 @@
     card = false,
   }: { item: Story; locale: Locale; preview?: boolean; card?: boolean } = $props()
   let copy = $derived(localStory(item, locale))
-  let archived = $derived(archive(item.content.source))
+  let archived = $derived(item.archived)
   let url = $derived(routePrefix() + '/aktuelles')
 </script>
 
@@ -42,10 +41,7 @@
       <h1 lang={copy.language}>{copy.title}</h1>
       <p>
         {archived
-          ? archiveText(locale)[0] +
-            (item.content.source === 'https://www.katzenherz.ch/blog/pirate'
-              ? ' · ' + when(locale, '2025-10-21')
-              : '')
+          ? archiveText(locale)[0] + (item.original ? ' · ' + when(locale, item.original) : '')
           : item.published
             ? when(locale, item.published)
             : 'Vorschau'} · {item.content.location} · {item.content.byline}

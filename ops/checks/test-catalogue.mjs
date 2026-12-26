@@ -2,6 +2,19 @@
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import postgres from 'postgres'
+import { createHash } from 'node:crypto'
+import { readFileSync } from 'node:fs'
+const approved = JSON.parse(readFileSync('ops/checks/catalogue-review.json', 'utf8'))
+assert.ok(approved.reason.trim())
+for (const [file, digest] of Object.entries(approved.sha256)) {
+  assert.equal(
+    createHash('sha256')
+      .update(readFileSync('ops/' + file + '.json'))
+      .digest('hex'),
+    digest,
+    'Review changed ' + file + ' and document count changes',
+  )
+}
 const url = process.env.DATABASE_URL
 assert.equal(url, 'postgres://kh:localonly@127.0.0.1:55432/kh')
 const admin = postgres(url)
@@ -34,7 +47,7 @@ try {
       (await sql`select entry,version from published_stories where entry=${original.entry}`)[0],
       original,
     )
-    assert.equal((await sql`select from published_stories`).length, 188)
+    assert.equal((await sql`select from published_stories`).length, approved.stories)
     assert.equal((await sql`select from published_pages where section='kontakt'`).length, 0)
     assert.equal(
       (
@@ -49,7 +62,7 @@ try {
     assert.deepEqual(await originals(), before)
     assert.match(prepare('--catalogue-publish'), /published 140 photos 413 skipped 0/)
     const after = await originals()
-    assert.equal(after.length, before.length + 140)
+    assert.equal(after.length, before.length + approved.profiles)
     for (const row of before)
       assert.deepEqual(
         after.find((r) => r.id === row.id),

@@ -351,6 +351,13 @@
       "when": 1798288189705,
       "tag": "0049_editorial_identity",
       "breakpoints": true
+    },
+    {
+      "idx": 50,
+      "version": "7",
+      "when": 1798288290709,
+      "tag": "0050_public_manifest",
+      "breakpoints": true
     }
   ]
 }

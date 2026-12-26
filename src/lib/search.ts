@@ -79,9 +79,3 @@ export function jsonLd(value: unknown) {
     .replace(/>/g, '\\u003e')
     .replace(/&/g, '\\u0026')
 }
-export function archive(source: string) {
-  return (
-    source === 'https://www.katzenherz.ch/blog/pirate' ||
-    /^https:\/\/www\.katzenherz\.ch\/(kreta|elefsiaathen)#/.test(source)
-  )
-}

@@ -2,6 +2,7 @@ import { loginMail } from './auth/login-mail'
 import { storage } from './media/storage'
 import { passkeyPlugin } from './auth/passkeys'
 import { webConfig } from './config'
+import postgres from 'postgres'
 import { drizzle } from 'drizzle-orm/postgres-js'
 import { betterAuth } from 'better-auth'
 import { drizzleAdapter } from 'better-auth/adapters/drizzle'
@@ -13,7 +14,15 @@ import * as schema from './schema'
 import { messages } from '../i18n'
 export function services(env: NodeJS.ProcessEnv) {
   const config = webConfig.parse(env)
-  const db = drizzle(config.DATABASE_URL, { schema })
+  const db = drizzle(
+    postgres(
+      config.DATABASE_URL,
+      config.KH_STAGE === 'production'
+        ? { connection: { options: '-c kh.publication=production' } }
+        : {},
+    ),
+    { schema },
+  )
   const auth = betterAuth({
     database: drizzleAdapter(db, { provider: 'pg', schema }),
     baseURL: config.ORIGIN,

@@ -29,7 +29,12 @@ try {
 }
 const media = storage(config)
 const uploads = multipart(config)
-const sql = postgres(config.DATABASE_URL)
+const sql = postgres(
+  config.DATABASE_URL,
+  process.env.KH_STAGE === 'production'
+    ? { connection: { options: '-c kh.publication=production' } }
+    : {},
+)
 let importAfter = 0
 let importing: Promise<void> | undefined
 let running = true,

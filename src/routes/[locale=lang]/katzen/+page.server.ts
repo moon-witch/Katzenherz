@@ -12,7 +12,7 @@ export const load: PageServerLoad = async ({ locals, url }) => {
       albumBatch(locals, filters, 0, depth),
       locals.db.$client<
         { name: string }[]
-      >`select distinct l.name from locations l join animals a on a."locationId"=l.id join profiles p on p."animalId"=a.id where a.listed and not a.memorial and p.current and p."publishedAt" is not null and (${locals.fixtures} or p.id not between '00000000-0000-4000-8000-000000000020' and '00000000-0000-4000-8000-000000000025') order by l.name`,
+      >`select distinct l.name from locations l join animals a on a."locationId"=l.id join profiles p on p."animalId"=a.id where a.listed and not a.memorial and p.current and p."publishedAt" is not null and public_animal('profile',a.id,p.id,${locals.fixtures}) order by l.name`,
       browseIndex(locals, filters),
       locals.member ? catalogue(locals, { savedOnly: true, limit: 1, filters: {} }) : [],
     ])

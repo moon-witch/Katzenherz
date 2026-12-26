@@ -1,3 +1,4 @@
+import { sql } from 'drizzle-orm'
 import type { drizzle } from 'drizzle-orm/postgres-js'
 import {
   campaigns,
@@ -57,6 +58,10 @@ export async function fixtures(db: ReturnType<typeof drizzle>) {
           memorial: i === 4,
         })
         .onConflictDoNothing()
+      if ((await tx.execute(sql`select to_regclass('animal_origin') is not null ready`))[0].ready)
+        await tx.execute(
+          sql`insert into animal_origin(animal,origin) values(${animalId},'fixture') on conflict do nothing`,
+        )
       await tx
         .insert(profiles)
         .values({

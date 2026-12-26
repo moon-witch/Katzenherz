@@ -98,6 +98,7 @@ export async function importRegional(
         const [saved] =
           await tx`insert into story_revisions(entry,author,photo,checksum,content) values(${entry},${actor.id},${asset?.id ?? null},${asset?.checksum ?? null},${JSON.stringify(content)}::jsonb) returning version`
         if (asset) await media.release(asset.id, saved.version)
+        await tx`update story_origin set archived=true,imported=now() where entry=${entry}`
         await tx`update story_revisions set published=clock_timestamp(),approval=gen_random_uuid(),review=${JSON.stringify(review)}::jsonb where version=${saved.version}`
         await tx`insert into audit(actor,action,target,request)values(${actor.id},'stage-regional',${saved.version},gen_random_uuid())`
       }
