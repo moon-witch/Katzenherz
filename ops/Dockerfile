@@ -1,4 +1,4 @@
-FROM node:22.21.1-bookworm-slim AS build
+FROM node:26.15.1-bookworm-slim AS build
 WORKDIR /app
 RUN npm install -g pnpm@10.34.10
 # begin inputs
@@ -20,7 +20,7 @@ RUN pnpm build
 # begin catalogue
 # end catalogue
 RUN CI=true pnpm prune --prod && node build/prepare.mjs --check-runtime
-FROM node:22.21.1-bookworm-slim
+FROM node:26.15.1-bookworm-slim
 RUN apt-get update && apt-get install -y --no-install-recommends ffmpeg && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
 COPY --from=build /app/build build
