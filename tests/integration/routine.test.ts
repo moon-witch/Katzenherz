@@ -5,7 +5,7 @@ import { blank } from '../../src/lib/profile'
 import { afterAll, expect, test } from 'vitest'
 import postgres from 'postgres'
 import { local } from '../../ops/local/config'
-import { connect, pull } from '../../src/lib/server/imports/instagramLive'
+import { connect, pull, expireImports } from '../../src/lib/server/imports/instagramLive'
 import { profileOptions } from '../../src/lib/server/animals/profileOptions'
 import {
   affected,
@@ -51,8 +51,14 @@ test('Instagram fixtures pin identity, resume pages, deduplicate and keep media 
           },
     )
   }
-  const asset = async () => ({ id: crypto.randomUUID(), checksum: 'test' })
-  const sync = () => pull(sql, 'fixture', { prepare: asset, uploadVideo: asset }, send)
+  const asset = async (_file: File, id = String(crypto.randomUUID())) => ({ id, checksum: 'test' })
+  const sync = () =>
+    pull(
+      sql,
+      'fixture',
+      { prepare: asset, uploadVideo: asset, videoSource: async () => new Uint8Array() },
+      send,
+    )
   const link = () => sql.begin((tx) => connect(tx, 'fixture', send))
   await link()
   expect(await sync()).toBe(true)
@@ -223,4 +229,78 @@ test('one option approval updates matching releases and preserves draft boundari
       await sql`select r.content from profile_publications r join profiles p on p.id=r.revision where p."animalId"=${id}`
     expect(stored.content.personality).toBe(initial)
   }
+})
+test('a late carousel failure resumes private staged media without a second write', async () => {
+  const objects = new Map<string, Uint8Array>()
+  const reads: string[] = []
+  let outage = true
+  const send: typeof fetch = async (input) => {
+    const url = new URL(String(input))
+    if (url.hostname === 's.cdninstagram.com') {
+      reads.push(url.pathname)
+      await sql.begin(async (tx) => {
+        await tx`select from kai_instagram for update nowait`
+      })
+      if (outage && url.pathname === '/2') throw Error('offline')
+      return new Response(url.pathname)
+    }
+    if (url.pathname.endsWith('/me'))
+      return Response.json({ user_id: '123', username: 'katzenherz2020' })
+    return Response.json({
+      data: [
+        {
+          id: '333',
+          timestamp: new Date(Date.now() + 1000).toISOString(),
+          media_type: 'CAROUSEL_ALBUM',
+          children: {
+            data: ['1', '2'].map((id) => ({
+              id,
+              media_type: 'IMAGE',
+              media_url: 'https://s.cdninstagram.com/' + id,
+            })),
+          },
+        },
+      ],
+    })
+  }
+  const asset = async (file: File, id = String(crypto.randomUUID())) => {
+    const bytes = new Uint8Array(await file.arrayBuffer())
+    objects.set(id, bytes)
+    const { createHash } = await import('node:crypto')
+    return { id, checksum: createHash('sha256').update(bytes).digest('hex') }
+  }
+  const run = () =>
+    pull(
+      sql,
+      'fixture',
+      { prepare: asset, uploadVideo: asset, videoSource: async (id) => objects.get(id)! },
+      send,
+    )
+  await sql.begin((tx) => connect(tx, 'fixture', send))
+  await expect(run()).rejects.toThrow()
+  expect(objects.size).toBe(1)
+  expect(await sql`select from instagram_posts where source='meta-333'`).toHaveLength(0)
+  outage = false
+  await run()
+  await run()
+  expect(reads).toEqual(['/1', '/2', '/2'])
+  expect(objects.size).toBe(2)
+  expect(
+    (await sql`select media from instagram_posts where source='meta-333'`)[0].media,
+  ).toHaveLength(2)
+  expect(await sql`select from instagram_staging where source='meta-333'`).toHaveLength(0)
+})
+test('abandoned staging cleanup leaves post references intact', async () => {
+  const keep = crypto.randomUUID(),
+    orphan = crypto.randomUUID()
+  await sql`insert into instagram_account(handle,activated)values('cleanup',now())`
+  await sql`insert into instagram_posts(source,handle,posted,kind,caption,media)values('cleanup-test','cleanup',now(),'image','',array[${'photo:' + keep}::text])`
+  await sql`insert into instagram_staging(id,kind,source,piece,expires)values(${orphan},'photo','old','1','2000-01-01'),(${keep},'photo','old','2','2000-01-01')`
+  const erased: string[] = []
+  await expireImports(sql, {
+    erasePhoto: async (key) => {
+      erased.push(key)
+    },
+  })
+  expect(erased).toEqual(['asset:' + orphan])
 })

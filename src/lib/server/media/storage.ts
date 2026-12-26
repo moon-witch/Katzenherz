@@ -64,10 +64,10 @@ export function storage(config: z.infer<typeof webConfig>) {
     published = bucket('PUBLIC')
   return {
     multipart: multipart(config),
-    async uploadVideo(file: File) {
+    async uploadVideo(file: File, id: string = crypto.randomUUID()) {
       if (file.size > 8 * 1024 * 1024) error(413)
       const input = Buffer.from(await file.arrayBuffer())
-      const id = crypto.randomUUID()
+      if (!/^[a-f0-9-]{36}$/.test(id)) throw Error('Invalid asset ID')
       await originals.write(id, input)
       return { id, checksum: createHash('sha256').update(input).digest('hex') }
     },
@@ -94,10 +94,10 @@ export function storage(config: z.infer<typeof webConfig>) {
         .toBuffer()
       return this.prepare(new File([new Uint8Array(image)], 'katzenherz.png'))
     },
-    async prepare(file: File) {
+    async prepare(file: File, id: string = crypto.randomUUID()) {
       if (file.size > 8 * 1024 * 1024) error(413)
       const input = Buffer.from(await file.arrayBuffer())
-      const id = crypto.randomUUID()
+      if (!/^[a-f0-9-]{36}$/.test(id)) throw Error('Invalid asset ID')
       const variants = await resize(input).catch(() =>
         error(422, 'JPEG, PNG oder WebP erforderlich'),
       )

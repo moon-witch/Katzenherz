@@ -830,3 +830,7 @@ Migration 0052 records output IDs before either write. A successful conditional 
 ### P1 10b follow-up · Multipart binding
 
 The end-to-end web adapter rejected an array passed through the database driver's JSON helper even though direct SQL tests passed. Bind manifest and parts as serialized text and convert explicitly in PostgreSQL. Rebuilt and passed both Chromium editor journeys, including interrupted offline upload and two-device passkey recovery.
+
+### P1 10d · Interruptible Instagram import
+
+Migration 0053 introduces expiring ownership and per-source staging. The worker performs network requests outside database locks, verifies original checksums before reuse and commits private posts individually. Cursor advancement requires the same claim after the page completes. A later failure leaves the cursor for replay. A seven-day sweep handles abandoned assets after checking references. Editorial approval stays separate. Recorded responses proved that a failed second download resumed without reprocessing the first, the account row remained lockable, and cleanup skipped a referenced asset. A second account also exposed an unscoped test cursor assertion which now selects the intended handle. Passed 81 integration and 57 unit checks, type, lint and populated recovery. No live Instagram calls.

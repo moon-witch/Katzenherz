@@ -1,6 +1,6 @@
 import { checkVideo } from './codecs'
 import { assertRevision, assertSchema } from '../src/lib/server/release'
-import { pull } from '../src/lib/server/imports/instagramLive'
+import { pull, expireImports } from '../src/lib/server/imports/instagramLive'
 import { storage } from '../src/lib/server/media/storage'
 import { multipart } from '../src/lib/server/media/multipart'
 import { writeFile } from 'node:fs/promises'
@@ -70,6 +70,7 @@ async function schedule() {
   if (!cleaning)
     cleaning = expireTransfers(sql, uploads)
       .then(() => expireClips(sql, media))
+      .then(() => expireImports(sql, media))
       .catch(() => console.warn('Staged upload cleanup deferred'))
       .finally(() => {
         cleaning = undefined

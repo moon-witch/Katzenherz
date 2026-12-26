@@ -14,7 +14,9 @@ test('V1 durable cursor, cutoff, source order and duplicate sync', async () => {
       return sampleFeed(since, cursor)
     }),
   ).rejects.toThrow('interrupted')
-  expect((await sql`select cursor,synced from instagram_account`)[0]).toMatchObject({
+  expect(
+    (await sql`select cursor,synced from instagram_account where handle=${handle}`)[0],
+  ).toMatchObject({
     cursor: '2',
     synced: null,
   })
