@@ -7,7 +7,7 @@
   const path = $derived(data.prefix + '/admin/uebernahme')
   const labels = {
     draft: 'Entwurf',
-    sending: 'Versand läuft',
+    sending: 'Versand prüfen',
     sent: 'Eingeladen',
     failed: 'Versand fehlgeschlagen',
     accepted: 'Verbunden',
@@ -250,6 +250,17 @@
       {:else if d.sent}<p>
           Zuletzt verschickt am {new Date(d.sent).toLocaleDateString('de-CH')} · 14 Tage gültig
         </p>{/if}
+      {#if data.attempt}
+        <p>Versandreferenz · <code>{data.attempt.id}</code></p>
+        {#if data.attempt.review}
+          <p role="alert">
+            Die E-Mail könnte bereits angekommen sein. Bitte prüfe die Referenz im Versandprotokoll.
+            Bestätige den Versand nur, wenn der Mailserver die Nachricht angenommen hat. Bei einer
+            Ablehnung kannst du die Einladung zurückziehen und neu versenden.
+          </p>
+          {@render change(d, 'confirmDelivery', 'Geprüften Versand bestätigen')}
+        {:else}<p>Der Versand läuft. Bitte lade die Seite nach zwei Minuten erneut.</p>{/if}
+      {/if}
       {#if data.preview && d.delivery !== 'sending'}
         <div class="letter">
           <strong>{data.preview.subject}</strong>
@@ -313,6 +324,9 @@
 {/snippet}
 
 <style>
+  code {
+    overflow-wrap: anywhere;
+  }
   .migration,
   form,
   fieldset:not([hidden]),

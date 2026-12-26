@@ -1,3 +1,9 @@
+import {
+  beginAttempt,
+  finishAttempt,
+  submitInvitation,
+  confirmAttempt,
+} from '$lib/server/supporters/invitations'
 import { env } from '$env/dynamic/private'
 import { error, fail, redirect } from '@sveltejs/kit'
 import { createTransport } from 'nodemailer'
@@ -22,6 +28,14 @@ export const load: PageServerLoad = async ({ locals, url }) => {
   return {
     donors: Array.from(donors),
     selected,
+    attempt:
+      selected?.delivery === 'sending'
+        ? (
+            await sql<
+              { id: string; review: boolean }[]
+            >`select id,outcome='uncertain' or started<=now()-interval '2 minutes' as review from invitation_attempts where version=${selected.version}`
+          )[0]
+        : null,
     today: await today(sql),
     live: env.KH_STAGE === 'production',
     preview: selected ? invitation(selected.language, locals.origin) : null,
@@ -32,7 +46,9 @@ export const actions = {
   change: async ({ locals, request }) => {
     const data = await request.formData()
     const version = z.uuid().safeParse(data.get('version')).data
-    const op = z.enum(['invite', 'withdraw', 'remove', 'end']).safeParse(data.get('op')).data
+    const op = z
+      .enum(['invite', 'withdraw', 'remove', 'end', 'confirmDelivery'])
+      .safeParse(data.get('op')).data
     const animal = z.uuid().safeParse(data.get('animal')).data
     if (!version || !op || data.get('confirm') !== 'yes')
       return fail(400, { problem: 'Bitte bestätige den Schritt.' })
@@ -43,7 +59,10 @@ export const actions = {
         Donor[]
       >`select * from direct_donors where version=${version} for update`
       if (!row) return
-      if (op === 'end') {
+      let reference = ''
+      if (op === 'confirmDelivery') {
+        if (!(await confirmAttempt(tx, row.id, version))) return
+      } else if (op === 'end') {
         if (!animal || row.delivery !== 'accepted') return
         const [changed] =
           await tx`update direct_sponsorships set ends=(now() at time zone 'Europe/Zurich')::date where donor=${row.id} and animal=${animal} and switched is null and not exists(select from payment_orders o where o.id=direct_sponsorships.online and o.status in ('pending','review')) and (ends is null or ends>(now() at time zone 'Europe/Zurich')::date) returning animal`
@@ -69,11 +88,11 @@ export const actions = {
             ).length
           )
             return
-          await tx`update direct_donors set delivery='sending',"updatedAt"=now(),sent=null where id=${row.id}`
+          reference = await beginAttempt(tx, row.id, version)
         }
       }
       await log(tx, actor, row.id, op, locals.requestId)
-      return { row, actor }
+      return { row, actor, reference }
     })
     if (!result)
       return fail(409, {
@@ -82,27 +101,27 @@ export const actions = {
       })
     const { row, actor } = result
     if (op === 'invite') {
-      let ok = false
-      try {
+      const outcome = await submitInvitation(async () => {
         const mail = launchMail(env, row.email) ?? {
           transport: mailpit(env),
           from: 'KatzenHerz <kontakt@example.test>',
           to: row.email,
         }
-        const sent = await createTransport({
+        return createTransport({
           ...mail.transport,
           connectionTimeout: 5000,
           greetingTimeout: 5000,
           socketTimeout: 10000,
-        }).sendMail({ from: mail.from, to: mail.to, ...invitation(row.language, locals.origin) })
-        ok = sent.accepted.length === 1
-      } catch {
-        /* Do not expose SMTP details to the browser or audit trail. */
-      }
+        }).sendMail({
+          messageId: `<${result.reference}@katzenherz.ch>`,
+          from: mail.from,
+          to: mail.to,
+          ...invitation(row.language, locals.origin),
+        })
+      })
       await sql.begin(async (tx) => {
-        const [updated] =
-          await tx`update direct_donors set delivery=${ok ? 'sent' : 'failed'},sent=case when ${ok} then now() end,version=gen_random_uuid(),"updatedAt"=now() where version=${version} and delivery='sending' returning id`
-        if (updated) await log(tx, actor, row.id, ok ? 'sent' : 'failed', locals.requestId)
+        if (await finishAttempt(tx, row.id, version, outcome))
+          await log(tx, actor, row.id, outcome === 'accepted' ? 'sent' : outcome, locals.requestId)
       })
     }
     redirect(303, locals.prefix + '/admin/uebernahme' + (op === 'remove' ? '' : '?id=' + row.id))

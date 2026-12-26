@@ -718,3 +718,12 @@ export const sponsorNames = pgTable(
   },
   (t) => [primaryKey({ columns: [t.person, t.animal] })],
 )
+
+export const invitationAttempts = pgTable('invitation_attempts', {
+  id: id(),
+  donor: uuid().references(() => directDonors.id, { onDelete: 'set null' }),
+  version: uuid().notNull().unique(),
+  started: time().notNull().defaultNow(),
+  outcome: text().notNull().default('pending'),
+  finished: time(),
+})

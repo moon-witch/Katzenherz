@@ -62,6 +62,10 @@ test('Kai links a verified direct donor without charging and only switches after
     const mail = await (
       await fetch('http://127.0.0.1:58025/api/v1/message/' + (await find()))
     ).json()
+    const [attempt] =
+      await sql`select a.id,a.outcome from invitation_attempts a join direct_donors d on d.id=a.donor where d.email=${email}`
+    expect(attempt.outcome).toBe('accepted')
+    expect(mail.MessageID).toContain(attempt.id)
     expect(mail.Text).toContain('/de-CH/mein-bereich')
     expect(mail.Text).not.toContain('Futteraktion')
     await donor.goto('/de-CH/mein-bereich')

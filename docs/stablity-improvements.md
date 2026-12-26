@@ -735,3 +735,9 @@ All 65 integration and 54 unit checks, types, lint and build passed. Tests inclu
 ### 04 follow-up · Evidence arriving before dispatch
 
 When new evidence arrives between scheduling and dispatch, suppress the overdue message until reconciliation. An unpaid agreement can reuse its single suppressed job after the evidence clears. A failed, uncertain or accepted handoff never takes this path. The new race test exposed an incorrect sending timestamp for suppressed messages and now passes. All 66 integration tests, 54 unit tests, types and lint passed.
+
+### 07a · Direct invitation recovery
+
+Migration 0045 records a reference, donor version, handoff outcome and time for each invitation without copying its content or address. Confirmed refusals allow a retry. Ambiguous submissions and interrupted attempts remain locked against a second send. After checking mail logs Pascale can confirm acceptance or withdraw. Recovered access expires from the original attempt. A late reply cannot reverse withdrawal. Pre-upgrade sending records enter review with a newly assigned reference, so match those by the original time and address.
+
+All 69 integration tests and 54 unit tests passed, including lost replies, interruptions, stale confirmation and withdrawal. The Chromium invitation journey passed at 390, 820 and 1440 pixels and matched the message ID in Mailpit to the recorded attempt. Types, lint, build and the 1,076 ms recovery drill passed. Applied 0045 locally. B3 still requires the association’s receipt decision. T1 requires confirmed destinations and release approval before live delivery.

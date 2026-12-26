@@ -316,6 +316,13 @@
       "when": 1798285242068,
       "tag": "0044_consent_farewell",
       "breakpoints": true
+    },
+    {
+      "idx": 45,
+      "version": "7",
+      "when": 1798285918784,
+      "tag": "0045_invitation_attempts",
+      "breakpoints": true
     }
   ]
 }
