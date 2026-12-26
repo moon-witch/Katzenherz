@@ -34,6 +34,9 @@ test('Kai discovery, bounded manual parity, active direct sponsors and session r
     '/katzen/paten?kai=1&region=crete&below=3',
   )
   const input = { region: 'crete', below: 3, offset: 0 } as const
+  const { schedule } = await import('../../src/lib/server/kai/kaiWork')
+  const planned = async () => (await schedule(sql, 30)).find((row) => row.id === cat)
+  expect(await planned()).toMatchObject({ total: 1 })
   const result = await kaiSearch(locals, input)
   expect(result).toEqual(await searchCats(locals, input))
   expect(result.cats.find((c) => c.id === cat)?.active).toBe(1)
@@ -47,6 +50,7 @@ test('Kai discovery, bounded manual parity, active direct sponsors and session r
   const before = await sql`select count(*) from notices`
   expect(await kaiPreview(locals, { animal: cat })).toMatchObject({ active: 1, past: 0 })
   await sql`update direct_sponsorships set ends=current_date-2 where donor=${donor}`
+  expect(await planned()).toBeUndefined()
   const preview = await kaiPreview(locals, { animal: cat })
   expect(preview).toMatchObject({ active: 0, past: 1 })
   expect(JSON.stringify(preview)).not.toContain('@')

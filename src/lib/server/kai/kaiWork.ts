@@ -95,6 +95,8 @@ export async function schedule(sql: Sql, days: number) {
  with terms as (
  select o.animal,o.payer person,min(c.starts) since from payment_orders o join coverage c on c.contract=o.id group by o.animal,o.payer
  union all select o.animal,g.beneficiary,greatest(g.claimed,g."startDay"::timestamp at time zone 'Europe/Zurich') from gifts g join payment_orders o on o.id=g.contract where g.beneficiary is not null and o.status='paid'
+ union all select animal,person,starts::timestamp at time zone 'Europe/Zurich' from direct_terms
+ where starts<=(now() at time zone 'Europe/Zurich')::date
  ),active as (select s.person,s.animal,u.email,min(s.since) since from terms s join users u on u.id=s.person where has_access(s.person,s.animal,null,now()) group by s.person,s.animal,u.email),
  people as (select s.*,not exists(select from supporter_updates p where p.animal=s.animal and p.published>=s.since and may_read_update(s.person,p)) waiting
  from active s)
