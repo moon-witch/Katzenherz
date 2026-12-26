@@ -723,3 +723,11 @@ All 63 integration and 54 unit checks passed, together with lint and type checks
 The worker now validates the database, secret, media credentials, origin, renewal lead and isolated Mailpit destination before consuming jobs. Storage and multipart clients are constructed once. Migrations need only database configuration. Live delivery remains gated. Member navigation, transactional notices and sponsorship edits now have independent entry points. Form parsing and redirects stay in the route.
 
 All 63 integration and 54 unit checks passed, together with lint and types. The configuration test covers missing storage, an unsupported SMTP destination and valid local and staging configurations. The P0 browser run passed the workspace, direct donor and assistant groups and is continuing through the remaining journeys.
+
+### 06b · Job ownership and cancellation capacity
+
+Workers renew active leases every 15 seconds and fence completion by lease and deadline. Video processing checks for loss of ownership between external steps. A fifth interrupted attempt becomes a distinct review item. The editor dashboard shows terminal failures by job type. Normal workers reserve independent capacity for stops, notices, media and other jobs. The scheduler reports queue delays, slow handlers and a staging heartbeat. One-shot and drain modes stay serial for reproducibility.
+
+On deploy send SIGTERM and allow active handlers to finish before stopping the old container. A lost lease cannot recall an external request already in flight. Inspect the provider or mail log before replay. Never infer delivery from an exhausted job.
+
+All 65 integration and 54 unit checks, types, lint and build passed. Tests include simulated lease loss, renewal beyond the original deadline, a concurrent stop and a fifth interrupted attempt. The first full browser run lacked FFmpeg and the incomplete editor fixture affected later tests. Full runs now check that dependency first and isolate editor data. A fresh run is underway with temporary local FFmpeg.

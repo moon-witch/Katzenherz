@@ -29,15 +29,18 @@ try {
   } else if (args.length) {
     await run([...browser, ...args])
   } else {
+    // Fail before creating test data when the editor video fixture cannot run.
+    execFileSync('ffmpeg', ['-version'], { stdio: 'ignore' })
     // Workspace needs the original sponsorships and a fresh editor writing budget.
     // Keep its artifacts when Playwright clears the next run's output directory.
     await run([...browser, 'workspace.spec.ts', '--output=test-results/workspace'])
     await run([...browser, 'direct.spec.ts', '--project=chromium', '--output=test-results/direct'])
     await run([...browser, 'kai.spec.ts', '--project=chromium', '--output=test-results/kai'])
+    await run([...browser, 'editor.spec.ts', '--project=chromium', '--output=test-results/editor'])
     await run([
       ...browser,
       '--grep-invert',
-      '(workspace|kai|direct).spec.ts',
+      '(workspace|kai|direct|editor).spec.ts',
       '--output=test-results/site',
     ])
   }

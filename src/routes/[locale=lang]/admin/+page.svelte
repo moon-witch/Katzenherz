@@ -15,6 +15,19 @@
 </script>
 
 <svelte:window onoffline={() => (offline = true)} ononline={() => (offline = false)} />
+{#if data.stalled.length}
+  <section class="paper" role="status">
+    <h2>Aufgaben prüfen</h2>
+    {#each data.stalled as issue (issue.kind + issue.interrupted)}
+      <p>{issue.kind} · {issue.total} {issue.interrupted ? 'unterbrochen' : 'fehlgeschlagen'}</p>
+    {/each}
+    <p>
+      Vor einem neuen Versuch den Versand oder die Ausführung prüfen. Bitte bei unklarem Ergebnis
+      den technischen Support kontaktieren.
+    </p>
+    <a href={base + '/beitraege'}>Zahlungen und Kündigungen prüfen</a>
+  </section>
+{/if}
 {#if data.assistant}
   {#if active}
     <h2>{active.name ?? 'Mitfutter-Katze'} · {active.location}</h2>

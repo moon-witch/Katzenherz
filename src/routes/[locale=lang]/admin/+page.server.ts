@@ -53,6 +53,9 @@ export const load: PageServerLoad = async ({ locals, url }) => {
   const messages = await locals.db.$client<{ id: string; task: string; body: string }[]>`
      select n.id,n.task,n.body from editor_task_notes n where n.author=${locals.editor} and n.task=any(${drafts.map((d) => d.id)}::uuid[]) order by n.created,n.id`
   return {
+    stalled: await locals.db.$client<
+      { kind: string; interrupted: boolean; total: number }[]
+    >`select kind,failure is distinct from 'handler failed' interrupted,count(*)::int total from jobs where done is null and attempts>=5 and (lease is null or due<=now()) group by 1,2 order by 1,2`,
     recent: await readActivity(locals, 5),
     total: drafts[0]?.total ?? 0,
     writing: Boolean(env.OPENAI_API_KEY),

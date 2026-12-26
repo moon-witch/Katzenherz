@@ -4,7 +4,7 @@ import { partSize } from '../../src/lib/offline/transfer'
 import { test, expect } from 'vitest'
 import postgres from 'postgres'
 import { S3Client, GetObjectCommand, PutObjectCommand } from '@aws-sdk/client-s3'
-import { runNext } from '../../src/lib/server/jobs'
+import { runNext, recoverInterrupted } from '../../src/lib/server/jobs'
 import { local } from '../../ops/local/config'
 test('F5 Garage immutable fixture with range', async () => {
   const client = new S3Client({
@@ -102,3 +102,66 @@ test('W5 direct staged upload reconciles parts, verifies checksum and replays co
   await store.cleanup(abandoned)
   await expect(store.ticket(abandoned, 20)).rejects.toBeDefined()
 }, 30000)
+
+test('R4/R6 media renews ownership while a stop runs independently', async () => {
+  const db = postgres(local.DATABASE_URL)
+  const media = crypto.randomUUID(),
+    stop = crypto.randomUUID()
+  try {
+    await db`insert into jobs(operation,kind,due) values(${media},'video','1971-01-01'),(${stop},'stop','1971-01-01')`
+    await runNext(
+      db,
+      async (_, key, signal) => {
+        expect(key).toBe(media)
+        await new Promise((resolve) => setTimeout(resolve, 750))
+        expect(signal.aborted).toBe(false)
+        const [row] = await db`select due>now() live from jobs where operation=${media}`
+        expect(row.live).toBe(true)
+        await runNext(
+          db,
+          async (_, key) => {
+            expect(key).toBe(stop)
+          },
+          'stop',
+        )
+      },
+      'media',
+      400,
+    )
+    expect(
+      await db`select from jobs where operation in (${stop},${media}) and done is not null`,
+    ).toHaveLength(2)
+  } finally {
+    await db.end()
+  }
+})
+test('R4/R5 loss of ownership stops work and an interrupted fifth claim is flagged once', async () => {
+  const db = postgres(local.DATABASE_URL)
+  const key = crypto.randomUUID()
+  try {
+    await db`insert into jobs(operation,kind,due,attempts) values(${key},'video','1970-01-01',4)`
+    let aborted = false
+    await runNext(
+      db,
+      async (_, id, signal) => {
+        await db`update jobs set lease=gen_random_uuid(),due=now()-interval '1 minute' where operation=${id}`
+        await new Promise((resolve) => setTimeout(resolve, 250))
+        aborted = signal.aborted
+      },
+      'media',
+      400,
+    )
+    expect(aborted).toBe(true)
+    await recoverInterrupted(db)
+    const [row] = await db`select done,lease,failure,attempts from jobs where operation=${key}`
+    expect(row).toMatchObject({
+      done: null,
+      lease: null,
+      failure: 'final attempt interrupted',
+      attempts: 5,
+    })
+    expect(await recoverInterrupted(db)).toHaveLength(0)
+  } finally {
+    await db.end()
+  }
+})

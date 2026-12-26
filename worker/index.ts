@@ -11,7 +11,7 @@ import { report, scheduleChecks, syncJournal } from '../src/lib/server/payments/
 import { deliver } from '../src/lib/server/supporters/delivery'
 import postgres from 'postgres'
 import { setTimeout as delay } from 'node:timers/promises'
-import { runNext } from '../src/lib/server/jobs'
+import { runNext, recoverInterrupted, type Handler, type Lane } from '../src/lib/server/jobs'
 import { expireTransfers } from './transfers'
 import { workerConfig } from '../src/lib/server/config'
 assertRevision(process.env)
@@ -24,48 +24,82 @@ let importing: Promise<void> | undefined
 let running = true,
   nextCheck = 0
 for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, () => (running = false))
+const handle: Handler = async (kind, key, signal) => {
+  if (kind === 'erase-photo') return media.erasePhoto(key)
+  if (kind === 'video') return processVideo(sql, key, media, signal)
+  if (kind === 'stop') return requestCancellation(sql, key, process.env.KH_LOCAL_OUTAGE)
+  if (kind === 'invite') return sendInvitation(sql, key)
+  if (kind === 'sync') return void (await syncJournal(sql))
+  if (kind === 'settle') return report(sql)
+  if (kind === 'notice') return deliver(sql, key)
+  if (kind !== 'probe') throw Error('Unsupported job')
+}
+let cleaning: Promise<void> | undefined
+async function schedule() {
+  if (!importing && config.KH_INSTAGRAM_TOKEN && Date.now() >= importAfter) {
+    importAfter = Date.now() + 900000
+    const token = config.KH_INSTAGRAM_TOKEN
+    importing = Promise.resolve()
+      .then(() => pull(sql, token, media))
+      .then((more) => {
+        if (more) importAfter = Date.now() + 5000
+      })
+      .catch(() => console.warn('Instagram import deferred'))
+      .finally(() => {
+        importing = undefined
+      })
+  }
+
+  if (!cleaning)
+    cleaning = expireTransfers(sql, uploads)
+      .catch(() => console.warn('Staged upload cleanup deferred'))
+      .finally(() => {
+        cleaning = undefined
+      })
+  await recoverInterrupted(sql)
+  await scheduleChecks(sql)
+  await scheduleOverdue(sql)
+  await scheduleRenewals(sql, config.KH_RENEWAL_LEAD_HOURS)
+  const delayed =
+    await sql`select kind,count(*)::int as waiting, floor(extract(epoch from now()-min(due)))::int as seconds
+    from jobs where done is null and attempts<5 and due<now()-interval '1 minute' group by kind`
+  for (const row of delayed) console.warn('Delayed jobs', row)
+  if (process.env.KH_STAGE === 'staging') await writeFile('/tmp/kh-heartbeat', String(Date.now()))
+  nextCheck = Date.now() + 30000
+}
+async function consume(lane?: Lane) {
+  while (running) {
+    if (!lane && Date.now() >= nextCheck) await schedule()
+    const worked = await runNext(sql, handle, lane)
+    if (!lane && (process.argv.includes('--once') || !worked)) return
+    if (!worked) await delay(500)
+  }
+}
+async function scheduler() {
+  while (running) {
+    if (Date.now() >= nextCheck) await schedule()
+    await delay(500)
+  }
+}
 try {
   await assertSchema(sql)
-  do {
-    if (!importing && config.KH_INSTAGRAM_TOKEN && Date.now() >= importAfter) {
-      importAfter = Date.now() + 900000
-      const token = config.KH_INSTAGRAM_TOKEN
-      importing = Promise.resolve()
-        .then(() => pull(sql, token, media))
-        .then((more) => {
-          if (more) importAfter = Date.now() + 5000
-        })
-        .catch(() => console.warn('Instagram import deferred'))
-        .finally(() => {
-          importing = undefined
-        })
+  if (process.argv.includes('--once') || process.argv.includes('--drain')) await consume()
+  else {
+    const loops = [
+      scheduler(),
+      consume('stop'),
+      consume('notice'),
+      consume('media'),
+      consume('other'),
+    ]
+    try {
+      await Promise.all(loops)
+    } finally {
+      running = false
+      await Promise.allSettled(loops)
     }
-    if (Date.now() >= nextCheck) {
-      await expireTransfers(sql, uploads).catch(() =>
-        console.warn('Staged upload cleanup deferred'),
-      )
-      await scheduleChecks(sql)
-      await scheduleOverdue(sql)
-      await scheduleRenewals(sql, config.KH_RENEWAL_LEAD_HOURS)
-      if (process.env.KH_STAGE === 'staging')
-        await writeFile('/tmp/kh-heartbeat', String(Date.now()))
-      nextCheck = Date.now() + 30000
-    }
-    const worked = await runNext(sql, async (kind, key) => {
-      if (kind === 'erase-photo') return media.erasePhoto(key)
-      if (kind === 'video') return processVideo(sql, key, media)
-      if (kind === 'stop') return requestCancellation(sql, key, process.env.KH_LOCAL_OUTAGE)
-      if (kind === 'invite') return sendInvitation(sql, key)
-      if (kind === 'sync') return void (await syncJournal(sql))
-      if (kind === 'settle') return report(sql)
-      if (kind === 'notice') return deliver(sql, key)
-      if (kind !== 'probe') throw Error('Unsupported job')
-    })
-    if (process.argv.includes('--once')) break
-    if (!worked && process.argv.includes('--drain')) break
-    if (!worked) await delay(1000)
-  } while (running)
+  }
 } finally {
-  await importing
+  await Promise.all([importing, cleaning])
   await sql.end()
 }

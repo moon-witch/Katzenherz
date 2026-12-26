@@ -104,22 +104,30 @@ async function convert(source: Buffer) {
   }
 }
 
-export async function processVideo(sql: Sql, operation: string, media: ReturnType<typeof storage>) {
+export async function processVideo(
+  sql: Sql,
+  operation: string,
+  media: ReturnType<typeof storage>,
+  signal: AbortSignal,
+) {
   const video = operation.slice('video:'.length)
   const [row] =
     await sql`select "videoChecksum" as checksum from supporter_updates where video=${video} and playback is null and not rejected and published is null`
   if (!row) return
 
   const source = Buffer.from(await media.videoSource(video))
+  signal.throwIfAborted()
   const result =
     createHash('sha256').update(source).digest('hex') === row.checksum
       ? await convert(source)
       : null
+  signal.throwIfAborted()
   if (!result) {
     await sql`update supporter_updates set rejected=true where video=${video} and playback is null and published is null`
     return
   }
   const id = crypto.randomUUID()
   await media.storeClip(id, result.clip, result.poster)
+  signal.throwIfAborted()
   await sql`update supporter_updates set playback=${id},duration=${result.duration},bytes=${result.clip.length},version=gen_random_uuid() where video=${video} and playback is null and not rejected and published is null`
 }
