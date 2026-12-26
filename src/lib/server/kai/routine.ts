@@ -212,12 +212,12 @@ export async function reuse(
     Photo[]
   >`select * from kai_photos where version=${version} and slot=${slot}`
   const [dest] =
-    await tx`select id,kind,title from kai_work where version=${target} and published is not null and kind in ('story','campaign','profile') and status is distinct from 'Geschlossen' and status is distinct from 'Zurückgezogen'`
+    await tx`select id,kind,title from kai_work where version=${target} and published is not null and kind in ('story','campaign','profile') and eligible`
   if (!dest || !photo) error(409)
   const { id, kind } = dest
   await tx`select pg_advisory_xact_lock(hashtextextended(${id},${kind === 'profile' ? 0 : kind === 'story' ? 6 : 7}))`
   const [current] =
-    await tx`select case when kind='profile' then (select ep.content from ${tx.unsafe(effectiveProfiles)} ep where ep.revision=${target})||jsonb_build_object('location',(select l.name from animals a join locations l on a."locationId"=l.id where a.id=${id})) else content end content from kai_work where version=${target} and id=${id} and published is not null and status is distinct from 'Geschlossen' and status is distinct from 'Zurückgezogen'`
+    await tx`select case when kind='profile' then (select ep.content from ${tx.unsafe(effectiveProfiles)} ep where ep.revision=${target})||jsonb_build_object('location',(select l.name from animals a join locations l on a."locationId"=l.id where a.id=${id})) else content end content from kai_work where version=${target} and id=${id} and published is not null and eligible`
   if (!current || !current.content || (position && kind !== 'profile')) error(409)
   const content = current.content
   const gallery = content.gallery ?? []
@@ -322,7 +322,7 @@ export async function routine(
       ? await sql<
           PickerEntry[]
         >`select title,version,kind,published,left(coalesce(content->>'story',content->>'purpose'),105) excerpt,
- exists(select from kai_photos p where p.version=w.version and p.slot=0) image from kai_work w where kind in ('story','campaign','profile') and published is not null and status is distinct from 'Geschlossen' and status is distinct from 'Zurückgezogen' and (kind<>'campaign' or id<>version::text) order by title,id`
+ exists(select from kai_photos p where p.version=w.version and p.slot=0) image from kai_work w where kind in ('story','campaign','profile') and published is not null and eligible and (kind<>'campaign' or id<>version::text) order by title,id`
       : []
     const live = await composition(sql)
     const front = [

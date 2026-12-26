@@ -201,3 +201,12 @@ test('translation queue preserves supplied text, omits private drafts and reject
     await sql`insert into supporter_updates(author,animal,recipient,content) values(${actor},${animal},${actor},'{"story":"Privat"}') returning version`
   await expect(queueRequest(sql, actor, post.version)).rejects.toMatchObject({ status: 409 })
 })
+
+test('campaign history remains readable but ineligible after closure', async () => {
+  const id = uuid()
+  await sql`insert into campaigns(id,slug,title,purpose,released,open,target,closes) values(${id},${id},'Archiv','Test',now(),true,5000,now())`
+  expect((await sql`select status,eligible from kai_work where version=${id}`)[0]).toEqual({
+    status: 'closed',
+    eligible: false,
+  })
+})

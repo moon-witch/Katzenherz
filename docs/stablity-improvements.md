@@ -804,3 +804,7 @@ Migration 0048 and Beiträge → Jahresabschluss group signed accepted CHF entri
 Set KH_STATEMENT_APPROVER to Pascale’s editor user UUID in Coolify only after approving the email text and checking a dry run. Without it the review stays read-only. Closed years require individual sign-off. The worker rechecks evidence, records SMTP acceptance separately from ambiguous or rejected submissions and suppresses automatic retries. Check mail logs for exceptions. Compare prior approvals with corrected totals including rows that disappeared entirely. No live mail issued.
 
 74 integration and 57 unit checks passed, including a simulated buyer, guest, transfer, partial refunds, year boundary, concurrent evidence changes and repeat delivery. Type, lint and populated upgrade/restore passed. Live verification and policy sign-off remain open.
+
+### P1 09a · Workflow state
+
+Migration 0049 exposes stable closed, withdrawn and new_message values. Translation and reuse share the same eligibility rule. Workshop history retains the closed campaign and localizes labels in the component. Deploy the matching application and view together. A never-opened campaign proved invisible by design, so the regression creates a released campaign past its closing time. All 75 integration tests, 57 unit checks, type, lint and populated restore passed.

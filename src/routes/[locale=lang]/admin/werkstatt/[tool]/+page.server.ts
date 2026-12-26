@@ -28,7 +28,7 @@ export const load: PageServerLoad = async ({ locals, params, url }) => {
       ? await sql<
           Work[]
         >`select kind,id,version,title,changed,published,approval,status from kai_work
- where (author=${actor} or (published is not null and status is distinct from 'Zurückgezogen')) and (case when ${tool}='suche' then kind in ('story','campaign') else published is null end)
+ where (author=${actor} or (published is not null and status is distinct from 'withdrawn')) and (case when ${tool}='suche' then kind in ('story','campaign') else published is null end)
  and (${entity}::uuid is null or version=${entity}) and (${kind}='' or kind=${kind}) and strpos(lower(title),lower(${q}))>0 order by changed desc,version`
       : []
   const chats =

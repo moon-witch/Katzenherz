@@ -143,7 +143,11 @@
         <article>
           <small
             >{kinds[r.kind]} · {r.kind !== 'page' && r.status
-              ? r.status
+              ? r.status === 'closed'
+                ? 'Geschlossen'
+                : r.status === 'withdrawn'
+                  ? 'Zurückgezogen'
+                  : 'Neue Nachricht'
               : r.published
                 ? 'Veröffentlicht'
                 : r.approval
@@ -152,7 +156,7 @@
           >
           <strong>{r.title} <IdHint value={r.version} label="Version" /></strong>
           {#if data.tool === 'suche'}
-            <a href={base + editPath(r)}>{r.status === 'Geschlossen' ? 'Ansehen' : 'Bearbeiten'}</a>
+            <a href={base + editPath(r)}>{r.status === 'closed' ? 'Ansehen' : 'Bearbeiten'}</a>
           {:else}
             <div class="draftActions">
               <a href={base + resumePath(r)}
