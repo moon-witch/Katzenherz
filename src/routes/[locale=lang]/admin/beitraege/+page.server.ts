@@ -1,3 +1,4 @@
+import { paymentSearch } from '$lib/server/payments/search'
 import { env } from '$env/dynamic/private'
 import { report } from '$lib/server/payments/settlements'
 import { requireEditor } from '$lib/server/auth/editor'
@@ -27,20 +28,7 @@ export const load: PageServerLoad = async ({ locals, url }) => {
   const gifts = await locals.db.$client<
     { id: string; delivery: string; expires: string }[]
   >`select o.id,g.delivery,(g."endDay"-1)::text expires from gifts g join payment_orders o on o.id=g.contract where g.issued is not null and g.claimed is null and o.status='paid' order by g."endDay"`
-  const query = url.searchParams.get('q')?.trim() ?? ''
-  const rows = await locals.db.$client<
-    {
-      id: string
-      reference: string | null
-      method: string
-      rappen: number
-      result: string
-      status: string
-    }[]
-  >`
- select o.id,e.reference,o.method,coalesce(e.amount,o.rappen) rappen,case when c.resolution is not null then 'geklärt' else coalesce(c.reason,e.result,'pending') end as result,o.status
- from payment_orders o left join payment_events e on e.intent=o.id left join payment_cases c on c.event=e.id
- where position(${query} in o.id::text)>0 or position(${query} in e.reference)>0 order by (c.id is not null and c.resolution is null) desc,coalesce(e.occurred,o.created) desc,o.id limit 100`
+  const orders = await paymentSearch(locals.db.$client, url.searchParams)
   const unmatched = await locals.db.$client<
     { intent: string; reason: string }[]
   >`select e.intent,c.reason from payment_cases c join payment_events e on c.event=e.id where c.reason='unmatched'`
@@ -63,8 +51,7 @@ export const load: PageServerLoad = async ({ locals, url }) => {
     gifts: Array.from(gifts),
     reports: Array.from(reports),
     sync,
-    query,
-    items: Array.from(rows),
+    ...orders,
     unmatched: Array.from(unmatched),
   }
 }

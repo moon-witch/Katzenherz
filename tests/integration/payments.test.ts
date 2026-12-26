@@ -38,7 +38,7 @@ async function event(
   kind: string,
   period = 0,
   occurred = '2026-01-31T12:00Z',
-  ref = uuid(),
+  ref: string = uuid(),
   amount = 1500,
 ) {
   const key = uuid()
@@ -816,4 +816,24 @@ test('bounded account history keeps exact totals across tied dates and scopes cu
   expect(JSON.stringify(summary).length).toBeLessThan(1024)
   expect(summary).not.toHaveProperty('payments')
   expect((await contributions(sql, payer, null, uuid())).payments).toHaveLength(0)
+})
+test('payment search pages orders once and still finds an old event', async () => {
+  const { paymentSearch } = await import('../../src/lib/server/payments/search')
+  const payer = await member(),
+    tag = uuid(),
+    ids = []
+  for (let i = 0; i < 27; i++) {
+    const id = await legacyOrder(payer)
+    ids.push(id)
+    await event(id, 'paid', 0, '2020-01-01', tag + '-' + i)
+  }
+  await sql`insert into local_provider_events(id,reference,intent,method,account,currency,amount,kind,period,occurred,processed)
+ select gen_random_uuid(),${tag}||'-later-'||i,${ids[26]},'TWINT','kh-local','CHF',1500,'paid',i,now(),now() from generate_series(1,110)i`
+  const first = await paymentSearch(sql, new URLSearchParams({ q: tag }))
+  expect(first.items).toHaveLength(25)
+  const last = await paymentSearch(sql, new URLSearchParams({ q: tag, before: first.next! }))
+  expect(new Set([...first.items, ...last.items].map((r) => r.id))).toEqual(new Set(ids))
+  expect(last.next).toBeNull()
+  const old = await paymentSearch(sql, new URLSearchParams({ q: tag + '-26' }))
+  expect(old.items[0].reference).toBe(tag + '-26')
 })

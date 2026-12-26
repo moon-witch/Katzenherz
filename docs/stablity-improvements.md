@@ -872,3 +872,9 @@ A late refund matched the full rebuild across all report rows. Conflicting repla
 The overview reads a single financial summary plus the direct relationship and cat list. No plan rows, receipt list or imported history leave the financial summary. The synthetic 101-payment overview with no linked donor required three queries in this service and serialized below 1 KiB. Route-level editorial cards and messages remain separate. Agreements omit payment rows. Billing skips the cat and gift lists. Billing and impact aggregate and page in one SQL snapshot with 25 details per page, ordered by occurrence and entry ID. Earlier bank transfers use the normalized current evidence and their own cursor. They remain separately labelled.
 
 Verified 101 tied-date payments, 40 same-day transfers and out-of-scope cursors. Passed 85 integration and 58 unit tests, type, lint, production build and the Chromium direct and monthly journeys.
+
+### P2 12c · S4
+
+The search selects 25 orders by immutable creation time and UUID. It shows a matching reference when supplied and otherwise prefers an open issue within each order. Open the order for its event history. Search parameters survive continuation and a new search clears the cursor. The case review and settlement panels remain separate.
+
+Tested 27 matching orders and 110 newer events on one order. The oldest match was reachable, each order appeared once and a specific earlier reference remained searchable. Passed 86 integration tests, 58 unit tests, type and lint.

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import HistoryLinks from '$lib/components/account/HistoryLinks.svelte'
   import IdHint from '$lib/components/common/IdHint.svelte'
   import { liveSearch } from '$lib/navigation/liveSearch'
   import { money, when } from '$lib/giving'
@@ -107,13 +108,14 @@
   {#each data.unmatched as item (item)}<p role="alert">
       Nicht zugeordnet <IdHint value={item.intent} label="Referenz" />
     </p>{/each}
-  {#each data.items as item (item)}<p class="paper">
+  {#each data.items as item (item.id)}<p class="paper">
       <a href={data.prefix + '/admin/beitraege/' + item.id}>Vorgang ansehen →</a><IdHint
         value={item.id}
         label="Vorgang"
       />{#if item.reference}<IdHint value={item.reference} label="Referenz" />{/if}<br />
       {item.method} · {money(data.locale, item.rappen)} · {item.status} · {item.result}
     </p>{/each}
+  <HistoryLinks next={data.next} />
 </div>
 
 <style>
