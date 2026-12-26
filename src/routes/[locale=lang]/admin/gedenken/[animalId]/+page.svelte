@@ -38,6 +38,17 @@
 {#if !cat.died}
   <div class="split">
     <section class="paper">
+      {#if data.plan}
+        <p>
+          Vorschau für heute · {data.plan.direct} direkte und {data.plan.sponsor} Online-Patenschaften,
+          {data.plan.gifts} Geschenke mit Restlaufzeit. Für jedes Geschenk prüfen wir Guthaben, Käufer
+          und Empfänger separat.
+        </p>
+        <p>
+          {data.plan.pending} offene Zahlungen · {data.plan.cases} Zahlungsfälle. Der tatsächliche Todestag
+          bestimmt die endgültige Liste.
+        </p>
+      {/if}
       <h2>Was passiert bei der Erfassung?</h2>
       <p>
         Das Profil wird ausgeblendet. Neue Patenschaften, Abbuchungen und Routinebenachrichtigungen

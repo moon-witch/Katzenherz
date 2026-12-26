@@ -25,6 +25,7 @@
   {#each data.cats as cat (cat.id)}
     <p>
       <a href={root + cat.id}>{cat.name} · {cat.location}</a> · {cat.active} aktiv ·
+      <a href={root + 'paten/details?animal=' + cat.id}>Patenschaften ansehen</a> ·
       <a href={root + 'paten/nachricht?animal=' + cat.id + (data.kai ? '&kai=1' : '')}
         >Dank vorbereiten</a
       >

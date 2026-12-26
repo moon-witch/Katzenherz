@@ -37,6 +37,27 @@ test('Kai discovery, bounded manual parity, active direct sponsors and session r
   const { schedule } = await import('../../src/lib/server/kai/kaiWork')
   const planned = async () => (await schedule(sql, 30)).find((row) => row.id === cat)
   expect(await planned()).toMatchObject({ total: 1 })
+  const { sponsors, sponsorship, getCat, farewell } =
+    await import('../../src/lib/server/kai/relationshipTools')
+  await withKai(locals, async (c) => {
+    const catInfo = await getCat.call(c, { animal: cat })
+    expect(catInfo.location).toBe('Chania')
+    const roster = await sponsors.call(c, { animal: cat, offset: 0 })
+    expect(roster.active).toBe(1)
+    const details = await sponsorship.call(c, {
+      animal: cat,
+      relationship: roster.items[0].relationship,
+    })
+    expect(details.amount).toBe(1500)
+    expect(JSON.stringify([roster, details])).not.toContain(locals.editor)
+    const [{ today }] = await sql`select (now() at time zone 'Europe/Zurich')::date::text today`
+    expect(await farewell.call(c, { animal: cat, day: today })).toMatchObject({
+      direct: 1,
+      sponsor: 0,
+      gifts: 0,
+    })
+    expect(await sql`select from followups where animal=${cat}`).toHaveLength(0)
+  })
   const result = await kaiSearch(locals, input)
   expect(result).toEqual(await searchCats(locals, input))
   expect(result.cats.find((c) => c.id === cat)?.active).toBe(1)
@@ -73,6 +94,11 @@ async function reviewed(locals: App.Locals) {
 test('only a reviewed session may send one invitation, even across concurrent interfaces', async () => {
   const locals = await editor()
   const { input, id } = await reviewed(locals)
+  const { prepareInvite } = await import('../../src/lib/server/kai/relationshipTools')
+  expect(
+    await withKai(locals, (c) => prepareInvite.call(c, { donor: id, version: input.version })),
+  ).toMatchObject({ eligible: true, agreements: 0 })
+  expect(await sql`select from invitation_attempts where donor=${id}`).toHaveLength(0)
   let sent = 0
   const send = async () => {
     sent++

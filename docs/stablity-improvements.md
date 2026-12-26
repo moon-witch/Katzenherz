@@ -951,3 +951,7 @@ All 80 cases in the configured browser suite passed across the supported project
 ### K3 extension · Administrative and financial review
 
 The protected task overview uses list_pending_tasks. Annual review uses prepare_annual_certificates for counts including cross-year exceptions. Payment detail uses get_payment_history for accepted monthly totals and investigate_payment for discrepancies against historical amounts. Each service rechecks elevation. No approval or financial action is registered. Manual detail remains available without MCP. Verified 92 integration tests, 59 units, type checks, lint, build and the Chromium Kai journey including the local task question.
+
+### K3 extension · Relationship and farewell preparation
+
+Cat lists lead to get_cat, list_sponsors and get_sponsorship through protected detail cards. Kai uses prepare_invitation to check an exact version and prepare_farewell for a read-only estimate. The final farewell and estimate use one selection query covering bank transfers, online contracts, gifts, pending orders and payment cases. Counts distinguish people from agreements. Tool outputs omit contact information. Checks, lint, 59 units, 92 integrations and the Chromium Kai journey passed. Verified direct coverage, zero follow-ups or attempts on preview, and continued final farewell processing.

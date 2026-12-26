@@ -48,8 +48,8 @@
         > Details</a
       >
       <IdHint value={item.id} label="Katze" />{#if item.live}<a
-          href={data.prefix + '/admin/gedenken/' + item.id}>Abschied & Nachsorge</a
-        >{/if}
+          href={root + 'paten/details?animal=' + item.id}>Patenschaften</a
+        ><a href={data.prefix + '/admin/gedenken/' + item.id}>Abschied & Nachsorge</a>{/if}
     </div>
   {:else}<p role="status">
       {query ? 'Keine passenden Katzen.' : 'Keine ausgeblendeten Katzen.'}

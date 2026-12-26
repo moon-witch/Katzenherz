@@ -1,3 +1,5 @@
+import { withKai } from '$lib/server/kai/operations'
+import { farewell } from '$lib/server/kai/relationshipTools'
 import { error, fail, redirect } from '@sveltejs/kit'
 import { z } from 'zod'
 import { requireEditor } from '$lib/server/auth/editor'
@@ -62,6 +64,12 @@ export const load: PageServerLoad = async ({ locals, params, url }) => {
   return {
     animal,
     cat,
+    plan:
+      !cat.died && url.searchParams.has('_card')
+        ? await withKai(locals, (c) => farewell.call(c, { animal, day: cat.today })).catch(
+            () => null,
+          )
+        : null,
     agreements: Array.from(agreements),
     tasks: Array.from(tasks),
     pending: Array.from(pending),

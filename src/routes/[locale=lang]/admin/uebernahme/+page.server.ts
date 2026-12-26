@@ -1,3 +1,5 @@
+import { withKai } from '$lib/server/kai/operations'
+import { prepareInvite } from '$lib/server/kai/relationshipTools'
 import { maintain } from '$lib/server/supporters/maintenance'
 import { confirmAttempt } from '$lib/server/supporters/invitations'
 import {
@@ -57,6 +59,12 @@ export const load: PageServerLoad = async ({ locals, url }) => {
         : null,
     today: await today(sql),
     live: env.KH_STAGE === 'production',
+    check:
+      selected && url.searchParams.has('_card') && selected.delivery !== 'accepted'
+        ? await withKai(locals, (c) =>
+            prepareInvite.call(c, { donor: selected.id, version: selected.version }),
+          ).catch(() => null)
+        : null,
     proof: selected ? invitationProof(locals, selected) : null,
     preview: selected ? invitation(selected.language, locals.origin) : null,
   }

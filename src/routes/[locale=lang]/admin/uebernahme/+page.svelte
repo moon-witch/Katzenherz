@@ -343,6 +343,15 @@
       {/if}
       {#if data.preview && d.delivery !== 'sending'}
         <div class="letter">
+          {#if data.check}<p>
+              {data.check.agreements} Patenschaften · {data.check.transfers} frühere Spenden · {languages[
+                data.check.language
+              ]}
+            </p>
+            {#if !data.check.eligible}<p role="alert">
+                Versand gesperrt. Bitte Lebensstatus und frühere Versandversuche prüfen.
+              </p>{/if}
+          {/if}
           <strong>{data.preview.subject}</strong>
           <p>{data.preview.text}</p>
         </div>
