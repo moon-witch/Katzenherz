@@ -15,8 +15,7 @@ import { createTransport } from 'nodemailer'
 import { z } from 'zod'
 import { invitation, type Donor } from '$lib/direct'
 import { requireEditor } from '$lib/server/auth/editor'
-import { launchMail } from '$lib/server/auth/launch-mail'
-import { mailpit } from '$lib/server/supporters/mail'
+import { deliveryMail } from '$lib/server/supporters/mail'
 import { record, prepareDonor, log, today } from '$lib/server/supporters/direct'
 import type { Actions, PageServerLoad } from './$types'
 
@@ -99,11 +98,7 @@ export const actions = {
       }).data
       if (!input) return fail(400, { problem: 'Bitte die Einladung erneut prüfen.' })
       const deliver: Delivery = async (row, reference) => {
-        const mail = launchMail(env, row.email) ?? {
-          transport: mailpit(env),
-          from: 'KatzenHerz <kontakt@example.test>',
-          to: row.email,
-        }
+        const mail = deliveryMail({ ...env, ORIGIN: locals.origin }, row.email)
         return createTransport({
           ...mail.transport,
           connectionTimeout: 5000,
