@@ -13,6 +13,10 @@
 </script>
 
 <h1>Spendenbescheinigungen</h1>
+{#if data.summary}<p>
+    {data.summary.total} Einträge · {data.summary.review} gesondert prüfen · {data.summary
+      .crossYear} mit Rückzahlung über den Jahreswechsel
+  </p>{/if}
 <form method="get">
   <label
     >Zahlungsjahr (Zürich) <input

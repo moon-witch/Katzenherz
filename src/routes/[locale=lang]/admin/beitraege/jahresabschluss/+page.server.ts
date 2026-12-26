@@ -1,3 +1,5 @@
+import { withKai } from '$lib/server/kai/operations'
+import { annual } from '$lib/server/kai/reviewTools'
 import { env } from '$env/dynamic/private'
 import { error, fail } from '@sveltejs/kit'
 import { annualReview, approveAnnual } from '$lib/server/supporters/annual'
@@ -15,6 +17,9 @@ function selected(url: URL) {
 }
 export const load: PageServerLoad = async ({ locals, url }) => {
   const { year, current } = selected(url)
+  const summary = url.searchParams.has('_card')
+    ? await withKai(locals, (c) => annual.call(c, { year })).catch(() => null)
+    : null
   return locals.db.$client.begin(async (tx) => {
     const actor = await requireEditor(tx, locals)
     const [pending] =
@@ -26,6 +31,7 @@ export const load: PageServerLoad = async ({ locals, url }) => {
       year,
       current,
       pending: pending.n,
+      summary,
       history,
       rows: await annualReview(tx, year),
       allowed: actor === env.KH_STATEMENT_APPROVER,

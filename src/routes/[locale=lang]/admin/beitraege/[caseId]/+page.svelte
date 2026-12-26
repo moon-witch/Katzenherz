@@ -19,6 +19,33 @@
         data.item.upcoming,
       )}
     </p>{/if}
+  {#if data.diagnostics}
+    <p>
+      {data.diagnostics.ledger.entries} Buchungen · Netto {money(
+        data.locale,
+        data.diagnostics.ledger.net,
+      )} · Rückzahlungen {money(data.locale, data.diagnostics.ledger.refunds)}
+    </p>
+    {#if data.diagnostics.ledger.months.length}
+      <details>
+        <summary>Letzte Buchungsmonate · Netto</summary>
+        {#each data.diagnostics.ledger.months as item (item.month)}<p>
+            {item.month} · {money(data.locale, item.net)}
+          </p>{/each}
+      </details>
+    {/if}
+    {#if data.diagnostics.review.mismatches}
+      <strong>{data.diagnostics.review.mismatches} abweichende Zahlungen</strong>
+      {#each data.diagnostics.review.examples as issue (issue)}
+        <p>
+          Periode {issue.period} · erwartet {money(data.locale, issue.expected)} · eingegangen {money(
+            data.locale,
+            issue.received,
+          )}
+        </p>
+      {/each}
+    {/if}
+  {/if}
   <div class="paper">
     {#each data.resolutions as record (record.id)}<p>
         Abgeschlossen am {when(data.locale, record.created)} · {record.reason}

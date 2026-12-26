@@ -12,6 +12,16 @@ export const catSummary = z.strictObject({
 })
 export const searchResult = z.strictObject({ cats: z.array(catSummary).max(25), more: z.boolean() })
 export function operationPath(input: string) {
+  if (
+    /^(?:was steht an|welche aufgaben (?:sind offen|stehen an)|offene aufgaben|aufgabenübersicht)[?.!]?$/iu.test(
+      input,
+    )
+  )
+    return '/werkstatt/auskunft'
+  const year = input.match(
+    /^(?:(?:bereite|prüfe|zeige) (?:die )?)?(?:spendenbescheinigungen|jahresabschluss)(?: (?:für )?(19\d\d|20\d\d))?(?: vor)?[.!?]?$/iu,
+  )
+  if (year) return '/beitraege/jahresabschluss' + (year[1] ? '?year=' + year[1] : '')
   const draft = input.match(
     /^bereite (?:für )?(?:alle )?bisherigen Pat(?:en|innen) von (.{1,80}?) eine persönliche Nachricht vor[.!?]?$/iu,
   )

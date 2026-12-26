@@ -115,3 +115,30 @@ test('changed recipients, revoked sessions and uncertain delivery never trigger 
   expect(await kaiInvite(locals, revoked.input, interrupt)).toBeUndefined()
   expect(attempts).toBe(1)
 })
+test('task, annual and financial MCP results suppress contacts and compare historical terms', async () => {
+  const locals = await editor(),
+    order = uuid()
+  const { annual, pending, history, investigate } =
+    await import('../../src/lib/server/kai/reviewTools')
+  await sql`insert into payment_orders(id,request,payer,animal,method,rappen,locale) values(${order},gen_random_uuid(),${locals.editor!},'00000000-0000-4000-8000-000000000010','TWINT',1500,'de')`
+  await sql`insert into contribution_terms(contract,effective_period,amount) values(${order},2,2500)`
+  for (const period of [1, 2])
+    await sql`insert into local_provider_events(id,reference,intent,method,account,currency,amount,kind,period,occurred)values(gen_random_uuid(),gen_random_uuid()::text,${order},'TWINT','kh-local','CHF',1500,'paid',${period},now())`
+  await withKai(locals, async (client) => {
+    const review = await investigate.call(client, { order })
+    expect(review.examples).toEqual([{ period: 2, expected: 2500, received: 1500 }])
+    expect((await history.call(client, { order })).entries).toBe(0)
+    const tasks = await pending.call(client, {})
+    expect(tasks.groups.reduce((n, g) => n + g.count, 0)).toEqual(tasks.total)
+    const batch = await annual.call(client, { year: 2026 })
+    expect(JSON.stringify([batch, review, tasks])).not.toContain('@')
+    expect(
+      (
+        await client.callTool({
+          name: 'prepare_annual_certificates',
+          arguments: { year: 2026, approve: true },
+        })
+      ).isError,
+    ).toBe(true)
+  })
+})

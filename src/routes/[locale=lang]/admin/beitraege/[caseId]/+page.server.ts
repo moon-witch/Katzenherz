@@ -1,3 +1,5 @@
+import { withKai } from '$lib/server/kai/operations'
+import { history, investigate } from '$lib/server/kai/reviewTools'
 import { env } from '$env/dynamic/private'
 import type { PageServerLoad, Actions } from './$types'
 import { z } from 'zod'
@@ -6,7 +8,7 @@ import { syncJournal } from '$lib/server/payments/settlements'
 import { resolveCase } from '$lib/server/payments/review'
 import { requireEditor } from '$lib/server/auth/editor'
 const id = (value: string) => z.uuid().safeParse(value).data ?? error(404)
-export const load: PageServerLoad = async ({ locals, params }) => {
+export const load: PageServerLoad = async ({ locals, params, url }) => {
   const sql = locals.db.$client
   const [item] = await sql<
     {
@@ -51,6 +53,12 @@ export const load: PageServerLoad = async ({ locals, params }) => {
     { id: string; created: string; reason: string }[]
   >`select id,created,reason from payment_resolutions where contract=${item.id} order by created desc`
   return {
+    diagnostics: url.searchParams.has('_card')
+      ? await withKai(locals, async (client) => ({
+          ledger: await history.call(client, { order: item.id }),
+          review: await investigate.call(client, { order: item.id }),
+        })).catch(() => null)
+      : null,
     item,
     overdue,
     resolutions: Array.from(resolutions),

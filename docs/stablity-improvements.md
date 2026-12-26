@@ -947,3 +947,7 @@ The overview retained the CHF 1,515 total. Details remain reachable on the paged
 ### P2 verification · 26 December 2026
 
 All 80 cases in the configured browser suite passed across the supported project matrix. This included six workspace cases, one direct migration, one Kai journey, two editor cases and 70 site cases. After planner parity landed, rebuilt and reran the affected Chromium Kai journey successfully. Final checks passed with 59 unit tests, 91 integration tests, lint, type checks and the populated recovery drill. Build warnings include deprecated template syntax in the generated SvelteKit root. Track this with framework upgrades. No staging, live payment or production mail operations formed part of this verification.
+
+### K3 extension · Administrative and financial review
+
+The protected task overview uses list_pending_tasks. Annual review uses prepare_annual_certificates for counts including cross-year exceptions. Payment detail uses get_payment_history for accepted monthly totals and investigate_payment for discrepancies against historical amounts. Each service rechecks elevation. No approval or financial action is registered. Manual detail remains available without MCP. Verified 92 integration tests, 59 units, type checks, lint, build and the Chromium Kai journey including the local task question.

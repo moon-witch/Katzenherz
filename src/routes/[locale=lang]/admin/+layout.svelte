@@ -1167,6 +1167,9 @@
           </div>
         {:else}
           <h2>Offene <em>Aufgaben</em></h2>
+          <button class="chip" onclick={() => start('/werkstatt/auskunft')}
+            >Übersicht und Prüfungen</button
+          >
         {/if}
         {#each mode === 'start' ? data.queue.slice(0, 1) : data.queue as item (item.path)}
           <button

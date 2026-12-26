@@ -1,3 +1,4 @@
+import { reviewTools } from './reviewTools'
 import {
   approved,
   receipt,
@@ -20,6 +21,7 @@ async function connect<T>(
 ) {
   const identity = { name: 'katzenherz-editor', version: '1.0.0' }
   const server = new McpServer(identity)
+  for (const tool of reviewTools) tool.register(server, locals)
   const client = new Client(identity)
   const [a, b] = InMemoryTransport.createLinkedPair()
   server.registerTool(
