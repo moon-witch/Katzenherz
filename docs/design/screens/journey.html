@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>KatzenHerz · Vorschlag für die Startseite</title>
+<link rel="stylesheet" href="stories.css">
+<link rel="stylesheet" href="post.css">
+<link rel="stylesheet" href="core.css">
+<link rel="stylesheet" href="stack.css">
+<style>
+.c header{gap:4%}
+.c header nav{gap:clamp(14px,1.8vw,28px)}
+.c header nav a:nth-child(4){margin-left:0}
+.c header nav a:nth-child(5){margin-left:auto}
+.c main{margin-top:0}
+.c header nav .action{min-height:44px}
+.rapid{display:none}
+#aktionen{margin-top:30px;scroll-margin-top:24px}
+.c h2{font:400 clamp(29px,2.7vw,40px)/1.14 Georgia,serif;letter-spacing:-.04em}
+.current{display:grid;grid-template-columns:24% 1fr 29%;gap:4%;align-items:center;margin-top:18px;padding:24px 3%;background:#edf1e8;border-radius:22px}
+.current figure{margin:0;transform:rotate(-3deg);border:7px solid #fffef9;box-shadow:var(--shadow)}
+.current figure img{display:block;width:100%;aspect-ratio:1.75;object-fit:cover}
+.current h2{font-size:clamp(24px,2.1vw,32px);line-height:1.18;margin:5px 0}
+.current p{margin:8px 0}
+.current progress{display:block;width:100%;accent-color:var(--accent);height:16px;margin:6px 0 12px}
+.current .action{width:100%;font-size:16px;padding:10px}
+.c .mission{text-align:left;margin:52px 0}
+.c .mission h2{text-align:left}
+.mission .thirds{margin:24px 0}
+.ending{display:flex;flex-wrap:wrap;gap:12px 30px}
+#toast{font-size:15px}
+#content nav a{width:100%}
+@media(min-width:761px){
+ .stack .deck{padding-top:32px}
+ .stack .chooser{margin-top:34px}
+ .stack .printCard .letter{padding-block:20px 14px}
+ .stack .impact{margin-top:11px;padding:0}
+ .stack .deck .printCard .letter{padding-block:20px 14px}
+ .stack .deck .printCard .support{margin:10px 0}
+ .stack .deck .printCard .read{padding-top:5px}
+ .stack #aktionen{margin-top:20px}
+ .current{margin-top:0;padding:16px 3%;grid-template-columns:20% 1fr 29%;gap:3%}
+ .current p{margin:4px 0}
+ .current figure img{aspect-ratio:1.9}
+ .current .target{grid-column:auto}
+ .current .action{min-height:44px}
+ .current progress{margin-bottom:6px}
+ .stack h1{margin-top:4px}
+ .stack .gesture{margin-top:3px}
+}
+@media(max-width:1120px){
+ .c header{gap:15px;font-size:14px}
+ .c header nav .action{padding:10px 15px}
+}
+@media(max-width:1020px){
+ .rapid{display:flex;justify-content:space-between;gap:8px;padding:7px 12px;border-radius:14px;background:#edf1e8;font-size:14px;margin:0 0 10px}
+ .rapid img{width:38px;height:38px;object-fit:cover;border-radius:50%}
+ .rapid strong{flex:1}
+ .rapid small{font-size:12px;line-height:1.15}
+ .rapid svg{color:var(--accent)}
+ .current{grid-template-columns:26% auto;row-gap:12px}
+ .current .target{grid-column:1/-1}
+}
+@media(max-width:760px){
+ .stack .letter.compact{padding:6px 16px 9px}
+ .stack .compact .sender{margin-top:5px}
+ .stack .support{margin:8px 0}
+ .stack .gesture{margin-top:3px}
+ .stack .album{padding-bottom:0}
+ .stack .letter .action{min-height:44px}
+ .current{display:block;padding:18px}
+ .current figure{margin:4px 5px 20px}
+ .current .target{margin-top:18px}
+ .c .mission{margin:36px 0}
+ .current .action{min-height:48px}
+ .c footer{margin-top:20px}
+}
+@media(min-width:1021px) and (max-height:820px){
+ .stack .deck .printCard .letter{padding-block:12px 8px}
+ .stack .deck{padding-top:24px}
+ .stack .chooser{margin-top:27px}
+ .stack .deck .printCard .support{margin:6px 0}
+ .stack .gesture{margin-top:0}
+ .stack .deck .printCard h1{margin:4px 0}
+ .stack #aktionen{margin-top:12px}
+ .current{padding:10px 3%}
+}
+</style>
+</head>
+<body class="c post stack home">
+<a class="skip" href="#main">Zum Inhalt</a>
+<header></header>
+<main id="main">
+<a class="rapid" href="site.html?view=campaign"><img src="../assets/website/locations/chania/074a63c2-b444-4dfc-94df-cbe67a0e8e9c.jpg" alt=""><strong><small>Aktuelle Spendenaktion</small>Warme Plätze für kalte Nächte</strong><span aria-hidden="true">→</span></a>
+<section id="intro"></section>
+<section id="aktionen">
+
+<article class="current">
+<figure><img src="../assets/website/locations/chania/074a63c2-b444-4dfc-94df-cbe67a0e8e9c.jpg" alt="Drei Katzen kuscheln sich aneinander."></figure>
+<div><small><b>Aktuelle Spendenaktion</b></small><h2>Warme Plätze für kalte Nächte</h2><p>Mit deiner Spende bauen wir wetterfeste Schlafhäuser für die Katzen in Chania auf Kreta.</p><small>Bis 31. Januar 2027 · Beispielaktion</small></div>
+<div class="target"><div class="row"><strong>CHF 1’860</strong> von CHF 3’000</div>
+<progress aria-label="Spendenstand für Schlafhäuser" max="3000" value="1860"></progress>
+<a class="action" href="site.html?view=campaign">Zur Spendenaktion →</a></div>
+</article>
+</section>
+<section class="mission">
+<h2>Was deine Hilfe möglich macht</h2>
+<div class="thirds">
+<div><span class="round" data-icon="bowl"></span><div><h3>Volle Näpfe</h3><p>Piroska und Dora versorgen die Katzen auf Kreta und bei Athen.</p></div></div>
+<div><span class="round" data-icon="care"></span><div><h3>Medizinische Hilfe</h3><p>Der Verein hilft bei Kastrationen und Tierarztkosten.</p></div></div>
+<div><span class="round" data-icon="mail"></span><div><h3>Persönliche Nähe</h3><p>Als Patin oder Pate erhältst du Fotos und Nachrichten von deiner Katze.</p></div></div>
+</div>
+<div class="ending"><a class="action" href="stack.html">Alle Katzen kennenlernen →</a><a class="more" href="site.html?view=work">Unsere Arbeit →</a><a class="more" href="site.html?view=login&next=gift">Patenschaft verschenken →</a></div>
+</section>
+</main>
+<nav id="dock" aria-label="Schnellzugriff"></nav>
+<dialog aria-labelledby="modalHeading"><button id="close" aria-label="Schließen"></button><div id="content"></div></dialog>
+<script src="gallery-data.js"></script><script src="post.js"></script><script src="core.js"></script><script src="stack.js"></script>
+<script>
+const ordered=[311,14,34].map(catFor)
+let slide=0
+const saved=new Set(JSON.parse(sessionStorage.getItem('kh-favs')||'[]'))
+const like=c=>`<button class="like" data-like="${c.id}" aria-label="${c.name} als Favorit" aria-pressed="${saved.has(c.id)}">${icon('heart')}</button>`
+const details=c=>`<button class="more" data-profile="${c.id}">Geschichte lesen ${icon('arrow')}</button>`
+const photo=c=>portrait(c)
+function render(){
+ document.querySelectorAll('[data-like]').forEach(t=>t.setAttribute('aria-pressed',String(saved.has(Number(t.dataset.like)))))
+}
+publicHeader()
+$('header nav a:nth-child(2)').textContent='Helfen'
+$('header nav a:nth-child(2)').insertAdjacentHTML('beforebegin','<a href="site.html?view=campaign">Spendenaktionen</a>')
+$('.brand').href='journey.html'
+$('footer span').textContent='Vorschlag für die Startseite · Beispieldaten · Keine echten Zahlungen'
+document.querySelectorAll('[data-icon]').forEach(t=>t.innerHTML=icon(t.dataset.icon))
+renderPost()
+document.addEventListener('click',e=>{
+ const button=e.target.closest('button')
+ if(!button)return
+ const d=button.dataset
+ if(d.do==='menu'){
+   panel('Menü','<nav><a href="journey.html">Startseite</a><a href="site.html?view=campaign">Spendenaktionen</a><a href="site.html?view=help">Helfen</a><a href="site.html?view=login&next=gift">Patenschaft verschenken</a><a href="site.html?view=about">Über uns</a>'+secondary+'</nav>')
+ }
+ if(d.profile)location.href='profile.html?cat='+d.profile
+ if(d.sponsor)location.href='checkout.html?cat='+d.sponsor+'&login=1'
+ if(d.like){
+ const id=Number(d.like)
+ if(saved.has(id))saved.delete(id);else saved.add(id)
+ sessionStorage.setItem('kh-favs',JSON.stringify([...saved]));render()
+ flash(saved.has(id)?'Als Favorit gespeichert':'Aus Favoriten entfernt')
+ }
+})
+</script>
+</body></html>

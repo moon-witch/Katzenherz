@@ -560,7 +560,7 @@ window.katzenherzDesign = {
       "Storytelling and discovery",
       "StoryHero",
       "heading, summary, one or two prints, actions",
-      "Homepage collage or single print beside copy. Mobile photo first, action below the short narrative. Memorial variant has no animal checkout or conversion prompt."
+      "Single print or caregiver portraits beside copy. Mobile photo first, action below the short narrative. Memorial variant has no animal checkout or conversion prompt."
     ],
     [
       "Storytelling and discovery",
@@ -584,7 +584,7 @@ window.katzenherzDesign = {
       "Storytelling and discovery",
       "GalleryTools",
       "query, location, sex, age, need, sort, onApply, onClear",
-      "Pin search, filter and sort under the measured returning header. Keep the count and chips in flow. Use shareable GET search and sort. Show 24 matching cats per page and count all matches including featured cats. The filter disclosure edits sex, age, need and location together. Cancel, outside dismissal and Escape discard changes. Removable chips retain search and sort. Global reset clears all."
+      "Pin search, filter and sort under the measured returning header. Keep the count and chips in flow. Use shareable GET search and sort. Append batches on scroll, avoid duplicates and count all matches including featured cats. The filter disclosure edits sex, age, need and location together. Cancel, outside dismissal and Escape discard changes. Removable chips retain search and sort. Global reset clears all."
     ],
     [
       "Storytelling and discovery",
@@ -608,7 +608,7 @@ window.katzenherzDesign = {
       "Storytelling and discovery",
       "Offer",
       "animal, availability, monthlyPrice, onContinue",
-      "CHF 15 pro Monat, shared support, updates, questions, cancellation and methods. Accessible jump from phone price to offer. If closed replace checkout with a reason. No automatic transfer to another cat."
+      "Localized monthly minimum, shared support, updates, questions, cancellation and methods. Accessible jump from phone price to offer. If closed replace checkout with a reason. No automatic transfer to another cat."
     ],
     [
       "Storytelling and discovery",
@@ -620,19 +620,19 @@ window.katzenherzDesign = {
       "Identity and giving",
       "SignIn",
       "purpose, returnIntent, email, challenge, resendAt",
-      "Explain the intended action and offer free registration or sign-in. Lead with sign-in for the account area. Both paths use one email identity and a pasteable code. Show expiry, server resend delay and change-address option. First use explains account creation. Editor must complete passkey verification, with second registered device recovery. Preserve only validated return intents."
+      "Use one email form. Show six digit boxes backed by one pasteable field. Submit on completion. Show expiry, resend delay and a way to re-enter the address. First use explains account creation. Editor must complete passkey verification, with second registered device recovery. Preserve only validated return intents."
     ],
     [
       "Identity and giving",
       "PaymentMethod",
       "availableMethods, selected, onSelect",
-      "Radio rows for PayPal and TWINT only. Show method name and hint. Selection has rose outline and checked indicator. Explain unavailable methods. Disable continuation if none work. No card or bank fields."
+      "Show PayPal for both currencies and TWINT for CHF only. Show method name and hint. Selection has rose outline and checked indicator. Explain unavailable methods. Disable continuation if none work. No card or bank fields."
     ],
     [
       "Identity and giving",
       "PaymentSummary",
-      "purpose, animal or campaign, CHF amount, cadence, nextDate, agreement",
-      "Read-only summary at final consent. Distinguish single donation, prepaid gift and monthly commitment. Keep amounts attached to CHF. A changed purpose or mandate requires a fresh confirmation."
+      "purpose, animal or campaign, amount and currency, cadence, nextDate, agreement",
+      "Read-only summary at final consent. Distinguish single donation, prepaid gift and monthly commitment. Keep the amount and its currency together. A changed purpose or mandate requires a fresh confirmation."
     ],
     [
       "Identity and giving",
@@ -644,7 +644,7 @@ window.katzenherzDesign = {
       "Identity and giving",
       "Donation",
       "purpose, amountInput, campaignState, onReview",
-      "Guest path accepts one CHF amount. Parse local decimal separators into rappen, reject ambiguous input, zero, negatives and excess precision. Show beneficiary and “einmalig”. Closed campaigns block submission and require a new explicit choice."
+      "Offer account and guest paths. Parse local decimal separators into minor units, reject ambiguous input, zero, negatives and excess precision. Show beneficiary and “einmalig”. Closed campaigns block submission and require a new explicit choice."
     ],
     [
       "Identity and giving",
@@ -792,7 +792,7 @@ window.katzenherzDesign = {
       "/",
       "Public",
       "PublicShell, PostcardDeck, PhotoPrint, StoryTiles, Heading",
-      "Campaign teaser above the deck on phones and feature below on desktop. Follow the mission and catalogue action with both regional stories and the association appeal.",
+      "Keep the interactive postcard deck and animated cat on the homepage. Follow the mission and catalogue action with both regional stories and the association appeal.",
       "home.html"
     ],
     [
@@ -801,13 +801,13 @@ window.katzenherzDesign = {
       "/katzen",
       "Public",
       "GalleryTools, AnimalCard, Favourite, Dock",
-      "Discovery only. Include every eligible cat exactly once across stable pages of 24. Preserve filter query, order, page, scroll and focus on return.",
+      "Discovery only. Include every eligible cat exactly once across automatically appended batches. Preserve filter query, order, loaded results, scroll and focus on return.",
       "stack.html"
     ],
     [
       "Public discovery and giving",
       "profile",
-      "/katzen/[slug]",
+      "/katzen/[id]",
       "Public",
       "PhotoRail, Favourite, Offer, Article",
       "Facts, needs, story, public news and availability by ID. Closed, withdrawn and deceased records cannot enter payment.",
@@ -817,9 +817,9 @@ window.katzenherzDesign = {
       "Public discovery and giving",
       "checkout",
       "/patenschaft/[animalId]",
-      "Member",
+      "Public selection, member payment",
       "SignIn, PaymentMethod, PaymentSummary, PaymentState, Choice, Sheet",
-      "Resolve intended cat after login. Validate availability and consent for exactly CHF 15 monthly. Refresh during pending and confirm only once.",
+      "Start at /patenschaft. Preserve the selected animal, amount and currency across sign-in. Validate availability, minimum amount and consent. Refresh during pending and confirm only once.",
       "checkout.html"
     ],
     [
@@ -864,7 +864,7 @@ window.katzenherzDesign = {
       "/helfen",
       "Public",
       "StoryTiles, Offer, Disclosure",
-      "Show open projects at #aktionen, then recurring, gift and guest choices. Show past reports at #ergebnisse. Redirect the former /aktionen overview and archive links here. Existing contributors reach contact before a second agreement.",
+      "Link Spenden to #hilfe for all three ways to help. Show open projects at #aktionen. Show past reports at #ergebnisse. Redirect the former /aktionen overview and archive links here. Existing contributors reach contact before a second agreement.",
       "site.html?view=help"
     ],
     [
@@ -873,7 +873,7 @@ window.katzenherzDesign = {
       "/aktuelles",
       "Public",
       "StoryTiles, Feedback",
-      "Lead with current stories or label an archive-only collection. Page dated stories and memorials in groups of 12. Show the total. Keep historic appeals in archive context and restricted previews private.",
+      "Lead with current stories or label an archive-only collection. Append older stories and memorials on scroll. Show the total. Keep historic appeals in archive context and restricted previews private.",
       "site.html?view=news"
     ],
     [
@@ -909,7 +909,7 @@ window.katzenherzDesign = {
       "/spenden",
       "Public",
       "Donation, PaymentMethod, PaymentSummary, PaymentState",
-      "Guest CHF amount and beneficiary. Review, cancel, retry or confirm once. No account or automatic linking to an existing account.",
+      "Show the featured open campaign or association. Offer account and guest checkout. Preserve the chosen beneficiary and currency. Confirm settlement once.",
       "site.html?view=donate"
     ],
     [

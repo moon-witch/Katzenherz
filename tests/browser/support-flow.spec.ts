@@ -129,13 +129,19 @@ test('Chosen portrait travels from the album to the amount and account steps', a
     await expect(flight.locator('.greeting')).toHaveCSS('opacity', '1')
     const box = await flight.locator('img').boundingBox()
     expect(box!.x + box!.width / 2).toBeCloseTo(width / 2, 0)
-    const start = Date.now()
+    const wiggle = await flight.locator('img').evaluate(
+      (img) =>
+        img
+          .getAnimations()
+          .find((a) => a.playState === 'running')
+          ?.effect?.getTiming().duration,
+    )
+    expect(wiggle).toBe(1500)
     if (process.env.KH_RESPONSIVE)
       await page.screenshot({ path: info.outputPath('hello' + width + '.png') })
     if (width === 390) await flight.click()
     if (width === 820) await page.keyboard.press('Escape')
     await expect(flight).toHaveCount(0)
-    if (width === 1440) expect(Date.now() - start).toBeGreaterThanOrEqual(2000)
     const greeting = page.locator('[data-sponsor-portrait] figcaption')
     await expect(greeting).toBeInViewport()
     const message = await greeting.innerText()
@@ -144,6 +150,26 @@ test('Chosen portrait travels from the album to the amount and account steps', a
       await page.screenshot({ path: info.outputPath('amount' + width + '.png') })
     await page.locator('#donation button').click()
     await expect(flight).toBeVisible()
+    // Compare both layers while they overlap, before the overlay fades away.
+    const landing = await flight.evaluate(async (dialog) => {
+      while (dialog.isConnected && !dialog.classList.contains('landed'))
+        await new Promise(requestAnimationFrame)
+      const portrait = document.querySelector('[data-sponsor-portrait]')!
+      return [
+        ['img', 'img'],
+        ['.greeting', 'figcaption'],
+      ].map(([moving, fixed]) => {
+        const a = dialog.querySelector(moving)!.getBoundingClientRect()
+        const b = portrait.querySelector(fixed)!.getBoundingClientRect()
+        return Math.max(
+          Math.abs(a.x - b.x),
+          Math.abs(a.y - b.y),
+          Math.abs(a.width - b.width),
+          Math.abs(a.height - b.height),
+        )
+      })
+    })
+    expect(Math.max(...landing), 'image and greeting landing offsets: ' + landing).toBeLessThan(1)
     await expect(flight).toHaveCount(0)
     await expect(page).toHaveURL(/anmelden.*sponsor=/)
     await expect(greeting).toHaveText(message)

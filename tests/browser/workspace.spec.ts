@@ -84,7 +84,7 @@ async function recordTabs(page: Page, editor: boolean) {
   } finally {
     await context.close()
   }
-  await video.saveAs('docs/workspace-evidence/tabs-' + viewport.width + '.webm')
+  await video.saveAs('.local/workspace-evidence/tabs-' + viewport.width + '.webm')
   await video.delete()
 }
 
@@ -221,7 +221,7 @@ test('workspace', async ({ page, browserName }) => {
       if (process.env.KH_WORKSPACE_CAPTURE)
         await target.screenshot({
           path:
-            'docs/workspace-evidence/' +
+            '.local/workspace-evidence/' +
             (process.env.BASELINE ? 'before' : 'after') +
             '-' +
             browserName +

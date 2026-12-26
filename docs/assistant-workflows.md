@@ -1,6 +1,6 @@
 # Kai (介) · KatzenHerz assistant workflows
 
-[Existing workflows](#existing-workflows) · [Proposed workflows](#proposed-workflows) · [CMS comparison](#comparison-with-a-conventional-cms)
+[Existing workflows](#existing-workflows) · [Task and action matrix](#task-and-action-matrix) · [Proposed workflows](#proposed-workflows) · [CMS comparison](#comparison-with-a-conventional-cms)
 
 Updated on 26 December 2026. The German labels match the [task registry](../src/lib/kai/workspace.ts). The [admin routes](../src/routes/%5Blocale=lang%5D/admin/) enforce permissions and approvals.
 
@@ -120,6 +120,28 @@ Open the following widgets in **Kai → Start → Alle Aufgabenbereiche**. The p
 | Startseite gestalten | Choose the lead donation campaign from all active appeals or use automatic ordering. For “Im Mittelpunkt”, choose a published story and photographed profiles from Chania and Peristeri. Create the preview, open the full homepage, then explicitly confirm publication. | The lead campaign takes precedence over automatic ranking on mobile and desktop until it closes or expires. Empty slots remove highlights. If an item changes or is withdrawn, its pinned version stops appearing. Review the new version before featuring it again. |
 | Profiloptionen pflegen | Add a permanent location or personality, or select an existing one to correct, merge or retire. Return to the affected profiles from each edit. Open the history to review each affected profile. | One confirmation applies a location or personality correction or merge to all matching profiles. Existing drafts retain their review status and stay private. Historical publications stay unchanged. Retiring a choice only removes it from the picker. |
 | Fotos wiederverwenden | Search approved public images, inspect uses of the selected and outgoing photos, choose a record and placement, and confirm the new description and rights. | Reuses the published image sizes for a single draft. The library covers current public profiles, galleries, stories and campaigns. Private files, static design assets and original uploads are excluded. Review translations before release. |
+
+## Task and action matrix
+
+An editor needs a verified passkey session on every request. The list below maps the task chooser to the existing protected action handlers. The route column omits the locale and `/admin`. The chat loads one selected card with the SvelteKit loader. The data flag for presentation never grants a permission. The panel intercepts the chosen form submission and sends the protected request to the selected card’s own route. Changing the view behind the panel leaves that route pinned. GET requests cannot authorise an action.
+
+| Task | Route and commands | Decision and recovery | Coverage |
+|---|---|---|---|
+| New cat, profile and placement | katzen/neu or katzen/[animal] · save, review, publish | Confirm identity, location, rights, translations, visibility, eligibility and rank. Review again after a conflict. | editor W1, D2, V4 |
+| Shared or named update | entwuerfe/neu and entwuerfe/[id] · save, review, publish | Select the animal then the audience. The reviewed audience snapshot binds the decision. Recheck preferences and coverage before queueing. | workspace, editor S1 and S3 |
+| Draft conversation | ?task=[id] · note, revise | Scope notes to actor and task. Duplicate submissions reuse the note ID. Media replacement requires new approval. | editor S1 |
+| Import | instagram · sync, review | Select source, position, animal, region and draft type. Reject or split explicitly. Review imported material separately. | imports V1 and V2 |
+| Association | seiten/[section] · propose, discard, review, publish | Compare source and translated fields. Discard requires confirmation. Publication uses the reviewed head. | editor W1 |
+| Story and impact | inhalte/[entryId] · save, review, publish | Check location, source, credit, rights, languages and campaign link. | editor D6 |
+| Fundraiser | aktionen/[campaignId] · save, review, publish, close | Verify target, date and visibility. Closure requires its own confirmation. No ledger editing. | editor D6 |
+| Private inbox | posteingang/[threadId] · review, send, close | Check the named recipient and exact text. Stale thread versions block sending. No model tools. | workspace, editor S2 |
+| Contributions | beitraege, beitraege/[caseId] · reconciliation, recheck, retry | Local provider state only. Explicit retry for permitted failed stops. No debit or refund command. | editor D3, D7, G4 |
+| Life status | gedenken/[animalId] · record, retry, complete | Verify identity and date before the private transition. Keep stop acknowledgements, gifts and outreach separate. | editor G4 |
+| Memorial | gedenken/[animalId]/seite · save, review, publish | Private prerequisites and public approval are independent. | editor G4 |
+| History | verlauf · restore | Select the source and verify the current base. Restore into a draft and restart review. | editor V4 |
+| Capture and sync | offline, /api/admin/transfers | Enrolled IndexedDB scope, explicit local discard, verified reconnect, resumable transfer. Completion produces a draft. | editor F4, offline W5 |
+| Device | ?device=1 · approve | Fresh second factor, request belonging to the same editor and expiring grant. | editor F4 |
+| Writing assistance | /api/admin/suggestions | Explicit consent, selected editorial facts only. Verify author and version. Model tools return wording or a title and body. Applying text changes only the form. | assistant and workspace unit tests, editor W1 |
 
 ## Proposed workflows
 

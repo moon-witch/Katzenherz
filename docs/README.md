@@ -1,8 +1,17 @@
 # KatzenHerz project guide
 
-Start with [local setup](../README.md), the [implementation record](implementation-status.md) and the [delivery backlog](delivery-backlog.md). The implementation record tracks shipped work and remaining verification. The plans describe intended behaviour.
+[Local setup](../README.md) · [Production readiness](production-readiness.md) · [Product and acceptance criteria](product-plan.md) · [Design library](design/README.md)
 
-See the [production readiness roadmap](production-readiness.md) for launch gates and owners, the [stability record](stablity-improvements.md) for local evidence and [Kai operations](assistant-workflows.md#internal-mcp-operations) for the editor workflow.
+## Where to start
+
+| Task | Guide |
+| --- | --- |
+| Decide whether to launch | [Latest evidence, outstanding approvals and cutover order](production-readiness.md) |
+| Review the product with Pascale | [Acceptance scenarios](product-plan.md#acceptance-scenarios) and [weekly pilot handover](pilot-handover.md) |
+| Invite existing donors | [Pascale’s German guide](direct-donors.md) |
+| Manage content or private updates | [Kai workflows and approval boundaries](assistant-workflows.md) and [search and sharing](search-and-sharing.md) |
+| Implement a change | [Architecture and data contracts](data-and-workflows.md), [design handoff](design/developer-handoff.md) and [accessibility checks](design/accessibility.md) |
+| Investigate an earlier risk | [Stability audits and remediation history](stability-improvements.md) |
 
 ## Find a feature
 
@@ -17,13 +26,6 @@ See the [production readiness roadmap](production-readiness.md) for launch gates
 
 [Shared controls](../src/lib/components/common/) include confirmations, tooltips, navigation and pagination. The [library root](../src/lib/) holds the homepage, shared display components, locale text and common models. Start with [routes](../src/routes/) for page composition and form actions. Keep server dependencies inside [server](../src/lib/server/) and use relative imports in code also bundled by the [worker](../worker/) or command-line tools.
 
-## Product and design
-
-- [Product plan](product-plan.md) · [Data and workflows](data-and-workflows.md) · [Technical plan](technical-implementation-plan.md)
-- [Kai workflow inventory](assistant-workflows.md) · [Search and sharing](search-and-sharing.md)
-- [Design handoff](design/developer-handoff.md) · [Screen map](design/screen-map.md) · [Approved screen gallery](design/screens/review.html) · [Design library](design/README.md)
-- [Design direction](design-direction.md) and [original references](references/) provide historical context.
-
 ## Verification and operations
 
 | Task | Where to start |
@@ -36,10 +38,4 @@ See the [production readiness roadmap](production-readiness.md) for launch gates
 
 Run commands from the repository root. Local secrets belong in the ignored `.env` file. Keep temporary captures and diagnostic output in `.local/`. The build, browser reports and installed dependencies are generated locally.
 
-## Review evidence
-
-The following reports document specific revisions. Follow the [implementation record](implementation-status.md) for subsequent changes.
-
-- [Catalogue](catalogue-review/) · [Regional content](regional-review/) · [Public staging acceptance](staging-acceptance.md)
-- [Journey comparisons](staging-followup/index.html) · [Navigation](navigation-review/README.md) · [Layout refinements](polish-review/README.md)
-- [Member and editor workspace](workspace-evidence/README.md) · [Staging workspace verification](workspace-evidence/staging/README.md)
+For earlier interface comparisons, staging walkthroughs and development logs, use the [repository snapshot before consolidation](https://github.com/moon-witch/Katzenherz/tree/96e731f5b473cae3200f82c558529b25758046e0/docs). The [source archive](design/assets/website/README.md) supplies catalogue and backup inputs. Keep its file paths stable.

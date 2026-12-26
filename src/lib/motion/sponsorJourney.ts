@@ -17,8 +17,8 @@ function photoFrame(img: HTMLImageElement) {
   // The bounding box includes rotation. Use the original dimensions for the print.
   return {
     ...position(img.getBoundingClientRect()),
-    width: px(img.offsetWidth),
-    height: px(img.offsetHeight),
+    width: style.width,
+    height: style.height,
     borderWidth: style.borderTopWidth,
     transform:
       'translate(-50%, -50%) ' + (style.transform === 'none' ? 'rotate(0deg)' : style.transform),
@@ -89,8 +89,8 @@ export async function sponsorJourney({ from, to, type }: OnNavigate) {
   dialog.setAttribute('aria-label', source.alt || document.title)
   dialog.showModal()
 
-  async function animate(el: HTMLElement, frames: Keyframe[], duration: number) {
-    const animation = el.animate(frames, { duration, easing: ease, fill: 'forwards' })
+  async function animate(el: HTMLElement, frames: Keyframe[], duration: number, easing = ease) {
+    const animation = el.animate(frames, { duration, easing, fill: 'forwards' })
     await animation.finished
   }
   await animate(veil, [{ opacity: 0 }, { opacity: 1 }], 220).catch(close)
@@ -126,25 +126,36 @@ export async function sponsorJourney({ from, to, type }: OnNavigate) {
         ],
         630,
       )
-      await animate(
-        note,
-        [
-          { opacity: 0, clipPath: 'inset(0 100% 0 0)', translate: '0 7px' },
-          { opacity: 1, clipPath: 'inset(0 -5% 0 -5%)', translate: '0 0' },
-        ],
-        510,
-      )
-      await new Promise<void>((resolve) => {
-        const pause = setTimeout(resolve, 2200)
-        signal.addEventListener(
-          'abort',
-          () => {
-            clearTimeout(pause)
-            resolve()
-          },
-          { once: true },
-        )
-      })
+      // Rock around the print's existing tilt while the greeting writes itself.
+      await Promise.all([
+        animate(
+          photo,
+          [
+            { transform: 'translate(-50%, -50%) rotate(-3deg)', easing: 'ease-in-out' },
+            {
+              transform: 'translate(-50%, -50%) rotate(1deg)',
+              offset: 0.34,
+              easing: 'ease-in-out',
+            },
+            {
+              transform: 'translate(-50%, -50%) rotate(-4.5deg)',
+              offset: 0.72,
+              easing: 'ease-in-out',
+            },
+            { transform: 'translate(-50%, -50%) rotate(-3deg)' },
+          ],
+          1500,
+          'linear',
+        ),
+        animate(
+          note,
+          [
+            { opacity: 0, clipPath: 'inset(0 100% 0 0)', translate: '0 7px' },
+            { opacity: 1, clipPath: 'inset(0 -5% 0 -5%)', translate: '0 0' },
+          ],
+          510,
+        ),
+      ])
       if (signal.aborted) return
     }
     // On narrow layouts the greeting lands beside the photo. Give the print

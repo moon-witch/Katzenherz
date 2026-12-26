@@ -10,20 +10,20 @@ Access terms describe server decisions. Public allows approved content only. Mem
 
 | ID | Route | Access | Composition | Required data and release check |
 |---|---|---|---|---|
-| home | / | Public | PublicShell, PostcardDeck, PhotoPrint, StoryTiles, Heading | Campaign teaser above the deck on phones and feature below on desktop. Follow the mission and catalogue action with both regional stories and the association appeal. |
-| stack | /katzen | Public | GalleryTools, AnimalCard, Favourite, Dock | Discovery only. Include every eligible cat exactly once across stable pages of 24. Preserve filter query, order, page, scroll and focus on return. |
-| profile | /katzen/[slug] | Public | PhotoRail, Favourite, Offer, Article | Facts, needs, story, public news and availability by ID. Closed, withdrawn and deceased records cannot enter payment. |
-| checkout | /patenschaft/[animalId] | Member | SignIn, PaymentMethod, PaymentSummary, PaymentState, Choice, Sheet | Resolve intended cat after login. Validate availability and consent for exactly CHF 15 monthly. Refresh during pending and confirm only once. |
+| home | / | Public | PublicShell, PostcardDeck, PhotoPrint, StoryTiles, Heading | Keep the interactive postcard deck and animated cat on the homepage. Follow the mission and catalogue action with both regional stories and the association appeal. |
+| stack | /katzen | Public | GalleryTools, AnimalCard, Favourite, Dock | Discovery only. Include every eligible cat exactly once across automatically appended batches. Preserve filter query, order, loaded results, scroll and focus on return. |
+| profile | /katzen/[id] | Public | PhotoRail, Favourite, Offer, Article | Facts, needs, story, public news and availability by ID. Closed, withdrawn and deceased records cannot enter payment. |
+| checkout | /patenschaft/[animalId] | Public selection, member payment | SignIn, PaymentMethod, PaymentSummary, PaymentState, Choice, Sheet | Start at /patenschaft. Preserve the selected animal, amount and currency across sign-in. Validate availability, minimum amount and consent. Refresh during pending and confirm only once. |
 | about | /verein | Public | StoryHero, Article | Team roles and locations. Preserve the contact route when pictures are unavailable. |
 | work | /#arbeit | Public | StoryTiles, Article | Redirect the former work overview here. Link both published locations to their own stories. Preserve reading order when stacked. |
 | crete | /arbeit/chania | Public | StoryHero, Article | Chania, Piroska, colonies and feeding. Only link eligible local cats and current campaigns. |
 | athens | /arbeit/peristeri | Public | StoryHero, Article | Peristeri, Dora and care. Keep stable location distinct from legacy URL spelling. |
-| help | /helfen | Public | StoryTiles, Offer, Disclosure | Show open projects at #aktionen, then recurring, gift and guest choices. Show past reports at #ergebnisse. Redirect the former /aktionen overview and archive links here. Existing contributors reach contact before a second agreement. |
-| news | /aktuelles | Public | StoryTiles, Feedback | Lead with current stories or label an archive-only collection. Page dated stories and memorials in groups of 12. Show the total. Keep historic appeals in archive context and restricted previews private. |
+| help | /helfen | Public | StoryTiles, Offer, Disclosure | Link Spenden to #hilfe for all three ways to help. Show open projects at #aktionen. Show past reports at #ergebnisse. Redirect the former /aktionen overview and archive links here. Existing contributors reach contact before a second agreement. |
+| news | /aktuelles | Public | StoryTiles, Feedback | Lead with current stories or label an archive-only collection. Append older stories and memorials on scroll. Show the total. Keep historic appeals in archive context and restricted previews private. |
 | story | /aktuelles/[slug] | Public | StoryHero, Article, MediaViewer | Approved revision, byline, date and source. Display labelled German fallback for missing translation. |
 | memorial | /erinnerung/[slug] | Public | StoryHero, Article | Only after release. Preserve private history, omit animal sponsorship actions and avoid automatic suggestions. |
 | contact | /kontakt | Public | Field, Choice, Dialog, Feedback | Topic, email and message. Validate, preview and confirm submission. Do not collect payment credentials. Retain safe input on error. |
-| donate | /spenden | Public | Donation, PaymentMethod, PaymentSummary, PaymentState | Guest CHF amount and beneficiary. Review, cancel, retry or confirm once. No account or automatic linking to an existing account. |
+| donate | /spenden | Public | Donation, PaymentMethod, PaymentSummary, PaymentState | Show the featured open campaign or association. Offer account and guest checkout. Preserve the chosen beneficiary and currency. Confirm settlement once. |
 | campaign | /aktionen/[slug] | Public | StoryHero, CampaignMeter, Donation | Purpose, target, closing date and net receipts. Revalidate open state at payment. Late settlement goes to review. |
 | gift | /schenken | Member | GiftBuilder, GiftCard, PaymentMethod, PaymentSummary, PaymentState | Eligible cat, start, term, names, message and delivery. Preview dates and single payment. One settlement produces one card. |
 | login | /anmelden | Public | SignIn, Field, Feedback | Validated return intent. Code, resend, expiry, first-use account and staff second factor. Do not reveal account existence. |
@@ -33,7 +33,7 @@ Access terms describe server decisions. Public allows approved content only. Mem
 
 ## Supporter area
 
-The four member destinations apply throughout the protected tree. Übersicht owns the latest eligible update and the favourites shortcut. Patenschaften includes animal timelines and media. Nachrichten contains private threads and individual notes. Konto links to billing, gifts, impact, preferences and profile editing at `/mein-bereich/konto?profile=1`. Older `?cat=` links select a single animal on the overview. Pagination belongs to the timeline. The original component contracts below describe capabilities. AreaShell now provides four links and AnimalSwitcher can use direct animal rows.
+The four member destinations apply throughout the protected tree. Übersicht owns the latest eligible update and the favourites shortcut. Patenschaften includes animal timelines and media. Nachrichten contains private threads and individual notes. Account groups the profile and notification form, billing, gifts, impact, address change at `/mein-bereich/konto/email` and annual statements at `/mein-bereich/bescheinigungen`. Older `?cat=` links select a single animal on the overview. Pagination belongs to the timeline. The original component contracts below describe capabilities. AreaShell now provides four links and AnimalSwitcher can use direct animal rows.
 
 | ID | Route | Access | Composition | Required data and release check |
 |---|---|---|---|---|
@@ -53,7 +53,7 @@ The four member destinations apply throughout the protected tree. Übersicht own
 
 ## Administration
 
-Heute, Katzen, Inhalte, Posteingang, Beiträge and Verlauf are browsing views. The action components listed below render inside the session-scoped assistant. Its launcher persists across these routes. The verified installed launch adds `assistant=1` and may restore a section and language. This parameter opens the interface only. See the [workspace parity matrix](../workspace-evidence/README.md) for action boundaries.
+Heute, Katzen, Inhalte, Posteingang, Beiträge and Verlauf are browsing views. The action components listed below render inside the session-scoped assistant. Its launcher persists across these routes. The verified installed launch adds `assistant=1` and may restore a section and language. This parameter opens the interface only. See the [workspace parity matrix](../assistant-workflows.md#task-and-action-matrix) for action boundaries.
 
 | ID | Route | Access | Composition | Required data and release check |
 |---|---|---|---|---|
@@ -73,5 +73,5 @@ Heute, Katzen, Inhalte, Posteingang, Beiträge and Verlauf are browsing views. T
 
 ## Additional states within routes
 
-Return from a provider to the originating intent’s status view. Use a protected, opaque status handle for guests. Login, review and confirmation can be steps on the same route. Distinct states still need reload and back-button handling. The animal, content, campaign, thread and case detail routes need list or create entry points where shown in the prototypes. Keep query parameters for non-sensitive search, sorting, pagination and public selection. Keep claim secrets out of referrers, telemetry and cached HTML. Handle access denial and expired sessions before rendering a protected layout. The [handoff](developer-handoff.md) describes the uncached launch endpoint and infrastructure paths.
+Return from a provider to the originating intent’s status view. Use a protected, opaque status handle for guests. Login, review and confirmation can be steps on the same route. Distinct states still need reload and back-button handling. The animal, content, campaign, thread and case detail routes need list or create entry points where shown in the prototypes. Keep query parameters for non-sensitive search, sorting, pagination and public selection. Keep claim secrets out of referrers, telemetry and cached HTML. Handle access denial and expired sessions before rendering a protected layout. See [shared phone checks](../../README.md#shared-phones) for launch and sign-out behaviour.
 

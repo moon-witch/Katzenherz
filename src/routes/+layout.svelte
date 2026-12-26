@@ -139,7 +139,9 @@
       (type === 'enter' &&
         (performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined)
           ?.type === 'back_forward')
-    if (from && to) revealPage(from.url, to.url, restored)
+    // The flight already reveals the page. A second entrance would offset its landing by 10px.
+    if (from && to && !document.querySelector('dialog.sponsor-flight[open]'))
+      revealPage(from.url, to.url, restored)
     resetHeader?.(restored)
     edited = false
     picker?.hidePopover?.()

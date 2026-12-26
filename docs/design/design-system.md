@@ -4,11 +4,11 @@ The [46 approved designs](screens/review.html) establish composition and emotion
 
 ## What stays consistent
 
-1. Lead discovery with an identifiable animal, a concrete observation from a caregiver and one way to help. Keep names and eyes visible. Put “CHF 15 pro Monat” beside the commitment. Distinguish shared sponsorship from adoption or exclusivity.
-2. Use a little physical detail around memories. The gallery stack, crooked print, handwritten note and location stamp belong to a photo or story. Keep instructions, payment summaries, statuses and editorial decisions horizontal.
+1. Lead discovery with an identifiable animal, a concrete observation from a caregiver and one way to help. Keep names and eyes visible. Show the monthly minimum in the selected currency beside the commitment. Distinguish shared sponsorship from adoption or exclusivity.
+2. Use a little physical detail around memories. The homepage stack, crooked print, handwritten note and location stamp belong to a photo or story. Keep instructions, payment summaries, statuses and editorial decisions horizontal.
 3. Give each area a distinct purpose within one brand. Public pages lead with photography. The supporter area leads with the animal and audience. The editor leads with the current task, its status and the next human decision.
 4. Use direct, calm German in the familiar form. Examples include “Pirate kennenlernen”, “Privat fragen” and “Zur Vorschau”. Write a specific remedy for errors. Avoid guilt, urgency tricks, invented testimonials, unsupported impact claims and all-uppercase headings in every language.
-5. The approved price is exactly CHF 15 per cat per month. A monthly form has no amount field. The independent single-donation flow can accept another amount. Keep gift totals and terms together.
+5. Show three monthly tiers and a custom amount. Keep gift totals and terms together. Follow the [currency policy](../product-plan.md#currency-and-reporting).
 
 ## Token contract
 
@@ -58,7 +58,7 @@ Use local variable [Nunito](assets/fonts/Nunito.ttf) and [Caveat](assets/fonts/C
 | Metadata and help | size.label, size.small | 15px and 14px | Nunito 700 or 500, 1.5 |
 | Dock only | size.dock | 12px | Nunito 750, 1.4 |
 
-Keep paragraphs near 64ch. Use sentence case. Never clip descenders on handwritten names. Wrap long names, allow a second caption line, then reduce decoration. Use tabular figures for comparable currency totals. Keep CHF attached with nonbreaking spacing. Numeric examples in prose use German source copy. Format using the active locale. Render Greek accents in the display serif, retaining rose emphasis. Use a verified Greek-capable system sans fallback for body and a licensed embedded equivalent for server-generated PDFs. Verify accents, final sigma, names in mixed scripts and line heights before shipping.
+Keep paragraphs near 64ch. Use sentence case. Never clip descenders on handwritten names. Wrap long names, allow a second caption line, then reduce decoration. Use tabular figures for comparable currency totals. Keep the currency attached with nonbreaking spacing. Numeric examples in prose use German source copy. Format using the active locale. Render Greek accents in the display serif, retaining rose emphasis. Use a verified Greek-capable system sans fallback for body and a licensed embedded equivalent for server-generated PDFs. Verify accents, final sigma, names in mixed scripts and line heights before shipping.
 
 ## Rhythm and geometry
 

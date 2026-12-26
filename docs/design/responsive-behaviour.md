@@ -13,7 +13,7 @@ Use mobile-first styles, content-driven height and logical inline properties. Wi
 | 761–980 | Tablet menu and dock, no side rail | Two columns where specified. Compact full-card deck. | 3 columns, ratio 1.04 |
 | 981–1020 | Same | Full deck geometry, no rail | 3 columns |
 | 1021–1150 | Compact menu and dock | Bounded desktop grid | 4 columns |
-| 1151 and wider | Full public header, persistent account or editor rail where relevant | Bounded desktop grid | 4 columns, ratio 1.04, 22px column and 30px row gaps |
+| 1151 and wider | Full public header, member tabs or editor navigation | Bounded desktop grid | 4 columns, ratio 1.04, 22px column and 30px row gaps |
 
 Use min(90%, 1250px) for the centred page. At 390px this gives 351px, at 1440px it gives 1250px. Use minmax(0, 1fr) and min-inline-size 0 so fields and long names wrap. Respect safe-area insets in landscape. A translated header that no longer fits may switch to the compact menu earlier. Never shrink controls to keep a row.
 
@@ -29,7 +29,7 @@ Use min(90%, 1250px) for the centred page. At 390px this gives 351px, at 1440px 
 | Gift, donation and contact | Two equal tracks with 26–62px fluid gap. Gift preview may stick 20px from top when shorter than available height. | Static preview first. Inputs and recap follow. Offer a jump to the updated preview and return to the last field. Remove navigation and billing for print. |
 | Login and recovery | Contextual print beside form. | Put sign-in or recovery task first. Avoid a photo before an urgent payment error. |
 | Dashboard | 32% selector and impact, 5% gap, remainder current update. Tablet selector 35%. Update photo ratio 2.1. | Heading, selector, current update at 1.25, questions, impact. Wrap animal buttons and preserve pressed state. |
-| Account or admin detail | 220px rail, 5% gap, flexible main. Editor detail up to 940px. Inner split changes to one column when either track cannot fit. | Labelled menu button opens the same destination set. Rows wrap action below metadata. Keep amount and status readable. |
+| Account or admin detail | Keep the four member tabs visible. Use a flexible main column. Editor detail up to 940px. Inner split changes to one column when either track cannot fit. | Keep member tabs reachable. A labelled menu button opens editor destinations. Rows wrap action below metadata. Keep amount and status readable. |
 | Chat | 26% task column, flexible workspace. Stream up to 750px, draft up to 650px. Header and composer outside scrolling messages. | No dock. Tasks, connectivity and website switch stay in header. Composer at safe bottom. Stack draft image, text and review action. |
 | Review and approval | Standard dialog up to 470px. Long reviews up to 730px, max 92dvh. Keep approval outside the rendered page. | Up to 94% width. One scroll area. German source before selected translation. Jump to summary and return to review. Preserve edits and selected language. |
 

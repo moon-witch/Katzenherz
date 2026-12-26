@@ -1,6 +1,6 @@
 # KatzenHerz local development
 
-[Project guide](docs/README.md) · [Implementation status](docs/implementation-status.md) · [Kai workflows](docs/assistant-workflows.md) · [Verification](#verification) · [Staging](#private-staging-infrastructure)
+[Project guide](docs/README.md) · [Production readiness](docs/production-readiness.md) · [Kai workflows](docs/assistant-workflows.md) · [Verification](#verification) · [Staging](#private-staging-infrastructure)
 
 Use Node 26.15.1, pnpm 10.34.10 and Docker Compose v2. Video processing and the browser suite also need FFmpeg with libx264, libvpx, libopus and libwebp on PATH. The Docker image includes FFmpeg. For a local binary in .local/bin run `export PATH="$PWD/.local/bin:$PATH"` in each terminal. Keep the environment disposable. The local credentials are public dummies. Do not expose the app, services or mail viewer on a network.
 
@@ -161,7 +161,7 @@ Each integration or e2e run creates a fresh local test database, migrates and se
 
 Run `pnpm generate` after schema changes, inspect the SQL in migrations and apply with `pnpm migrate`. Run `pnpm format` to format application files. For the built app stop Vite and run `HOST=127.0.0.1 PORT=5173 pnpm start`. In another terminal run `pnpm worker` for the polling process. The image commands are `node build/index.js` and `node build/worker.mjs`. No production configuration is supplied.
 
-See [implementation status](docs/implementation-status.md) for boundaries, evidence and next work.
+See [production readiness](docs/production-readiness.md) for boundaries, evidence and next work.
 
 ### Advance renewal email
 
@@ -226,7 +226,7 @@ To verify locally, run `pnpm migrate`, `pnpm build` and `pnpm e2e` with the deve
 
 ## Editor task chat
 
-Run `pnpm migrate` before using /de/admin. The six pages provide read-only views. Choose **Kai (介)** and then **Update für Paten** to start without a draft. See the [existing and proposed assistant workflows](docs/assistant-workflows.md). **Aufgaben** lists outstanding work. Use **Start** and **Alle Aufgabenbereiche** for the complete chooser, including device approval and offline capture. On a detail page choose **Hier weiterarbeiten** in the assistant. **Entwurf** returns to the selected card. See the [workspace matrix](docs/workspace-evidence/README.md) for action and approval boundaries. Check the location, audience and short task ID when two drafts have the same name.
+Run `pnpm migrate` before using /de/admin. The six pages provide read-only views. Choose **Kai (介)** and then **Update für Paten** to start without a draft. See the [existing and proposed assistant workflows](docs/assistant-workflows.md). **Aufgaben** lists outstanding work. Use **Start** and **Alle Aufgabenbereiche** for the complete chooser, including device approval and offline capture. On a detail page choose **Hier weiterarbeiten** in the assistant. **Entwurf** returns to the selected card. See the [workspace matrix](docs/assistant-workflows.md#task-and-action-matrix) for action and approval boundaries. Check the location, audience and short task ID when two drafts have the same name.
 
 The composer saves a private note to the selected draft. Enter inserts a line break. Use the arrow or Ctrl or Cmd with Enter to save. Unsent text stays in memory while switching between the displayed tasks. Save before leaving the page. Supporters cannot see these notes. Use the image button to edit the message, attach media or request optional writing help with separately entered public facts. Saving an edit clears approval. After replacing media, use **Bearbeiten** to check rights and descriptions. Only the separate review and preview flow can publish.
 

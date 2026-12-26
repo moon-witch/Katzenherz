@@ -2,7 +2,7 @@
 
 Keep completed reports in the restricted operations folder. Use the reviewed checkout with a read-only database role. Do not copy donor details, credentials, query output or message bodies into Git or the public issue tracker.
 
-Run `pnpm exec tsx ops/checks/pilot.ts` with DATABASE_URL from the secret store. The report includes the [retention inventory](retention.md) from a second read-only snapshot. For the disposable rehearsal only, run `KH_PILOT_REHEARSAL=1 pnpm integration` to write `.local/pilot-synthetic.json`. This report includes deliberate failures and fixture data.
+Run `pnpm exec tsx ops/checks/pilot.ts` with DATABASE_URL from the secret store. The report includes the [retention inventory](../ops/retention.md) from a second read-only snapshot. For the disposable rehearsal only, run `KH_PILOT_REHEARSAL=1 pnpm integration` to write `.local/pilot-synthetic.json`. This report includes deliberate failures and fixture data.
 
 ## Read the report
 
@@ -25,4 +25,4 @@ Run `pnpm exec tsx ops/checks/pilot.ts` with DATABASE_URL from the secret store.
 
 ## Private handover record
 
-Record release SHA and image, environment, week, report location, operator and deputy, exception counts, outstanding case references, owner and deadline per exception, restore evidence, device and passkey results, next review date and written go/no-go. Follow the [pilot script](delivery-backlog.md#pilot-script) before live acceptance. Keep the launch on hold for unresolved payment or privacy incidents. Escalate to the association lead. This checklist authorizes no deletion, live charge or external delivery.
+Record release SHA and image, environment, week, report location, operator and deputy, exception counts, outstanding case references, owner and deadline per exception, restore evidence, device and passkey results, next review date and written go/no-go. Follow the [pilot script](product-plan.md#pilot-script) before live acceptance. Keep the launch on hold for unresolved payment or privacy incidents. Escalate to the association lead. This checklist authorizes no deletion, live charge or external delivery.

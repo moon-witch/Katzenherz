@@ -1,10 +1,14 @@
-# Responsive screen library · 21 December 2026
+# Reference prototypes · 21 December 2026
+
+These interactive samples predate the current application. See [current journeys](../developer-handoff.md) for later decisions.
 
 [Developer handoff](../developer-handoff.md) · [Interactive component library](../library.html) · [Route and acceptance map](../screen-map.md)
 
 [Compare all 46 designs](review.html) · [Public pages](review.html#group-1) · [Supporter area](review.html#group-2) · [Administration](review.html#group-3)
 
 Open the review in a browser with the relative assets and scripts intact. Select a screen, expand either capture or open the responsive prototype. Each of the 40 extensions has a 1440 × 960 desktop and 390 × 844 phone capture. They show the first viewport. Scroll the interactive version for the rest. The six approved core screens follow the directory.
+
+The [visual comparison tool](../../../ops/checks/visual-review.mjs) uses a later [homepage study](journey.html) and its [desktop](journey-1440.png) and [phone](journey-390.png) captures for the home row. Keep these alongside the original 46 prototypes.
 
 ## Review journeys
 
@@ -79,7 +83,7 @@ Use the compact public header, persistent phone dock and an account or editorial
 | [Verlauf](site.html?view=history) | [1440](history-1440.png) | [390](history-390.png) |
 | [Offline arbeiten](site.html?view=offline) | [1440](offline-1440.png) | [390](offline-390.png) |
 
-# Core screens · 21 December 2026
+## Core screens
 
 [Compare all screens](review.html) · [Begin the supporter journey](home.html) · [Open the editor](admin.html)
 
@@ -104,87 +108,8 @@ Open the HTML with its relative assets intact. Each prototype adapts to viewport
 
 ## Handoff
 
-- The gallery uses stories.css, post.css and stack.css. connections.js routes the selected animal to the new screens. The extensions share core.css and core.js. supporter.js and editor.js model local interactions. See [journey requirements](../user-flows.md) for production contracts.
+- The gallery uses stories.css, post.css and stack.css. connections.js routes the selected animal to the new screens. The extensions share core.css and core.js. supporter.js and editor.js model local interactions. See [journey requirements](../../product-plan.md) for production contracts.
 - Keep print frames and stamps around personal photos. Use level, quiet surfaces for payment and review. Display headings use Georgia with Caveat accents. Controls and body copy use Nunito. The palette follows the gallery with paper #fffbf5, ink #293f34, rose #a3344c and beige #f5e9d8.
 - Above 1020 px use the full header or admin task rail. At 1020 px and below use the public bottom bar or the admin task switcher. Up to 760 px stack reading and payment columns and put the profile price shortcut next to the name. The admin composer occupies its own row in the dynamic viewport. Keep it above the keyboard and safe area.
 - Chromium checks covered layouts at 320, 390, 768, 1024 and 1440 px, and the two journeys at 390 and 1440 px. Physical keyboard, screen reader, installed PWA and real payment testing remain development work.
-- These local studies use archived public photos and illustrative updates, translations, private accounts and recipient counts. Confirm copy, rights and current eligibility before launch. The chat uses prepared examples and accepts task notes. No live AI, authentication, payment, mail, media transfer or publishing. The offline queue and editor drafts last only while the page is open. Favourites use session storage for review. Implement authenticated saves, durable IndexedDB recovery and server-side authorization separately. The extended studies now include settings, giving and agreement flows.
-
----
-
-# Gallery review · 01
-
-Open either HTML file in a browser with the adjacent assets directory intact. Switch directions via the footer or mobile menu. These are local design studies with no external requests.
-
-| Direction | Interactive | Desktop | Phone | Full phone gallery |
-|---|---|---|---|---|
-| A · Sonnenlicht | [Open A](index.html) | [1440](a-1440.png) | [390](a-390.png) | [Full](a-full.png) |
-| B · Fotoalbum | [Open B](b.html) | [1440](b-1440.png) | [390](b-390.png) | [Full](b-full.png) |
-
-A uses one close portrait and overlapping filters, following the [customer reference](../../references/gallery.png). B uses overlapping prints, paper textures and warmer feature cards. A depends on a photo with enough space for its crop. B accommodates portrait originals but uses smaller faces in the introduction. Both preserve the logo and use local Caveat and Nunito from Google Fonts with licences in assets/fonts.
-
-Try searching for Cali, filtering for Mitfutter-Katzen, sorting by age, selecting hearts and opening a portrait. Search includes partial names. Favourites last until reload. Profile and sponsorship dialogs are previews. Other navigation is illustrative. No sign-in, publishing, live payment or production code.
-
-11 example listings use [archived images](../assets/website/README.md). Ages, eligibility, featured order and sample descriptions require editorial confirmation. The unnamed cat uses a CSS crop of its existing graphic. Replace with an approved original for release. No sponsor data is used.
-
-Chromium checks cover 320, 390, 768 and 1440 widths, search, reset, category filtering, favourites and profile opening. Review the German layouts before testing other locales, screen readers and physical phones. These checks do not establish WCAG conformance.
-
-## Gallery review · 02
-
-| Direction | Interactive | Desktop | Phone | Full phone gallery | Monthly amount |
-|---|---|---|---|---|---|
-| C · An deiner Seite | [Open C](c.html) | [1440](c-1440.png) | [390](c-390.png) | [Full](c-full.png) | [Preview](c-sponsor.png) |
-| D · Herzenskatzen | [Open D](d.html) | [1440](d-1440.png) | [390](d-390.png) | [Full](d-full.png) | [Preview](d-sponsor.png) |
-
-**C** opens with a quiet moment between a cat and a caregiver. The editor’s three featured stories advance only on request. A named action and fixed CHF 15 monthly price stay together. The trade-off is less immediate access to the rest of the gallery. Test whether a visitor can describe Pirate’s story, the recurring commitment and the first step to supporting a different cat.
-
-**D** opens with a choice of temperaments. Desktop uses a persistent side menu, mobile a thumb-accessible bottom bar. The first mobile result gets a larger portrait. Test whether visitors can find a quiet cat, save it and return from favourites. Temperament filters are a proposal. A volunteer would need to confirm them before use. The sidebar is a navigation study, not a change to the agreed public sitemap.
-
-Use the same tasks in both studies. Ask visitors to distinguish a one-time donation from sponsoring, explain who else can sponsor, and identify the monthly commitment before continuing. Record comprehension and friction separately from visual preference. No conversion effect has been measured.
-
-The designs share the [gallery fixtures](gallery-data.js) with A and B. Photos and paraphrased stories come from the archived site, including [Pirate](https://www.katzenherz.ch/blog/pirate). Titles, ages, temperament labels and featured order are illustrative. No live accounts or charges. The preview shows the fixed CHF 15 monthly price before sign-in. Favourites reset on reload.
-
-Chromium checks covered both at 320, 390, 768, 1024 and 1440 px, including image loading, page width, search, category filtering, sorting, favourites, story opening, price confirmation and return from the sign-in preview. The older demos were checked for successful loading. Real-device and accessibility testing remain outstanding.
-
-## Gallery review · 03
-
-| Direction | Interactive | Desktop | Phone | Full phone gallery |
-|---|---|---|---|---|
-| E · Ein Brief aus Athen | [Open E](e.html) | [1440](e-1440.png) | [390](e-390.png) | [Full](e-full.png) |
-| F · Postkarten aus Griechenland | [Open F](f.html) | [1440](f-1440.png) | [390](f-390.png) | [Full](f-full.png) |
-
-Both adapt C’s individual story and personalised sponsorship action. E pairs a warm paper surface with a volunteer’s account and previous/next buttons. F uses a blue airmail card and a visible choice of three portraits. Switch to the same cat in both to compare the presentation. Neither advances automatically. Both show the monthly price and expected updates before the visitor opens the sponsorship summary.
-
-The stories paraphrase the association’s archived accounts. There are no direct volunteer quotations. Treat headline wording, age and availability as review material. The demo shows a fixed monthly price, stops before sign-in and keeps favourites only while the page is open.
-
-Ask a visitor to find another story, explain the monthly commitment and save a cat while browsing on a phone. Compare the time it takes to notice another portrait with the ease of reading one uninterrupted story. The placement of controls is a design hypothesis. No conversion effect has been measured.
-
-## Gallery review · 04
-
-| Variation on E | Interactive | Desktop | Phone | Full phone gallery | Third story |
-|---|---|---|---|---|---|
-| G · Doras Katzenbuch | [Open G](g.html) | [1440](g-1440.png) | [390](g-390.png) | [Full](g-full.png) | [Azhar](g-azhar.png) |
-| H · Herzpost | [Open H](h.html) | [1440](h-1440.png) | [390](h-390.png) | [Full](h-full.png) | [Azhar](h-azhar.png) |
-
-G pairs a mounted photograph with a volunteer story across two journal pages. The olive branch and ribbon frame the image. Turn pages using arrows. H shows the photograph as a postage stamp over a folded envelope with a heart seal. Portrait buttons let visitors jump directly between featured animals. The envelope and seal are decorative. Both open with Pirate and use the same three stories, images and prices for comparison.
-
-The E gallery filters, mobile bottom bar and desktop header carry through. Check whether visitors notice the next story, recognise the monthly price and understand what updates they receive. The animal details remain design fixtures pending review. Chromium checks at 320, 390, 768, 1024 and 1440 px covered page width, all three stories, profiles, price confirmation, filters, name search, favourites and sorting. These are local simulations. No payment or authentication request is sent.
-
-## Gallery review · 05 · Interactive postcard stack
-
-[Open the stack](stack.html) · [Desktop](stack-1440.png) · [Phone](stack-390.png) · [Full phone gallery](stack-full.png)
-
-Start with Pirate. Drag left to reveal Onkel, drag right for Azhar, or select either exposed photo directly. Tap the front card to read more. The arrows and portrait buttons offer the same selection without dragging. Left and right keys work while focus is inside the stack. The three photos wrap around manually. There is no autoplay.
-
-- Allow vertical scrolling and pinch zoom. Horizontal movement starts after 7 px of intent. Release beyond 16% of the card width, capped at 68 px, to change cards. Short or cancelled gestures return to the current photo.
-- Reorder the prints over 480 ms. Reduced motion skips the transition and tilt. Reserve the height of the longest story so the button stays in place. Announce the selected story and its position to assistive technology.
-- Keep the selected photo, story, profile, favourite state and sponsorship target together. Switching cards never saves a favourite or starts a payment.
-- Verified at 320, 390, 768, 1024 and 1440 px in Chromium using mouse, simulated touch and keyboard controls. Physical device and assistive technology checks are outstanding. Same illustrative content and simulated payment boundaries as E.
-
-### Revision · full desktop postcards
-
-[Desktop](stack-1440.png) · [Short laptop](stack-1280.png) · [Tablet](stack-768.png) · [Mobile](stack-390.png)
-
-At 761 px and wider the photograph, headline, story, impact, price and actions move as a unit. The front card stays upright when at rest. Rear cards expose only edges and photographic details. Their controls are inactive until selected. Use the exposed edges, arrows or named portraits to switch cards. Click the foreground photo or “Geschichte lesen” to open the story. At 760 px and below keep the compact photo deck. Headings and section labels use normal capitalisation throughout the prototypes.
-
-Checked at 320, 390, 768, 1024, 1280 and 1440 px in Chromium. Simulated touch at 390 and 1024 px covered forward, reverse and incomplete gestures. No physical-device or conversion study has been run.
+- These local studies use archived public photos and illustrative updates, translations, private accounts and recipient counts. Confirm copy, rights and current eligibility before launch. The chat uses prepared examples and accepts task notes. No live AI, authentication, payment, mail, media transfer or publishing. The offline queue and editor drafts last only while the page is open. Favourites use session storage for review. The extended studies now include settings, giving and agreement flows.
