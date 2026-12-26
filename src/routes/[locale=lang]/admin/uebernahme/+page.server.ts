@@ -1,3 +1,4 @@
+import { maintain } from '$lib/server/supporters/maintenance'
 import {
   beginAttempt,
   finishAttempt,
@@ -28,6 +29,22 @@ export const load: PageServerLoad = async ({ locals, url }) => {
   return {
     donors: Array.from(donors),
     selected,
+    prior:
+      selected?.delivery === 'accepted'
+        ? Array.from(
+            await sql<
+              { id: string; label: string; starts: string; ends: string; amount: number }[]
+            >`select p.id,coalesce(a.name,'Kolonie') label,p.starts::text,p.ends::text,p.amount from direct_past_terms p join animals a on a.id=p.animal where donor=${selected.id} order by starts desc`,
+          )
+        : [],
+    payments:
+      selected?.delivery === 'accepted'
+        ? Array.from(
+            await sql<
+              { id: string; reference: string; paid: string; amount: number; purpose: string }[]
+            >`select id,reference,paid::text,amount,purpose from current_transfers where donor=${selected.id} and amount>0 order by paid desc`,
+          )
+        : [],
     attempt:
       selected?.delivery === 'sending'
         ? (
@@ -47,7 +64,17 @@ export const actions = {
     const data = await request.formData()
     const version = z.uuid().safeParse(data.get('version')).data
     const op = z
-      .enum(['invite', 'withdraw', 'remove', 'end', 'confirmDelivery'])
+      .enum([
+        'invite',
+        'withdraw',
+        'remove',
+        'end',
+        'confirmDelivery',
+        'contact',
+        'term',
+        'pause',
+        'transfer',
+      ])
       .safeParse(data.get('op')).data
     const animal = z.uuid().safeParse(data.get('animal')).data
     if (!version || !op || data.get('confirm') !== 'yes')
@@ -60,7 +87,9 @@ export const actions = {
       >`select * from direct_donors where version=${version} for update`
       if (!row) return
       let reference = ''
-      if (op === 'confirmDelivery') {
+      if (['contact', 'term', 'pause', 'transfer'].includes(op)) {
+        if (!(await maintain(tx, actor, version, data))) return
+      } else if (op === 'confirmDelivery') {
         if (!(await confirmAttempt(tx, row.id, version))) return
       } else if (op === 'end') {
         if (!animal || row.delivery !== 'accepted') return

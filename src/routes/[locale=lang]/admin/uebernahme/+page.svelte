@@ -216,17 +216,97 @@
     <small>{d.delivery === 'draft' ? 'Schritt 3 von 3 · ' : ''}{status(d)}</small>
     <h3>{d.name}</h3>
     <div>{d.email} · {languages[d.language]}<br />{d.phone} {d.address}</div>
+    {#if d.delivery === 'accepted'}
+      <details>
+        <summary>Kontaktdaten ändern</summary>
+        <form method="post" action="?/change">
+          <label>Name<input name="name" required maxlength="120" value={d.name} /></label>
+          <label
+            >Adresse<textarea name="address" maxlength="500" value={d.address}></textarea></label
+          >
+          <label>Telefon<input name="phone" maxlength="45" value={d.phone} /></label>
+          <small>Die bestätigte E-Mail und der verknüpfte Account bleiben unverändert.</small>
+          {@render confirmEdit(d, 'contact')}
+        </form>
+      </details>
+      <details>
+        <summary>Überweisungen prüfen und ergänzen</summary>
+        <p>
+          Nur tatsächlich eingegangene Zahlungen mit Bankreferenz erfassen. Eine Zusage allein zählt
+          nicht als Zahlung.
+        </p>
+        {@render bank(d)}
+        {#each data.payments as payment (payment.id)}
+          <details>
+            <summary>{payment.paid} · {money('de-CH', payment.amount)} korrigieren</summary>
+            {@render bank(d, payment)}
+          </details>
+        {/each}
+      </details>
+      {#if data.prior.length}
+        <details>
+          <summary>Frühere Zeiträume</summary>
+          {#each data.prior as item (item.id)}<p>
+              {item.label} · {item.starts} – {item.ends} · {money('de-CH', item.amount)}
+            </p>{/each}
+        </details>
+      {/if}
+    {/if}
     {#each d.terms as term (term.animal)}
       <div class="entry">
         <strong>{term.label} · {money('de-CH', term.amount)} pro Monat</strong>
         <span>Ab {term.starts}{term.ends ? ' bis ' + term.ends : ''}</span>
+        {#if d.delivery === 'accepted' && !term.switched && term.status !== 'pending' && term.status !== 'review'}
+          <details>
+            <summary>Monatsbeitrag ändern oder wieder aufnehmen</summary>
+            <form method="post" action="?/change">
+              <input type="hidden" name="animal" value={term.animal} />
+              <label
+                >Neuer Zeitraum ab<input
+                  type="date"
+                  name="date"
+                  required
+                  min={term.starts}
+                  max={data.today}
+                /></label
+              >
+              <label
+                >CHF pro Monat<input
+                  name="value"
+                  required
+                  inputmode="decimal"
+                  value={(term.amount / 100).toFixed(2)}
+                /></label
+              >
+              <small
+                >Der bisherige Zeitraum bleibt erhalten. Der neue Zeitraum läuft ohne Enddatum per
+                Überweisung.</small
+              >
+              {@render confirmEdit(d, 'term')}
+            </form>
+          </details>
+          {#if !term.ends || term.ends >= data.today}
+            <details>
+              <summary>Zeitraum beenden oder pausieren</summary>
+              <form method="post" action="?/change">
+                <input type="hidden" name="animal" value={term.animal} />
+                <label
+                  >Letzter unterstützter Tag<input
+                    type="date"
+                    name="date"
+                    required
+                    min={term.starts}
+                    max={data.today}
+                    value={data.today}
+                  /></label
+                >
+                {@render confirmEdit(d, 'pause')}
+              </form>
+            </details>
+          {/if}
+        {/if}
         {#if term.switched}Onlinezahlung bestätigt
         {:else if term.status === 'pending' || term.status === 'review'}Onlinezahlung in Prüfung
-        {:else if d.delivery === 'accepted' && (!term.ends || term.ends > data.today)}
-          <details>
-            <summary>Direkte Patenschaft beenden</summary>
-            {@render change(d, 'end', 'Zugang zum Tagesende beenden', term.animal)}
-          </details>
         {/if}
       </div>
     {/each}
@@ -309,6 +389,45 @@
     {:else}<p>Keine passenden Einträge.</p>{/each}
   {/if}
 </div>
+{#snippet confirmEdit(person: Donor, op: string)}
+  <input type="hidden" name="version" value={person.version} /><input
+    type="hidden"
+    name="op"
+    value={op}
+  />
+  <label class="confirm"
+    ><input type="checkbox" required name="confirm" value="yes" /> Angaben geprüft</label
+  >
+  <button class="action">Änderung speichern</button>
+{/snippet}
+{#snippet bank(person: Donor, item?: PageProps['data']['payments'][number])}
+  <form method="post" action="?/change">
+    {#if item}<input type="hidden" name="entry" value={item.id} /><small>{item.reference}</small>
+    {:else}<label>Bankreferenz<input name="reference" maxlength="120" required /></label>{/if}
+    <label
+      >Zahlungstag<input
+        name="date"
+        type="date"
+        max={data.today}
+        required
+        value={item?.paid ?? data.today}
+      /></label
+    >
+    <label
+      >Betrag in CHF<input
+        name="value"
+        inputmode="decimal"
+        required
+        value={item ? (item.amount / 100).toFixed(2) : ''}
+      /></label
+    >
+    <label>Zweck<input name="purpose" maxlength="150" value={item?.purpose ?? ''} /></label>
+    {#if item}<label class="confirm"
+        ><input type="checkbox" name="void" value="yes" />Fehleintrag stornieren</label
+      >{/if}
+    {@render confirmEdit(person, 'transfer')}
+  </form>
+{/snippet}
 {#snippet change(person: Donor, op: string, label: string, animal?: string)}
   <form method="post" action="?/change">
     <input type="hidden" name="version" value={person.version} />

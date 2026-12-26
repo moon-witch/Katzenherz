@@ -46,7 +46,7 @@ export async function terms(sql: Sql, id: string) {
 export async function record(sql: Sql, id: string) {
   const [row] = await sql<
     Donor[]
-  >`select id,version,email,name,language,phone,address,history,delivery,sent,coalesce(sent < now()-interval '14 days' and member is null,false) as expired from direct_donors where id=${id}`
+  >`select id,version,email,name,language,phone,address,case when member is null then history else donor_history(id) end history,delivery,sent,coalesce(sent < now()-interval '14 days' and member is null,false) as expired from direct_donors where id=${id}`
   return row ? { ...row, terms: await terms(sql, id) } : null
 }
 export async function log(
@@ -149,7 +149,7 @@ export async function prepareDonor({ locals, request }: RequestEvent) {
 export async function memberRecord(sql: Sql, member: string) {
   const [row] = await sql<
     { id: string; history: Entry[]; member: string | null; version: string }[]
-  >`select d.id,d.history,d.member,d.version from direct_donors d join users u on u.id=${member} and u."emailVerified"
+  >`select d.id,donor_history(d.id) history,d.member,d.version from direct_donors d join users u on u.id=${member} and u."emailVerified"
  where d.member=u.id or (d.member is null and d.delivery='sent' and d.sent>now()-interval '14 days' and d.email=lower(u.email))
  order by d.member nulls last limit 1`
   if (!row) return null

@@ -790,3 +790,9 @@ All 72 integration tests, 57 unit tests, 20 Chromium and WebKit delivery and giv
 ### 08a · Gift continuation
 
 A received gift offers a separate monthly checkout after the last covered Zurich day. An existing sponsorship links to management, a pending order links to its status and an unavailable or memorial cat keeps history only. No recurring agreement is created by gift expiry. The test caught a reserved PostgreSQL time identifier and passed after the timestamp was named explicitly. All 72 integration tests and 57 unit tests, types and lint passed.
+
+### 08b · Direct donor maintenance
+
+Migration 0047 keeps previous bank sponsorship terms, normalizes accepted donor history and stores new transfer evidence by unique reference. Corrections supersede an entry without deleting it. Editors can correct name, address and phone, end or pause an arrangement on a specific day, restart after a gap and record changed amounts. The verified login identity stays locked. Contact updates and evidence changes require a current version and editor authorization. No maintenance operation authorizes online collection.
+
+All 73 integration checks passed including a gap, preserved messages, duplicate reference, correction and subsequent online switch. The donor browser journey, build, types, lint, 57 unit tests and populated recovery drill passed. Applied 0047 locally.
