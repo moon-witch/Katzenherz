@@ -58,6 +58,13 @@
             ? t.active
             : coverage[data.locale].upcoming}
       </p>
+      {#if gift.continuation}
+        <p>
+          <a class="action" href={routePrefix() + gift.continuation}
+            >{gift.continuation.startsWith('/patenschaft/') ? t.sponsor : t.plans}</a
+          >
+        </p>
+      {/if}
       {#if gift.started}<a href={base + '/katzen/' + gift.animal}>{t.updates}</a>{:else}<p>
           {gifts[data.locale].notice}
         </p>{/if}
@@ -65,7 +72,7 @@
   {/each}
 {/if}
 {#each data.plans as plan (plan.id)}
-  <section class="paper" data-contract={plan.id}>
+  <section class="paper" id={'plan-' + plan.id} data-contract={plan.id}>
     <h2>{plan.name ?? messages[data.locale].colony} · {plan.location}</h2>
     <p>{plan.method} · {money(data.locale, plan.current)} {directCopy(data.locale).month}</p>
     {#if plan.paused && plan.state === 'active'}<p>

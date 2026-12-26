@@ -1,3 +1,4 @@
+import { receivedGifts } from './received'
 import { member } from '../auth/member'
 import { recognitionSettings } from './sponsorship'
 import { minimum } from '../../contribution'
@@ -137,19 +138,7 @@ export async function account({ locals }: Pick<RequestEvent, 'locals'>) {
  from payment_orders o join mandates m on m.contract=o.id join coverage c on c.contract=m.contract and c.period=m.period
  left join collection_holds h on h.contract=m.contract left join overdue_notices d on d.contract=m.contract join ledger paid on paid.id=c.entry join animals a on o.animal=a.id join locations l on l.id=a."locationId"
  where o.payer=${user} order by o.created desc`
-  const received = await sql<
-    {
-      animal: string
-      name: string | null
-      location: string
-      start: string
-      months: number
-      expired: boolean
-      started: boolean
-    }[]
-  >`select o.animal,a.name,l.name as location,g."startDay"::text as start,g.months,
- (now() at time zone 'Europe/Zurich')::date>=g."endDay" as expired,(now() at time zone 'Europe/Zurich')::date>=g."startDay" as started
- from gifts g join payment_orders o on g.contract=o.id join animals a on o.animal=a.id join locations l on a."locationId"=l.id where g.beneficiary=${user} and o.status='paid' order by g."startDay" desc`
+  const received = await receivedGifts(sql, user)
   return {
     credits: await recognitionSettings(sql, user),
     direct: await memberRecord(sql, user),

@@ -786,3 +786,7 @@ Production is empty and the live profile is disabled. [Activation instructions](
 Contact, supporter notices and gift invitations now use the production mailbox binding only on the approved origin. Set KH_CONTACT_INBOX to the association contact destination. Configure the sender and relay in Coolify. Set KH_MAIL_APPROVED=yes only after mail acceptance checks. Missing settings stop production startup. The local and staging sinks remain isolated. Live provider acceptance remains a go-live check. No real messages were sent.
 
 All 72 integration tests, 57 unit tests, 20 Chromium and WebKit delivery and giving journeys, build, types and lint passed.
+
+### 08a · Gift continuation
+
+A received gift offers a separate monthly checkout after the last covered Zurich day. An existing sponsorship links to management, a pending order links to its status and an unavailable or memorial cat keeps history only. No recurring agreement is created by gift expiry. The test caught a reserved PostgreSQL time identifier and passed after the timestamp was named explicitly. All 72 integration tests and 57 unit tests, types and lint passed.

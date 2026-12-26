@@ -22,7 +22,7 @@
 </script>
 
 {#if d || problem}
-  <section class="paper direct">
+  <section id="direct" class="paper direct">
     {#if problem}<p role="alert">{t.problem}</p>{/if}
     {#if d?.pending}
       <h2>{t.subject}</h2>

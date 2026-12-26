@@ -1,3 +1,4 @@
+import { receivedGifts } from '../../src/lib/server/payments/received'
 import { afterAll, expect, test } from 'vitest'
 import postgres from 'postgres'
 import { local } from '../../ops/local/config'
@@ -62,6 +63,26 @@ test('G1 G2 G3 leap-day, replacement, racing claims and Zurich expiry', async ()
   expect(result.filter(Boolean)).toHaveLength(1)
   expect(await replace(sql, buyer, id, gift.generation)).toBe(false)
   const winner = result[0] ? a : b
+  const link = async (instant = '2097-02-27T23:00Z') =>
+    (await receivedGifts(sql, winner, instant))[0].continuation
+  expect(await link('2097-02-27T22:59Z')).toBeNull()
+  expect(await link()).toBe('/patenschaft/' + animal)
+  await sql`update animals set available=false where id=${animal}`
+  try {
+    expect(await link()).toBeNull()
+  } finally {
+    await sql`update animals set available=true where id=${animal}`
+  }
+  const pending = await checkout(sql, winner, {
+    key: uuid(),
+    animal,
+    method: 'TWINT',
+    rappen: 1500,
+    campaign: null,
+    locale: 'de',
+    consent: true,
+  })
+  expect(await link()).toBe('/beitrag/' + pending)
   const [row] = await sql`select has_access(${winner},${animal},null,'2096-02-28T22:59Z') early,
  has_access(${winner},${animal},null,'2096-02-28T23:00Z') active,
  has_access(${buyer},${animal},null,'2096-03-01') buyer,
