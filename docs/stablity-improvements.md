@@ -731,3 +731,7 @@ Workers renew active leases every 15 seconds and fence completion by lease and d
 On deploy send SIGTERM and allow active handlers to finish before stopping the old container. A lost lease cannot recall an external request already in flight. Inspect the provider or mail log before replay. Never infer delivery from an exhausted job.
 
 All 65 integration and 54 unit checks, types, lint and build passed. Tests include simulated lease loss, renewal beyond the original deadline, a concurrent stop and a fifth interrupted attempt. The first full browser run lacked FFmpeg and the incomplete editor fixture affected later tests. Full runs now check that dependency first and isolate editor data. A fresh run is underway with temporary local FFmpeg.
+
+### 04 follow-up · Evidence arriving before dispatch
+
+When new evidence arrives between scheduling and dispatch, suppress the overdue message until reconciliation. An unpaid agreement can reuse its single suppressed job after the evidence clears. A failed, uncertain or accepted handoff never takes this path. The new race test exposed an incorrect sending timestamp for suppressed messages and now passes. All 66 integration tests, 54 unit tests, types and lint passed.

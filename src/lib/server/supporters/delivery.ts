@@ -44,7 +44,8 @@ export async function deliver(sql: Sql, operation: string) {
       and m.due=n."renewalDue" and m.due>clock_timestamp() and not sponsored.memorial
       and not exists(select from payment_events e where e.intent=o.id
         and e.processed is null and e.kind in ('cancelled','revoked'))
-    when 'failure' then not sponsored.memorial and m.failure is not null and m.state='active' and n.operation='failure:'||o.id||':'||(m.period+1)
+    when 'failure' then not exists(select from payment_events e where e.intent=o.id and e.processed is null)
+      and not sponsored.memorial and m.failure is not null and m.state='active' and n.operation='failure:'||o.id||':'||(m.period+1)
     else false end as allowed
     from notices n join users u on n.recipient=u.id
     left join preferences p on p.member=u.id
@@ -70,7 +71,7 @@ export async function deliver(sql: Sql, operation: string) {
     }
     if (row.purpose === 'renewal' && row.allowed)
       await tx`update notices set quoted_amount=${row.rappen} where id=${id}`
-    await tx`update notices set sending_at=case when purpose in ('renewal','failure') then clock_timestamp() end,state=${row.allowed ? 'sending' : 'suppressed'} where id=${id}`
+    await tx`update notices set sending_at=case when ${row.allowed} and purpose in ('renewal','failure') then clock_timestamp() end,state=${row.allowed ? 'sending' : 'suppressed'} where id=${id}`
     if (row.allowed) return row
   })
   if (!message) return

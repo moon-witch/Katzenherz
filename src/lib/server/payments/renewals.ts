@@ -34,7 +34,11 @@ export async function scheduleOverdue(sql: Sql) {
  and not exists(select from collection_holds h where h.contract=m.contract)
  and not exists(select from payment_events e where e.intent=m.contract and e.processed is null)
  and (m.failure is null or not exists(select from overdue_notices d where d.contract=m.contract)
- or exists(select from overdue_notices d where d.contract=m.contract and d.cancel_at<=now()))
+ or exists(select from overdue_notices d where d.contract=m.contract and d.cancel_at<=now())
+ or exists(select from overdue_notices d join users u on u.id=o.payer
+    join jobs j on j.operation='notice:'||d.id
+    where d.contract=m.contract and d.state='suppressed' and d.sent_at is null
+    and u."emailVerified" and j.done is not null))
  order by m.due,m.contract limit 100 for update of m skip locked`
     for (const row of rows) {
       const id = row.contract
@@ -46,10 +50,20 @@ export async function scheduleOverdue(sql: Sql) {
         continue
       if (!row.failure) await tx`update mandates set failure=due where contract=${id}`
       const [notice] =
-        await tx`select cancel_at<=now() expired from overdue_notices where contract=${id}`
+        await tx`select id,state,cancel_at<=now() expired from overdue_notices where contract=${id}`
       if (!notice)
         await enqueue(tx, row.payer, 'failure', id, 'failure:' + id + ':' + (row.period + 1))
-      else if (notice.expired) {
+      else if (notice.state === 'suppressed') {
+        // Suppressed before SMTP (pending evidence, review or unverified address).
+        // Reuse the same operation. Failed and ambiguous handoffs stay manual.
+        await tx`with rearmed as (
+         update notices set state='queued' where id=${notice.id} and state='suppressed'
+         and sent_at is null and sending_at is null
+         and exists(select from jobs where operation='notice:'||${notice.id}::text and done is not null)
+         returning id
+        ) update jobs j set attempts=0,due=now(),done=null,lease=null,failure=null
+        from rearmed n where j.operation='notice:'||n.id and j.done is not null`
+      } else if (notice.expired) {
         await tx`update mandates set state='cancelling',"stopKind"='cancel',cancelled=now() where contract=${id}`
         await tx`delete from sponsor_names where pending=${id}`
         await tx`update notices set state='suppressed' where target=${id} and purpose='renewal' and state='queued'`

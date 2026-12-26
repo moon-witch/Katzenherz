@@ -697,3 +697,22 @@ test('F9 notify a changed amount after an accepted reminder exactly once', async
   expect(await reminders(id)).toHaveLength(2)
   expect(smtp.mock.calls[1][0].text).toContain('50,00')
 })
+
+test('overdue email waits for pending evidence and reuses only an unsent job', async () => {
+  const { id, notice } = await unpaid()
+  const pending = await event(id, 'failed', 1, new Date().toISOString())
+  smtp.mockClear().mockResolvedValue({ accepted: ['member@example.test'] })
+  const operation = 'notice:' + notice
+  await deliver(sql, operation)
+  expect(smtp).not.toHaveBeenCalled()
+  await sql`update jobs set done=now() where operation=${operation}`
+  await scheduleOverdue(sql)
+  expect(await sql`select from notices where id=${notice} and state='suppressed'`).toHaveLength(1)
+  await reconcile(sql, pending)
+  await Promise.all([scheduleOverdue(sql), scheduleOverdue(sql)])
+  expect(await sql`select from jobs where operation=${operation} and done is null`).toHaveLength(1)
+  await deliver(sql, operation)
+  await scheduleOverdue(sql)
+  await deliver(sql, operation)
+  expect(smtp).toHaveBeenCalledTimes(1)
+})
