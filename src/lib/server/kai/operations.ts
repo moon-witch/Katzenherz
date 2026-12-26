@@ -1,3 +1,4 @@
+import { requireEditor } from '../auth/editor'
 import { relationshipTools } from './relationshipTools'
 import { reviewTools } from './reviewTools'
 import {
@@ -19,10 +20,12 @@ async function connect<T>(
   locals: App.Locals,
   run: (client: Client) => Promise<T>,
   delivery?: Delivery,
+  configure?: (server: McpServer) => void,
 ) {
   const identity = { name: 'katzenherz-editor', version: '1.0.0' }
   const server = new McpServer(identity)
   for (const tool of [...reviewTools, ...relationshipTools]) tool.register(server, locals)
+  configure?.(server)
   const client = new Client(identity)
   const [a, b] = InMemoryTransport.createLinkedPair()
   server.registerTool(
@@ -104,5 +107,50 @@ export function kaiInvite(locals: App.Locals, input: Approval, deliver: Delivery
       return receipt.parse(result.structuredContent)
     },
     deliver,
+  )
+}
+
+// A form submission grants one operation for one connection. Keep uploaded
+// files, database credentials and service exceptions outside the protocol.
+export async function scopedOperation<I extends z.ZodObject, O extends z.ZodObject>(
+  locals: App.Locals,
+  tool: {
+    name: string
+    description: string
+    input: I
+    output: O
+    execute: (value: z.output<I>) => Promise<z.input<O>>
+  },
+  params: z.input<I>,
+): Promise<z.output<O>> {
+  let failure: unknown
+  const value = tool.input.parse(params)
+  return connect(
+    locals,
+    async (client) => {
+      const result = await client.callTool({ name: tool.name, arguments: value }, undefined, {
+        timeout: 150000,
+      })
+      if (result.isError) throw failure ?? Error('Operation failed')
+      return tool.output.parse(result.structuredContent)
+    },
+    undefined,
+    (server) => {
+      const inputSchema: z.ZodObject = tool.input
+      server.registerTool(
+        tool.name,
+        { description: tool.description, inputSchema, outputSchema: tool.output },
+        async (raw: unknown) => {
+          try {
+            await locals.db.$client.begin((tx) => requireEditor(tx, locals))
+            const result = await tool.execute(tool.input.parse(raw))
+            return { content: [], structuredContent: tool.output.parse(result) }
+          } catch (error) {
+            failure = error
+            return { isError: true, content: [{ type: 'text' as const, text: 'Operation failed' }] }
+          }
+        },
+      )
+    },
   )
 }

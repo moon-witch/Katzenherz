@@ -623,7 +623,7 @@
       const response = await fetch(action, {
         method: 'POST',
         body,
-        headers: { accept: 'application/json', 'x-sveltekit-action': 'true' },
+        headers: { accept: 'application/json', 'x-sveltekit-action': 'true', 'x-kai': 'draft' },
         redirect: 'error',
       })
       const next = deserialize(await response.text())

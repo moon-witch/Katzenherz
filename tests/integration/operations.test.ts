@@ -1,3 +1,4 @@
+import { drizzle } from 'drizzle-orm/postgres-js'
 import { record } from '../../src/lib/server/supporters/direct'
 import {
   invitationProof,
@@ -12,6 +13,7 @@ import { operationPath } from '../../src/lib/kai/operations'
 
 if (!/\/kh_test_[a-f0-9]{32}$/.test(local.DATABASE_URL)) throw Error('Use pnpm integration')
 const sql = postgres(local.DATABASE_URL)
+drizzle(sql)
 afterAll(() => sql.end())
 const uuid = () => crypto.randomUUID()
 async function editor() {
@@ -167,4 +169,77 @@ test('task, annual and financial MCP results suppress contacts and compare histo
       ).isError,
     ).toBe(true)
   })
+})
+test('scoped Kai draft tools enforce versions and cannot approve or publish', async () => {
+  const locals = await editor()
+  const { blank } = await import('../../src/lib/profile')
+  const { kaiProfile, kaiArticle } = await import('../../src/lib/server/kai/editorialTools')
+  const { publication } = await import('../../src/lib/server/kai/reviewTools')
+  const id = uuid(),
+    entry = uuid()
+  const content = { ...blank, name: 'Pilot', location: 'Athen', story: 'Test' }
+  const first = await kaiProfile(locals, { id, content, base: null, version: null }, new FormData())
+  const update = { id, content: { ...content, story: 'Neu' }, base: null, version: first.version }
+  const revised = await kaiProfile(locals, update, new FormData())
+  expect(revised.version).not.toBe(first.version)
+  await expect(kaiProfile(locals, update, new FormData())).rejects.toThrow()
+  const fields = new FormData()
+  for (const [key, value] of Object.entries({
+    version: '',
+    title: 'Test',
+    byline: 'Team',
+    location: 'Kreta',
+    story: 'Artikel',
+    confirm: 'publish',
+  }))
+    fields.set(key, value)
+  const article = await kaiArticle(locals, entry, fields)
+  await withKai(locals, async (client) => {
+    await expect(publication.call(client, { version: first.version })).rejects.toThrow()
+    for (const version of [revised.version, article.version]) {
+      const preview = await publication.call(client, { version })
+      expect(preview.changed).toContain('story')
+      expect(preview.reviewed).toBe(false)
+    }
+  })
+  expect(await sql`select from animals where id=${id}`).toHaveLength(0)
+  expect(await sql`select from published_stories where entry=${entry}`).toHaveLength(0)
+  await sql`delete from elevated where session=${locals.sid!}`
+  await expect(kaiArticle(locals, uuid(), fields)).rejects.toThrow()
+})
+test('MCP translation validates scope before transmission and rejects late responses after revocation', async () => {
+  const locals = await editor()
+  const { translateContent } = await import('../../src/lib/server/kai/translateContent')
+  const source = { story: 'Luna schläft.' }
+  const input = { scope: 'profile', source, version: '' } as const
+  const copies = {
+    'de-CH': source,
+    en: { story: 'Luna sleeps.' },
+    el: { story: 'Η Λούνα κοιμάται.' },
+  }
+  let sent = 0
+  const call = (value: Parameters<typeof translateContent>[1]) =>
+    translateContent(
+      locals,
+      value,
+      'synthetic',
+      'test',
+      { input: null, output: null },
+      async () => {
+        sent++
+        if (sent === 2) await sql`delete from elevated where session=${locals.sid!}`
+        return Response.json({
+          status: 'completed',
+          output: [
+            { name: 'draft_translation', type: 'function_call', arguments: JSON.stringify(copies) },
+          ],
+        })
+      },
+    )
+  await expect(call({ ...input, source: { story: 'private@example.test' } })).rejects.toThrow()
+  await expect(call({ ...input, scope: 'update', task: uuid(), version: uuid() })).rejects.toThrow()
+  expect(sent).toBe(0)
+  expect(await call(input)).toEqual(copies)
+  await expect(call(input)).rejects.toThrow()
+  expect(sent).toBe(2)
 })

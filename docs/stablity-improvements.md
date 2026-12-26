@@ -955,3 +955,9 @@ The protected task overview uses list_pending_tasks. Annual review uses prepare_
 ### K3 extension · Relationship and farewell preparation
 
 Cat lists lead to get_cat, list_sponsors and get_sponsorship through protected detail cards. Kai uses prepare_invitation to check an exact version and prepare_farewell for a read-only estimate. The final farewell and estimate use one selection query covering bank transfers, online contracts, gifts, pending orders and payment cases. Counts distinguish people from agreements. Tool outputs omit contact information. Checks, lint, 59 units, 92 integrations and the Chromium Kai journey passed. Verified direct coverage, zero follow-ups or attempts on preview, and continued final farewell processing.
+
+### K3 extension · Drafts, translations and publication preview
+
+The protected form supplies create_cat_draft, prepare_profile_update or create_article_draft for one submission. Each returns a new version from the existing draft service. Files stay on the server. preview_publication compares editor-owned working fields without exposing text or approval tokens. translate_content uses the metered translation route with source validation and session checks around the external call. No tool publishes, changes payment state, certifies a statement or records a death.
+
+Tests exposed a disposable test connection missing the application’s Drizzle serialization setup. Matched the application configuration and verified object-shaped drafts. Covered stale edits, superseded previews, denied publication, revoked access, sensitive translation text and a result arriving after revocation. Passed 94 integrations, 59 units, type checks, lint, build and the workspace, donor and Kai browser groups.

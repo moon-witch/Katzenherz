@@ -150,6 +150,9 @@
       </details>{/if}
     <a href={path}>Bearbeiten</a>
     {#if data.step === 'review'}
+      {#if data.changes}<p>
+          {data.changes.changed.length} geänderte Felder · Öffentlicher Beitrag
+        </p>{/if}
       <form class="paper" action="?/review" method="POST">
         <input name="version" type="hidden" value={d.version} />
         <EditorialReview kind="story" media={d.image} content={p} prior={data.live?.content} />

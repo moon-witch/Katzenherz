@@ -1,3 +1,6 @@
+import { kaiProfile } from '$lib/server/kai/editorialTools'
+import { publication } from '$lib/server/kai/reviewTools'
+import { withKai } from '$lib/server/kai/operations'
 import { error, fail, redirect, isHttpError } from '@sveltejs/kit'
 import { z } from 'zod'
 import { deletionBlock, eraseProfile } from '$lib/server/animals/profileDeletion'
@@ -63,6 +66,12 @@ export const load: PageServerLoad = async ({ locals, params, url }) => {
     (now() at time zone 'Europe/Zurich')::date::text today`
   return {
     ...model,
+    changes:
+      model.version && step !== 'edit' && url.searchParams.has('_card')
+        ? await withKai(locals, (c) => publication.call(c, { version: model.version! })).catch(
+            () => null,
+          )
+        : null,
     deletion:
       next === 'delete' && model.prior
         ? { reason: await deletionBlock(locals.db.$client, model.id, locals.editor!) }
@@ -115,15 +124,20 @@ export const actions = {
     if (!parsed.success) return fail(400, { message: 'Bitte Standort und Profilfelder prüfen.' })
     const file = data.get('photo')
     try {
-      await saveDraft(
-        locals,
-        id,
-        data.get('base') ? uuid(data.get('base')) : null,
-        data.get('version') ? uuid(data.get('version')) : null,
-        parsed.data,
-        file instanceof File && file.size ? file : null,
-        data,
-      )
+      const base = data.get('base') ? uuid(data.get('base')) : null
+      const version = data.get('version') ? uuid(data.get('version')) : null
+      if (request.headers.get('x-kai') === 'draft')
+        await kaiProfile(locals, { id, base, version, content: parsed.data }, data)
+      else
+        await saveDraft(
+          locals,
+          id,
+          base,
+          version,
+          parsed.data,
+          file instanceof File && file.size ? file : null,
+          data,
+        )
     } catch (e) {
       return failure(e)
     }

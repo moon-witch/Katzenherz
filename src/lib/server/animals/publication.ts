@@ -119,7 +119,7 @@ export async function saveDraft(
     if (!remove && (alt.length > 300 || (file && !alt))) error(422)
     extras.push({ remove, alt, photo: !remove && file ? await locals.media.prepare(file) : null })
   }
-  await locals.db.$client.begin(async (tx) => {
+  return locals.db.$client.begin(async (tx) => {
     const { draft, actor } = await lock(tx, locals, id)
     check((draft?.version ?? null) === version && (!draft || draft.base === base))
     await current(tx, id, base)
@@ -180,9 +180,11 @@ export async function saveDraft(
     }
     if (arranged.some((shot) => !shot.alt)) error(422)
     content.gallery = arranged
-    await tx`insert into profile_drafts(animal,author,base,content,asset)
+    const [saved] = await tx`insert into profile_drafts(animal,author,base,content,asset)
  values(${id},${actor},${base},${JSON.stringify(content)}::jsonb,${asset})
- on conflict(animal) do update set content=excluded.content,asset=excluded.asset,version=gen_random_uuid(),approval=null,review=null,updated=now()`
+ on conflict(animal) do update set content=excluded.content,asset=excluded.asset,version=gen_random_uuid(),approval=null,review=null,updated=now() returning version`
+    await tx`insert into audit(actor,action,target,request)values(${actor},'profile-draft',${saved.version},${locals.requestId})`
+    return String(saved.version)
   })
 }
 

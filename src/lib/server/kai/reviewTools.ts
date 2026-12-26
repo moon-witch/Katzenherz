@@ -106,4 +106,26 @@ export const investigate = readTool(
     }
   },
 )
-export const reviewTools = [pending, annual, history, investigate]
+// The review stays in the protected UI. Only changed fields and audience cross MCP.
+export const publication = readTool(
+  'preview_publication',
+  'Inspect the exact working revision before publication without granting approval',
+  z.strictObject({ version: z.uuid() }),
+  z.strictObject({
+    version: z.uuid(),
+    kind: z.enum(['profile', 'campaign', 'story', 'page', 'memorial', 'update']),
+    audience: z.enum(['public', 'supporters', 'withdrawn']),
+    changed: z.array(z.string().max(64)).max(64),
+    reviewed: z.boolean(),
+  }),
+  async (tx, { version }, actor) => {
+    const [row] = await tx`select w.version,w.kind,w.approval is not null reviewed,
+ case when w.kind='update' then 'supporters' when w.kind='profile' and w.content->>'listed'='false' then 'withdrawn' else 'public' end audience,
+ array(select k from (select jsonb_object_keys(w.content) k union select jsonb_object_keys(w.baseline)) keys
+ where w.content->k is distinct from w.baseline->k order by k) changed
+ from kai_work w where w.version=${version} and w.author=${actor} and w.published is null and w.eligible and w.kind<>'reply'
+ and (w.kind<>'update' or exists(select from supporter_updates u where u.version=w.version and u.recipient is null))`
+    return row
+  },
+)
+export const reviewTools = [publication, pending, annual, history, investigate]

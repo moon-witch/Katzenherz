@@ -349,7 +349,12 @@
         >{/if}
     </div>
   {:else}
-    {#if data.step === 'review'}<h1>Prüfung</h1>{/if}
+    {#if data.step === 'review'}<h1>Prüfung</h1>
+      {#if data.changes}<p>
+          {data.changes.changed.length} geänderte Felder · {data.changes.audience === 'withdrawn'
+            ? 'Ausblenden'
+            : 'Öffentliches Profil'}
+        </p>{/if}{/if}
     <section class="paper">
       {#if data.step === 'review'}
         <h2>{p.name || 'Mitfutter-Katze'} · {p.location}</h2>

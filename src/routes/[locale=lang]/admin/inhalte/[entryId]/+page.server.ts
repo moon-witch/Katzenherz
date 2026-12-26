@@ -1,3 +1,6 @@
+import { kaiArticle } from '$lib/server/kai/editorialTools'
+import { publication } from '$lib/server/kai/reviewTools'
+import { withKai } from '$lib/server/kai/operations'
 import { fail, error, isHttpError, redirect } from '@sveltejs/kit'
 import { isLocale } from '$lib/i18n'
 import { storyId, workingStory, changeStory, published } from '$lib/server/content/stories'
@@ -27,6 +30,12 @@ export const load: PageServerLoad = async ({ locals, params, url }) => {
   where r.entry=${entry} and r.version in (${draft.version},${live?.version ?? draft.version})`
     : []
   return {
+    changes:
+      draft && !draft.published && step === 'review' && url.searchParams.has('_card')
+        ? await withKai(locals, (c) => publication.call(c, { version: draft.version })).catch(
+            () => null,
+          )
+        : null,
     withdrawVersion:
       live &&
       (
@@ -60,7 +69,9 @@ function action(step: 'save' | 'review' | 'publish'): Actions[string] {
     const fields = await request.formData()
     const entry = storyId(params.entryId === 'neu' ? fields.get('entry') : params.entryId)
     try {
-      await changeStory(locals, entry, fields, step)
+      if (step === 'save' && request.headers.get('x-kai') === 'draft')
+        await kaiArticle(locals, entry, fields)
+      else await changeStory(locals, entry, fields, step)
     } catch (e) {
       if (isHttpError(e) && [409, 422, 413].includes(e.status))
         return fail(e.status, {

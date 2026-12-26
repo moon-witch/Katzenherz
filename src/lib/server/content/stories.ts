@@ -63,7 +63,7 @@ export async function changeStory(
   const file = fields.get('photo')
   const upload =
     step === 'save' && file instanceof File && file.size ? await locals.media.prepare(file) : null
-  await locals.db.$client.begin(async (tx) => {
+  return locals.db.$client.begin(async (tx) => {
     const actor = await requireEditor(tx, locals)
     await tx`select pg_advisory_xact_lock(hashtextextended(${entry},6))`
     const current = await workingStory(tx, entry)
@@ -135,5 +135,6 @@ export async function changeStory(
       }
     }
     await tx`insert into audit(actor,action,target,request)values(${actor},${'story-' + step},${String(version)},${locals.requestId})`
+    return version
   })
 }
