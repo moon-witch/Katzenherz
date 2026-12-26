@@ -11,6 +11,20 @@ export const load: PageServerLoad = async ({ locals, params }) => {
         { alt: string }[]
       >`select coalesce(shot->'translations'->>${cat.language}::text,shot->>'alt') as alt from profile_publications r cross join lateral jsonb_array_elements(r.content->'gallery') with ordinality as images(shot,position) where revision=${cat.photo} order by position`
     : []
-  return { cat: { ...cat, gallery: Array.from(gallery) } }
+  const names = await locals.db.$client<
+    { display: string }[]
+  >`select display from sponsor_names where animal=${cat.id} and pending is null order by consented,display`
+  const managing = Boolean(
+    locals.member &&
+    (
+      await locals.db
+        .$client`select from open_sponsorships where payer=${locals.member} and animal=${cat.id} and status='paid'`
+    ).length,
+  )
+  return {
+    managing,
+    names: names.map((n) => n.display),
+    cat: { ...cat, gallery: Array.from(gallery) },
+  }
 }
 export const actions = { default: toggle }

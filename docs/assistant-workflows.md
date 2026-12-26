@@ -6,7 +6,7 @@ Updated on 23 December 2026. The German labels match the [task registry](../src/
 
 ## Existing workflows
 
-Open **Kai (介) → Start → Alle Aufgabenbereiche** to browse 25 entries by topic. Expand **Katzen & Profile**, **Patenschaften & Nachrichten**, **Website & Medien**, **Spenden & Zahlungen**, **Entwürfe & Freigaben** or **Geräte & Offline**. Some guide the editor through a conversation. Others open a record, a list or a protected action. Only a verified editor can complete these workflows.
+Open **Kai (介) → Start → Alle Aufgabenbereiche** to browse 26 entries by topic. Expand **Katzen & Profile**, **Patenschaften & Nachrichten**, **Website & Medien**, **Spenden & Zahlungen**, **Entwürfe & Freigaben** or **Geräte & Offline**. Some guide the editor through a conversation. Others open a record, a list or a protected action. Only a verified editor can complete these workflows.
 
 **Media rights** are requested when you add a photo or video, use an unverified import or change its audience. Text-only work skips this step. Previously confirmed media can stay in place during text edits.
 
@@ -40,6 +40,7 @@ Open **Kai (介) → Start → Alle Aufgabenbereiche** to browse 25 entries by t
 | Kai entry | What the editor can do | Limits and next steps |
 | --- | --- | --- |
 | Privat antworten | Open a protected conversation, read the thread, check the reply and recipient, send or close the thread. | Separate from publishing an update to all sponsors. |
+| [Bestehende Spender einladen](direct-donors.md) | Enter contact details, sponsorships and past donations. Check the email preview, invite one person and follow their status. | Protected editor form. Donors verify their email and choose separately whether to switch payments. |
 | Zahlung prüfen | Inspect contribution records, investigate unmatched payments, reconcile available provider evidence and retry failed cancellations. | Simulated provider paths exist. Live settlement and refund issuance cannot be assumed. |
 
 ### Drafts, recovery and devices
@@ -54,7 +55,7 @@ Open **Kai (介) → Start → Alle Aufgabenbereiche** to browse 25 entries by t
 
 ### Standard chat interaction
 
-All 25 entries use the same conversation pattern. Show the current choice, input, review or protected action in a widget inside Kai. After a successful step, leave a short muted confirmation above the next widget. Keep earlier messages available when opening a record from a list. A saved editorial change can be expanded to inspect the submitted fields. Completed conversations retain the outcome without replaying controls.
+All 26 entries use the same conversation pattern. Show the current choice, input, review or protected action in a widget inside Kai. After a successful step, leave a short muted confirmation above the next widget. Keep earlier messages available when opening a record from a list. A saved editorial change can be expanded to inspect the submitted fields. Completed conversations retain the outcome without replaying controls.
 
 When adding a workflow, use the [shared task card](../src/lib/components/kai/TaskCard.svelte) and [step confirmations](../src/lib/kai/workflow.ts). Keep the existing server checks. A selection or text suggestion is provisional. Record a successful save, publication or send only after the server confirms it. Never put device codes, payment references or recipient lists into confirmations. Keep device-local offline captures on that device until the editor transfers them.
 

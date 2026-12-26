@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { resultsNavigation } from '$lib/motion/scroll'
+
   import { liveSearch } from '$lib/navigation/liveSearch'
   import SearchHead from '$lib/SearchHead.svelte'
   import { labels as searchLabels } from '$lib/search'
@@ -16,7 +18,7 @@
   import { reveal } from '$lib/motion/reveal'
   import '$lib/motion/album.css'
   import { onDestroy } from 'svelte'
-  import { goto, afterNavigate } from '$app/navigation'
+  import { goto, afterNavigate, onNavigate } from '$app/navigation'
   import { navigating } from '$app/state'
   import { install } from '$lib/navigation/install'
   let { data } = $props()
@@ -238,7 +240,7 @@
       page: '',
     }
     close()
-    void goto(base + searchSuffix(values), { keepFocus: typing, noScroll: typing })
+    void goto(base + searchSuffix(values), { keepFocus: typing })
   }
   afterNavigate(({ type, from, to }) => {
     if (from?.url.search !== to?.url.search || from?.url.pathname !== to?.url.pathname) resetList()
@@ -248,6 +250,7 @@
     if (type === 'popstate' && from?.params?.id)
       document.getElementById('cat-' + from.params.id)?.focus({ preventScroll: true })
   })
+  onNavigate(resultsNavigation)
 </script>
 
 <SearchHead

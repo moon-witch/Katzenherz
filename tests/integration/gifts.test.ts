@@ -1,7 +1,12 @@
 import { afterAll, expect, test } from 'vitest'
 import postgres from 'postgres'
 import { local } from '../../ops/local/config'
-import { checkout, reconcile } from '../../src/lib/server/payments/payments'
+import {
+  checkout,
+  reconcile,
+  cancel,
+  requestCancellation,
+} from '../../src/lib/server/payments/payments'
 import { claim, replace, invitation, sendInvitation } from '../../src/lib/server/payments/gifts'
 if (!/\/kh_test_[a-f0-9]{32}$/.test(local.DATABASE_URL)) throw Error('Use pnpm integration')
 const sql = postgres(local.DATABASE_URL)
@@ -132,6 +137,8 @@ test('S5 mixed intervals retain the union of paid posts and exclude unpaid gaps'
     const event = uuid()
     await sql`insert into local_provider_events(id,reference,intent,method,account,currency,amount,kind,period,occurred) values(${event},${uuid()},${contract},'PayPal','kh-local','CHF',1500,'paid',0,${start})`
     await reconcile(sql, event)
+    await cancel(sql, owner, contract)
+    await requestCancellation(sql, 'stop:' + contract)
   }
   const before = '2096-02-15T11:59:59Z'
   for (const instant of [

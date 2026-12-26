@@ -63,6 +63,10 @@ export const tasks = {
   recover: tool('seiten', 'Seitenversion wiederherstellen', 'recover'),
   translationQueue: tool('sprachen', 'Übersetzungen prüfen', 'filter'),
   planner: tool('wochenplan', 'Wer wartet auf ein Paten-Update?', 'filter'),
+  migration: {
+    ...tool('uebernahme', 'Bestehende Spender einladen', 'prepare', 'change'),
+    path: '/uebernahme',
+  },
   exceptions: tool('zahlungen', 'Zahlungsfälle klären', 'handoff', 'settle'),
   eraseProfile: {
     label: 'Profil endgültig löschen',
@@ -267,7 +271,7 @@ export const taskTopics = [
   {
     title: 'Spenden & Zahlungen',
     icon: 'heart',
-    items: ['campaign', 'campaigns', 'payment', 'exceptions'],
+    items: ['campaign', 'campaigns', 'payment', 'migration', 'exceptions'],
   },
   {
     title: 'Entwürfe & Freigaben',
@@ -382,6 +386,10 @@ export function classify(input: string): Intent | 'queue' | null {
     return 'hiddenCats'
   if (galleryRequest(text)) return 'profile'
   const rules: [RegExp, Intent | 'queue'][] = [
+    [
+      /(spender|patin|paten|unterstütz|donor).*(einlad|übernehm|übertrag|migri|import|erfass)|(einlad|übernehm|übertrag|migri|import|erfass|bestehende).*(spender|patin|paten|unterstütz)|spendermigration/,
+      'migration',
+    ],
     [/rückerstatt|erstattung|zahlungsf[aä]ll|anbieterfall|rückzahlung/, 'exceptions'],
     [
       /zurückzieh|zurücknehm|widerruf|entfern.*(update|geschichte)|veröffentlichung korrigieren/,

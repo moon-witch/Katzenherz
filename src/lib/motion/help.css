@@ -15,7 +15,8 @@
   }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .help [data-reveal] .printout {
+  .help .opening .printout,
+  .help .closing[data-reveal] .printout {
     animation: help-settle 0.68s var(--kh-motion-ease) backwards;
   }
   .help [data-reveal] .seal path {
@@ -25,7 +26,7 @@
   .help [data-reveal] .thanks {
     animation: help-open 0.42s 0.24s backwards;
   }
-  .help :is(a, summary, .go, .seal, .jump svg, .go svg, .people svg, .actions svg, .contact svg),
+  .help :is(a, summary, .go, .seal, .jump svg, .go svg, .places svg, .actions svg, .contact svg),
   .help .plus::after,
   .help .printout::before {
     transition:

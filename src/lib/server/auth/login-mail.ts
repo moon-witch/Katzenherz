@@ -1,9 +1,12 @@
+import { launchMail } from './launch-mail'
 import { z } from 'zod'
 import { mailpit } from '../supporters/mail'
 
-// Keep fixtures and non-authentication mail in the private sink. Never forward a
+// Keep fixtures in the private sink. Never forward a
 // real user's code there if their SMTP handoff fails.
 export function loginMail(env: NodeJS.ProcessEnv, email: string) {
+  const live = launchMail(env, email)
+  if (live) return live
   const sink = mailpit(env)
   const local = { transport: sink, from: 'KatzenHerz <login@example.test>', to: email }
   if (env.KH_STAGE !== 'staging' || env.ORIGIN !== 'https://katzenherz-staging.moonwitch.art')

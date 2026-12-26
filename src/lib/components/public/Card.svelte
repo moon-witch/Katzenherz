@@ -6,6 +6,7 @@
   import Stamp from '$lib/Stamp.svelte'
   import Favourite from '$lib/Favourite.svelte'
   import Icon from '$lib/Icon.svelte'
+  import { contributionsCopy, levels, recognition } from '$lib/contribution'
   import { discovery } from '$lib/discovery'
   import { giving } from '$lib/giving'
   import { placeholderIcon, mediaURL } from '$lib/profile'
@@ -17,6 +18,7 @@
     depth,
     onSaved,
     detail = false,
+    managing = false,
     preview = false,
   }: {
     cat: {
@@ -33,6 +35,7 @@
       caption?: string | null
       personality?: string | null
     }
+    managing?: boolean
     preview?: boolean
     locale: Locale
     catalogue?: boolean
@@ -65,6 +68,7 @@
       photos.findIndex((_, i) => urlFor(i) === choice),
     ),
   )
+  const tierCopy = $derived(contributionsCopy[locale])
 </script>
 
 {#if detail && !preview}<a class="back" href={routePrefix() + '/katzen' + query + '#cat-' + cat.id}
@@ -136,7 +140,22 @@
       {#if cat.available}<section id="offer">
           <h2>{gallery[locale].monthly}</h2>
           <p>{gallery[locale].impact} {discovery[locale].offer}</p>
-          {#if preview}<button disabled>{giving[locale].sponsor}</button>{:else}
+          <details class="benefits">
+            <summary>{tierCopy.impact}</summary>
+            {#each levels as amount, i (amount)}
+              <p>
+                <strong>CHF {amount / 100} · {tierCopy.tiers[i][0]}</strong><br />{tierCopy.tiers[
+                  i
+                ][1]}
+                {#if amount === recognition}<br />{tierCopy.optional}{/if}
+              </p>
+            {/each}
+            <p>{tierCopy.equal}</p>
+          </details>
+          {#if managing}<a class="action" href={routePrefix() + '/mein-bereich/patenschaften'}
+              >{tierCopy.manage}</a
+            >
+          {:else if preview}<button disabled>{giving[locale].sponsor}</button>{:else}
             <a class="action" href={routePrefix() + '/patenschaft/' + cat.id}
               >{giving[locale].sponsor}</a
             >{/if}
@@ -281,6 +300,21 @@
     border-radius: 24px;
     padding: 28px;
     background: var(--kh-surface-feature);
+  }
+  .benefits {
+    margin: 0 0 16px;
+  }
+  .benefits summary {
+    color: var(--kh-text-accent);
+    min-height: 44px;
+    padding: 10px 0;
+    cursor: pointer;
+    font-weight: 650;
+  }
+  .benefits p {
+    font-size: 0.95rem;
+    line-height: 1.55;
+    margin: 10px 0;
   }
   section small {
     display: block;

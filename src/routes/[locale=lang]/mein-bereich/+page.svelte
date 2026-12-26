@@ -10,7 +10,8 @@
   import Icon from '$lib/Icon.svelte'
   import { copyFor } from '$lib/account/updates'
   import Update from '$lib/components/account/Update.svelte'
-  let { data } = $props()
+  import Direct from '$lib/components/account/Direct.svelte'
+  let { data, form } = $props()
   let l = $derived(data.locale),
     base = $derived(data.prefix + '/mein-bereich'),
     cat = $derived(data.selected),
@@ -53,6 +54,7 @@
   )
 </script>
 
+<Direct {data} overview problem={form?.directError} />
 {#if data.plans.some((p) => p.grace && !p.graceEnded && p.state === 'active')}<a
     class="action"
     href={base + '/zahlungen'}>{t.billing} · {t.retry}</a

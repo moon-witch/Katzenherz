@@ -1,9 +1,11 @@
 import { expect, test } from 'vitest'
 import { monthly } from '../../src/lib/server/payments/quote'
 import { webConfig, workerConfig } from '../../src/lib/server/config'
-test.each(['PayPal', 'TWINT'])('D3 fixed price for %s', (method) => {
-  for (const rappen of [1499, 1500, 1501])
-    expect(monthly.safeParse({ method, rappen }).success).toBe(rappen === 1500)
+test.each(['PayPal', 'TWINT'])('D3 flexible monthly price for %s', (method) => {
+  for (const rappen of [1499, 1500, 1501, 2500, 5000, 4500, 2147483648, 1500.5])
+    expect(monthly.safeParse({ method, rappen }).success).toBe(
+      Number.isInteger(rappen) && rappen >= 1500 && rappen <= 2147483647,
+    )
 })
 test('separate environment requirements', () => {
   const env = { DATABASE_URL: 'postgres://localhost/db' }

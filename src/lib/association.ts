@@ -60,12 +60,6 @@ const de = {
     'Einmal spenden',
     'Ein frei gewählter Betrag für den Verein oder eine Aktion, auch ohne Konto.',
   ],
-  faq: [
-    'Kann ich monatlich kündigen?',
-    'Du kannst die Verlängerung in deinem Konto stoppen. Der bezahlte Zeitraum bleibt erhalten.',
-    'Ich überweise bereits.',
-    'Bitte melde dich bei uns, bevor du eine weitere Patenschaft abschließt.',
-  ],
   aktuelles: [
     'Aus dem Katzenalltag',
     'Öffentliche Geschichten und Nachrichten aus beiden Regionen.',
@@ -156,12 +150,6 @@ export const association: Record<Locale, typeof de> = {
       'Donate once',
       'Choose an amount for the association or a campaign, even without an account.',
     ],
-    faq: [
-      'Can I cancel monthly?',
-      'Stop renewal in your account. Access continues through your paid term.',
-      'I already pay by bank transfer.',
-      'Please contact us before starting another sponsorship.',
-    ],
     aktuelles: ['Life with the cats', 'Public stories and news from both regions.'],
     kontakt: [
       'Write to us',
@@ -239,12 +227,6 @@ export const association: Record<Locale, typeof de> = {
       'Μια προσωπική κάρτα και ενημερώσεις για 3, 6 ή 12 μήνες.',
       'Εφάπαξ δωρεά',
       'Επιλέξτε ποσό για τον σύλλογο ή μια εκστρατεία, ακόμη και χωρίς λογαριασμό.',
-    ],
-    faq: [
-      'Μπορώ να ακυρώνω κάθε μήνα;',
-      'Διακόψτε την ανανέωση στον λογαριασμό σας. Η πρόσβαση διαρκεί μέχρι το τέλος της πληρωμένης περιόδου.',
-      'Στέλνω ήδη χρήματα μέσω τράπεζας.',
-      'Επικοινωνήστε μαζί μας πριν ξεκινήσετε άλλη αναδοχή.',
     ],
     aktuelles: ['Η ζωή των γατών', 'Δημόσιες ιστορίες και νέα από τις δύο περιοχές.'],
     kontakt: [

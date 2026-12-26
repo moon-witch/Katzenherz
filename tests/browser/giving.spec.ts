@@ -33,10 +33,10 @@ test('D3 D4 checkout, owner-only pending return and independent cancellation', a
   }
   const method = browserName === 'chromium' ? 'PayPal' : 'TWINT'
   const origin = new URL(page.url()).origin
-  for (const value of ['1499', '1501']) {
+  for (const value of ['14.99', '15.001']) {
     const response = await page.request.post(page.url(), {
       headers: { Origin: origin, Accept: 'text/html' },
-      form: { method, consent: 'yes', key: crypto.randomUUID(), rappen: value },
+      form: { method, consent: 'yes', key: crypto.randomUUID(), monthly: value },
     })
     expect(response.status()).toBe(400)
   }
@@ -192,6 +192,7 @@ test('D3 D4 checkout, owner-only pending return and independent cancellation', a
     await outsider.goto(path)
     await expect(outsider).toHaveURL(/anmelden\?next=(zahlungen|wirkung)$/)
     await page.goto('/de/spenden')
+    await expect(page.getByText(/einmal im Jahr eine Spendenbescheinigung/)).toBeVisible()
     await expect(page.getByText(/Diese Spende/)).toBeVisible()
     await page.locator('[name=amount]').fill('8,25')
     await page.getByLabel(method).check()

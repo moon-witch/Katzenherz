@@ -1,49 +1,48 @@
-// Caregiver figures are estimates from the Chania and Peristeri reports.
-// Keep the two groups in Peristeri separate in the underlying figures.
-const counts = { chania: 200, apartment: 50, outside: 60 }
-export const careCounts = [counts.chania, counts.apartment + counts.outside]
 const de = {
   intro:
     'Vor und nach ihrer Schicht versorgt Dora die Katzen in Peristeri. Mit deiner Hilfe bringt sie Futter und Medikamente mit.',
   pick: 'Katze auswählen',
   jump: 'Wie möchtest du helfen?',
   choose: ['Welche Hilfe', 'passt zu dir?'],
-  terms: ['CHF 15 pro Monat', 'Dein Wunschbetrag', '3, 6 oder 12 Monate'],
+  terms: ['Ab CHF 15 pro Monat', 'Dein Wunschbetrag', '3, 6 oder 12 Monate'],
   benefits: [
-    'Erhalte Fotos und Nachrichten von deiner Katze.',
-    'Für den Verein oder eine Aktion. Auch ohne Konto.',
-    'Eine Patenschaft mit Karte. Endet automatisch.',
+    {
+      impact:
+        'Wähle eine Katze, die dir ans Herz wächst. Dein monatlicher Beitrag hilft uns, Futter und Medikamente verlässlich einzuplanen.',
+      experience:
+        'In deinem persönlichen Mitgliederbereich bekommst du Fotos und persönliche Nachrichten von deiner Patenkatze. Du kannst dem Team auch Fragen stellen.',
+    },
+    {
+      impact:
+        'Wenn eine Katze plötzlich nicht mehr frisst, zählt ein schneller Besuch beim Tierarzt. Mit deiner Spende an den Verein oder eine Aktion hilfst du uns, solche Kosten zu tragen.',
+      experience:
+        'Auch ohne Account siehst du nach der Spende den Zahlungsstatus und deine Referenznummer.',
+    },
+    {
+      impact:
+        'Schenke einem lieben Menschen die Freude, eine Katze durch ihren Alltag zu begleiten. Du hilfst mit, sie über mehrere Monate zu versorgen.',
+      experience:
+        'Du gestaltest eine Karte zum Herunterladen. Die beschenkte Person bekommt Fotos und Neuigkeiten. Die Patenschaft endet automatisch.',
+    },
   ],
   gift: 'Freude verschenken',
-  effect: ['Was deine Hilfe', 'möglich macht'],
-  vet: [
-    'Medizinische Hilfe',
-    'Wenn eine Katze krank wird, helfen Medikamente und der Besuch beim Tierarzt.',
-  ],
-  prevent: [
-    'Weniger Leid',
-    'Wir lassen Katzen kastrieren und kümmern uns um Kitten, die allein kaum eine Chance hätten.',
-  ],
-  approx: 'Rund',
-  cats: 'Katzen',
-  carers: [
-    'versorgt Piroska täglich in mehr als 15 Kolonien in Chania auf Kreta.',
-    'betreut Dora in Peristeri. Rund 50 leben in der Katzenwohnung, etwa 60 draussen.',
-  ],
+  shared: {
+    title: ['Eine Katze im Herzen,', 'viele im Blick'],
+    photo: 'Eine Katze mit Halskrause bekommt auf dem Behandlungstisch Futter.',
+    story:
+      'Für manche Katzen ist Doras Wohnung in Peristeri ein ruhiger Ort, um nach einer Operation wieder zu Kräften zu kommen. Für andere ist sie ein Zuhause fürs Leben.',
+    support:
+      'Als Patin oder Pate lernst du eine Katze besonders gut kennen. Für die Versorgung aller Katzen legen wir die Beiträge zusammen. So können wir auch für Katzen sorgen, die dauerhaft Medikamente und Spezialfutter brauchen.',
+  },
   results: ['Was wir gemeinsam', 'geschafft haben'],
   thanks:
     'Danke an alle, die unsere Aktionen mitgetragen haben. Hier siehst du, wie viel zusammengekommen ist.',
   questions: ['Vielleicht fragst du dich', 'noch …'],
-  guest: 'Kann ich auch ohne Konto spenden?',
-  money: 'Was passiert mit meiner Spende?',
-  updates: 'Wie erfahre ich, wie es meiner Katze geht?',
-  signIn: 'Melde dich an und wähle eine Katze und ein Startdatum aus.',
-  present: 'Wie funktioniert eine Geschenkpatenschaft?',
   contact: 'Noch eine Frage? Pascale hilft dir gerne weiter.',
   write: 'Schreib uns',
 }
 export const helpCopy = {
-  de: { ...de, carers: de.carers.map((text) => text.replace('draussen', 'draußen')) },
+  de,
   'de-CH': de,
   en: {
     intro:
@@ -51,36 +50,39 @@ export const helpCopy = {
     pick: 'Choose a cat',
     jump: 'How would you like to help?',
     choose: ['Find your way', 'to help'],
-    terms: ['CHF 15 a month', 'Any amount', '3, 6 or 12 months'],
+    terms: ['From CHF 15 a month', 'Any amount', '3, 6 or 12 months'],
     benefits: [
-      'Follow a cat’s life with photos and personal updates.',
-      'Help the association or choose a campaign. No account needed.',
-      'Give a sponsorship with a personal card. It ends automatically.',
+      {
+        impact:
+          'Choose a cat who steals your heart. Your monthly support helps us plan ahead for food and medication.',
+        experience:
+          'You’ll find photos and personal updates about your cat in your account. You can ask the team questions, too.',
+      },
+      {
+        impact:
+          'When a cat suddenly stops eating, a trip to the vet can’t wait. A gift to the association or a campaign helps cover costs like these.',
+        experience:
+          'After you donate, you can see your payment status and reference number, even without an account.',
+      },
+      {
+        impact:
+          'Give someone you love the joy of following a cat’s everyday life. Your gift helps provide care for several months.',
+        experience:
+          'You can personalise a card to download. Your loved one gets photos and updates. The sponsorship ends automatically.',
+      },
     ],
     gift: 'Give a gift',
-    effect: ['What your help', 'makes possible'],
-    vet: [
-      'Medical care',
-      'When a cat falls ill, your support helps pay for medicine and visits to the vet.',
-    ],
-    prevent: [
-      'Less suffering',
-      'We arrange neutering and care for kittens who would struggle on their own.',
-    ],
-    approx: 'About',
-    cats: 'cats',
-    carers: [
-      'are fed by Piroska every day across more than 15 colonies in Chania, Crete.',
-      'are cared for by Dora in Peristeri. Around 50 live in the cat apartment and 60 outside.',
-    ],
+    shared: {
+      title: ['One cat in your heart,', 'many in your care'],
+      photo: 'A cat wearing a protective collar is offered food on the examination table.',
+      story:
+        'At Dora’s in Peristeri, cats have a quiet place to recover after surgery. For some, the apartment she rented just for cats becomes a home for life.',
+      support:
+        'As a sponsor, you get to know one cat. We pool your contribution with others so we can also care for cats who need medication and special food for years to come.',
+    },
     results: ['What we’ve achieved', 'together'],
     thanks: 'Thank you to everyone who supported our campaigns. Here’s how much we raised.',
     questions: ['You might be', 'wondering …'],
-    guest: 'Can I donate without an account?',
-    money: 'How is my donation used?',
-    updates: 'How will I hear about my cat?',
-    signIn: 'Sign in to choose a cat and a start date.',
-    present: 'How does a gift sponsorship work?',
     contact: 'Still have questions? Pascale will be happy to help.',
     write: 'Write to us',
   },
@@ -90,36 +92,39 @@ export const helpCopy = {
     pick: 'Διάλεξε γάτα',
     jump: 'Πώς θέλεις να βοηθήσεις;',
     choose: ['Ποιος τρόπος', 'σου ταιριάζει;'],
-    terms: ['15 CHF τον μήνα', 'Ποσό της επιλογής σου', '3, 6 ή 12 μήνες'],
+    terms: ['Από 15 CHF τον μήνα', 'Ποσό της επιλογής σου', '3, 6 ή 12 μήνες'],
     benefits: [
-      'Παρακολούθησε τη ζωή μιας γάτας με φωτογραφίες και προσωπικά νέα.',
-      'Στήριξε τον σύλλογο ή μια δράση, ακόμη και χωρίς λογαριασμό.',
-      'Χάρισε μια αναδοχή με προσωπική κάρτα. Λήγει αυτόματα.',
+      {
+        impact:
+          'Διάλεξε μια γάτα που σου κλέβει την καρδιά. Η μηνιαία σου στήριξη μας βοηθά να προγραμματίζουμε τις αγορές τροφής και φαρμάκων.',
+        experience:
+          'Στον λογαριασμό σου θα βρίσκεις φωτογραφίες και προσωπικά νέα της γάτας σου. Μπορείς επίσης να ρωτάς την ομάδα μας ό,τι θέλεις.',
+      },
+      {
+        impact:
+          'Όταν μια γάτα σταματά ξαφνικά να τρώει, πρέπει να τη δει άμεσα κτηνίατρος. Με μια δωρεά στον σύλλογο ή σε μια δράση βοηθάς να καλυφθούν τέτοια έξοδα.',
+        experience:
+          'Μετά τη δωρεά βλέπεις την κατάσταση της πληρωμής και τον αριθμό αναφοράς, ακόμη και χωρίς λογαριασμό.',
+      },
+      {
+        impact:
+          'Χάρισε σε ένα αγαπημένο σου πρόσωπο τη χαρά να παρακολουθεί την καθημερινότητα μιας γάτας. Το δώρο σου βοηθά στη φροντίδα της για μήνες.',
+        experience:
+          'Δημιουργείς μια προσωπική κάρτα που μπορείς να κατεβάσεις. Το αγαπημένο σου πρόσωπο λαμβάνει φωτογραφίες και νέα. Η αναδοχή λήγει αυτόματα.',
+      },
     ],
     gift: 'Χάρισε χαρά',
-    effect: ['Τι προσφέρει', 'η βοήθειά σου'],
-    vet: [
-      'Ιατρική φροντίδα',
-      'Όταν μια γάτα αρρωσταίνει, βοηθάς να καλυφθούν τα φάρμακα και οι επισκέψεις στον κτηνίατρο.',
-    ],
-    prevent: [
-      'Λιγότερος πόνος',
-      'Φροντίζουμε για στειρώσεις και περιθάλπουμε γατάκια που δύσκολα θα επιβίωναν μόνα τους.',
-    ],
-    approx: 'Περίπου',
-    cats: 'γάτες',
-    carers: [
-      'ταΐζει η Πιρόσκα καθημερινά σε περισσότερες από 15 αποικίες στα Χανιά.',
-      'φροντίζει η Δώρα στο Περιστέρι. Περίπου 50 ζουν στο διαμέρισμα και 60 έξω.',
-    ],
+    shared: {
+      title: ['Μια γάτα στην καρδιά σου,', 'φροντίδα για πολλές'],
+      photo: 'Μια γάτα με προστατευτικό κολάρο τρώει στο εξεταστήριο.',
+      story:
+        'Στο Περιστέρι, οι γάτες βρίσκουν κοντά στη Δώρα ένα ήσυχο μέρος για να αναρρώσουν μετά από μια επέμβαση. Για κάποιες, το διαμέρισμα που νοίκιασε η Δώρα γίνεται το παντοτινό τους σπίτι.',
+      support:
+        'Με την αναδοχή γνωρίζεις καλύτερα μια γάτα. Ενώνουμε τη συνεισφορά σου με των άλλων για να φροντίζουμε και τις γάτες που χρειάζονται μόνιμα φάρμακα και ειδική τροφή.',
+    },
     results: ['Όσα καταφέραμε', 'μαζί'],
     thanks: 'Ευχαριστούμε όσους στήριξαν τις δράσεις μας. Δες πόσα συγκεντρώσαμε.',
     questions: ['Ίσως', 'αναρωτιέσαι …'],
-    guest: 'Μπορώ να κάνω δωρεά χωρίς λογαριασμό;',
-    money: 'Πού πηγαίνει η δωρεά μου;',
-    updates: 'Πώς θα μαθαίνω νέα της γάτας μου;',
-    signIn: 'Συνδέσου και διάλεξε γάτα και ημερομηνία έναρξης.',
-    present: 'Πώς λειτουργεί η αναδοχή ως δώρο;',
     contact: 'Έχεις άλλη ερώτηση; Η Πασκάλ θα χαρεί να σε βοηθήσει.',
     write: 'Γράψε μας',
   },

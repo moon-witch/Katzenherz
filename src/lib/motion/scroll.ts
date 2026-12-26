@@ -1,0 +1,89 @@
+import { disableScrollHandling } from '$app/navigation'
+import type { OnNavigate } from '@sveltejs/kit'
+import './scroll.css'
+
+const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches
+
+// Let the browser and SvelteKit own the fragment, focus and history. Limit
+// smooth behaviour to the fragment jump so history restoration stays exact.
+let reset = 0
+function sectionScroll() {
+  const root = document.documentElement
+  root.dataset.sectionScroll = ''
+  clearTimeout(reset)
+  reset = window.setTimeout(() => delete root.dataset.sectionScroll, 100)
+}
+
+// Same-document fragment links bypass the router, including repeated clicks.
+export function sectionClick(event: MouseEvent) {
+  if (
+    event.defaultPrevented ||
+    event.button ||
+    event.altKey ||
+    event.ctrlKey ||
+    event.metaKey ||
+    event.shiftKey
+  )
+    return
+  const link = event.target instanceof Element && event.target.closest('a')
+  if (!link || link.target || link.hasAttribute('download') || !link.hash || link.hash === '#main')
+    return
+  if (
+    link.origin === location.origin &&
+    link.pathname === location.pathname &&
+    link.search === location.search
+  )
+    sectionScroll()
+}
+
+export function sectionNavigation({ to, type }: OnNavigate) {
+  if (type === 'link' && to?.url.hash && !to.url.hash.startsWith('#cat-')) sectionScroll()
+  else delete document.documentElement.dataset.sectionScroll
+}
+
+// Scroll while the current list still has its full height. Replacing it first
+// could clamp the viewport straight to the bottom of a much shorter result.
+export function resultsNavigation({ type, from, to }: OnNavigate) {
+  if (
+    type === 'popstate' ||
+    !from ||
+    !to ||
+    from.url.pathname !== to.url.pathname ||
+    to.url.hash ||
+    from.url.search === to.url.search ||
+    !scrollY ||
+    reduced() ||
+    document.hidden
+  )
+    return
+  disableScrollHandling()
+  const y = scrollY
+  const start = performance.now()
+  const duration = Math.min(340, 160 + Math.sqrt(y) * 4)
+  return new Promise<void>((resolve) => {
+    const stop = new AbortController()
+    let frame = 0
+    function finish() {
+      cancelAnimationFrame(frame)
+      stop.abort()
+      resolve()
+    }
+    function step(now: number) {
+      const progress = Math.min(1, Math.max(0, (now - start) / duration))
+      window.scrollTo({ top: y * (1 - progress) ** 3, behavior: 'instant' })
+      if (progress === 1) finish()
+      else frame = requestAnimationFrame(step)
+    }
+    for (const event of [
+      'pointerdown',
+      'wheel',
+      'touchstart',
+      'keydown',
+      'visibilitychange',
+      'popstate',
+    ]) {
+      window.addEventListener(event, finish, { signal: stop.signal, passive: true, capture: true })
+    }
+    frame = requestAnimationFrame(step)
+  })
+}

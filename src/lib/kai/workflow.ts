@@ -51,6 +51,12 @@ export function selection(path: string) {
 }
 
 export function confirmed(area: string, action: string, data: FormData): Message | undefined {
+  if (area === 'uebernahme') {
+    if (action === 'prepare')
+      return receipt('Entwurf gespeichert', 'Prüfe die Angaben und die Einladung vor dem Versand.')
+    if (action === 'change')
+      return receipt('Eintrag aktualisiert', 'Den aktuellen Stand findest du in der Übersicht.')
+  }
   switch (action) {
     case 'erase':
       return receipt('Löschung bestätigt', 'Das Profil ist nicht mehr verfügbar.')

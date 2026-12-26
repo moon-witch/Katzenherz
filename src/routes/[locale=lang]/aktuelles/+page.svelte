@@ -1,6 +1,8 @@
 <script lang="ts">
+  import { resultsNavigation } from '$lib/motion/scroll'
+
   import { onDestroy, tick } from 'svelte'
-  import { beforeNavigate } from '$app/navigation'
+  import { beforeNavigate, onNavigate } from '$app/navigation'
   import SearchHead from '$lib/SearchHead.svelte'
   import PageIntro from '$lib/components/common/PageIntro.svelte'
   import Icon from '$lib/Icon.svelte'
@@ -109,6 +111,7 @@
     io.observe(node)
     return () => io.disconnect()
   }
+  onNavigate(resultsNavigation)
 </script>
 
 <SearchHead
@@ -132,7 +135,7 @@
   <span class="read">{label}<Icon name="arrow" size={18} /></span>
 {/snippet}
 <div class="diary" {@attach pressFeedback}>
-  <div class="opening" {@attach reveal('.intro,.letter,.letter-text')}>
+  <div class="opening">
     <div class="intro">
       <PageIntro
         locale={l}
@@ -162,7 +165,7 @@
     {/if}
   </div>
   <div id="stories">
-    <form role="search" action={base + '#stories'}>
+    <form role="search" action={base}>
       {#if data.filter}<input type="hidden" name="filter" value={data.filter} />{/if}
       {#key key}<input
           type="search"
@@ -176,9 +179,8 @@
     </form>
     <div class="topics">
       {#each topics as filter, i (filter)}
-        <a
-          aria-current={filter === data.filter ? 'true' : undefined}
-          href={base + suffix(filter) + '#stories'}>{t.filters[i]}</a
+        <a aria-current={filter === data.filter ? 'true' : undefined} href={base + suffix(filter)}
+          >{t.filters[i]}</a
         >
       {/each}
     </div>

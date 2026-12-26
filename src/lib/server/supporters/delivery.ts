@@ -34,7 +34,7 @@ export async function deliver(sql: Sql, operation: string) {
     await tx`select from mandates m join notices n on m.contract=n.target
       where n.id=${id} and n.purpose='renewal' and n.state='queued' for update of m`
     const [row] =
-      await tx`select n.state,n.purpose,n.target,n."renewalDue",o.method,o.rappen,u.email,coalesce(p.locale,q.locale,o.locale,'de') as lang,
+      await tx`select n.state,n.purpose,n.target,n."renewalDue",o.method,coalesce(m."nextAmount",o.rappen) rappen,u.email,coalesce(p.locale,q.locale,o.locale,'de') as lang,
     u."emailVerified" and case n.purpose
     when 'update' then may_read_update(u.id,s) and has_access(u.id,s.animal,null,now()) and not a.memorial
       and coalesce(case when s.recipient is null then p.shared else p.personal end,true)

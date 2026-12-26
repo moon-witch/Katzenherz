@@ -74,3 +74,15 @@ test('public copy has an isolated proposal tool and no commit or recipient field
   for (const section of ['reply', 'payment', 'memorial', 'device'])
     expect(selection.safeParse({ ...input, section }).success).toBe(false)
 })
+
+test('existing donor invitations stay inside the protected editor workflow', () => {
+  for (const phrase of [
+    'Spender einladen',
+    'Bestehende Patenschaften übernehmen',
+    'Paten migrieren',
+    'Spenderin erfassen',
+  ]) {
+    expect(classify(phrase)).toBe('migration')
+  }
+  expect(tasks.migration.model).toBe('none')
+})

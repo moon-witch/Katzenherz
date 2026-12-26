@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { directCopy } from '$lib/direct'
+  import Monthly from './Monthly.svelte'
   import { routePrefix } from '$lib/routePrefix'
   import SearchHead from '$lib/SearchHead.svelte'
   import { labels } from '$lib/search'
@@ -146,7 +148,10 @@
         {#if !cat && data.member}<p>{impact[data.locale].saved}</p>{/if}
         {#if target?.revision}<input type="hidden" name="revision" value={target.revision} />{/if}
         <input type="hidden" name="key" value={data.key} />
-        {#if cat}<input type="hidden" name="rappen" value="1500" />{:else}<label
+        {#if cat}{#key cat.id}<Monthly
+              locale={data.locale}
+              initial={data.initial}
+            />{/key}{:else}<label
             >{t.amount}<input
               required
               name="amount"
@@ -155,6 +160,7 @@
               placeholder="30.00"
             /></label
           >{/if}
+        <p>{t.certificate}</p>
         <fieldset>
           <legend>{t.method}</legend>
           {#each ['PayPal', 'TWINT'] as provider (provider)}<label class="choice"
@@ -167,9 +173,9 @@
               />{provider}</label
             >{/each}
         </fieldset>
-        {#if cat}<div class="total"><strong>{t.amount}</strong>CHF 15</div>
-          <label class="choice consent"
-            ><input type="checkbox" required name="consent" value="yes" />{t.consent}</label
+        {#if cat && data.direct && data.simulation}<label class="choice consent"
+            ><input type="checkbox" required name="transfer" value="yes" />{directCopy(data.locale)
+              .confirm}</label
           >{/if}
         {#if invalid}<p role="alert">{t.invalid}</p>{/if}
         <p>{data.simulation ? t.local : j.review}</p>
@@ -257,10 +263,7 @@
     margin: 0;
     max-width: 54ch;
   }
-  .total {
-    display: flex;
-    justify-content: space-between;
-  }
+
   .consent,
   .consent:has(input:checked) {
     background: none;

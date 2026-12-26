@@ -6,6 +6,8 @@
       name="viewport"
       content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content"
     />
+    <link rel="preload" href="/fonts/Nunito.ttf" as="font" type="font/ttf" crossorigin />
+    <link rel="preload" href="/fonts/Caveat.ttf" as="font" type="font/ttf" crossorigin />
     <link rel="manifest" href="/manifest.webmanifest" />
     <link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon.png?v=3" />
     <link rel="icon" type="image/png" sizes="16x16" href="/icons/favicon-16.png?v=3" />
@@ -15,7 +17,7 @@
     <meta name="mobile-web-app-capable" content="yes" />
     %sveltekit.head%
   </head>
-  <body data-sveltekit-preload-data="tap">
+  <body data-sveltekit-preload-data="tap" data-sveltekit-preload-code="hover">
     <div style="display: contents">%sveltekit.body%</div>
   </body>
 </html>

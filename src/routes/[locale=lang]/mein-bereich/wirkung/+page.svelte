@@ -37,6 +37,7 @@
         <span>{money(locale, row.amount)}</span>
       </a>
     {:else}<p>{t.empty}</p>{/each}
+    <p>{g.certificate}</p>
     <a href={base + '/mein-bereich/zahlungen'}>{g.billing}</a>
   </section>
   <aside>

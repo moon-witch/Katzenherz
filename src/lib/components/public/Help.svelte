@@ -3,13 +3,11 @@
   import type { Locale } from '$lib/i18n'
   import { routePrefix } from '$lib/routePrefix'
   import { association } from '$lib/association'
-  import { careCounts, helpCopy } from '$lib/helpCopy'
+  import { helpCopy } from '$lib/helpCopy'
   import { homeCopy } from '$lib/homeCopy'
   import { journal } from '$lib/homeJournal'
   import { giving } from '$lib/giving'
-  import { journey } from '$lib/journey'
-  import { mission } from '$lib/mission'
-  import { impact } from '$lib/impact'
+  import { helpFaq, importedHelpAnswer } from '$lib/helpFaq'
   import Icon from '$lib/Icon.svelte'
   import PageIntro from '../common/PageIntro.svelte'
   import { reveal } from '$lib/motion/reveal'
@@ -27,7 +25,6 @@
   const h = $derived(homeCopy[l])
   const site = $derived(association[l])
   const g = $derived(giving[l])
-  const j = $derived(journey[l])
   const intro = $derived(
     copy[1] === association[language].helfen[1] ||
       copy[1] ===
@@ -40,16 +37,17 @@
     { path: 'spenden', photo: 'jaron', icon: 'bowl', title: site.offers[4], cta: g.donate },
     { path: 'schenken', photo: 'cali', icon: 'gift', title: site.offers[2], cta: t.gift },
   ] as const)
-  const icons = ['bowl', 'care', 'paw'] as const
-  const faq = $derived([
-    association[l].helfen.slice(2),
-    site.faq.slice(0, 2),
-    [t.guest, g.intro],
-    [copy[2] === association[language].helfen[2] ? t.money : copy[2], impact[l].together],
-    [t.updates, journal[l].promise],
-    [t.present, t.signIn + ' ' + j.terms],
-    site.faq.slice(2),
-  ])
+  // Keep edited regional content while replacing the original imported answer.
+  const customImpact = $derived(
+    copy[3] && copy[3] !== association[language].helfen[3] && copy[3] !== importedHelpAnswer,
+  )
+  const faq = $derived(
+    Object.entries(helpFaq[l]).map(([key, [question, ...paragraphs]]) =>
+      key === 'impact' && customImpact
+        ? { key, question: copy[2], paragraphs: copy[3].split(/\n\n+/), lang: language }
+        : { key, question, paragraphs, lang: l },
+    ),
+  )
 </script>
 
 {#snippet title(parts: string[])}
@@ -58,7 +56,7 @@
 <div
   class="help"
   {@attach pressFeedback}
-  {@attach reveal('.opening,.tiles a,.point,.people,.fund,.questions h2,.closing')}
+  {@attach reveal('.tiles a,.shared,.fund,.questions h2,.closing')}
 >
   <div class="opening">
     <div>
@@ -81,61 +79,48 @@
             >
           </div>
           <div class="words">
-            <h3>{option.title}</h3>
-            <strong>{t.terms[i]}</strong>
-            <p>{t.benefits[i]}</p>
+            <div class="option-title">
+              <h3>{option.title}</h3>
+              <strong>{t.terms[i]}</strong>
+            </div>
+            <div class="details">
+              <p>{t.benefits[i].impact}</p>
+              <p>{t.benefits[i].experience}</p>
+            </div>
             <span class="go">{option.cta} <Icon name="arrow" size={18} /></span>
           </div>
         </a>
       {/each}
     </div>
   </section>
-  <section class="effect">
-    {@render title(t.effect)}
-    <div class="points">
-      {#each [mission[l].items[0], t.vet, t.prevent] as point, i (point[0])}
-        <div class="point">
-          <span class="seal"><Icon name={icons[i]} size={30} /></span>
-          <div>
-            <h3>{point[0]}</h3>
-            <p>{point[1]}</p>
-          </div>
-        </div>
-      {/each}
-    </div>
-    <div class="people">
-      {#each ['chania', 'peristeri'] as area, i (area)}
-        <a href={base + '/arbeit/' + area}>
-          <img
-            src={i ? '/photos/peristeri.webp' : '/photos/piroska-tabby.jpg'}
-            loading="lazy"
-            alt={i ? '' : journal[l].piroska}
-          />
-          <div>
-            <strong>{t.approx} {careCounts[i]} {t.cats}</strong>
-            <p>{t.carers[i]}</p>
-            <span
-              >{i ? 'Dora' : 'Piroska'} · {i ? 'Peristeri' : 'Chania'}
-              <Icon name="arrow" size={17} /></span
-            >
-          </div>
-        </a>
-      {/each}
+  <section class="shared">
+    <img src="/photos/peristeri.webp" loading="lazy" alt={t.shared.photo} />
+    <div>
+      {@render title(t.shared.title)}
+      <p>{t.shared.story}</p>
+      <p>{t.shared.support}</p>
+      <div class="places">
+        {#each ['peristeri', 'chania'] as const as area (area)}
+          <a href={base + '/arbeit/' + area}>
+            {site[area][0]}
+            <Icon name="arrow" size={17} />
+          </a>
+        {/each}
+      </div>
     </div>
   </section>
   {@render projects?.()}
   <section class="questions">
     {@render title(t.questions)}
-    {#each faq as row, i (i)}
-      <details>
-        <summary>{row[0]}<span class="plus" aria-hidden="true"></span></summary>
+    {#each faq as { key, question, paragraphs, lang } (key)}
+      <details name="help-faq" {lang}>
+        <summary>{question}<span class="plus" aria-hidden="true"></span></summary>
         <div>
-          <p>{row[1]}</p>
-          {#if i === 3 && copy[3] !== association[language].helfen[3]}<p lang={language}>
-              {copy[3]}
-            </p>{/if}
-          {#if i === faq.length - 1}<a href={base + '/kontakt'}
-              >{site.nav.kontakt} <Icon name="arrow" size={18} /></a
+          {#each paragraphs as text, i (i)}
+            <p>{text}</p>
+          {/each}
+          {#if key === 'transfer'}<a href={base + '/kontakt'}
+              >{t.write} <Icon name="arrow" size={18} /></a
             >{/if}
         </div>
       </details>
@@ -264,8 +249,7 @@
     color: var(--red);
     rotate: 10deg;
   }
-  .tiles,
-  .points {
+  .tiles {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: var(--gap);
@@ -323,8 +307,12 @@
   .words strong {
     color: var(--red);
   }
-  .words p {
-    margin: 8px 0 18px;
+  .details {
+    margin: 12px 0 20px;
+    text-wrap: pretty;
+  }
+  .details p + p {
+    margin-top: 10px;
   }
   .go {
     display: flex;
@@ -349,58 +337,40 @@
     background: var(--kh-palette-berry);
     color: white;
   }
-  .point {
-    display: flex;
-    gap: 15px;
-  }
-  .point:nth-child(2) .seal {
-    background: var(--kh-palette-mist);
-    rotate: 5deg;
-  }
-  .point:last-child .seal {
-    background: var(--kh-palette-cream);
-  }
-  .point h3 {
-    font-size: clamp(22px, 1.9vw, 28px);
-  }
-  .people {
+  .shared {
     display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: var(--gap);
-    margin-top: 34px;
+    grid-template-columns: minmax(0, 0.6fr) minmax(0, 1fr);
+    gap: clamp(32px, 5vw, 72px);
+    align-items: center;
     background: var(--kh-palette-mist);
-    padding: clamp(22px, 3.2vw, 48px);
+    padding: clamp(32px, 4vw, 60px);
     border-radius: var(--round);
   }
-  .people a {
-    color: inherit;
-    gap: clamp(15px, 2vw, 28px);
-  }
-  .people img {
-    width: 32%;
-    aspect-ratio: 0.86;
-    border: 6px solid white;
+  .shared img {
+    aspect-ratio: 1;
+    border: 7px solid white;
     box-shadow: var(--kh-shadow-print);
-    rotate: -4deg;
+    rotate: -3deg;
   }
-  .people a:last-child img {
-    rotate: 3deg;
+  .shared h2 {
+    text-align: left;
+    margin-bottom: 16px;
   }
-  .people strong {
-    font: 600 clamp(25px, 2.3vw, 34px)/1.1 var(--kh-family-hand);
+  .shared h2 em {
+    display: block;
   }
-  .people strong:lang(el) {
-    font-family: var(--kh-family-accent-el);
-  }
-  .people p {
-    margin-top: 5px;
-  }
-  .people span {
-    display: flex;
-    gap: 8px;
-    align-items: center;
+  .shared p + p {
     margin-top: 12px;
-    color: var(--red);
+  }
+  .places {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0 18px;
+    margin-top: 16px;
+  }
+  .places a {
+    min-height: 44px;
   }
   .questions {
     max-width: 780px;
@@ -498,19 +468,6 @@
       padding: 32px 5%;
       gap: 5%;
     }
-    .point {
-      display: block;
-    }
-    .point .seal {
-      margin-bottom: 14px;
-    }
-    .people {
-      grid-template-columns: 1fr;
-      gap: 25px;
-    }
-    .people img {
-      width: 110px;
-    }
     .go {
       padding-inline: 10px;
     }
@@ -545,18 +502,17 @@
     .opening :global(p) {
       margin-bottom: 4px;
     }
-    .tiles,
-    .points {
+    .tiles {
       grid-template-columns: minmax(0, 1fr);
     }
     .tiles a {
       display: grid;
-      grid-template-columns: 29% minmax(0, 1fr);
-      align-items: start;
+      grid-template-columns: min(29%, 108px) minmax(0, 1fr);
+      align-items: center;
       gap: 14px;
     }
     .portrait img {
-      aspect-ratio: 0.85;
+      aspect-ratio: 1;
     }
     .portrait .seal {
       width: 39px;
@@ -568,33 +524,36 @@
       width: 21px;
     }
     .words {
-      padding: 4px 0;
+      display: contents;
     }
     .words h3 {
       font-size: 23px;
     }
-    .words p {
-      margin: 5px 0 10px;
+    .details,
+    .go {
+      grid-column: 1 / -1;
+    }
+    .details {
+      margin: 8px 4px 2px;
     }
     .go {
       font-size: 0.94rem;
       line-height: 1.25;
     }
-    .point {
-      display: flex;
+    .shared {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 24px;
+      padding: 26px 20px 14px;
     }
-    .people {
-      padding: 20px 15px;
+    .shared img {
+      width: min(94%, 320px);
+      aspect-ratio: 1.55;
+      justify-self: center;
+      border-width: 5px;
+      object-position: center 57%;
     }
-    .people img {
-      width: 27%;
-      border-width: 4px;
-    }
-    .people a {
-      align-items: flex-start;
-    }
-    .people strong {
-      font-size: 23px;
+    .shared h2 {
+      text-align: center;
     }
     .closing,
     .closing h2 {

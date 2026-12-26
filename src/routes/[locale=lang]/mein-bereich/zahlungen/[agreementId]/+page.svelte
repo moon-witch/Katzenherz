@@ -1,6 +1,6 @@
 <script lang="ts">
   import { stopLabel } from '$lib/account/coverage'
-  import { giving, when } from '$lib/giving'
+  import { giving, money, when } from '$lib/giving'
   let { data, form } = $props()
   let t = $derived(giving[data.locale]),
     plan = $derived(data.plan)
@@ -30,7 +30,7 @@
       <p>{t.local}</p>
     </section>
     <div class="paper">
-      <h2>CHF 15 · {plan.method}</h2>
+      <h2>{money(data.locale, plan.amount)} · {plan.method}</h2>
       {#if plan.deadline && plan.recoverable}
         <p>{t.grace} {when(data.locale, plan.deadline)}</p>
         <p>{info}</p>

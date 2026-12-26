@@ -46,11 +46,13 @@
   let segment = $derived(data.path.split('/')[2] ?? '')
   let context = $derived(data.path.slice(6) + data.search)
   let category = $derived(
-    ['gedenken'].includes(segment)
-      ? 'katzen'
-      : ['seiten', 'entwuerfe', 'aktionen', 'instagram', 'offline'].includes(segment)
-        ? 'inhalte'
-        : segment,
+    segment === 'uebernahme'
+      ? 'beitraege'
+      : ['gedenken'].includes(segment)
+        ? 'katzen'
+        : ['seiten', 'entwuerfe', 'aktionen', 'instagram', 'offline'].includes(segment)
+          ? 'inhalte'
+          : segment,
   )
   let heading = $derived(views.find((v) => v[0] === category)?.[1] ?? 'Heute')
   let cat = $derived(data.roster.find((c) => data.path === '/admin/katzen/' + c.id))
@@ -121,6 +123,8 @@
           return ['Katzen', data.path.endsWith('/seite') ? 'Gedenkseite' : 'Lebensstatus', name]
         case 'posteingang':
           return ['Posteingang', name]
+        case 'uebernahme':
+          return ['Beiträge', 'Bestehende Spender einladen']
         case 'beitraege':
           return ['Beiträge', d.item && d.item.method + ' · ' + money(data.locale, d.item.rappen)]
         case 'verlauf':
@@ -155,6 +159,7 @@
       if (segment === 'inhalte' && item === 'neu') return 'Neue Geschichte'
       return null
     }
+    if (segment === 'uebernahme') return tasks.migration.label
     if (segment === 'werkstatt') return tools[item as keyof typeof tools] ?? 'Kai'
     if (segment === 'inhalte') return 'Geschichten'
     if (segment === 'entwuerfe') return item ? 'Paten-Update' : 'Paten-Entwürfe'
@@ -251,7 +256,7 @@
   )
   let translationList = $derived(actual.startsWith('/werkstatt/sprachen'))
   let protectedMode = $derived(
-    /^\/(posteingang|beitraege|gedenken|offline|werkstatt)|^\?device/.test(actual),
+    /^\/(posteingang|uebernahme|beitraege|gedenken|offline|werkstatt)|^\?device/.test(actual),
   )
   let starters = $derived<Intent[]>(
     cat
@@ -259,7 +264,7 @@
       : category === 'posteingang'
         ? ['reply']
         : category === 'beitraege'
-          ? ['payment']
+          ? ['payment', 'migration']
           : category === 'inhalte'
             ? ['story', 'campaign', 'page', 'instagram']
             : category === 'verlauf'
@@ -545,7 +550,7 @@
     if (!answer) {
       const turn: Message = {
         role: 'user',
-        text: input || tasks[id].label,
+        text: id === 'migration' ? tasks[id].label : input || tasks[id].label,
         local: tasks[id].model === 'none' || id === 'update' || sensitive(input),
       }
       lines = mode === 'clarify' ? [...lines, turn] : [turn]

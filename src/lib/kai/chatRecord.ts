@@ -22,7 +22,7 @@ export const record = z.strictObject({
     .string()
     .max(500)
     .regex(
-      /^(?:\/(?:katzen|aktionen|inhalte|seiten|entwuerfe|gedenken|posteingang|beitraege|instagram|verlauf|offline|werkstatt)(?:\/[a-zA-Z0-9_-]+)*)?(?:\?[a-zA-Z0-9%_=&+-]*)?$/,
+      /^(?:\/(?:katzen|aktionen|inhalte|seiten|entwuerfe|gedenken|posteingang|beitraege|instagram|verlauf|offline|uebernahme|werkstatt)(?:\/[a-zA-Z0-9_-]+)*)?(?:\?[a-zA-Z0-9%_=&+-]*)?$/,
     ),
   title: z.string().min(1).max(160),
   lines: z

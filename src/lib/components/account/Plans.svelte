@@ -1,4 +1,9 @@
 <script lang="ts">
+  import Monthly from '../giving/Monthly.svelte'
+  import PublicName from '../giving/PublicName.svelte'
+  import { contributionsCopy } from '$lib/contribution'
+  import { directCopy } from '$lib/direct'
+  import Direct from './Direct.svelte'
   import { routePrefix } from '$lib/routePrefix'
   import ConfirmButton from '$lib/components/common/ConfirmButton.svelte'
   import { coverage, stopLabel } from '$lib/account/coverage'
@@ -7,12 +12,13 @@
   import { dates, gifts } from '$lib/donations/gifts'
   import type { account } from '$lib/server/payments/giving'
   import { giving, money, when } from '$lib/giving'
-  import { messages, gallery, type Locale } from '$lib/i18n'
+  import { messages, type Locale } from '$lib/i18n'
   let {
     data,
     billing = false,
   }: { data: Awaited<ReturnType<typeof account>> & { locale: Locale }; billing?: boolean } =
     $props()
+  const copy = $derived(contributionsCopy[data.locale])
   let c = $derived(coverage[data.locale])
   let t = $derived(giving[data.locale]),
     base = $derived(routePrefix() + '/mein-bereich')
@@ -24,6 +30,8 @@
         >Patenschaften</em
       >{/if}{:else}{billing ? t.billing : t.plans}{/if}
 </h1>
+{#if billing}<p>{t.certificate}</p>{/if}
+<Direct {data} />
 <p>{t.local}</p>
 {#if !billing}
   <div class="animals">
@@ -59,7 +67,29 @@
 {#each data.plans as plan (plan.id)}
   <section class="paper" data-contract={plan.id}>
     <h2>{plan.name ?? messages[data.locale].colony} · {plan.location}</h2>
-    <p>{plan.method} · {gallery[data.locale].monthly}</p>
+    <p>{plan.method} · {money(data.locale, plan.current)} {directCopy(data.locale).month}</p>
+    {#if plan.state === 'active' && plan.current !== plan.upcoming}<p>
+        <strong>{copy.next} · {money(data.locale, plan.upcoming)}</strong>
+      </p>{/if}
+    {#if plan.editable}
+      <details>
+        <summary>{copy.edit}</summary>
+        <form method="post" action={base + '/patenschaften?/update'}>
+          <input type="hidden" name="op" value="amount" />
+          <input type="hidden" name="contract" value={plan.id} />
+          <input type="hidden" name="animal" value={plan.animal} />
+          <input type="hidden" name="period" value={plan.period} />
+          <input type="hidden" name="expected" value={plan.upcoming} />
+          <Monthly
+            editing
+            locale={data.locale}
+            initial={plan.upcoming}
+            allowName={!data.credits.some((row) => row.animal === plan.animal && row.earned)}
+          />
+          <button class="action">{copy.save}</button>
+        </form>
+      </details>
+    {/if}
     <p>
       {plan.state !== 'active'
         ? stopLabel(data.locale, plan.state, plan.stopKind)
@@ -114,6 +144,29 @@
     {/if}
   </section>
 {:else}<a href={routePrefix() + '/katzen'}>{messages[data.locale].cats}</a>{/each}
+{#each data.credits as row (row.animal)}
+  <section class="paper acknowledgement">
+    <h2>{copy.public} · {row.label}</h2>
+    {#if row.display}
+      <strong>{row.display}</strong>
+      {#if row.pending}<p>{copy.pending}</p>{/if}
+      <form method="post" action={base + '/patenschaften?/update'}>
+        <input type="hidden" name="animal" value={row.animal} />
+        <button name="op" value="remove">{copy.remove}</button>
+      </form>
+    {/if}
+    {#if row.earned}
+      <details>
+        <summary>{row.display ? copy.change : copy.optional}</summary>
+        <form method="post" action={base + '/patenschaften?/update'}>
+          <input type="hidden" name="animal" value={row.animal} />
+          <PublicName locale={data.locale} initial={row.display ?? ''} required />
+          <button class="action" name="op" value="name">{copy.save}</button>
+        </form>
+      </details>
+    {/if}
+  </section>
+{/each}
 {#if billing}
   <a href={base + '/wirkung'}>{impact[data.locale].link}</a>
   <h2>{t.history}</h2>
@@ -127,6 +180,18 @@
 {/if}
 
 <style>
+  summary {
+    cursor: pointer;
+    color: var(--kh-text-accent);
+    padding: 12px 0;
+    font-weight: 650;
+  }
+  .acknowledgement {
+    overflow-wrap: anywhere;
+  }
+  form button {
+    margin: 12px 0;
+  }
   .animals {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));

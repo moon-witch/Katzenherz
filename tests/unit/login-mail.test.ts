@@ -64,3 +64,22 @@ test('only the staging web container can opt into SMTP for codes', () => {
     expect(web).toContain(key + ': ${' + key + '}')
   expect(worker).not.toContain('KH_OTP_')
 })
+
+test('live donor mail requires the production binding and a single recipient', () => {
+  const env = {
+    KH_STAGE: 'production',
+    ORIGIN: 'https://www.katzenherz.ch',
+    KH_MAIL_HOST: 'smtp.example.org',
+    KH_MAIL_FROM: 'team@example.org',
+    KH_MAIL_USER: 'test',
+    KH_MAIL_PASSWORD: 'example',
+  }
+  expect(loginMail(env, 'member@example.org').transport).toMatchObject({
+    host: env.KH_MAIL_HOST,
+    secure: true,
+    port: 465,
+  })
+  expect(() => loginMail({ ...env, KH_MAIL_PASSWORD: '' }, 'member@example.org')).toThrow()
+  expect(() => loginMail(env, 'member@example.org,other@example.org')).toThrow()
+  expect(loginMail({ ...env, ...stage }, 'member@example.org').transport).toEqual(mailpit(stage))
+})

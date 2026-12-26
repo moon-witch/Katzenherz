@@ -49,7 +49,7 @@ The assistant suggests animal and location matches, prepares edits and drafts tr
 
 ## Content and languages
 
-Start fresh. Volunteers enter the launch catalogue manually. No migration of existing accounts, sponsorships or payment agreements is planned. Prepare a profile template with name, location, story, personality, special needs, availability, photo rights and image descriptions. Time the first five entries to forecast the remaining volunteer effort.
+Volunteers enter the launch catalogue manually. Pascale can [invite existing donors](direct-donors.md) and bring over their contact details, sponsorships and donation history. Each donor verifies their email and accepts the connection. Switching to online billing requires separate consent and a confirmed first payment. Prepare a profile template with name, location, story, personality, special needs, availability, photo rights and image descriptions. Time the first five entries to forecast the remaining volunteer effort.
 
 Standard German (de) is the source. Provide complete interfaces in German, Swiss Standard German (de-CH), English (en) and Greek (el). When an approved translation is missing, display the German original with a visible notice in the selected language. Keep navigation in the chosen language. Queue changed source text for renewed review.
 

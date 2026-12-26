@@ -1,0 +1,110 @@
+import { env } from '$env/dynamic/private'
+import { error, fail, redirect } from '@sveltejs/kit'
+import { createTransport } from 'nodemailer'
+import { z } from 'zod'
+import { invitation, type Donor } from '$lib/direct'
+import { requireEditor, limit } from '$lib/server/auth/editor'
+import { launchMail } from '$lib/server/auth/launch-mail'
+import { mailpit } from '$lib/server/supporters/mail'
+import { record, prepareDonor, log, today } from '$lib/server/supporters/direct'
+import type { Actions, PageServerLoad } from './$types'
+
+export const load: PageServerLoad = async ({ locals, url }) => {
+  if (!locals.editor) error(403)
+  const sql = locals.db.$client
+  const id = url.searchParams.get('id')
+  if (id && !z.uuid().safeParse(id).success) error(404)
+  const selected = id ? await record(sql, id) : null
+  if (id && !selected) error(404)
+  const donors = await sql<
+    Pick<Donor, 'id' | 'name' | 'email' | 'delivery' | 'expired'>[]
+  >`select id,name,email,delivery,coalesce(sent<now()-interval '14 days' and member is null,false) expired from direct_donors order by "updatedAt" desc`
+  return {
+    donors: Array.from(donors),
+    selected,
+    today: await today(sql),
+    live: env.KH_STAGE === 'production',
+    preview: selected ? invitation(selected.language, locals.origin) : null,
+  }
+}
+export const actions = {
+  prepare: prepareDonor,
+  change: async ({ locals, request }) => {
+    const data = await request.formData()
+    const version = z.uuid().safeParse(data.get('version')).data
+    const op = z.enum(['invite', 'withdraw', 'remove', 'end']).safeParse(data.get('op')).data
+    const animal = z.uuid().safeParse(data.get('animal')).data
+    if (!version || !op || data.get('confirm') !== 'yes')
+      return fail(400, { problem: 'Bitte bestätige den Schritt.' })
+    const sql = locals.db.$client
+    const result = await sql.begin(async (tx) => {
+      const actor = await requireEditor(tx, locals)
+      const [row] = await tx<
+        Donor[]
+      >`select * from direct_donors where version=${version} for update`
+      if (!row) return
+      if (op === 'end') {
+        if (!animal || row.delivery !== 'accepted') return
+        const [changed] =
+          await tx`update direct_sponsorships set ends=(now() at time zone 'Europe/Zurich')::date where donor=${row.id} and animal=${animal} and switched is null and not exists(select from payment_orders o where o.id=direct_sponsorships.online and o.status in ('pending','review')) and (ends is null or ends>(now() at time zone 'Europe/Zurich')::date) returning animal`
+        if (!changed) return
+        await tx`update direct_donors set version=gen_random_uuid(),"updatedAt"=now() where id=${row.id}`
+      } else {
+        if (row.delivery === 'accepted') return
+        if (op === 'remove') {
+          if (!['draft', 'failed'].includes(row.delivery)) return
+          await tx`delete from direct_donors where id=${row.id}`
+        } else if (op === 'withdraw') {
+          if (!['sent', 'sending'].includes(row.delivery)) return
+          await tx`update direct_donors set delivery='draft',version=gen_random_uuid(),"updatedAt"=now(),sent=null where id=${row.id}`
+        } else {
+          if (
+            row.delivery === 'sending' ||
+            (await limit(tx, 'direct-mail', row.email, 3, 3600)).blocked
+          )
+            return
+          if (
+            (
+              await tx`select from direct_sponsorships s join animals a on s.animal=a.id where donor=${row.id} and a.memorial`
+            ).length
+          )
+            return
+          await tx`update direct_donors set delivery='sending',"updatedAt"=now(),sent=null where id=${row.id}`
+        }
+      }
+      await log(tx, actor, row.id, op, locals.requestId)
+      return { row, actor }
+    })
+    if (!result)
+      return fail(409, {
+        problem:
+          'Eintrag geändert, Profil nicht verfügbar oder Versandlimit erreicht. Bitte prüfe die Übersicht. Maximal drei Einladungen pro Stunde.',
+      })
+    const { row, actor } = result
+    if (op === 'invite') {
+      let ok = false
+      try {
+        const mail = launchMail(env, row.email) ?? {
+          transport: mailpit(env),
+          from: 'KatzenHerz <kontakt@example.test>',
+          to: row.email,
+        }
+        const sent = await createTransport({
+          ...mail.transport,
+          connectionTimeout: 5000,
+          greetingTimeout: 5000,
+          socketTimeout: 10000,
+        }).sendMail({ from: mail.from, to: mail.to, ...invitation(row.language, locals.origin) })
+        ok = sent.accepted.length === 1
+      } catch {
+        /* Do not expose SMTP details to the browser or audit trail. */
+      }
+      await sql.begin(async (tx) => {
+        const [updated] =
+          await tx`update direct_donors set delivery=${ok ? 'sent' : 'failed'},sent=case when ${ok} then now() end,version=gen_random_uuid(),"updatedAt"=now() where version=${version} and delivery='sending' returning id`
+        if (updated) await log(tx, actor, row.id, ok ? 'sent' : 'failed', locals.requestId)
+      })
+    }
+    redirect(303, locals.prefix + '/admin/uebernahme' + (op === 'remove' ? '' : '?id=' + row.id))
+  },
+} satisfies Actions

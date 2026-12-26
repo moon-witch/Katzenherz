@@ -1,3 +1,5 @@
+import { acceptDirect } from '$lib/server/supporters/direct'
+export const actions = { connect: acceptDirect }
 import { error } from '@sveltejs/kit'
 import { conversations } from '$lib/server/supporters/questions'
 import { catalogue } from '$lib/server/catalogue'

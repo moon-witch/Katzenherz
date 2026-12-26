@@ -1,3 +1,6 @@
+import { recognitionSettings } from './sponsorship'
+import { minimum } from '../../contribution'
+import { memberRecord } from '../supporters/direct'
 import { accountAnimals } from '../supporters/coverage'
 import { results } from '../content/campaigns'
 import type { Story } from '../../editorial/story'
@@ -55,7 +58,25 @@ export async function offers({ locals, params }: Pick<RequestEvent, 'locals' | '
   if (slug && !campaigns) error(503)
   const campaign = campaigns?.find((c) => c.slug === slug)
   if (slug && !campaign) error(404)
+  const [existing] =
+    animalId && locals.member
+      ? await locals.db
+          .$client`select id,status from open_sponsorships where payer=${locals.member} and animal=${animalId} limit 1`
+      : []
+  if (existing)
+    redirect(
+      303,
+      locals.prefix +
+        (existing.status === 'paid' ? '/mein-bereich/patenschaften' : '/beitrag/' + existing.id),
+    )
+  const [direct] =
+    animalId && locals.member
+      ? await locals.db
+          .$client`select s.amount from direct_sponsorships s join direct_donors d on s.donor=d.id where d.member=${locals.member} and s.animal=${animalId} and direct_access(d.member,s.animal,null,now())`
+      : []
   return {
+    direct: !!direct,
+    initial: Math.max(minimum, Number(direct?.amount ?? minimum)),
     cat: cat ?? null,
     campaign: campaign ?? null,
     unavailable: campaigns === null,
@@ -97,7 +118,9 @@ export async function pay(event: RequestEvent) {
       animal,
       campaign: campaign?.id ?? null,
       campaignVersion: campaign ? data.get('revision') || null : null,
-      rappen: animal ? Number(data.get('rappen')) : donationAmount(String(data.get('amount'))),
+      rappen: donationAmount(String(data.get(animal ? 'monthly' : 'amount'))),
+      display: data.get('publish') === 'yes' ? String(data.get('display') ?? '') : undefined,
+      transfer: data.get('transfer') === 'yes',
       consent: !animal || data.get('consent') === 'yes',
       locale: locals.locale,
     })
@@ -116,6 +139,10 @@ export async function pay(event: RequestEvent) {
   redirect(303, locals.prefix + '/beitrag/' + id)
 }
 type Plan = {
+  current: number
+  upcoming: number
+  period: number
+  editable: boolean
   id: string
   method: string
   animal: string
@@ -135,10 +162,10 @@ export async function account({ locals }: Pick<RequestEvent, 'locals'>) {
   const sql = locals.db.$client
   const plans = await sql<
     Plan[]
-  >`select o.id,o.method,o.animal,a.name,l.name as location,m.state,m."stopKind",m.confirmed,m.due,m.failure+interval '168 hours' as grace,
+  >`select o.id,o.method,o.animal,a.name,l.name as location,m.state,paid.amount as current,coalesce(m."nextAmount",o.rappen) upcoming,m.period,(m.due>now() and m.failure is null and m.state='active') editable,m."stopKind",m.confirmed,m.due,m.failure+interval '168 hours' as grace,
  c.starts<=now() and now()<c.ends as active,c.ends "paidEnd",coalesce(m.failure+interval '168 hours'<=now(),false) as "graceEnded"
  from payment_orders o join mandates m on m.contract=o.id join coverage c on c.contract=m.contract and c.period=m.period
- join animals a on o.animal=a.id join locations l on l.id=a."locationId"
+ join ledger paid on paid.id=c.entry join animals a on o.animal=a.id join locations l on l.id=a."locationId"
  where o.payer=${user} order by o.created desc`
   const received = await sql<
     {
@@ -154,6 +181,8 @@ export async function account({ locals }: Pick<RequestEvent, 'locals'>) {
  (now() at time zone 'Europe/Zurich')::date>=g."endDay" as expired,(now() at time zone 'Europe/Zurich')::date>=g."startDay" as started
  from gifts g join payment_orders o on g.contract=o.id join animals a on o.animal=a.id join locations l on a."locationId"=l.id where g.beneficiary=${user} and o.status='paid' order by g."startDay" desc`
   return {
+    credits: await recognitionSettings(sql, user),
+    direct: await memberRecord(sql, user),
     cats: await accountAnimals(sql, user),
     plans: Array.from(plans),
     received: Array.from(received),

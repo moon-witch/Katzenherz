@@ -25,6 +25,13 @@ async function member() {
 function quote(method = 'TWINT') {
   return { key: uuid(), animal, method, locale: 'de', rappen: 1500, campaign: null, consent: true }
 }
+// Older accounts can have overlapping contracts. Seed those records explicitly
+// so history, reminders and cancellation remain covered after checkout deduplication.
+async function legacyOrder(user: string, method = 'TWINT') {
+  const [o] =
+    await sql`insert into payment_orders(request,payer,animal,method,rappen,locale) values(gen_random_uuid(),${user},${animal},${method},1500,'de') returning id`
+  return String(o.id)
+}
 async function event(
   id: string,
   kind: string,
@@ -47,7 +54,7 @@ test.each(['PayPal', 'TWINT'])(
   async (method) => {
     const user = await member(),
       q = quote(method)
-    for (const rappen of [1499, 1501])
+    for (const rappen of [1499, 1500.1])
       await expect(checkout(sql, user, { ...q, rappen })).rejects.toThrow()
     await expect(checkout(sql, null, q)).rejects.toThrow()
     const [id, repeat] = await Promise.all([checkout(sql, user, q), checkout(sql, user, q)])
@@ -85,8 +92,8 @@ test.each(['PayPal', 'TWINT'])(
   },
 )
 test('D7 failed initial, mismatch and late checkout never grant access', async () => {
-  const user = await member()
   for (const kind of ['failed', 'mismatch', 'closed']) {
+    const user = await member()
     const id = await checkout(sql, user, quote())
     if (kind === 'closed') await sql`update animals set available=false where id=${animal}`
     try {
@@ -129,7 +136,7 @@ test('S5 expired shared history uses the union of paid periods, personal notes s
   const user = await member(),
     other = await member()
   for (const start of ['2020-01-01', '2020-01-20', '2020-03-01']) {
-    const id = await checkout(sql, user, quote())
+    const id = await legacyOrder(user)
     await reconcile(sql, await event(id, 'paid', 0, start))
   }
   const id = await checkout(sql, other, quote())
@@ -243,7 +250,7 @@ test.each(['TWINT', 'PayPal'])(
   async (method) => {
     const user = await member()
     const id = await checkout(sql, user, quote(method))
-    const other = await checkout(sql, user, quote(method))
+    const other = await legacyOrder(user, method)
     await reconcile(sql, await event(id, 'paid'))
     await reconcile(sql, await event(other, 'paid', 0, '2026-04-01'))
     const key = 'stop:' + id
@@ -298,7 +305,7 @@ const smtp = vi.hoisted(() => vi.fn())
 vi.mock('nodemailer', () => ({ createTransport: () => ({ sendMail: smtp }) }))
 
 async function upcoming(user: string, method = 'TWINT') {
-  const contract = await checkout(sql, user, quote(method))
+  const contract = await legacyOrder(user, method)
   await reconcile(sql, await event(contract, 'paid', 0, new Date().toISOString()))
   await sql`update mandates set due=now()+interval '12 hours' where contract=${contract}`
   return contract
@@ -407,4 +414,36 @@ test('D6 lock waits respect the deadline and closed refunds cannot overdraw', as
   expect(await sql`select from payment_orders where id=${paid} and status='refunded'`).toHaveLength(
     1,
   )
+})
+
+test('one live sponsorship per person and cat, gift prices remain valid monthly amounts', async () => {
+  const user = await member()
+  const results = await Promise.allSettled(
+    [4500, 9000].map((rappen) => checkout(sql, user, { ...quote(), rappen })),
+  )
+  expect(results.filter((x) => x.status === 'fulfilled')).toHaveLength(1)
+  const [order] = await sql`select id,rappen from payment_orders where payer=${user}`
+  expect(
+    await reconcile(sql, await event(order.id, 'paid', 0, undefined, uuid(), order.rappen)),
+  ).toBe('paid')
+  await expect(checkout(sql, user, quote())).rejects.toThrow()
+  expect(await sql`select from mandates where contract=${order.id}`).toHaveLength(1)
+  expect(await sql`select from gifts where contract=${order.id}`).toHaveLength(0)
+  expect(await sql`select from sponsor_names where person=${user}`).toHaveLength(0)
+  await cancel(sql, user, order.id)
+  await requestCancellation(sql, 'stop:' + order.id)
+  await expect(checkout(sql, user, quote())).resolves.toBeTruthy()
+})
+test('public recognition requires consent and a confirmed payment, then survives cancellation', async () => {
+  const user = await member()
+  await expect(checkout(sql, user, { ...quote(), rappen: 4999, display: 'Ada' })).rejects.toThrow()
+  const id = await checkout(sql, user, { ...quote(), rappen: 5000, display: 'Ada' })
+  const publicNames = () =>
+    sql`select display from sponsor_names where person=${user} and pending is null`
+  expect(await publicNames()).toHaveLength(0)
+  await reconcile(sql, await event(id, 'paid', 0, undefined, uuid(), 5000))
+  expect(await publicNames()).toHaveLength(1)
+  await cancel(sql, user, id)
+  await requestCancellation(sql, 'stop:' + id)
+  expect(await publicNames()).toHaveLength(1)
 })

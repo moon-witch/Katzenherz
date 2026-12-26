@@ -135,7 +135,7 @@ test('W1 public screens fit the dock and help routes stay separate', async ({ pa
     '/el/aktionen/winter',
   )
   await expect(page.locator('.tabby')).toHaveCount(0)
-  await expect(page.locator('.questions summary')).toHaveCount(7)
+  await expect(page.locator('.questions summary')).toHaveCount(8)
   await expect(page.locator('#aktionen [role=progressbar]').first()).toBeVisible()
   await expect(page.locator('#ergebnisse .action')).toHaveCount(0)
   const links = page.locator('main .tiles a')
@@ -340,4 +340,31 @@ test('Official social profiles in both footer layouts', async ({ page }, info) =
       })
     }
   }
+})
+
+test('Helfen opens one answer at a time with pointer and keyboard', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('/de/helfen#ergebnisse')
+  await page.locator('html[data-hydrated=true]').waitFor()
+  const answers = page.locator('.questions details')
+  const summaries = answers.locator('summary')
+  await expect(answers).toHaveCount(8)
+  await summaries.first().click()
+  await expect(answers.first()).toHaveAttribute('open', '')
+  await summaries.nth(1).press('Enter')
+  await expect(answers.nth(1)).toHaveAttribute('open', '')
+  await expect(answers.first()).not.toHaveAttribute('open', '')
+  await expect(answers.nth(1)).toContainText('Mitgliederbereich')
+  await expect(summaries.nth(2)).toContainText('ohne Account')
+  await summaries.nth(3).click()
+  await expect(answers.nth(3)).toContainText(
+    'allen Spenderinnen und Spendern einmal im Jahr eine Spendenbescheinigung',
+  )
+  await expect(answers.nth(4)).not.toContainText('Flohmarkt')
+  await summaries.nth(6).click()
+  await expect(page.locator('.questions details[open]')).toHaveCount(1)
+  await expect(answers.nth(6)).toHaveAttribute('open', '')
+  await expect(answers.nth(6)).toContainText('CHF 180')
+  await summaries.nth(6).press('Space')
+  await expect(page.locator('.questions details[open]')).toHaveCount(0)
 })

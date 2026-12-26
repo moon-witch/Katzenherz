@@ -8,6 +8,7 @@
   import Association from '$lib/components/public/Association.svelte'
   import { association } from '$lib/association'
   import { giving } from '$lib/giving'
+  import { helpFaq } from '$lib/helpFaq'
   import { helpCopy } from '$lib/helpCopy'
   import { homeCopy } from '$lib/homeCopy'
   import { journal } from '$lib/homeJournal'
@@ -50,7 +51,7 @@
   body={metaFields[1]}
   language={data.pages.helfen?.language}
   type="CollectionPage"
-  questions={association[data.locale].faq}
+  questions={[helpFaq[l].cancel[0], helpFaq[l].cancel.slice(1).join(' ')]}
 />
 
 {#snippet fund(c: Campaign, item: ReturnType<typeof appeal>, percent: number)}

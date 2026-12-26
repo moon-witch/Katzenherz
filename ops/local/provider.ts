@@ -9,7 +9,7 @@ try {
     .enum(['paid', 'failed', 'refund', 'dispute', 'cancelled', 'revoked', 'mismatch', 'timeout'])
     .parse(action)
   const [o] =
-    await db`select o.*,m.period from payment_orders o left join mandates m on m.contract=o.id where o.id=${z.uuid().parse(intent)}`
+    await db`select o.*,m.period, m."nextAmount",l.amount as current from payment_orders o left join mandates m on m.contract=o.id left join coverage c on c.contract=o.id and c.period=m.period left join ledger l on l.id=c.entry where o.id=${z.uuid().parse(intent)}`
   if (!o) throw Error('Unknown local order')
   const event = crypto.randomUUID()
   const period = ['refund', 'dispute', 'cancelled', 'revoked'].includes(kind)
@@ -19,7 +19,7 @@ try {
     throw Error('Use refund with a campaign order and explicit reference')
   const amount =
     partial === undefined
-      ? o.rappen + (kind === 'mismatch' ? 1 : 0)
+      ? ((kind === 'refund' ? o.current : o.nextAmount) ?? o.rappen) + (kind === 'mismatch' ? 1 : 0)
       : z.coerce.number().int().positive().max(2147483647).parse(partial)
   const ref = reference ?? [o.method, o.id, period, kind].join('-')
   await db`insert into local_provider_events(id,reference,intent,method,account,currency,amount,kind,period,occurred) values

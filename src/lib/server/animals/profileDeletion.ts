@@ -5,6 +5,7 @@ import { requireEditor } from '../auth/editor'
 // Never filter by payment status, current access or expiry.
 export async function deletionBlock(sql: Sql | TransactionSql, id: string, actor: string) {
   const [row] = await sql<{ reason: string | null }[]>`select case
+    when exists(select from direct_sponsorships where animal=${id}) then 'Zu dieser Katze gibt es eine erfasste Patenschaft.'
     when exists(select from payment_orders where animal=${id}) then 'Zu dieser Katze gibt es eine Patenschaft oder einen Zahlungsvorgang. Auch frühere und offene Vorgänge bleiben geschützt.'
     when exists(select from questions where animal=${id}) or exists(select from supporter_updates where animal=${id}) then 'Zu dieser Katze gibt es geschützte Nachrichten oder Paten-Updates.'
     when exists(select from profile_drafts where animal=${id} and author<>${actor}) then 'Eine andere Person bearbeitet dieses Profil gerade.'

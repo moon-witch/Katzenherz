@@ -1,3 +1,5 @@
+import { recognition, validName } from '../../contribution'
+import { credit } from './sponsorship'
 import { giftInput, issue } from './gifts'
 import { z } from 'zod'
 import type { Sql, TransactionSql } from 'postgres'
@@ -13,7 +15,9 @@ const request = z
     campaignVersion: z.uuid().nullable().optional(),
     rappen: z.number().int().positive().max(2147483647),
     consent: z.literal(true),
+    transfer: z.boolean().optional(),
     gift: giftInput.optional(),
+    display: z.string().trim().refine(validName).optional(),
   })
   .strict()
 export class PaymentConflict extends Error {}
@@ -40,15 +44,18 @@ export async function checkout(db: Sql, payer: string | null, input: unknown) {
     (!v.animal || v.rappen !== v.gift.months * 1500 || !['PayPal', 'TWINT'].includes(v.method))
   )
     throw new PaymentConflict()
+  if (v.display && (!v.animal || v.gift || v.rappen < recognition)) throw new PaymentConflict()
   if (v.animal) {
     if (!payer || v.campaign) throw new PaymentConflict()
     if (!v.gift) monthly.parse({ method: v.method, rappen: v.rappen })
   }
   return db.begin(async (tx) => {
     await tx`select pg_advisory_xact_lock(hashtextextended(${v.key},1))`
-    const [prior] = await tx`select * from payment_orders where request=${v.key}`
+    const [prior] =
+      await tx`select o.*, exists(select from gifts where contract=o.id) as gift from payment_orders o where request=${v.key}`
     if (prior) {
       if (
+        prior.gift !== Boolean(v.gift) ||
         prior.payer !== payer ||
         prior.animal !== v.animal ||
         prior.campaign !== v.campaign ||
@@ -66,9 +73,27 @@ export async function checkout(db: Sql, payer: string | null, input: unknown) {
       return String(prior.id)
     }
     if (!(await available(tx, v))) throw new PaymentConflict()
+    // The animal lock serializes checkout with acceptance and settlement.
+    const [direct] =
+      v.animal && !v.gift
+        ? await tx`select s.donor,
+      direct_access(d.member,s.animal,null,now()) as active
+      from direct_sponsorships s join direct_donors d on s.donor=d.id
+      where d.member=${payer} and s.animal=${v.animal} for update of s`
+        : []
+    if (Boolean(direct?.active) !== Boolean(v.transfer)) throw new PaymentConflict()
+    if (
+      v.animal &&
+      !v.gift &&
+      (await tx`select from open_sponsorships where payer=${payer} and animal=${v.animal}`).length
+    )
+      throw new PaymentConflict()
     const [intent] =
       await tx`insert into payment_orders(request,payer,animal,campaign,"campaignVersion",method,rappen,locale)
  values(${v.key},${payer},${v.animal},${v.campaign},${v.campaignVersion ?? null},${v.method},${v.rappen},${v.locale}) returning id`
+    if (v.display && payer && v.animal) await credit(tx, payer, v.animal, v.display, intent.id)
+    if (direct?.active)
+      await tx`update direct_sponsorships set online=${intent.id} where donor=${direct.donor} and animal=${v.animal}`
     if (v.gift) {
       const g = v.gift
       const [gift] =
@@ -109,6 +134,7 @@ export async function cancel(
       if (m.stopKind === kind) return
       throw new PaymentConflict()
     }
+    await tx`delete from sponsor_names where pending=${contract}`
     await tx`update mandates set state='cancelling',cancelled=now(),"stopKind"=${kind} where contract=${contract}`
     await tx`insert into jobs(operation,kind) values(${'stop:' + contract},'stop') on conflict(operation) do nothing`
     await tx`update notices set state='suppressed' where target=${contract} and purpose in ('failure','renewal') and state='queued'`
@@ -121,7 +147,7 @@ export async function requestCancellation(sql: Sql, operation: string, outage?: 
   const contract = operation.slice('stop:'.length)
   const event = await sql.begin(async (tx) => {
     const [m] =
-      await tx`select o.method,o.rappen,m.period,m."stopKind" from mandates m join payment_orders o on o.id=m.contract
+      await tx`select o.method,coalesce(m."nextAmount",o.rappen) rappen,m.period,m."stopKind" from mandates m join payment_orders o on o.id=m.contract
  where m.contract=${contract} and m.state='cancelling' for update of m`
     if (!m) return
     const kind = m.stopKind === 'revoke' ? 'revoked' : 'cancelled'
@@ -156,8 +182,10 @@ export async function reconcile(db: Sql, event: string, secret?: string) {
     if (!o) return finish('unmatched', true)
     const [m] = await tx`select * from mandates where contract=${o.id} for update`
     const matches = e.account === 'kh-local' && e.currency === 'CHF' && e.method === o.method
+    const gift = !!o.animal && (await tx`select from gifts where contract=${o.id}`).length > 0
+    const expected = m?.nextAmount ?? o.rappen
     if (e.kind === 'cancelled' || e.kind === 'revoked') {
-      if (!matches || !o.animal || o.rappen !== 1500) return finish('unexpected-cancellation', true)
+      if (!matches || !o.animal || gift) return finish('unexpected-cancellation', true)
       // A stop can arrive before the first payment callback.
       if (!m) {
         if (o.status === 'pending')
@@ -169,7 +197,6 @@ export async function reconcile(db: Sql, event: string, secret?: string) {
       await tx`update notices set state='suppressed' where target=${o.id} and purpose in ('failure','renewal') and state='queued'`
       return finish(e.kind)
     }
-    const gift = o.animal && o.rappen !== 1500
     const validPeriod =
       e.period === 0
         ? o.status === 'pending'
@@ -180,7 +207,7 @@ export async function reconcile(db: Sql, event: string, secret?: string) {
     const eligible =
       e.kind !== 'refund' &&
       matches &&
-      o.rappen === e.amount &&
+      expected === e.amount &&
       validPeriod &&
       (!gift ||
         !!(
@@ -192,10 +219,12 @@ export async function reconcile(db: Sql, event: string, secret?: string) {
         e.period > 0,
       ))
     if (e.kind === 'failed') {
-      if (!matches || o.rappen !== e.amount) return finish('mismatch', true)
+      if (!matches || expected !== e.amount) return finish('mismatch', true)
       if (!validPeriod) return finish('superseded')
-      if (!m) await tx`update payment_orders set status='failed' where id=${o.id}`
-      else if (eligible) {
+      if (!m) {
+        await tx`update payment_orders set status='failed' where id=${o.id}`
+        await tx`delete from sponsor_names where pending=${o.id}`
+      } else if (eligible) {
         await tx`update mandates set failure=coalesce(failure,${e.occurred}) where contract=${o.id}`
         await enqueue(tx, o.payer, 'failure', o.id, 'failure:' + o.id + ':' + e.period)
       }
@@ -239,6 +268,10 @@ export async function reconcile(db: Sql, event: string, secret?: string) {
       await issue(tx, o.id, secret)
       await enqueue(tx, o.payer, 'receipt', o.id, 'receipt:' + entry.id)
     } else if (o.animal) {
+      if (e.amount >= recognition)
+        await tx`update sponsor_names set pending=null where pending=${o.id} and person=${o.payer} and animal=${o.animal}`
+      if (!m)
+        await tx`update direct_sponsorships set switched=now() where online=${o.id} and switched is null`
       const anchor = m?.anchor ?? e.occurred
       const [period] =
         await tx`select ((${anchor}::timestamptz at time zone 'Europe/Zurich')+make_interval(months=>${e.period + 1})) at time zone 'Europe/Zurich' as due`

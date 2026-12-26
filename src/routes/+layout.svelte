@@ -3,11 +3,13 @@
   import { confirmAction } from '$lib/navigation/confirmAction'
   import '../../docs/design/design-tokens.css'
   import './app.css'
+  import { smoothImages } from '$lib/motion/images'
   import { revealPage, tabStrip } from '$lib/navigation/tabMotion'
   import { association, languages } from '$lib/association'
   import { lockCapture } from '$lib/offline/drafts'
   import { guard } from '$lib/account/session'
-  import { afterNavigate, beforeNavigate } from '$app/navigation'
+  import { sectionClick, sectionNavigation } from '$lib/motion/scroll'
+  import { afterNavigate, beforeNavigate, onNavigate } from '$app/navigation'
   import { page } from '$app/state'
   import { install } from '$lib/navigation/install'
   import { scrollHeader } from '$lib/navigation/scrollHeader'
@@ -120,6 +122,7 @@
       ) + 'px'
   }
   // Let the router distinguish Back/Forward from hash and focus events.
+  onNavigate(sectionNavigation)
   beforeNavigate(({ type }) => {
     if (type === 'popstate' && data.stamp)
       document.documentElement.classList.add('session-traversal')
@@ -173,6 +176,7 @@
 </script>
 
 <svelte:window
+  onclickcapture={sectionClick}
   onoffline={() => (offline = true)}
   ononline={() => (offline = false)}
   onkeydown={(e) => {
@@ -293,7 +297,7 @@
           : 'Vorschau · Verfügbarkeit und Zahlungen nur zum Test'}
     </div>{/if}
 </header>
-<main id="main" class={{ opening: !area }}>{@render children()}</main>
+<main {@attach smoothImages} id="main" class={{ opening: !area }}>{@render children()}</main>
 {#if !office}
   <SiteFooter locale={data.locale} donate={appealFooter ? donation : undefined}>
     <button class="toggle" bind:this={anchor} aria-label={languageLabel} popovertarget="languages"

@@ -247,6 +247,7 @@ const orderRef = () =>
     .notNull()
     .references(() => orders.id)
 export const mandates = pgTable('mandates', {
+  nextAmount: integer(),
   contract: orderRef().primaryKey(),
   state: text().notNull(),
   anchor: time().notNull(),
@@ -665,3 +666,55 @@ export const optionChanges = pgTable('kai_options', {
   affected: jsonb().notNull(),
   created: time().notNull().defaultNow(),
 })
+
+// Direct arrangements recorded by the association never produce payment orders.
+export const directDonors = pgTable('direct_donors', {
+  id: id(),
+  version: uuid().notNull().defaultRandom(),
+  email: text().notNull().unique(),
+  name: text().notNull(),
+  language: text().notNull(),
+  address: text().notNull(),
+  phone: text().notNull(),
+  history: jsonb().notNull(),
+  delivery: text().notNull().default('draft'),
+  sent: time(),
+  member: uuid()
+    .unique()
+    .references(() => user.id),
+  accepted: time(),
+  ...dates(),
+})
+export const directSponsorships = pgTable(
+  'direct_sponsorships',
+  {
+    online: uuid()
+      .unique()
+      .references(() => orders.id),
+    switched: time(),
+    donor: uuid()
+      .notNull()
+      .references(() => directDonors.id, { onDelete: 'cascade' }),
+    animal: uuid()
+      .notNull()
+      .references(() => animals.id),
+    starts: date().notNull(),
+    ends: date(),
+    amount: integer().notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.donor, t.animal] })],
+)
+
+export const sponsorNames = pgTable(
+  'sponsor_names',
+  {
+    person: owner(),
+    animal: uuid()
+      .notNull()
+      .references(() => animals.id),
+    display: text().notNull(),
+    pending: uuid().references(() => orders.id),
+    consented: time().notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.person, t.animal] })],
+)

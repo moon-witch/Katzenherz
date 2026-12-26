@@ -134,9 +134,20 @@ test('Catalogue uses one stable result set for direct and legacy links, facets a
     await expect(page).toHaveURL(/katzen\?order=old$/)
     await page.goto('/de/katzen')
     const search = page.locator('[name=q]')
+    await page.locator('html[data-hydrated=true]').waitFor()
+    await page.evaluate(() => {
+      window.scrollTo(0, 400)
+      document.addEventListener('scroll', () => {
+        if (scrollY > 5 && scrollY < 380) document.body.dataset.returning = 'yes'
+      })
+    })
+    await expect(page.locator('.filters')).toHaveClass(/pinned/)
+    await search.click()
     await search.fill('Probe')
     await expect(page.locator('.count')).toContainText('27')
     await expect(search).toBeFocused()
+    await expect.poll(() => page.evaluate(() => scrollY)).toBe(0)
+    await expect(page.locator('body')).toHaveAttribute('data-returning', 'yes')
     await page.locator('[name=order]').selectOption('za')
     await expect(page.locator('.grid h2').first()).toHaveText('Probe 26')
     const button = page.locator('[aria-controls=facets]')

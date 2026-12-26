@@ -3,6 +3,7 @@ import type postgres from 'postgres'
 import { z } from 'zod'
 import type { storage } from '../media/storage'
 import { article } from '../../editorial/story'
+import { importedHelpAnswer } from '../../helpFaq'
 import { association, sections, type Section } from '../../association'
 
 const pages: Record<Section, string[]> = {
@@ -22,7 +23,7 @@ const pages: Record<Section, string[]> = {
     'So kannst du helfen',
     'Mit deiner Hilfe füllen wir Näpfchen, bezahlen Tierarztbesuche und ermöglichen Kastrationen. Auch kleine Beiträge helfen.',
     'Was bewirkt deine Unterstützung?',
-    'Futter wird jeden Tag gebraucht. Eine Patenschaft hilft uns, die regelmässigen Einkäufe zu planen. Bei Verletzungen oder einer Operation können wir mit Spenden rasch helfen. Auch der Online-Flohmarkt von KatzenHerz trägt dazu bei, die Versorgung zu finanzieren.',
+    importedHelpAnswer,
   ],
   aktuelles: [
     'Aus dem Katzenalltag',

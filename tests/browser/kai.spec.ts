@@ -1,41 +1,6 @@
-import { test, expect, type Page } from '@playwright/test'
-import { execFileSync } from 'node:child_process'
+import { test, expect } from '@playwright/test'
 import { blank } from '../../src/lib/profile'
-import { login } from './login'
-function operator(...args: string[]) {
-  if (!process.env.DATABASE_URL?.match(/\/kh_test_[a-f0-9]{32}$/)) throw Error('Use pnpm e2e')
-  execFileSync('pnpm', ['editor', ...args], { stdio: 'pipe' })
-}
-async function begin(page: Page) {
-  await page.goto('/de/anmelden')
-  await login(page, 'editor@example.test')
-  await page.getByText('Gerät einrichten').click()
-  return page.locator('code').innerText()
-}
-async function register(page: Page) {
-  await page.getByText('Schlüssel registrieren').click()
-  await expect(page.getByRole('status')).toContainText('Registriert')
-}
-async function verify(page: Page) {
-  await page.getByText('Mit Sicherheitsschlüssel bestätigen').click()
-  await expect(page).toHaveURL(/\/de\/admin$/)
-}
-async function device(page: Page) {
-  const cdp = await page.context().newCDPSession(page)
-  await cdp.send('WebAuthn.enable')
-  const { authenticatorId } = await cdp.send('WebAuthn.addVirtualAuthenticator', {
-    options: {
-      protocol: 'ctap2',
-      transport: 'internal',
-      hasResidentKey: true,
-      hasUserVerification: true,
-      isUserVerified: true,
-      automaticPresenceSimulation: true,
-    },
-  })
-  return async () => (await cdp.send('WebAuthn.getCredentials', { authenticatorId })).credentials[0]
-}
-
+import { operator, begin, register, verify, device } from './editorLogin'
 import { readFileSync } from 'node:fs'
 import { storage } from '../../src/lib/server/media/storage'
 import { webConfig } from '../../src/lib/server/config'

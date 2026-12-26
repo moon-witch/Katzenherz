@@ -3,9 +3,10 @@
   import { impact } from '$lib/impact'
   import { giving, money, when } from '$lib/giving'
   import { gifts } from '$lib/donations/gifts'
-  import { gallery, messages } from '$lib/i18n'
+  import { directCopy } from '$lib/direct'
+  import { messages } from '$lib/i18n'
   let { data } = $props()
-  let gift = $derived(!!data.order.animal && data.order.rappen !== 1500)
+  let gift = $derived(data.order.gift)
   let o = $derived(data.order),
     t = $derived(giving[data.locale]),
     base = $derived(data.prefix)
@@ -17,10 +18,19 @@
   <h1>{t[o.status]}</h1>
   <h2>{o.name ?? (o.animal ? messages[data.locale].colony : t.association)} {o.location ?? ''}</h2>
   <p>
-    {o.method} · {o.animal && !gift ? gallery[data.locale].monthly : money(data.locale, o.rappen)}
+    {o.method} · {o.animal && !gift
+      ? money(data.locale, o.rappen) + ' ' + directCopy(data.locale).month
+      : money(data.locale, o.rappen)}
   </p>
   {#if o.state && o.state !== 'active'}<p>{stopLabel(data.locale, o.state, o.stopKind)}</p>{/if}
-  {#if o.due}<p>{o.state === 'active' ? t.next : t.until} · {when(data.locale, o.due)}</p>{/if}
+  {#if o.due}<p>
+      {o.state === 'active' ? t.next : t.until} · {when(
+        data.locale,
+        o.due,
+      )}{#if o.upcoming && o.upcoming !== o.rappen}
+        · {money(data.locale, o.upcoming)}{/if}
+    </p>{/if}
+  {#if o.status === 'paid'}<p>{t.certificate}</p>{/if}
   <p>{t.local}</p>
   {#if o.slug}<a href={base + '/aktionen/' + o.slug}>{impact[data.locale].results} →</a>{/if}
   <p>{t.reference} <code>{o.id}</code></p>
