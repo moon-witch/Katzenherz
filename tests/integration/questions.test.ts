@@ -106,6 +106,13 @@ test('S3 verifies the recipient and settings again and records SMTP failures wit
   expect(smtp).toHaveBeenCalledWith(
     expect.objectContaining({ subject: 'Νέα απάντηση στον λογαριασμό σας' }),
   )
+  await sql`update preferences set answers=true where member=${user}`
+  smtp.mockResolvedValueOnce({ accepted: ['local'] })
+  await dispatch(user, 'accepted')
+  expect(smtp).toHaveBeenCalledTimes(3)
+  expect(
+    await sql`select from notices where recipient=${user} and purpose='answer' and state='suppressed'`,
+  ).toHaveLength(1)
   const [receipt] =
     await sql`select state from notices where recipient=${user} and purpose='receipt'`
   expect(receipt.state).toBe('queued')
