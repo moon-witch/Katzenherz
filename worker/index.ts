@@ -1,3 +1,4 @@
+import { checkVideo } from './codecs'
 import { assertRevision, assertSchema } from '../src/lib/server/release'
 import { pull } from '../src/lib/server/imports/instagramLive'
 import { storage } from '../src/lib/server/media/storage'
@@ -16,6 +17,15 @@ import { expireTransfers } from './transfers'
 import { workerConfig } from '../src/lib/server/config'
 assertRevision(process.env)
 const config = workerConfig.parse(process.env)
+let videoReady = true
+try {
+  checkVideo()
+} catch {
+  videoReady = false
+  console.warn(
+    'Video jobs paused. Check FFmpeg with libwebp, libvpx-vp9 and libopus and restart this worker.',
+  )
+}
 const media = storage(config)
 const uploads = multipart(config)
 const sql = postgres(config.DATABASE_URL)
@@ -70,7 +80,7 @@ async function schedule() {
 async function consume(lane?: Lane) {
   while (running) {
     if (!lane && Date.now() >= nextCheck) await schedule()
-    const worked = await runNext(sql, handle, lane)
+    const worked = await runNext(sql, handle, lane, 60000, videoReady)
     if (!lane && (process.argv.includes('--once') || !worked)) return
     if (!worked) await delay(500)
   }

@@ -1,3 +1,4 @@
+import { checkVideo } from '../worker/codecs'
 import { local } from './local/config'
 import postgres from 'postgres'
 import { execFileSync } from 'node:child_process'
@@ -30,7 +31,7 @@ try {
     await run([...browser, ...args])
   } else {
     // Fail before creating test data when the editor video fixture cannot run.
-    execFileSync('ffmpeg', ['-version'], { stdio: 'ignore' })
+    checkVideo(true)
     // Workspace needs the original sponsorships and a fresh editor writing budget.
     // Keep its artifacts when Playwright clears the next run's output directory.
     await run([...browser, 'workspace.spec.ts', '--output=test-results/workspace'])

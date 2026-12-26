@@ -165,3 +165,28 @@ test('R4/R5 loss of ownership stops work and an interrupted fifth claim is flagg
     await db.end()
   }
 })
+test('a worker without codecs leaves video unclaimed and still handles cancellations', async () => {
+  const db = postgres(local.DATABASE_URL)
+  const media = crypto.randomUUID(),
+    stop = crypto.randomUUID()
+  try {
+    await db`insert into jobs(operation,kind,due) values(${media},'video','1960-01-01'),(${stop},'stop','1961-01-01')`
+    let claimed = ''
+    await runNext(
+      db,
+      async (_, key) => {
+        claimed = key
+      },
+      undefined,
+      60000,
+      false,
+    )
+    expect(claimed).toBe(stop)
+    expect(
+      await db`select from jobs where operation=${media} and attempts=0 and lease is null`,
+    ).toHaveLength(1)
+  } finally {
+    await db`delete from jobs where operation=${media}`
+    await db.end()
+  }
+})

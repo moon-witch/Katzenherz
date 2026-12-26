@@ -8,7 +8,13 @@ export async function recoverInterrupted(sql: Sql) {
  where done is null and attempts>=5 and lease is not null and due<=now() returning kind`
 }
 
-export async function runNext(sql: Sql, handle: Handler, lane?: Lane, leaseMs = 60000) {
+export async function runNext(
+  sql: Sql,
+  handle: Handler,
+  lane?: Lane,
+  leaseMs = 60000,
+  videoReady = true,
+) {
   const filter =
     lane === 'other'
       ? sql`and kind not in ('stop','notice','video','erase-photo')`
@@ -19,7 +25,7 @@ export async function runNext(sql: Sql, handle: Handler, lane?: Lane, leaseMs = 
           : sql``
   const [job] =
     await sql`update jobs set lease=gen_random_uuid(),due=clock_timestamp()+interval '1 millisecond'*${leaseMs},attempts=attempts+1
- where id=(select id from jobs where done is null and attempts<5 and due<=now() ${filter} order by due,id for update skip locked limit 1)
+ where id=(select id from jobs where done is null and attempts<5 and due<=now() ${filter} ${videoReady ? sql`` : sql`and kind<>'video'`} order by due,id for update skip locked limit 1)
  returning id,kind,operation,lease`
   if (!job) return false
   const owner = new AbortController()

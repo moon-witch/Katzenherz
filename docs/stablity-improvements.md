@@ -670,9 +670,22 @@ This is the single delivery order for all 59 findings. Each ID has one primary w
 
 ### How to close a package
 
-Record the owner, linked finding IDs, approved policy decisions, implementation change, automated regression results, operational evidence and recovery procedure. Mark each package as planned, in progress, verified or deferred with a reason and review date. All packages are **planned** at the time of this audit. Evidence collected during an audit does not count as a completed fix.
+Record the owner, linked finding IDs, approved policy decisions, implementation change, automated regression results, operational evidence and recovery procedure. Mark each package as planned, in progress, verified or deferred with a reason and review date. Evidence collected during an audit does not count as a completed fix.
 
-## P0 implementation log
+## Implementation status · 26 December 2026
+
+| Package | Owner by role | Status and next evidence |
+| --- | --- | --- |
+| 01 | Release owner | Local drill verified. Independent backup, full media restore and compatible image rollback remain open before promotion. |
+| 02 | Data and payments | Verified locally against populated upgrades and synthetic payment evidence. Reconcile imported terms before live cutover. |
+| 03 | Payments | Simulator and audited case resolution verified locally. Require provider sandbox certification before collection. |
+| 04 | Payments | Renewal, arrears, refund and cancellation rules verified locally. Require provider cancellation and delivery confirmation before launch. |
+| 05 | Member and admin | Verified locally. Recheck existing recognition and active direct donors before importing live data. |
+| 06 | Platform | Local worker checks verified. Rehearse SIGTERM draining and monitor queue age during the next controlled rollout. |
+| 07 | Delivery owner | Invitation recovery verified locally. Individual donation receipts and live destination approval remain open. |
+| 08–11 and P2 | Roadmap owners above | Planned. Review at the next package handover. |
+
+## Implementation log
 
 The entries below supersede the audit snapshots as changes land. A passing baseline describes the earlier behaviour and does not establish a fix.
 
@@ -741,3 +754,9 @@ When new evidence arrives between scheduling and dispatch, suppress the overdue 
 Migration 0045 records a reference, donor version, handoff outcome and time for each invitation without copying its content or address. Confirmed refusals allow a retry. Ambiguous submissions and interrupted attempts remain locked against a second send. After checking mail logs Pascale can confirm acceptance or withdraw. Recovered access expires from the original attempt. A late reply cannot reverse withdrawal. Pre-upgrade sending records enter review with a newly assigned reference, so match those by the original time and address.
 
 All 69 integration tests and 54 unit tests passed, including lost replies, interruptions, stale confirmation and withdrawal. The Chromium invitation journey passed at 390, 820 and 1440 pixels and matched the message ID in Mailpit to the recorded attempt. Types, lint, build and the 1,076 ms recovery drill passed. Applied 0045 locally. B3 still requires the association’s receipt decision. T1 requires confirmed destinations and release approval before live delivery.
+
+### 06 follow-up · Video capability and full regression results
+
+A build of FFmpeg without libwebp rejected valid uploads during the first editor rerun. Workers now leave videos unclaimed when a required encoder is missing and continue cancellations and other jobs. Restore the codecs and restart the worker. The full browser runner also checks libx264 for generating video fixtures. The existing project binary in .local/bin contains all required codecs.
+
+All 70 integration tests and 55 unit tests, lint, types and build passed. Across clean group reruns all 78 browser checks passed, including 68 site tests, six workspace checks, one direct invitation, one assistant and two editor journeys. The editor journey covered the complete video workflow and farewell. The payment link contrast assertion now targets the link specifically because the contribution form has its own button. Tests used Chromium and WebKit with synthetic records, local email and simulated payments.

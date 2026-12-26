@@ -1044,7 +1044,7 @@ async function journey(
     await first.goto(path)
     await expect(first.locator('main h1')).toBeVisible()
     if (name === 'plans')
-      await expect(first.locator('main .action')).toHaveCSS('color', 'rgb(255, 255, 255)')
+      await expect(first.locator('main a.action')).toHaveCSS('color', 'rgb(255, 255, 255)')
     for (const width of [1440, 320, 768, 1024, 390]) {
       await first.setViewportSize({ width, height: width === 1440 ? 960 : 844 })
       await first.evaluate(() => document.fonts.ready)
