@@ -39,3 +39,13 @@ The staging source contains no private production backup. Keep the live database
 ### Post-launch
 
 Add separately credentialed off-server storage, encrypted retention and an independent restore drill. Until then server loss can destroy both the production data and its backup. The developer copy covers the public website baseline only.
+
+### Isolated release rehearsal
+
+Run `sh ops/checks/rollout.sh <previous-full-sha> <candidate-full-sha>` on a Docker host with both commits. It builds from tracked files, runs a separate migration twice on the candidate and checks both images against the upgraded disposable database. Use only a schema-compatible predecessor. A failed rollback blocks the release. Preserve the previous tag and recover into separate volumes before redirecting traffic if schema compatibility is lost.
+
+Run `pnpm exec tsx ops/checks/recovery.ts` with local Compose services and `sh ops/checks/production-recovery.sh` for the independent WAL drill. Record durations and recovery point privately.
+
+At cutover pause writes, stop new jobs, allow current leases to finish and stop workers. With read-only mounts and a monitoring connection in DATABASE_URL (SELECT on jobs and access to pg_ls_archive_statusdir), run `pnpm exec tsx ops/checks/vault.ts drain /vault /media/objects`. Nonzero exit blocks release. Investigate active leases, exhausted jobs, free space under 15%, missing or older than 26h verified base, last archive failure or WAL waiting over five minutes. Review scheduled work separately before resuming workers. During normal operation leases are expected.
+
+Export the expected object list from the selected recovery point privately as a JSON array with bucket, key and lowercase hex SHA-256 checksum per version. Run `pnpm exec tsx ops/checks/vault.ts media /media/objects /private/manifest.json` before restoring. Reconcile counts with the database separately. This checks supplied objects and cannot detect an omitted reference. Keep live profiles disabled until authorized cutover.

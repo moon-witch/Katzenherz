@@ -1,3 +1,4 @@
+import { assertRevision } from './release'
 import { loginMail } from './auth/login-mail'
 import { storage } from './media/storage'
 import { passkeyPlugin } from './auth/passkeys'
@@ -13,6 +14,7 @@ import { createTransport } from 'nodemailer'
 import * as schema from './schema'
 import { messages } from '../i18n'
 export function services(env: NodeJS.ProcessEnv) {
+  assertRevision(env)
   const config = webConfig.parse(env)
   const db = drizzle(
     postgres(

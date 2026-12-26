@@ -3,6 +3,8 @@ x-live: &live
   profiles: [live]
   environment:
     KH_STAGE: production
+    KH_EXPECTED_REVISION: ${KH_EXPECTED_REVISION:?Set the verified release commit}
+    KH_PAUSED_CHECKOUTS: ${KH_PAUSED_CHECKOUTS:-all}
     KH_MAIL_FROM: ${KH_MAIL_FROM:?Set production sender}
     KH_MAIL_HOST: ${KH_MAIL_HOST:?Set production server}
     KH_MAIL_USER: ${KH_MAIL_USER:?Set production mailbox}

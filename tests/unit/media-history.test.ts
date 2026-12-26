@@ -22,3 +22,39 @@ test('media history preserves revisions, isolates buckets and detects damaged co
     await rm(root, { recursive: true, force: true })
   }
 })
+
+test('restore rejects ambiguous or missing versions and warns on unsafe cutover conditions', async () => {
+  const { verifyMedia, alerts } = await import('../../ops/checks/vault')
+  const root = await mkdtemp(join(tmpdir(), 'kh-versions-'))
+  try {
+    const key = 'cat/original',
+      bucket = 'kh-private',
+      checksum = await archiveMedia(root, bucket, key, new Uint8Array([5, 4, 3]))
+    const item = { key, bucket, checksum }
+    expect(await verifyMedia(root, [item])).toEqual({ objects: 1, bytes: 3 })
+    await expect(verifyMedia(root, [item, item])).rejects.toThrow()
+    await expect(verifyMedia(root, [{ ...item, key: 'other' }])).rejects.toThrow()
+    expect(
+      alerts({
+        free: 0.14,
+        baseHours: 27,
+        archiveFailed: true,
+        pendingMinutes: 0,
+        leases: 2,
+        failedJobs: 1,
+      }),
+    ).toHaveLength(5)
+    expect(
+      alerts({
+        free: 0.5,
+        baseHours: 1,
+        archiveFailed: false,
+        pendingMinutes: 0,
+        leases: 0,
+        failedJobs: 0,
+      }),
+    ).toEqual([])
+  } finally {
+    await rm(root, { recursive: true, force: true })
+  }
+})

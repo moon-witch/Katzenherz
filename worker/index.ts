@@ -83,7 +83,7 @@ async function schedule() {
     await sql`select kind,count(*)::int as waiting, floor(extract(epoch from now()-min(due)))::int as seconds
     from jobs where done is null and attempts<5 and due<now()-interval '1 minute' group by kind`
   for (const row of delayed) console.warn('Delayed jobs', row)
-  if (process.env.KH_STAGE === 'staging') await writeFile('/tmp/kh-heartbeat', String(Date.now()))
+  if (config.KH_STAGE) await writeFile('/tmp/kh-heartbeat', String(Date.now()))
   nextCheck = Date.now() + 30000
 }
 async function consume(lane?: Lane) {

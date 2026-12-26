@@ -17,6 +17,8 @@ import { local } from '../local/config'
 import { fixtures } from '../fixtures'
 import { verifyHistory } from './migration-history'
 import { assertSchema } from '../../src/lib/server/release'
+import { archiveMedia, recoverMedia } from '../../src/lib/server/media/history'
+import { verifyMedia } from './vault'
 const started = Date.now()
 const uuid = () => crypto.randomUUID()
 const name = () => 'kh_test_' + uuid().replaceAll('-', '')
@@ -84,7 +86,13 @@ try {
   const original = await snapshot(source)
   const body = new TextEncoder().encode(uuid())
   await store.send(new PutObjectCommand({ Bucket: 'kh-private', Key: objects[0], Body: body }))
-  const media = await read(objects[0])
+  const history = join(folder, 'history')
+  const checksum = await archiveMedia(history, 'kh-private', objects[0], await read(objects[0]))
+  assert.deepEqual(
+    await verifyMedia(history, [{ bucket: 'kh-private', key: objects[0], checksum }]),
+    { objects: 1, bytes: body.length },
+  )
+  const media = await recoverMedia(history, 'kh-private', objects[0], checksum)
   const dump = pg(['pg_dump', '-U', 'kh', '-Fc', names[0]])
   await verifyHistory(source)
   await migrate(db, { migrationsFolder: 'migrations' })

@@ -19,3 +19,27 @@ test('release renders a packaged image and one revision for all three commands',
   }
   expect(() => assertRevision({ KH_EXPECTED_REVISION: rev, KH_IMAGE_REVISION: 'other' })).toThrow()
 })
+
+test('deployed services require an explicit matching release', () => {
+  for (const KH_STAGE of ['production', 'staging']) {
+    expect(() => assertRevision({ KH_STAGE })).toThrow()
+    expect(() =>
+      assertRevision({ KH_STAGE, KH_EXPECTED_REVISION: rev, KH_IMAGE_REVISION: rev }),
+    ).not.toThrow()
+  }
+})
+test('image labels, embedded revision and immutable ID must all agree', async () => {
+  const { verifyImage } = await import('../../ops/checks/images.mjs')
+  const image = {
+    Id: 'sha256:' + '5'.repeat(64),
+    Config: {
+      Labels: { 'org.opencontainers.image.revision': rev, 'art.moonwitch.source': digest },
+      Env: ['KH_IMAGE_REVISION=' + rev],
+    },
+  }
+  expect(verifyImage(image, rev, digest)).toBe(image.Id)
+  expect(() => verifyImage(image, rev, 'sha256:' + '2'.repeat(64))).toThrow()
+  expect(() =>
+    verifyImage({ ...image, Config: { ...image.Config, Env: [] } }, rev, digest),
+  ).toThrow()
+})

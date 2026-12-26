@@ -1,5 +1,7 @@
 import type { Sql } from 'postgres'
 export function assertRevision(env: NodeJS.ProcessEnv) {
+  if (env.KH_STAGE && !/^[0-9a-f]{40}$/.test(env.KH_EXPECTED_REVISION ?? ''))
+    throw Error('Missing release revision')
   if (env.KH_EXPECTED_REVISION && env.KH_EXPECTED_REVISION !== env.KH_IMAGE_REVISION)
     throw Error('Image revision does not match the requested release')
 }
