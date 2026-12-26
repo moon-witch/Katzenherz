@@ -16,6 +16,7 @@ jobs:
       - run: cp .env.example .env && sh ops/local.sh
       - run: pnpm migrate && pnpm seed && pnpm migrate && pnpm seed
       - run: pnpm worker --once && pnpm integration && sh ops/restore.sh
+      - run: pnpm exec tsx ops/checks/recovery.ts
       - run: pnpm exec playwright install --with-deps chromium webkit
       - run: sudo apt-get update && sudo apt-get install -y ffmpeg
       - run: pnpm e2e

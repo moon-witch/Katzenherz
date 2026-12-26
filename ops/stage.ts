@@ -1,9 +1,12 @@
+import { verifyHistory } from './checks/migration-history'
+import { assertRevision, assertSchema } from '../src/lib/server/release'
 import { drizzle } from 'drizzle-orm/postgres-js'
 import { migrate } from 'drizzle-orm/postgres-js/migrator'
 import postgres from 'postgres'
 import { fixtures } from './fixtures'
 
 async function setup() {
+  assertRevision(process.env)
   const { KH_STAGE, DATABASE_URL, KH_RUNTIME_PASSWORD } = process.env
   if (
     KH_STAGE !== 'staging' ||
@@ -19,7 +22,10 @@ async function setup() {
   const db = drizzle(sql)
   try {
     await sql`select pg_advisory_lock(72653493)`
+    await verifyHistory(sql)
     await migrate(db, { migrationsFolder: 'migrations' })
+    await verifyHistory(sql, true)
+    await assertSchema(sql)
     await sql.begin(async (tx) => {
       const [role] = await tx`select * from pg_roles where rolname='kh_runtime'`
       if (!role)

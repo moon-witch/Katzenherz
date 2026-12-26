@@ -1,21 +1,23 @@
 // Render a private Coolify service. Resolve secrets through Coolify at runtime.
-const [mode, image, network, ...options] = process.argv.slice(2)
+const [mode, image, network, revision, ...options] = process.argv.slice(2)
 const loginRelay = options.includes('--login-relay')
 const assistant = options.includes('--assistant')
 if (options.some((option) => !['--assistant', '--login-relay'].includes(option) || mode !== 'run'))
   throw Error('Invalid staging option')
 if (
+  !/^[a-f0-9]{40}$/.test(revision) ||
   !['bootstrap', 'migrate', 'run'].includes(mode) ||
   ![image, network].every((s) => /^[a-z0-9]{24}$/.test(s))
 )
   throw Error(
-    'Use bootstrap, migrate or run followed by the build UUID and dependency service UUID',
+    'Use bootstrap, migrate or run followed by the build UUID and dependency service UUID and full commit',
   )
 const origin = 'https://katzenherz-staging.moonwitch.art'
-const common = `    image: ${image}:latest
+const common = `    image: ${image}:${revision}
     pull_policy: never
     networks: [${network}]`
-const settings = `      KH_STAGE: staging
+const settings = `      KH_EXPECTED_REVISION: ${revision}
+      KH_STAGE: staging
       DATABASE_URL: \${DATABASE_URL}
       ORIGIN: ${origin}
       BETTER_AUTH_SECRET: \${BETTER_AUTH_SECRET}
@@ -37,6 +39,7 @@ ${common}
     command: ['node', 'build/stage.mjs'${mode === 'bootstrap' ? ", '--fixtures'" : ''}]
     restart: 'no'
     environment:
+      KH_EXPECTED_REVISION: ${revision}
       KH_STAGE: staging
       DATABASE_URL: \${MIGRATION_URL}
       KH_RUNTIME_PASSWORD: \${KH_RUNTIME_PASSWORD}`

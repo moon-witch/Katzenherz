@@ -1,3 +1,4 @@
+import { assertRevision, assertSchema } from '../src/lib/server/release'
 import { pull } from '../src/lib/server/imports/instagramLive'
 import { storage } from '../src/lib/server/media/storage'
 import { webConfig } from '../src/lib/server/config'
@@ -13,6 +14,7 @@ import { setTimeout as delay } from 'node:timers/promises'
 import { runNext } from '../src/lib/server/jobs'
 import { expireTransfers } from './transfers'
 import { workerConfig } from '../src/lib/server/config'
+assertRevision(process.env)
 const config = workerConfig.parse(process.env)
 const sql = postgres(config.DATABASE_URL)
 let importAfter = 0
@@ -21,6 +23,7 @@ let running = true,
   nextCheck = 0
 for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, () => (running = false))
 try {
+  await assertSchema(sql)
   do {
     if (!importing && process.env.KH_INSTAGRAM_TOKEN && Date.now() >= importAfter) {
       importAfter = Date.now() + 900000

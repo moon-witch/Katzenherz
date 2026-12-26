@@ -52,7 +52,7 @@ test('only the staging web container can opt into SMTP for codes', () => {
   const compose = (...args: string[]) =>
     execFileSync(
       process.execPath,
-      ['ops/staging-runtime.mjs', 'run', 'a'.repeat(24), 'b'.repeat(24), ...args],
+      ['ops/staging-runtime.mjs', 'run', 'a'.repeat(24), 'b'.repeat(24), 'c'.repeat(40), ...args],
       { encoding: 'utf8' },
     )
   expect(compose()).not.toContain('KH_OTP_')

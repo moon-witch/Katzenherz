@@ -1,0 +1,10 @@
+import type { Sql } from 'postgres'
+export function assertRevision(env: NodeJS.ProcessEnv) {
+  if (env.KH_EXPECTED_REVISION && env.KH_EXPECTED_REVISION !== env.KH_IMAGE_REVISION)
+    throw Error('Image revision does not match the requested release')
+}
+export async function assertSchema(sql: Sql) {
+  await sql`select a.summary, m."nextAmount", o.status, q.person, n.pending, d.switched
+ from audit a cross join editorial_suggestions cross join mandates m cross join open_sponsorships o
+ cross join qualified_sponsors q cross join sponsor_names n cross join direct_sponsorships d limit 0`
+}

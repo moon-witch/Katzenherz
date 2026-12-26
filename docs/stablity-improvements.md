@@ -679,3 +679,13 @@ The entries below supersede the audit snapshots as changes land. A passing basel
 ### Regression baseline · verified locally
 
 Preserved all eleven diagnostic scenarios in the payment and farewell integration suites. F2 runs inside the existing concurrent farewell case. The other ten run independently. All 54 integration tests passed on a fresh isolated database. Convert the characterization assertions to the intended rules in their owning slices. The underlying application baseline also passed type checks, lint, 53 unit tests and a production build.
+
+### 01 · Local recovery and release gates implemented
+
+The local recovery drill upgrades a populated 0040 fixture, compares financial, consent, job and direct donor aggregates, restores a PostgreSQL dump and a synthetic Garage object separately, and repeats the upgrade. CI runs it with pnpm exec tsx ops/checks/recovery.ts. The initial local drill passed in 837 ms. Release rendering now checks named Dockerfile sections, requires a commit-specific local image tag and checks the requested revision. Migration setup compares journal entries and SQL hashes. Web readiness and worker startup check representative schema dependencies. Updated staging instructions are in the README. Type checking, lint, build and 54 unit tests passed.
+
+Still required before live release under R10 and T4 are a timed restore from independently retained backups with a complete media manifest, recording actual deployed image IDs and a compatible container rollback. The synthetic drill cannot establish those operational facts.
+
+### Confirmed policy changes
+
+Wait for the paid term to end before a new recurring charge. Hold settlements at least one full period late for review. A monthly refund pauses collection for staff review and preserves paid history and recognition. Send one overdue email per missed renewal and cancel if still unpaid two weeks after sending. Preserve the existing seven-day shared timeline grace period.
