@@ -58,3 +58,25 @@ test('real catalogue query matches index across birthday boundaries, ties, facet
   for (const id of [ids[0], ids[1], 'invalid'])
     await expect(lookup(id)).rejects.toMatchObject({ status: 404 })
 })
+test('curated cards follow the animal across a rename and new cover, with language fallback', async () => {
+  const id = crypto.randomUUID(),
+    duplicate = crypto.randomUUID()
+  for (const key of [id, duplicate]) {
+    await sql`insert into animals(id,name,sex,"locationId",listed,available)select ${key},'Pirate','m',id,true,true from locations where name='Athen'`
+    await sql`insert into profiles("animalId",author,story,"publishedAt",current)select ${key},"userId",'Another story',now(),true from staff where active`
+  }
+  await sql`insert into curated_cards(animal,locale,summary,lead,alternate)values(${id},'de','Kurz','Hallo {name}','bandito')`
+  const card = async (key: string) => (await catalogue({ ...locals, locale: 'en' }, { id: key }))[0]
+  expect(await card(duplicate)).toMatchObject({ alternate: null, summary: null })
+  await sql`update animals set name='Milo' where id=${id}`
+  const cover = crypto.randomUUID()
+  await sql`update profiles set current=false where "animalId"=${id}`
+  await sql`insert into profiles("animalId",author,story,photo,"publishedAt",current)select ${id},"userId",'New story',${cover},now(),true from staff where active`
+  expect(await card(id)).toMatchObject({
+    lead: 'Hallo Milo',
+    alternate: 'bandito',
+    summary: 'Kurz',
+    language: 'de',
+    photo: cover,
+  })
+})

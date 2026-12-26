@@ -73,7 +73,7 @@
     }),
   )
   // Give a second cat a story when Pirate is already in the postcard stack.
-  const bandito = $derived(data.deck.some((cat) => cat.name?.toLowerCase() === 'pirate'))
+  const bandito = $derived(data.deck.some((cat) => cat.alternate === 'bandito'))
   const region = $derived(bandito ? 'chania' : 'peristeri')
   const icons = ['bowl', 'care', 'mail'] as const
 </script>

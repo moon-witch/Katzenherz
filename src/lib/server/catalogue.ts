@@ -124,6 +124,11 @@ export function catalogue(
   const rank = sql`coalesce((${r.content}->>'featured')::int,0)`
 
   const translation = sql`case when ${p.languages}->>${locale}::text='approved' then ${r.content}->'translations'->${locale}::text end`
+  const language = sql<Locale>`case when (${translation}) is null then 'de' else ${locale}::text end`
+  const personality = sql<
+    string | null
+  >`coalesce(nullif((${translation})->>'personality',''),${r.content}->>'personality')`
+  const curated = sql`nullif(trim(${personality}),'') is not distinct from cc.baseline`
   return db
     .select({
       total: sql<number>`count(*) over()::int`,
@@ -139,7 +144,14 @@ export function catalogue(
       birth: a.birth,
       needs: a.needs,
       available: a.available,
-      language: sql<Locale>`case when (${translation}) is null then 'de' else ${locale}::text end`,
+      language,
+      summary: sql<string | null>`case when ${curated} then cc.summary end`,
+      lead: sql<
+        string | null
+      >`case when ${curated} and ${a.name} is not null then replace(cc.lead,'{name}',${a.name}) end`,
+      alternate: sql<
+        string | null
+      >`(select alternate from curated_cards where animal=${a.id} and locale='de')`,
       story: options.excerpts
         ? sql<string>`left(coalesce((${translation})->>'story',${p.story}),240)`
         : options.filters || options.availableOnly || options.places
@@ -148,14 +160,13 @@ export function catalogue(
       photo: p.photo,
       alt: sql<string | null>`coalesce((${translation})->>'alt',${p.alt})`,
       caption: sql<string | null>`coalesce((${translation})->>'caption',${r.content}->>'caption')`,
-      personality: sql<
-        string | null
-      >`coalesce(nullif((${translation})->>'personality',''),${r.content}->>'personality')`,
+      personality,
       saved: sql<boolean>`${f.userId} is not null`,
     })
     .from(a)
     .innerJoin(p, eq(a.id, p.animalId))
     .leftJoin(sql.raw(effectiveProfiles + ' as profile_publications'), eq(r.revision, p.id))
+    .leftJoin(sql`curated_cards cc`, sql`cc.animal=${a.id} and cc.locale=${language}`)
     .innerJoin(l, eq(a.locationId, l.id))
     .leftJoin(
       f,
