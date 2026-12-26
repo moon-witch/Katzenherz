@@ -1,3 +1,4 @@
+import { localSimulation } from '$lib/server/payments/routes'
 import { results } from '$lib/server/content/campaigns'
 import { sessionStamp } from '$lib/server/auth/launch'
 import { publishedPages } from '$lib/server/content/pages'
@@ -16,7 +17,7 @@ export const load: LayoutServerLoad = async ({ locals, url }) => {
     results: campaigns?.some((c) => !c.open),
     unavailable: !campaigns,
     stage: locals.origin === 'https://katzenherz-staging.moonwitch.art',
-    simulation: ['localhost', '127.0.0.1'].includes(new URL(locals.origin).hostname),
+    simulation: localSimulation(locals.origin),
     locale: locals.locale,
     prefix: locals.prefix,
     path,

@@ -1,3 +1,4 @@
+import { requireRoute, requireSimulator, providers } from './routes'
 import { recordSimulation } from './journal'
 import { enqueue } from '../supporters/notice'
 import { giftPrice } from '../../donations/gifts'
@@ -12,7 +13,7 @@ const request = z
   .object({
     key: z.uuid(),
     receiptEmail: z.string().trim().max(254).pipe(z.email()).optional(),
-    method: z.enum(['PayPal', 'TWINT']),
+    method: z.enum(providers),
     locale: z.enum(['de', 'de-CH', 'en', 'el']),
     animal: z.uuid().nullable(),
     campaign: z.uuid().nullable(),
@@ -87,6 +88,7 @@ export async function checkout(db: Sql, payer: string | null, input: unknown) {
       }
       return String(prior.id)
     }
+    requireRoute(v)
     if (!(await available(tx, v))) throw new PaymentConflict()
     // The animal lock serializes checkout with acceptance and settlement.
     const [direct] =
@@ -148,6 +150,7 @@ export async function cancel(
 
 // Local adapter only. A durable provider event survives a crash before reconciliation.
 export async function requestCancellation(sql: Sql, operation: string, outage?: string) {
+  requireSimulator()
   const contract = operation.slice('stop:'.length)
   const event = await sql.begin(async (tx) => {
     const [m] =
@@ -178,6 +181,7 @@ export async function reconcile(db: Sql, event: string, secret?: string) {
     const [e] = await tx`select * from payment_events where id=${event} for update`
     if (!e) throw new PaymentConflict()
     if (e.processed) return String(e.result)
+    requireSimulator()
     async function finish(result: string, review = false) {
       if (review) {
         await tx`insert into payment_cases(event,reason) values(${event},${result})`

@@ -34,6 +34,9 @@
     receiptEmail = $state(''),
     method = $state('')
   let target = $derived(campaign ?? data.campaigns.find((c) => c.id === choice))
+  let allowed: string[] = $derived(
+    cat ? data.methods.monthly : target ? data.methods.campaign : data.methods.donation,
+  )
   let label = $derived(
     target
       ? appeal(target, data.locale).title
@@ -125,7 +128,7 @@
             ? appeal(target, data.locale, base).href
             : base + '/spenden'}
         onsubmit={(e) => {
-          if (!data.simulation || (!cat && reviewed !== signature)) {
+          if (!data.simulation || !allowed.includes(method) || (!cat && reviewed !== signature)) {
             e.preventDefault()
             reviewed = signature
           }
@@ -176,7 +179,7 @@
         <p>{t.certificate}</p>
         <fieldset>
           <legend>{t.method}</legend>
-          {#each ['PayPal', 'TWINT'] as provider (provider)}<label class="choice"
+          {#each allowed as provider (provider)}<label class="choice"
               ><input
                 required
                 type="radio"
@@ -191,11 +194,13 @@
               .confirm}</label
           >{/if}
         {#if invalid}<p role="alert">{t.invalid}</p>{/if}
-        <p>{data.simulation ? t.local : j.review}</p>
-        {#if !cat && method && amount}<p aria-live="polite">
+        <p>{data.simulation ? (allowed.length ? t.local : t.paused) : j.review}</p>
+        {#if !cat && allowed.includes(method) && amount}<p aria-live="polite">
             <strong>{label}</strong> · CHF {amount} · {method}
           </p>{/if}
-        {#if choice && !target}<p role="alert">{t.invalid}</p>{:else if data.simulation}<button
+        {#if choice && !target}<p role="alert">
+            {t.invalid}
+          </p>{:else if data.simulation && allowed.length}<button
             >{!cat && reviewed === signature
               ? label + ' · CHF ' + amount + ' · ' + method
               : t.submit} →</button

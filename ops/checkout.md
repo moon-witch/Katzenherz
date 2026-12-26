@@ -1,0 +1,23 @@
+# Payment routes and incident checks
+
+The only implemented payment adapter is the local simulator. Both method labels refer to simulated CHF payments. The web server requires a loopback origin with no deployment stage. A deployment stage blocks new orders and simulated journal processing. No provider webhook or automatic live renewal is enabled.
+
+## Stop new orders
+
+Set `KH_PAUSED_CHECKOUTS` on all web instances and restart them. Use exact comma-separated pairs such as `monthly:TWINT,gift:PayPal`. The purposes are `donation`, `campaign`, `monthly` and `gift`. A malformed nonempty value stops every route. To pause all deliberately, set `all`. Remove the setting to restore the previous local routes. This cannot enable a live provider.
+
+Check both the server response to a stale form (503) and the available methods after reload. A matched idempotent retry may return an existing order. The stop leaves history, staff review, existing payment settlement, refund processing and cancellation available. It does not stop provider-managed renewals. Coordinate suspension of affected agreements with the provider before resuming. Record time, operator, affected routes and outstanding orders privately.
+
+## Adapter contract for PayPal and TWINT
+
+| Operation                             | Local evidence and boundary                                                                                                         | Required provider evidence before activation                                                                                                          |
+| ------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Guest or member donation and campaign | `giving.pay` validates the beneficiary and revision. `checkout` records integer rappen and a unique request.                        | Bind provider account, checkout identity, beneficiary and CHF amount. Confirm by verified event before receipt.                                       |
+| Gift purchase                         | The gift form and `giftInput` bind a one-off term, card and recipient to the order.                                                 | Fixed CHF 45, 90 or 180 only. Never create a recurring agreement.                                                                                     |
+| Monthly and direct switch             | `checkout`, contribution terms and `reconcile` bind amount, mandate, period and opt-in.                                             | Capture consent and provider agreement. One scheduler per agreement. Verify changed amount, lead time and separate confirmation of the first payment. |
+| Renewal and arrears                   | `scheduleRenewals` queues notices. The simulator supplies payment events. `scheduleOverdue` waits 336 hours from accepted reminder. | Verify period identity and refuse duplicate collection. Exercise late, failed and out-of-order events. A reminder never initiates a debit.            |
+| Cancellation and revocation           | `cancel` queues a durable stop. `requestCancellation` simulates confirmation.                                                       | Idempotent stop reference, interruption recovery and external confirmation before marking cancelled.                                                  |
+| Refund and dispute                    | `reconcile` preserves signed evidence and holds disputed monthly collection for review.                                             | Authenticate event origin and correlate original charge and amount. Reconcile cross-year corrections with staff.                                      |
+| Journal and settlement                | `recordSimulation` scopes event identity to provider and account. `report` compares signed CHF totals by Zurich day.                | Independently retrieve provider evidence, including missing events. Compare source totals and full versus incremental results.                        |
+
+On the editor payments page expand **Stand des Zahlungsabgleichs**. Inspect outstanding event count, earliest known arrival, dirty days, last full check and days with unequal totals. An unknown historical arrival time is not proof of freshness. Check individual cases even when totals agree. Reconcile late evidence and recheck affected days before lifting a stop. A successful local comparison proves internal consistency only.

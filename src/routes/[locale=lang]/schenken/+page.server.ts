@@ -1,6 +1,7 @@
 import { error, fail, redirect } from '@sveltejs/kit'
 import { z } from 'zod'
 import { catalogue } from '$lib/server/catalogue'
+import { localSimulation, CheckoutPaused, checkoutRoutes } from '$lib/server/payments/routes'
 import { checkout, PaymentConflict } from '$lib/server/payments/payments'
 import { member } from '$lib/server/auth/member'
 import { limit } from '$lib/server/auth/editor'
@@ -23,12 +24,19 @@ export const load: PageServerLoad = async ({ locals, url }) => {
     ({ id, name, photo, location }) => ({ id, name, photo, location }),
   )
   if (selected && !cats.some((c) => c.id === selected)) error(404)
-  return { months: Number(months || 3), selected, today: day.today, cats, key: crypto.randomUUID() }
+  return {
+    methods: checkoutRoutes().gift,
+    months: Number(months || 3),
+    selected,
+    today: day.today,
+    cats,
+    key: crypto.randomUUID(),
+  }
 }
 export const actions = {
   default: async ({ locals, request, getClientAddress }) => {
     const payer = member(locals)
-    if (!['localhost', '127.0.0.1'].includes(new URL(locals.origin).hostname)) error(503)
+    if (!localSimulation(locals.origin)) error(503)
     const sql = locals.db.$client
     if ((await limit(sql, 'checkout', getClientAddress(), 60, 600)).blocked) error(429)
     const f = await request.formData()
@@ -54,6 +62,7 @@ export const actions = {
         },
       })
     } catch (e) {
+      if (e instanceof CheckoutPaused) error(503)
       if (e instanceof PaymentConflict || e instanceof z.ZodError)
         return fail(400, { invalid: true })
       throw e

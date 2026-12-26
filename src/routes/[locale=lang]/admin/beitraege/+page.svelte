@@ -14,6 +14,21 @@
   <a href={data.prefix + '/admin/uebernahme'}>Bestehende Spender einladen →</a>
   <a href={data.prefix + '/admin/beitraege/jahresabschluss'}>Jahresabschluss →</a>
   <p>Lokale Simulation · Nur Redaktion</p>
+  <details>
+    <summary>Stand des Zahlungsabgleichs</summary>
+    <p>
+      {data.diagnostics.pending} unverarbeitete Ereignisse {#if data.diagnostics.oldest}· ältester
+        Eingang am {when(data.locale, data.diagnostics.oldest)}{/if}
+    </p>
+    <p>
+      {data.diagnostics.dirty} Tage neu zu prüfen · {data.diagnostics.differences} Tage mit Betragsabweichung
+    </p>
+    <p>
+      Letzter vollständiger Abgleich · {data.diagnostics.verified
+        ? when(data.locale, data.diagnostics.verified)
+        : 'ausstehend'}
+    </p>
+  </details>
   {#snippet daily(day: string, choose: (date: string) => void)}
     <section class="reconciliation" aria-label="Tagesabgleich">
       <h3>Tagesabgleich</h3>

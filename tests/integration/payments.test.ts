@@ -843,3 +843,29 @@ test('payment search pages orders once and still finds an old event', async () =
   const old = await paymentSearch(sql, new URLSearchParams({ q: tag + '-26' }))
   expect(old.items[0].reference).toBe(tag + '-26')
 })
+
+test.each(['TWINT', 'PayPal'])(
+  'paused %s checkout preserves replay, reconciliation and cancellation',
+  async (method) => {
+    const { reconciliationHealth } = await import('../../src/lib/server/payments/settlements')
+    const user = await member(),
+      q = { ...quote(method), rappen: 2575 }
+    const id = await checkout(sql, user, q)
+    const payment = await event(id, 'paid', 0, undefined, uuid(), 2575)
+    vi.stubEnv('KH_PAUSED_CHECKOUTS', 'monthly:' + method)
+    try {
+      await expect(checkout(sql, await member(), quote(method))).rejects.toThrow('Checkout paused')
+      expect(await checkout(sql, user, q)).toBe(id)
+      expect((await reconciliationHealth(sql)).pending).toBeGreaterThan(0)
+      expect(await reconcile(sql, payment)).toBe('paid')
+      await cancel(sql, user, id)
+      await requestCancellation(sql, 'stop:' + id)
+      expect((await sql`select state from mandates where contract=${id}`)[0].state).toBe(
+        'cancelled',
+      )
+      expect(await checkout(sql, user, { ...quote(method), animal: null })).toBeTruthy()
+    } finally {
+      vi.unstubAllEnvs()
+    }
+  },
+)

@@ -9,6 +9,7 @@ import type { Story } from '../../editorial/story'
 import { error, fail, redirect, type RequestEvent } from '@sveltejs/kit'
 import { z } from 'zod'
 import { contributions, cursor } from '../supporters/impact'
+import { localSimulation, CheckoutPaused, checkoutRoutes } from './routes'
 import { checkout, PaymentConflict } from './payments'
 import { donationAmount } from './quote'
 import { catalogue } from '../catalogue'
@@ -44,6 +45,7 @@ export async function offers({ locals, params }: Pick<RequestEvent, 'locals' | '
           .$client`select s.amount from direct_sponsorships s join direct_donors d on s.donor=d.id where d.member=${locals.member} and s.animal=${animalId} and direct_access(d.member,s.animal,null,now())`
       : []
   return {
+    methods: checkoutRoutes(),
     direct: !!direct,
     initial: Math.max(minimum, Number(direct?.amount ?? minimum)),
     cat: cat ?? null,
@@ -62,7 +64,7 @@ export async function offers({ locals, params }: Pick<RequestEvent, 'locals' | '
 }
 export async function pay(event: RequestEvent) {
   const { locals, params, request, cookies, getClientAddress } = event
-  if (!['localhost', '127.0.0.1'].includes(new URL(locals.origin).hostname)) error(503)
+  if (!localSimulation(locals.origin)) error(503)
   const data = await request.formData()
   const sql = locals.db.$client
   const animal = params.animalId ?? null
@@ -95,6 +97,7 @@ export async function pay(event: RequestEvent) {
       locale: locals.locale,
     })
   } catch (e) {
+    if (e instanceof CheckoutPaused) error(503)
     if (e instanceof PaymentConflict || e instanceof z.ZodError) return fail(400, { invalid: true })
     throw e
   }

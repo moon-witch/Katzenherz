@@ -72,7 +72,8 @@
           >{messages[data.locale].email}<input name="address" type="email" required /></label
         >{/if}
       <label
-        >{g.method}<select name="method"><option>PayPal</option><option>TWINT</option></select
+        >{g.method}<select name="method"
+          >{#each data.methods as provider (provider)}<option>{provider}</option>{/each}</select
         ></label
       >
       <input type="hidden" name="rappen" value={giftPrice(months)} />
@@ -82,7 +83,9 @@
           giftPrice(months),
         )}</label
       >
-      {#if data.simulation}<button>{g.submit} →</button>{:else}<strong
+      {#if data.simulation && !data.methods.length}<p>
+          {g.paused}
+        </p>{:else if data.simulation}<button>{g.submit} →</button>{:else}<strong
           >{journey[data.locale].review}</strong
         >{/if}
     </form>

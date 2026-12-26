@@ -34,7 +34,7 @@ Codex ran the automated checks below. These results cover the named revision and
 These checks use isolated data. They can run while external approvals are pending.
 
 - [ ] **P0.0 · Restore hosted CI first.** Reproduce the invitation type error without a developer environment file. Pass explicit mail settings and the validated origin to the existing isolated mail transport. Test missing configuration, staging and unapproved production delivery without real sends. Push the fix and require a successful hosted run through migrations, recovery, imports and browser verification.
-- [ ] **P0.1 · Payment preparation.** Map each checkout, renewal, gift, overdue reminder, cancellation, refund and settlement to its provider adapter. Add contract fixtures for missing cases, a route-specific checkout stop and reconciliation diagnostics. Keep simulation isolated from production. Acceptance requires a stopped route to retain cancellation and review access.
+- [x] **P0.1 · Payment preparation.** Map each checkout, renewal, gift, overdue reminder, cancellation, refund and settlement to its provider adapter. Add contract fixtures for missing cases, a route-specific checkout stop and reconciliation diagnostics. Keep simulation isolated from production. Acceptance requires a stopped route to retain cancellation and review access.
 - [ ] **P0.2 · Release and recovery preparation.** Reconcile the [staging release instructions](../README.md#staging-release) with repository visibility. Prepare a reproducible build with a verified archive digest, pin the same immutable image for migration, web and worker, and test a standalone migration job. Validate separate web, migration, worker, database and media configuration. Check startup gates, queue drain, lease recovery, disk and archive alerts, media manifest verification, compatible image rollback and a timed isolated recovery. Keep the live backup profile inactive until cutover. Use the [backup runbook](../ops/backup/README.md).
 - [ ] **P1.1 · Data rehearsal.** Rehearse a fresh baseline and repeat imports without duplicates. Produce a separate production manifest for source IDs, original dates, photos, rights, translations and exclusions. Compare recognition and coverage before and after a synthetic donor migration. Exclude staging tests by selecting approved source records. Never promote a staging database.
 - [ ] **P1.2 · Release candidate.** Run migrations twice, populated upgrade and restore, type checks, lint, units, integrations, production build and browser journeys on the release SHA. Check public search and sharing, all four locales, keyboard access, narrow and wide layouts, private cache isolation and manual operation with AI and Instagram unavailable. Review hosted CI inventory and first dependency update once available.
@@ -45,6 +45,10 @@ These checks use isolated data. They can run while external approvals are pendin
 ### P0.0 · Invitation mail and clean checkout · 26 December
 
 Reproduced the hosted type error from a Git archive without local mail settings. Invitation delivery now uses the shared approved transport with the validated origin. Missing settings and unapproved production delivery fail closed. No credentials were added to CI. The clean type check, lint, 65 unit cases, build and Chromium donor invitation journey passed. Hosted rerun pending.
+
+### P0.1 · Payment preparation · 26 December
+
+[Route controls and adapter responsibilities](../ops/checkout.md) cover both simulated methods and four purposes. The server rejects new orders on a paused route while preserving exact retries, staff diagnostics, reconciliation and cancellation. The simulator rejects deployed stages. The editor sees pending events, dirty days, discrepancies and last full check. Passed type checks, lint, build, 68 units, 96 integrations and ten donation and journey browser tests. Real provider adapters and sandbox acceptance remain P0.3.
 
 ## Work that needs the inputs above
 

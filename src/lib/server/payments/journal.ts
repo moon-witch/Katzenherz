@@ -1,3 +1,4 @@
+import { requireSimulator } from './routes'
 import type { Sql, TransactionSql } from 'postgres'
 
 // Adapter identity is scoped to the provider and account. A business reference may recur.
@@ -13,6 +14,7 @@ export async function recordSimulation(
     kind: string
   },
 ) {
+  requireSimulator()
   const { provider, externalId, intent, reference, amount, period, kind } = event
   const [saved] =
     await sql`insert into local_provider_events(id,external_id,reference,intent,method,account,currency,amount,kind,period,occurred)

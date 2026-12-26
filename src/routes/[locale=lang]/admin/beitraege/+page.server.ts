@@ -1,6 +1,6 @@
 import { paymentSearch } from '$lib/server/payments/search'
 import { env } from '$env/dynamic/private'
-import { report } from '$lib/server/payments/settlements'
+import { reconciliationHealth, report } from '$lib/server/payments/settlements'
 import { requireEditor } from '$lib/server/auth/editor'
 import type { Actions } from './$types'
 import type { PageServerLoad } from './$types'
@@ -46,6 +46,7 @@ export const load: PageServerLoad = async ({ locals, url }) => {
     { last: string | null; next: string; failed: number }[]
   >`select max(done) as last,coalesce(min(due) filter(where done is null and attempts<5),to_timestamp((floor(extract(epoch from now())/300)+1)*300)) as next,count(*) filter(where attempts>=5 and done is null)::int as failed from jobs where kind in ('sync','settle')`
   return {
+    diagnostics: await reconciliationHealth(locals.db.$client),
     trend: Array.from(trend),
     stops: Array.from(stops),
     gifts: Array.from(gifts),

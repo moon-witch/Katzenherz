@@ -45,3 +45,21 @@ export async function report(sql: Sql, secret?: string, force = false) {
       await tx`insert into settlement_verification values(true,now()) on conflict(singleton) do update set checked=excluded.checked`
   })
 }
+
+export async function reconciliationHealth(sql: Sql) {
+  const [row] = await sql<
+    {
+      pending: number
+      oldest: string | null
+      dirty: number
+      verified: string | null
+      differences: number
+    }[]
+  >`
+ select count(*)::int pending,min(received) oldest,
+ (select count(distinct day)::int from settlement_changes) dirty,
+ (select max(checked) from settlement_verification) verified,
+ (select count(*)::int from settlement_reports where provider<>booked) differences
+ from payment_events where processed is null`
+  return row
+}
