@@ -1,0 +1,15 @@
+# Merge with the production web and worker stack and database.yaml at go-live.
+x-live: &live
+  profiles: [live]
+  environment:
+    KH_STAGE: production
+  volumes:
+    - media-history:/media
+  depends_on:
+    base-backup:
+      condition: service_healthy
+services:
+  web:
+    <<: *live
+  worker:
+    <<: *live

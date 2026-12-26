@@ -1,3 +1,5 @@
+import { archiveMedia } from './history'
+import { accessSync, constants } from 'node:fs'
 import {
   S3Client,
   DeleteObjectCommand,
@@ -14,6 +16,8 @@ import type { z } from 'zod'
 import { error } from '@sveltejs/kit'
 const widths = [480, 1200]
 export function storage(config: z.infer<typeof webConfig>) {
+  const history = config.KH_STAGE === 'production' ? '/media/objects' : null
+  if (history) accessSync(history, constants.W_OK)
   function bucket(scope: 'PRIVATE' | 'STAGED' | 'PUBLIC') {
     const client = new S3Client({
       region: 'garage',
@@ -32,6 +36,7 @@ export function storage(config: z.infer<typeof webConfig>) {
         })
       },
       async write(Key: string, Body: Uint8Array) {
+        if (history) await archiveMedia(history, Bucket, Key, Body)
         await client.send(
           new PutObjectCommand({
             Bucket,

@@ -26,4 +26,16 @@ The drill creates and drops a disposable database. It writes media to local Gara
 
 ## Production boundary
 
-The staging source contains no private production backup. Keep the live database, private media and backups on dedicated infrastructure and deny the staging role access. Before launch verify continuous database recovery, media history, off-server retention, restore time, matching release image and a full private restore. A successful archive checksum alone does not establish these guarantees.
+The staging source contains no private production backup. Keep the live database, private media and backups on dedicated infrastructure and deny the staging role access. Before launch verify continuous database recovery, media history, restore time, matching release image and a full private restore. A successful archive checksum alone does not establish these guarantees.
+
+### Activation with the first live release
+
+1. Merge the production web and worker Compose definitions with `ops/production/database.yaml` and `ops/production/activate.yaml` in the separate production project environment. Set the project-specific `KH_DB_PASSWORD`. Connect the migration owner and runtime to the private PostgreSQL network with distinct accounts. Keep the application database role separate from the backup owner. Use a fresh cluster and fresh volumes. Never share them with staging.
+2. Enable the `live` Compose profile only at cutover. The database archives completed WAL segments, forcing a switch after 60 seconds of activity. The isolated socket-only backup job takes and verifies a base copy at startup and once per day. Web and worker wait for a verified base. Run the first data import with the media history volume already mounted. Confirm the application runs as UID 1000.
+3. Each primary media write preserves its exact bytes first at `/media/objects/<bucket>/<key>/<sha256>`. Temporary multipart fragments are excluded. Verify representative originals, posters, videos and derivatives after import. A failed primary write can leave an unused backup. Keep old versions until the retention policy is approved.
+4. Alert on increasing `pg_stat_archiver.failed_count`, a stale base backup, a failed media copy or low volume space. A WAL delay or server failure can lose recent changes. Neither volume is a substitute for an off-server copy. No automated pruning is enabled.
+5. For recovery, mount the history volumes read-only in a disconnected replacement environment. Use the same PostgreSQL major version. Verify and copy the last complete base before the target, set restore_command to copy the requested segment from the WAL directory, and start with recovery.signal and archiving disabled. The executable drill is `sh ops/checks/production-recovery.sh`. Restore only referenced object keys from matching checksummed files. Compare counts, media and payment evidence with the private manifest before switching over. Keep mail and provider calls off during recovery.
+
+### Post-launch
+
+Add separately credentialed off-server storage, encrypted retention and an independent restore drill. Until then server loss can destroy both the production data and its backup. The developer copy covers the public website baseline only.

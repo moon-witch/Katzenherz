@@ -2,6 +2,7 @@ import { mailpit } from './supporters/mail'
 import { z } from 'zod'
 export const database = z.object({ DATABASE_URL: z.url({ protocol: /^postgres(ql)?$/ }) })
 export const webConfig = database.extend({
+  KH_STAGE: z.enum(['production', 'staging']).optional(),
   ORIGIN: z.url({ protocol: /^https?$/ }).refine((value) => new URL(value).origin === value),
   BETTER_AUTH_SECRET: z.string().min(32),
   SMTP_HOST: z.string().min(1),

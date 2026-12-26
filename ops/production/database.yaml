@@ -1,0 +1,84 @@
+# Merge into a new production stack only. Profile remains off until cutover.
+services:
+  backup-init:
+    image: postgres:17-alpine
+    profiles: [live]
+    command:
+      [
+        'sh',
+        '-ec',
+        'mkdir -p /vault/wal /vault/base /media/objects; chown postgres:postgres /vault/wal /vault/base; chmod 700 /vault/wal /vault/base; chown 1000:1000 /media/objects; chmod 700 /media/objects',
+      ]
+    volumes: ['database-history:/vault', 'media-history:/media']
+    network_mode: none
+    restart: 'no'
+  postgres:
+    image: postgres:17-alpine
+    profiles: [live]
+    depends_on:
+      backup-init:
+        condition: service_completed_successfully
+    environment:
+      POSTGRES_DB: kh
+      POSTGRES_USER: kh
+      POSTGRES_PASSWORD: ${KH_DB_PASSWORD:?Set a dedicated database password}
+    command:
+      - postgres
+      - -c
+      - archive_mode=on
+      - -c
+      - archive_timeout=60s
+      - -c
+      - archive_command=test ! -f /vault/wal/%f && cp %p /vault/wal/.%f.tmp && sync && mv /vault/wal/.%f.tmp /vault/wal/%f || cmp %p /vault/wal/%f
+    volumes:
+      ['pgdata:/var/lib/postgresql/data', 'database-history:/vault', 'socket:/var/run/postgresql']
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -h 127.0.0.1 -U kh -d kh']
+      interval: 3s
+      timeout: 3s
+      retries: 30
+    restart: unless-stopped
+    networks: [private]
+  base-backup:
+    image: postgres:17-alpine
+    profiles: [live]
+    user: postgres
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      PGHOST: /var/run/postgresql
+      PGUSER: kh
+    entrypoint: [sh, -ec]
+    command:
+      - |
+        set -eu
+        umask 077
+        while true; do
+          dest=/vault/base/$$(date -u +%Y%m%dT%H%M%SZ)
+          pg_basebackup -D "$$dest.partial" -X stream --checkpoint=fast --manifest-checksums=SHA256
+          pg_verifybackup "$$dest.partial"
+          mv "$$dest.partial" "$$dest"
+          echo "Verified base $$dest"
+          sleep 86400
+        done
+    volumes: ['database-history:/vault', 'socket:/var/run/postgresql:ro']
+    healthcheck:
+      test:
+        [
+          'CMD-SHELL',
+          'find /vault/base -mindepth 1 -maxdepth 1 -type d ! -name "*.partial" -mmin -1560 | grep -q .',
+        ]
+      interval: 60s
+      timeout: 10s
+      retries: 2
+    network_mode: none
+    restart: unless-stopped
+volumes:
+  pgdata: {}
+  socket: {}
+  database-history: {}
+  media-history: {}
+networks:
+  private:
+    internal: true

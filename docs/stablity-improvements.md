@@ -676,7 +676,7 @@ Record the owner, linked finding IDs, approved policy decisions, implementation 
 
 | Package | Owner by role | Status and next evidence |
 | --- | --- | --- |
-| 01 | Release owner | Local drill verified. Independent backup, full media restore and compatible image rollback remain open before promotion. |
+| 01 | Release owner | Local drill verified. Full private media restore and compatible image rollback remain open before promotion. |
 | 02 | Data and payments | Verified locally against populated upgrades and synthetic payment evidence. Reconcile imported terms before live cutover. |
 | 03 | Payments | Simulator and audited case resolution verified locally. Require provider sandbox certification before collection. |
 | 04 | Payments | Renewal, arrears, refund and cancellation rules verified locally. Require provider cancellation and delivery confirmation before launch. |
@@ -697,7 +697,7 @@ Preserved all eleven diagnostic scenarios in the payment and farewell integratio
 
 The local recovery drill upgrades a populated 0040 fixture, compares financial, consent, job and direct donor aggregates, restores a PostgreSQL dump and a synthetic Garage object separately, and repeats the upgrade. CI runs it with pnpm exec tsx ops/checks/recovery.ts. The initial local drill passed in 837 ms. Release rendering now checks named Dockerfile sections, requires a commit-specific local image tag and checks the requested revision. Migration setup compares journal entries and SQL hashes. Web readiness and worker startup check representative schema dependencies. Updated staging instructions are in the README. Type checking, lint, build and 54 unit tests passed.
 
-Still required before live release under R10 and T4 are a timed restore from independently retained backups with a complete media manifest, recording actual deployed image IDs and a compatible container rollback. The synthetic drill cannot establish those operational facts.
+Still required before live release under R10 and T4 are a timed restore from production backup volumes with a complete media manifest, recording actual deployed image IDs and a compatible container rollback. The synthetic drill cannot establish those operational facts.
 
 ### Confirmed policy changes
 
@@ -773,4 +773,10 @@ On 26 December all 149 URLs from the current public sitemaps matched the 20 Dece
 
 Coolify’s standalone kh-source-archive has no public domain. The local and server archive SHA-256 values matched before and after deployment urhrcp7scpdii3vymzjrtyls. The failed empty Compose probe was removed. The [staging recovery runbook](../ops/backup/README.md) covers the separate read-only restore job. No existing stage was reset.
 
-The local fresh database drill restored 143 profiles, 189 stories, five pages and zero payments and refused a repeat run. The two additional import drills preserved existing edits and skipped duplicate publications. Database and media recovery for real production changes, off-server retention, live rollout and compatible rollback remain separate gates.
+The local fresh database drill restored 143 profiles, 189 stories, five pages and zero payments and refused a repeat run. The two additional import drills preserved existing edits and skipped duplicate publications. Database and media recovery for real production changes, live rollout and compatible rollback remain separate gates.
+
+### 01 · Production backup activation prepared
+
+Production is empty and the live profile is disabled. [Activation instructions](../ops/backup/README.md) cover the first live release. Daily verified PostgreSQL 17 base copies and continuous WAL archiving use a separate volume. New primary media writes preserve checksummed versions on private storage before publication. No production data was copied. The isolated Docker drill recovered a commit made after the full backup into a second PostgreSQL instance from archived WAL. An initial replication network denial led to using a shared private socket. All 72 integration tests and 56 unit tests, checks and lint passed, including damaged media detection and concurrent writes.
+
+**Post-launch task, release owner.** Add independent off-server retention and a restore rehearsal. The association chose local and Coolify source copies for now. A single server loss could still destroy all live records. The public source archive cannot recover private records.
