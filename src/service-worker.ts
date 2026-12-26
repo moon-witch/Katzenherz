@@ -26,7 +26,11 @@ worker.addEventListener('message', (event) => {
         )
           throw Error()
         await capture(scope, text, files, id)
-        port.postMessage({ count: (await localIds(scope)).length })
+        port.postMessage({
+          count: await localIds(scope)
+            .then((ids) => ids.length)
+            .catch(() => null),
+        })
       } catch {
         port.postMessage({
           problem:
@@ -41,7 +45,7 @@ async function offline() {
   if (scope) {
     const count = await localIds(scope)
       .then((ids) => ids.length)
-      .catch(() => 0)
+      .catch(() => 'Anzahl unbekannt ·')
     const nonce = crypto.randomUUID()
     return new Response(
       `<!doctype html><html lang="de"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">

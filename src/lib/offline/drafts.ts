@@ -195,21 +195,43 @@ export async function capture(
     )
   )
     throw Error('Eingaben prüfen. Je ein Foto und Video bis 8 MiB.')
-  const space = await navigator.storage?.estimate?.()
-  if (
-    space?.quota &&
-    space.quota - (space.usage ?? 0) < files.reduce((sum, f) => sum + f.size, 65536)
-  )
-    throw Error('Zu wenig Speicher. Originale behalten.')
-  const draft: LocalDraft = {
-    editor: scope.editor,
-    device: scope.device,
-    id,
-    text: text.trim(),
-    baseRevision: null,
-    media: files.map((file) => ({ file, uploadedParts: [] })),
+  try {
+    const space = await navigator.storage?.estimate?.()
+    if (
+      space?.quota &&
+      space.quota - (space.usage ?? 0) < files.reduce((sum, f) => sum + f.size, 65536)
+    )
+      throw Error('Zu wenig Speicher. Originale behalten.')
+    const draft: LocalDraft = {
+      editor: scope.editor,
+      device: scope.device,
+      id,
+      text: text.trim(),
+      baseRevision: null,
+      media: files.map((file) => ({ file, uploadedParts: [] })),
+    }
+    await persist(draft, scope, previous)
+  } catch (error) {
+    // A reply may be lost after IndexedDB commits. Only acknowledge the exact scoped payload.
+    if (previous) throw error
+    const saved = await recover(scope.editor, scope.device, id)
+    if (!saved || saved.text !== text.trim() || saved.media.length !== files.length) throw error
+    for (const [index, file] of files.entries()) {
+      const old = saved.media[index].file
+      if (file.type !== old.type || file.size !== old.size) throw error
+      const bytes = new Uint8Array(await file.arrayBuffer())
+      const prior = new Uint8Array(await old.arrayBuffer())
+      if (!bytes.every((value, i) => value === prior[i])) throw error
+    }
+    const active = await activeScope()
+    if (
+      active?.token !== scope.token ||
+      active.editor !== scope.editor ||
+      active.device !== scope.device ||
+      !(await transaction('readonly', (store) => store.getKey([scope.editor, scope.device, id])))
+    )
+      throw error
   }
-  await persist(draft, scope, previous)
 }
 
 // Never recreate a discarded record when an in-flight part finishes.
