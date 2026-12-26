@@ -51,7 +51,7 @@ export const POST: RequestHandler = async ({ locals, url, request }) => {
       await tx`select pg_advisory_xact_lock(hashtextextended(${client},1))`
       const [row] = await tx<
         Row[]
-      >`select parts,draft,(author=${author} and device=${device} and manifest=${manifest}::jsonb) matches from editor_transfers where client=${client} for update`
+      >`select parts,draft,((cleanup is null or draft is not null) and author=${author} and device=${device} and manifest=${manifest}::jsonb) matches from editor_transfers where client=${client} for update`
       if (row && !row.matches) error(409)
       if (row?.draft) {
         const [saved] =
@@ -72,7 +72,7 @@ export const POST: RequestHandler = async ({ locals, url, request }) => {
         if (step !== 'resume') error(409)
         if ((await limit(tx, 'offline-upload', author, 60, 600)).blocked) error(429)
         for (let i = 0; i < files.length; i++) allocated.push(await store.start())
-        await tx`insert into editor_transfers(client,author,device,manifest,parts) values(${client},${author},${device},${manifest}::jsonb,${JSON.stringify(allocated)}::jsonb)`
+        await tx`insert into editor_transfers(client,author,device,manifest,parts) values(${client},${author},${device},${manifest}::jsonb,${tx.json(allocated)})`
       }
       const uploads = row?.parts ?? allocated
       if (step === 'resume') {

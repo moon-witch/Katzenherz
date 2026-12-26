@@ -818,3 +818,7 @@ CI now packs the archived assets and rehearses both imports against disposable d
 ### P1 10a · Offline saves
 
 Snapshot text, files and revision before storage permission. A delayed response clears only that revision. Count failures produce an unknown count. On a lost reply, retrying checks the stored scoped record including every file byte, active token and continued existence. No draft content returns to the shell. Four Chromium/WebKit tests covered delayed replies, edits, duplicate attempts, conflicting bytes and device switching. Type, lint and 57 unit tests passed.
+
+### P1 10b · Independent transfer cleanup
+
+Migration 0051 adds expiring cleanup ownership, retry time and failure count. The API rejects attempts to resume retired multipart keys while completed draft receipts remain readable. After five failures inspect storage access and the affected rows, then reset failures and retry_at after repair. The six-transfer test held the oldest back, acquired a fresh row lock during storage access and cleared the remaining five. All 77 integration checks, 57 unit tests, type, lint and populated recovery passed.

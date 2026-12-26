@@ -358,6 +358,13 @@
       "when": 1798288290709,
       "tag": "0050_public_manifest",
       "breakpoints": true
+    },
+    {
+      "idx": 51,
+      "version": "7",
+      "when": 1798288608943,
+      "tag": "0051_transfer_cleanup",
+      "breakpoints": true
     }
   ]
 }
