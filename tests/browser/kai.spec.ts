@@ -516,6 +516,9 @@ test('Kai release widgets and protected transitions', async ({ page, browserName
       await request.fill(message)
       await request.press('Enter')
     }
+    await askKai('Welche Katzen auf Kreta haben momentan weniger als drei Paten?')
+    await expect(panel.getByRole('heading', { name: 'Patenschaften · Kreta' })).toBeVisible()
+    await page.goto('/de/admin?assistant=1')
     await askKai('Galerie von Eros sortieren')
     await panel.getByRole('button', { name: /Eros · Chania/ }).click()
     await expect(gallery.getByRole('checkbox')).toHaveCount(0)

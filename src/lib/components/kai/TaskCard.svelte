@@ -306,12 +306,19 @@
   async function load(url: URL, form: unknown = null, picked = false, prepared?: Prepared) {
     if (!local(url)) throw Error()
     const parts = url.pathname.slice(base.length).split('/').filter(Boolean)
-    const entry = Object.entries(modules).find(([key]) => {
-      const route = key.split('/admin/')[1].split('/').slice(0, -1)
-      return (
-        route.length === parts.length && route.every((v, i) => v.startsWith('[') || parts[i] === v)
+    // Match static pages before dynamic siblings, as SvelteKit does.
+    const entry = Object.entries(modules)
+      .sort(
+        ([a], [b]) =>
+          a.split('/admin/')[1].split('[').length - b.split('/admin/')[1].split('[').length,
       )
-    })
+      .find(([key]) => {
+        const route = key.split('/admin/')[1].split('/').slice(0, -1)
+        return (
+          route.length === parts.length &&
+          route.every((v, i) => v.startsWith('[') || parts[i] === v)
+        )
+      })
     if (!entry) throw Error()
     if (fromQueue && card?.url.pathname === url.pathname && !url.pathname.endsWith(queuePath))
       url.searchParams.set('queue', '1')

@@ -20,6 +20,7 @@
 </p>
 {#if data.assistant && !data.hidden}<a class="action" href={root + 'neu'}>Neue Katze anlegen →</a
   >{/if}
+{#if !data.hidden}<p><a href={root + 'paten'}>Katzen mit weniger als drei Paten</a></p>{/if}
 <label
   >Katze oder Standort<input
     type="search"

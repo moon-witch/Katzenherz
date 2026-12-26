@@ -2,7 +2,7 @@ import OpenAI from 'openai'
 import { z } from 'zod'
 import { alternatives } from '../../profile'
 import { fields, type Scope, type Copies } from '../../editorial/translation'
-import { validatedTool, type Usage } from './assistant'
+import { type Usage } from './assistant'
 
 export const unsafe =
   /https?:|www\.|@|\b(?:iban|passwort|passkey|kontonummer|telefon|anmeldecode|privatnachricht|empfänger|Bearer|sk-)\b|\b[A-Z]{2}\d{2}\s?\d|\d[\d ()/-]{6,}\d|[\w-]{32,}|<\/?[a-z][^>]*>/i
@@ -115,5 +115,5 @@ export async function translate(
     ),
   )
   const shape = z.strictObject({ 'de-CH': copy, en: copy, el: copy })
-  return shape.parse(await validatedTool(name, shape, JSON.parse(calls[0].arguments))) as Copies
+  return shape.parse(JSON.parse(calls[0].arguments)) as Copies
 }

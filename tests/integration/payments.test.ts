@@ -1,3 +1,4 @@
+import { audience } from '../../src/lib/server/supporters/audience'
 import { resolveCase } from '../../src/lib/server/payments/review'
 import { scheduleRenewals, scheduleOverdue } from '../../src/lib/server/payments/renewals'
 import { deliver } from '../../src/lib/server/supporters/delivery'
@@ -571,6 +572,11 @@ test('D2 direct switches require matching donor and coverage', async () => {
       sql`update direct_sponsorships set online=${target},switched=now() where donor=${donor}`,
     ).rejects.toMatchObject({ code: '23514' })
   await sql`update direct_sponsorships set online=${id},switched=now() where donor=${donor}`
+  await sql.begin(async (tx) => {
+    expect(
+      await tx`select from (${audience(tx)}) p where person=${user} and animal=${animal}`,
+    ).toHaveLength(1)
+  })
   expect(
     await sql`select from sponsorship_records r join direct_sponsorships s using(relationship) where s.donor=${donor} and r.kind='monthly'`,
   ).toHaveLength(1)

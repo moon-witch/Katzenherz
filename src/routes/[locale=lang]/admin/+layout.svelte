@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { operationPath } from '$lib/kai/operations'
   import IdHint from '$lib/components/common/IdHint.svelte'
   import { liveSearch } from '$lib/navigation/liveSearch'
   import { activity } from '$lib/editorial/activity'
@@ -666,6 +667,11 @@
     const input = text.trim()
     if (!input || thinking) return
     text = ''
+    const operation = operationPath(input)
+    if (operation) {
+      lines = [{ role: 'user', text: input, local: true }]
+      return start(operation)
+    }
     const previous =
       mode === 'clarify'
         ? lines

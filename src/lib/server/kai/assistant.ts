@@ -1,8 +1,5 @@
 import { leadInput, leadResult, preserveFigures, type LeadInput } from '../../searchCopy'
 import OpenAI from 'openai'
-import { Client } from '@modelcontextprotocol/sdk/client/index.js'
-import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js'
-import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
 import { z } from 'zod'
 import { sections } from '../../association'
 import { locales } from '../../i18n'
@@ -43,48 +40,11 @@ const description = 'Suggest a plain text introduction for editorial review.'
 const leadDescription =
   'Suggest a single verifiable opening sentence for editor review. No publication or action.'
 const discoverability = `For public copy, help a reader understand the main fact without needing the preceding conversation. When drafting a title or opening, name the subject and place if supplied, and answer the reader's likely question directly in natural language. Prefer specific, attributable facts over vague appeals. Keep historical events in the past and distinguish sponsorship from adoption. Do not invent dates, outcomes, prices, eligibility, sources or promises. No SEO jargon, keyword lists, hashtags or artificial repetition. Preserve the voice and requested scope. Never change an unrelated field to improve search visibility.`
-const identity = { name: 'katzenherz-writing', version: '1.0.0' }
-
 async function proposal(args: unknown, name: Tool) {
   const shape = name === 'prepare_public_copy' ? publicDraft : wording
-  const copy = shape.parse(await validatedTool(name, shape, args))
+  const copy = shape.parse(args)
   return 'title' in copy ? publicDraft.parse(copy) : copy.text
 }
-export async function validatedTool(
-  name: Tool | 'propose_public_lead' | 'plan_editorial_turn' | 'draft_translation',
-  shape: z.ZodObject,
-  args: unknown,
-) {
-  const value = shape.parse(args)
-  const server = new McpServer(identity)
-  const client = new Client(identity)
-  const [a, b] = InMemoryTransport.createLinkedPair()
-  server.registerTool(
-    name,
-    {
-      description: name === 'propose_public_lead' ? leadDescription : description,
-      inputSchema: shape,
-    },
-    async (fields: unknown) => ({
-      content: [{ type: 'text' as const, text: JSON.stringify(shape.parse(fields)) }],
-    }),
-  )
-  try {
-    await server.connect(a)
-    await client.connect(b)
-    const result = await client.callTool({ name, arguments: value }, undefined, { timeout: 2000 })
-    const response = z
-      .object({
-        content: z.tuple([z.object({ type: z.literal('text'), text: z.string().max(65000) })]),
-        isError: z.literal(false).optional(),
-      })
-      .parse(result).content[0].text
-    return JSON.parse(response) as unknown
-  } finally {
-    await Promise.allSettled([client.close(), server.close()])
-  }
-}
-
 export type Usage = { input: number | null; output: number | null }
 export async function suggest(
   input: z.infer<typeof selection>,
@@ -230,7 +190,7 @@ Return intent profile with complete replacement values only for requested fields
       section: '',
       edits: [],
     })
-  const proposal = suggestion.parse(await validatedTool(name, suggestion, args))
+  const proposal = suggestion.parse(args)
   if (scope !== 'clarify' && proposal.intent !== 'clarify' && proposal.intent !== scope)
     throw Error('Wrong scope')
   // Only initial routing may extract identity. Subsequent answers cannot retarget the cat.
@@ -306,9 +266,7 @@ export async function proposeLead(
   const calls = result.output.filter((x) => x.type === 'function_call')
   if (result.status !== 'completed' || calls.length !== 1 || calls[0].name !== name)
     throw Error('Missing opening')
-  const copy = leadResult.parse(
-    await validatedTool(name, leadResult, JSON.parse(calls[0].arguments)),
-  )
+  const copy = leadResult.parse(JSON.parse(calls[0].arguments))
   if (!preserveFigures(opening, copy.opening)) throw Error('Changed figures')
   return copy
 }
