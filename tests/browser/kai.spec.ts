@@ -525,6 +525,11 @@ test('Kai release widgets and protected transitions', async ({ page, browserName
     await expect(panel.getByText(/aktive und .* ehemalige Patinnen/)).toBeVisible()
     await sql`insert into animals(name,sex,"locationId",listed) select 'LunaPilot','w',id,true from locations where name in ('Chania','Peristeri')`
     await page.goto('/de/admin?assistant=1')
+    await askKai('Wie viele Paten hat LunaPilot?')
+    await expect(panel.getByRole('link', { name: /LunaPilot ·/ })).toHaveCount(2)
+    await panel.getByRole('link', { name: 'LunaPilot · Peristeri' }).click()
+    await expect(panel.getByRole('heading', { name: 'LunaPilot · Peristeri' })).toBeVisible()
+    await page.goto('/de/admin?assistant=1')
     await askKai('Bereite für alle bisherigen Paten von LunaPilot eine persönliche Nachricht vor.')
     await expect(
       panel.getByText('Für welche Katze möchtest du die Nachricht vorbereiten?'),

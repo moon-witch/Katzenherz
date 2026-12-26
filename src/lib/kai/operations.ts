@@ -19,9 +19,13 @@ export function operationPath(input: string) {
   )
     return '/werkstatt/auskunft'
   const year = input.match(
-    /^(?:(?:bereite|prüfe|zeige) (?:die )?)?(?:spendenbescheinigungen|jahresabschluss)(?: (?:für )?(19\d\d|20\d\d))?(?: vor)?[.!?]?$/iu,
+    /^(?:(?:bereite|prüfe|zeige) (?:(?:den|die) )?)?(?:spendenbescheinigungen|jahresabschluss)(?: (?:für )?(19\d\d|20\d\d))?(?: vor)?[.!?]?$/iu,
   )
   if (year) return '/beitraege/jahresabschluss' + (year[1] ? '?year=' + year[1] : '')
+  const supporters = input.match(
+    /^(?:wie viele (?:aktive )?(?:paten|patinnen|patenschaften) hat |(?:zeige? (?:mir )?(?:die )?)?patenschaften (?:von|für) )([\p{L}\p{M}\p{N} ’'\-]{1,80})[.!?]?$/iu,
+  )
+  if (supporters) return '/katzen/paten/details?' + new URLSearchParams({ name: supporters[1] })
   const draft = input.match(
     /^bereite (?:für )?(?:alle )?bisherigen Pat(?:en|innen) von (.{1,80}?) eine persönliche Nachricht vor[.!?]?$/iu,
   )

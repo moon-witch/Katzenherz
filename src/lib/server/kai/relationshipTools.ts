@@ -1,3 +1,4 @@
+import { invitation } from '../../direct'
 import { z } from 'zod'
 import { readTool } from './tools'
 import { audience } from '../supporters/audience'
@@ -86,12 +87,14 @@ export const prepareInvite = readTool(
     eligible: z.boolean(),
     agreements: count,
     transfers: count,
+    preview: z.strictObject({ subject: z.string().max(200), text: z.string().max(3000) }),
   }),
-  async (tx, { donor, version }) => {
+  async (tx, { donor, version }, _actor, origin) => {
     const [row] =
       await tx`select d.language,d.delivery in ('draft','failed','sent') and not exists(select from direct_sponsorships s join animals a on s.animal=a.id where s.donor=d.id and a.memorial) eligible,
  (select count(*)::int from direct_sponsorships s where s.donor=d.id) agreements,jsonb_array_length(d.history) transfers from direct_donors d where id=${donor} and version=${version}`
-    return row
+    if (!row) throw Error('Review expired')
+    return { ...row, preview: invitation(row.language, origin) }
   },
 )
 export const farewell = readTool(

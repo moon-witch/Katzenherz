@@ -10,7 +10,12 @@ export function readTool<I extends z.ZodObject, O extends z.ZodObject>(
   description: string,
   input: I,
   output: O,
-  read: (tx: TransactionSql, params: z.output<I>, actor: string) => Promise<unknown>,
+  read: (
+    tx: TransactionSql,
+    params: z.output<I>,
+    actor: string,
+    origin: string,
+  ) => Promise<unknown>,
 ) {
   return {
     name,
@@ -29,10 +34,15 @@ export function readTool<I extends z.ZodObject, O extends z.ZodObject>(
             const data = input.parse(raw)
             const result = await locals.db.$client.begin(async (tx) => {
               const actor = await requireEditor(tx, locals)
-              const value = output.parse(await read(tx, data, actor))
-              const target = Object.values(data).find(
-                (v) => typeof v === 'string' && z.uuid().safeParse(v).success,
-              )
+              const value = output.parse(await read(tx, data, actor, locals.origin))
+              const target =
+                data.relationship ??
+                data.animal ??
+                data.order ??
+                data.donor ??
+                data.version ??
+                data.year ??
+                name
               await tx`insert into audit(actor,action,target,request)values(${actor},${name},${String(target ?? name)},${locals.requestId})`
               return value
             })

@@ -30,6 +30,12 @@ export const load: PageServerLoad = async ({ locals, url }) => {
   const donors = await sql<
     Pick<Donor, 'id' | 'name' | 'email' | 'delivery' | 'expired'>[]
   >`select id,name,email,delivery,coalesce(sent<now()-interval '14 days' and member is null,false) expired from direct_donors order by "updatedAt" desc`
+  const check =
+    selected && url.searchParams.has('_card') && selected.delivery !== 'accepted'
+      ? await withKai(locals, (c) =>
+          prepareInvite.call(c, { donor: selected.id, version: selected.version }),
+        ).catch(() => null)
+      : null
   return {
     donors: Array.from(donors),
     selected,
@@ -59,14 +65,9 @@ export const load: PageServerLoad = async ({ locals, url }) => {
         : null,
     today: await today(sql),
     live: env.KH_STAGE === 'production',
-    check:
-      selected && url.searchParams.has('_card') && selected.delivery !== 'accepted'
-        ? await withKai(locals, (c) =>
-            prepareInvite.call(c, { donor: selected.id, version: selected.version }),
-          ).catch(() => null)
-        : null,
+    check,
     proof: selected ? invitationProof(locals, selected) : null,
-    preview: selected ? invitation(selected.language, locals.origin) : null,
+    preview: check?.preview ?? (selected ? invitation(selected.language, locals.origin) : null),
   }
 }
 export const actions = {

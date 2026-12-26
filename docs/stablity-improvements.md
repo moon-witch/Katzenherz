@@ -445,7 +445,7 @@ Reviewed 26 December 2026 against the local working tree. This pass focuses on h
 
 ### T10 · A passing filter unit test exercises a separate implementation
 
-**Observed.** [The filter unit test](../tests/unit/filter.test.ts) calls [filterCats](../src/lib/server/animals/filter.ts). A reference search found only its definition and this test. The public catalogue applies filtering in [database queries](../src/lib/server/catalogue.ts). The unit test can continue passing while a change affects the real query. Existing [browser discovery tests](../tests/browser/discovery.spec.ts) provide complementary coverage.
+**Observed.** The original filter unit test exercised only the unused `filterCats` helper. Both were removed in package 13a. The [replacement integration test](../tests/integration/catalogue.test.ts) exercises the actual [database queries](../src/lib/server/catalogue.ts). Existing [browser discovery tests](../tests/browser/discovery.spec.ts) provide complementary coverage.
 
 **Change.** Move the edge-case fixtures to integration tests against the actual catalogue query. Retain the helper only if it becomes a deliberately maintained reference implementation with parity checks. Otherwise remove it after equivalent coverage is established.
 
@@ -674,6 +674,8 @@ Record the owner, linked finding IDs, approved policy decisions, implementation 
 
 ## Implementation status · 26 December 2026
 
+See [production readiness](production-readiness.md) for remaining implementation, external access, approval and operational gates.
+
 | Package | Owner by role | Status and next evidence |
 | --- | --- | --- |
 | 01 | Release owner | Local drill verified. Full private media restore and compatible image rollback remain open before promotion. |
@@ -689,7 +691,7 @@ Record the owner, linked finding IDs, approved policy decisions, implementation 
 | 11 | Maintainer and association lead | Inventory and runbooks prepared. Confirm named operators, physical devices, retention decisions and hosted dependency review. |
 | 12 | Data and payments | Verified locally. Compare incremental and forced settlement on provider sandbox volumes before collection. |
 | 13 | Public site and editorial team | Verified locally. Check curated IDs against the final production archive and watch revision query cost as the catalogue grows. |
-| 14 | Admin team | Verified locally for the three MCP pilot operations. Require a separate approval design and new evidence before expanding delivery scope. |
+| 14 | Admin team | The [Kai guide](assistant-workflows.md#internal-mcp-operations) covers all 16 K3 catalogue tools and the single reviewed invitation. Require a separate approval design and new evidence before expanding delivery scope. |
 
 ## Implementation log
 
@@ -961,3 +963,9 @@ Cat lists lead to get_cat, list_sponsors and get_sponsorship through protected d
 The protected form supplies create_cat_draft, prepare_profile_update or create_article_draft for one submission. Each returns a new version from the existing draft service. Files stay on the server. preview_publication compares editor-owned working fields without exposing text or approval tokens. translate_content uses the metered translation route with source validation and session checks around the external call. No tool publishes, changes payment state, certifies a statement or records a death.
 
 Tests exposed a disposable test connection missing the application’s Drizzle serialization setup. Matched the application configuration and verified object-shaped drafts. Covered stale edits, superseded previews, denied publication, revoked access, sensitive translation text and a result arriving after revocation. Passed 94 integrations, 59 units, type checks, lint, build and the workspace, donor and Kai browser groups.
+
+### K3 extension · Final verification
+
+The regular connection exposes exactly twelve read and preview tools. The four editorial operations and single confirmed invitation are scoped to their relevant requests. Named sponsor lookup offers matching locations before opening details. The invitation preview uses the same localized template and verified origin as delivery. Updated the [workflow guide](assistant-workflows.md#internal-mcp-operations) and linked the [launch roadmap](production-readiness.md).
+
+Passed the complete 80-case local browser suite. Rebuilt and repeated the affected Chromium donor and Kai journeys after the final shortcuts and template changes. Type checks, lint, 59 units and 94 integrations passed. Local document links resolve. Provider, OpenAI and mail tests used isolated fixtures. No deployment, live send or real payment was performed.

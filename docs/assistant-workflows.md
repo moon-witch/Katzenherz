@@ -2,7 +2,7 @@
 
 [Existing workflows](#existing-workflows) · [Proposed workflows](#proposed-workflows) · [CMS comparison](#comparison-with-a-conventional-cms)
 
-Updated on 23 December 2026. The German labels match the [task registry](../src/lib/kai/workspace.ts). The [admin routes](../src/routes/%5Blocale=lang%5D/admin/) enforce permissions and approvals.
+Updated on 26 December 2026. The German labels match the [task registry](../src/lib/kai/workspace.ts). The [admin routes](../src/routes/%5Blocale=lang%5D/admin/) enforce permissions and approvals.
 
 ## Existing workflows
 
@@ -13,6 +13,22 @@ Open **Kai (介) → Start → Alle Aufgabenbereiche** to browse 26 entries by t
 **Profil endgültig löschen** checks the selected cat and location. Any payment order (including past, pending and gift orders), private question, supporter update or another editor’s draft blocks deletion. Confirm the named cat in the anchored dialog to remove all profile versions, your saved draft, favourites and Instagram associations. Photo removal is queued after commit. The audit entry remains. **Profil ausblenden** is the reversible alternative for stopping public visibility and new sponsorships while retaining existing records. For unsupported operations Kai directs editors to Joshua.
 
 **Choosing the right audience** matters when asking Kai to update a cat. Use **Profil bearbeiten** to change the public profile and **Update für Paten** to send news to supporters. Check the name and location before editing. Without active sponsors, a shared update goes to the private timeline for future eligible sponsors. No email is sent. The public profile stays unchanged.
+
+### Internal MCP operations
+
+Open **Kai → Aufgaben → Übersicht und Prüfungen** or ask **Welche Aufgaben sind offen?** to see workload by area and urgency. Use **Bereite den Jahresabschluss für 2025 vor** to open the corresponding review. The association still approves each statement individually.
+
+| Workflow | Registered operations | How to use it |
+| --- | --- | --- |
+| Cats | `search_cats`, `get_cat`, `create_cat_draft`, `prepare_profile_update` | Ask “Welche Katzen auf Kreta haben momentan weniger als drei Paten?” Select a cat by name and location. Save a draft from the new or existing profile. |
+| Sponsorships | `list_sponsors`, `get_sponsorship` | Ask “Wie viele Paten hat Luna?” or choose **Patenschaften** on a profile row or **Patenschaften ansehen** in the results. Counts refer to supporters. More than one agreement can belong to a person. Choose a reference for details. |
+| Invitations | `prepare_invitation`, `send_reviewed_invitation` | Open a donor in **Bestehende Spender einladen**. Verify the destination, agreements, amounts, language and message. Only a confirmed form can request delivery. Check the original attempt if delivery is unclear. |
+| Payments | `get_payment_history`, `investigate_payment` | Open a payment from **Beiträge** to compare accepted totals and up to twelve posting months with the expected amounts for each period. A discrepancy needs review. |
+| Content | `create_article_draft`, `translate_content`, `preview_publication` | Save a story, request language drafts and check the revision against the previous publication. Private replies and personal updates cannot be translated through this workflow. Check all content and media rights before final release. |
+| Administration | `list_pending_tasks`, `prepare_annual_certificates` | Review tasks, then open the Zurich payment year and resolve exceptions in **Jahresabschluss**. |
+| Farewells and outreach | `preview_affected_sponsors`, `prepare_farewell` | Ask “Bereite für alle bisherigen Paten von Luna eine persönliche Nachricht vor.” Select the matching cat. Copy the temporary draft before closing it. **Abschied & Nachsorge** estimates tasks for today. Recording the actual date is a separate confirmation. |
+
+The [MCP server](../src/lib/server/kai/operations.ts) lives inside each request. The regular connection exposes twelve read and preview tools. An editorial form adds its own draft or translation tool for that submission. The invitation form grants a separate one-use delivery capability. Session checks run at execution. The hosted writing model receives no business tool connection, donor directory or payment data. Local routing and reviewed forms select operations. When translation is unavailable, continue with manual text and the existing draft and approval controls.
 
 ### Cats and supporter updates
 

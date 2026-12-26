@@ -22,7 +22,13 @@ async function editor() {
   await sql`insert into sessions(id,"userId",token,"expiresAt")values(${sid},${actor},${uuid()},now()+interval '1 hour')`
   await sql`insert into passkeys(id,"userId","publicKey",counter)values(${actor},${actor},${actor},0) on conflict do nothing`
   await sql`insert into elevated(session,credential)values(${sid},${actor})`
-  return { db: { $client: sql }, editor: actor, sid, requestId: uuid() } as unknown as App.Locals
+  return {
+    origin: 'https://preview.example.test',
+    db: { $client: sql },
+    editor: actor,
+    sid,
+    requestId: uuid(),
+  } as unknown as App.Locals
 }
 test('Kai discovery, bounded manual parity, active direct sponsors and session revocation', async () => {
   const locals = await editor(),
@@ -79,7 +85,22 @@ test('Kai discovery, bounded manual parity, active direct sponsors and session r
   expect(JSON.stringify(preview)).not.toContain('@')
   expect(await sql`select count(*) from notices`).toEqual(before)
   await withKai(locals, async (client) => {
-    expect((await client.listTools()).tools.map((t) => t.name)).toContain('search_cats')
+    expect((await client.listTools()).tools.map((t) => t.name).sort()).toEqual(
+      [
+        'search_cats',
+        'get_cat',
+        'list_sponsors',
+        'get_sponsorship',
+        'preview_affected_sponsors',
+        'prepare_farewell',
+        'prepare_invitation',
+        'investigate_payment',
+        'get_payment_history',
+        'list_pending_tasks',
+        'prepare_annual_certificates',
+        'preview_publication',
+      ].sort(),
+    )
     await sql`delete from elevated where session=${locals.sid!}`
     expect((await client.callTool({ name: 'search_cats', arguments: input })).isError).toBe(true)
   })
@@ -99,7 +120,11 @@ test('only a reviewed session may send one invitation, even across concurrent in
   const { prepareInvite } = await import('../../src/lib/server/kai/relationshipTools')
   expect(
     await withKai(locals, (c) => prepareInvite.call(c, { donor: id, version: input.version })),
-  ).toMatchObject({ eligible: true, agreements: 0 })
+  ).toMatchObject({
+    eligible: true,
+    agreements: 0,
+    preview: { text: expect.stringContaining('https://preview.example.test/de/mein-bereich') },
+  })
   expect(await sql`select from invitation_attempts where donor=${id}`).toHaveLength(0)
   let sent = 0
   const send = async () => {
@@ -156,6 +181,17 @@ test('task, annual and financial MCP results suppress contacts and compare histo
     const review = await investigate.call(client, { order })
     expect(review.examples).toEqual([{ period: 2, expected: 2500, received: 1500 }])
     expect((await history.call(client, { order })).entries).toBe(0)
+    await sql`insert into ledger(event,reference,intent,period,amount,currency,accepted) select id,reference,intent,period,amount,currency,true from local_provider_events where intent=${order} and period=1`
+    expect(await history.call(client, { order })).toMatchObject({
+      entries: 1,
+      net: 1500,
+      months: [{ net: 1500 }],
+    })
+    expect(operationPath('Bereite den Jahresabschluss für 2025 vor')).toBe(
+      '/beitraege/jahresabschluss?year=2025',
+    )
+    expect(operationPath('Wie viele Paten hat Luna?')).toBe('/katzen/paten/details?name=Luna')
+    expect(operationPath('Wie viele Paten hat kontakt@example.test?')).toBeUndefined()
     const tasks = await pending.call(client, {})
     expect(tasks.groups.reduce((n, g) => n + g.count, 0)).toEqual(tasks.total)
     const batch = await annual.call(client, { year: 2026 })

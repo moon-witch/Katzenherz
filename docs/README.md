@@ -2,6 +2,8 @@
 
 Start with [local setup](../README.md), the [implementation record](implementation-status.md) and the [delivery backlog](delivery-backlog.md). The implementation record tracks shipped work and remaining verification. The plans describe intended behaviour.
 
+See the [production readiness roadmap](production-readiness.md) for launch gates and owners, the [stability record](stablity-improvements.md) for local evidence and [Kai operations](assistant-workflows.md#internal-mcp-operations) for the editor workflow.
+
 ## Find a feature
 
 | Area | Interface and shared logic | Server |
