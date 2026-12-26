@@ -251,7 +251,9 @@ test('workspace', async ({ page, browserName }) => {
   await expect(account).toBeFocused()
   await expectMotion(page, true)
   await expectEntry(page, 'panel')
-  await page.locator('main a[href$="konto?profile=1"]').click()
+  await expect(page.locator('[name=displayName]')).toBeEditable()
+  await page.locator('.archive-link').click()
+  await expect(page).toHaveURL(/mein-bereich\/bescheinigungen$/)
   await expectEntry(page, 'panel')
   for (const lang of ['el', 'de-CH', 'en', 'de']) {
     await page.goto('/' + lang + '/mein-bereich')
@@ -781,7 +783,7 @@ test('workspace', async ({ page, browserName }) => {
     plans: '/de/mein-bereich/patenschaften',
     notifications: '/de/mein-bereich/benachrichtigungen',
     account: '/de/mein-bereich/konto',
-    settings: '/de/mein-bereich/konto?profile=1',
+    certificates: '/de/mein-bereich/bescheinigungen',
     billing: '/de/mein-bereich/zahlungen',
     impact: '/de/mein-bereich/wirkung',
     inbox: '/de/mein-bereich/fragen',
@@ -791,7 +793,7 @@ test('workspace', async ({ page, browserName }) => {
     greekPlans: '/el/mein-bereich/patenschaften',
   })
   await capture('returning', reader)
-  await reader.locator('a.cat').first().click()
+  await reader.locator('a[href="/de/mein-bereich/katzen/' + animal + '"]').click()
   await reader.waitForURL('**/mein-bereich/katzen/*')
   await expect(reader).toHaveTitle(/Neuigkeiten · Luna · Patras/)
   await capture('timeline', reader)

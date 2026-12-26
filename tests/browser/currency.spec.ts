@@ -43,7 +43,7 @@ test('Currency follows country independently of language and locks to the paymen
     await page.locator('[name=amount]').fill('8,25')
     await expect(page.getByLabel('TWINT')).toHaveCount(0)
     await page.getByLabel('PayPal').check()
-    await page.getByText('Weiter →').click()
+    await page.getByRole('button', { name: 'Weiter →', exact: true }).click()
     await page.locator('#donation form button').click()
     const id = await page.locator('code').innerText()
     execFileSync('pnpm', ['provider', id, 'paid'])
@@ -78,7 +78,7 @@ test('EUR member checkout retains original sponsorship and gift prices after swi
     await page.getByLabel('PayPal').check()
     const pay = async () => {
       await page.locator('[name=consent]').check()
-      await page.getByText('Weiter →').click()
+      await page.getByRole('button', { name: 'Weiter →', exact: true }).click()
       const id = await page.locator('code').innerText()
       execFileSync('pnpm', ['provider', id, 'paid'], { stdio: 'pipe' })
       await page.reload()

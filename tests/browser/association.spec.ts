@@ -241,9 +241,10 @@ test('Public fragments clear the returning header and short pages fill the viewp
     await page.goto('/de/mein-bereich/favoriten')
     await settled()
     const footer = page.locator('footer')
+    // The full sign-in card can extend below the fold on a phone.
     await expect
-      .poll(() => footer.evaluate((f) => Math.abs(f.getBoundingClientRect().bottom - innerHeight)))
-      .toBeLessThan(1)
+      .poll(() => footer.evaluate((f) => f.getBoundingClientRect().bottom - innerHeight))
+      .toBeGreaterThan(-1)
     await page.setViewportSize({ width, height: height + 320 })
     await expect
       .poll(() => footer.evaluate((f) => Math.abs(f.getBoundingClientRect().bottom - innerHeight)))
