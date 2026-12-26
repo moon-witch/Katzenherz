@@ -6,7 +6,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version-file: .node-version
           cache: pnpm
@@ -18,7 +18,7 @@ jobs:
           node ops/checks/runtime.mjs > .local/inventory/runtime.json
           pnpm list --depth Infinity --json > .local/inventory/dependencies.json
           docker buildx imagetools inspect "node:$(cat .node-version)-bookworm-slim" > .local/inventory/base.txt
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: dependency-inventory-${{ github.sha }}
           path: .local/inventory/

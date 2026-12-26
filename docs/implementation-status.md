@@ -449,7 +449,7 @@ Reviewed the eight handoff references, the [review index](design/screens/review.
 
 Local strict checks, formatting, lint, production build and all 34 Chromium and WebKit cases passed. Chromium decoded all 172 comparison images.
 
-To repeat the comparison with isolated services running, use Node 22 and run these commands from the repository root.
+To repeat the comparison with isolated services running, use the Node version pinned in `.node-version` and run these commands from the repository root.
 
 ```sh
 node docs/design/build-design.mjs --check

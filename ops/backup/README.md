@@ -6,7 +6,7 @@ The baseline is the public site archive captured on 20 December 2026 plus review
 
 ## Local verification
 
-From a full checkout containing the pinned revision use Node 22, pnpm and the isolated local services. Do not use a production environment file.
+From a full checkout containing the pinned revision use Node 26.15.1, pnpm and the isolated local services. Do not use a production environment file.
 
 ```sh
 node ops/backup/baseline.mjs save .local/backup

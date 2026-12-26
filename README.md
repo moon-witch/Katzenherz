@@ -2,7 +2,7 @@
 
 [Project guide](docs/README.md) · [Implementation status](docs/implementation-status.md) · [Kai workflows](docs/assistant-workflows.md) · [Verification](#verification) · [Staging](#private-staging-infrastructure)
 
-Use Node 22.21.1, pnpm 10.34.10 and Docker Compose v2. Video processing and the browser suite also need FFmpeg with libx264, libvpx, libopus and libwebp on PATH. The Docker image includes FFmpeg. For a local binary in .local/bin run `export PATH="$PWD/.local/bin:$PATH"` in each terminal. Keep the environment disposable. The local credentials are public dummies. Do not expose the app, services or mail viewer on a network.
+Use Node 26.15.1, pnpm 10.34.10 and Docker Compose v2. Video processing and the browser suite also need FFmpeg with libx264, libvpx, libopus and libwebp on PATH. The Docker image includes FFmpeg. For a local binary in .local/bin run `export PATH="$PWD/.local/bin:$PATH"` in each terminal. Keep the environment disposable. The local credentials are public dummies. Do not expose the app, services or mail viewer on a network.
 
 ```sh
 cp -n .env.example .env
