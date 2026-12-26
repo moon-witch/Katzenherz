@@ -43,6 +43,7 @@
   let choice = $derived(
       data.donation === 'verein' ? '' : (data.donation ?? data.campaigns[0]?.id ?? ''),
     ),
+    selectedByDonor = $state(false),
     guest = $state(false),
     amount = $state(''),
     receiptEmail = $state(''),
@@ -75,12 +76,18 @@
     ]),
   )
   export function capture() {
-    return { currency: data.currency, choice, amount, method, guest }
+    // Reload can restore a snapshot after the featured campaign changes.
+    // Only keep the previous target if the donor chose it or started a donation.
+    const retain = selectedByDonor || guest || amount || method
+    return { currency: data.currency, choice: retain ? choice : undefined, amount, method, guest }
   }
   export function restore(v: ReturnType<typeof capture>) {
     if (v.currency !== data.currency) return
     guest = v.guest
-    choice = v.choice
+    if (v.choice !== undefined) {
+      selectedByDonor = true
+      choice = v.choice
+    }
     amount = v.amount
     method = v.method
     reviewed = ''
@@ -161,6 +168,7 @@
         bind:choice={
           () => choice,
           (value) => {
+            selectedByDonor = true
             choice = value
             reviewed = ''
           }

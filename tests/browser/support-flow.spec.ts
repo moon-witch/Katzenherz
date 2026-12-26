@@ -74,8 +74,12 @@ test('Donations switch summary and keep the selected campaign through account cr
       select ${pin},s."userId",jsonb_build_object('campaign',c.id,'story',null,'chania',null,'peristeri',null),now()
       from campaigns c cross join staff s where c.slug='winter' and s.active limit 1`
     await page.reload()
+    await page.locator('html[data-hydrated=true]').waitFor()
     await expect(summary).toContainText('wetterfeste')
     await page.locator('.causes select').selectOption(id)
+    await expect(summary).toContainText('Eine Woche Futter')
+    await page.reload()
+    await page.locator('html[data-hydrated=true]').waitFor()
     await expect(summary).toContainText('Eine Woche Futter')
     await page.locator('.general').click()
     await expect(summary).toHaveCount(0)
