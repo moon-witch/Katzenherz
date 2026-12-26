@@ -7,6 +7,12 @@ export function inventory(node, manager) {
   const expected = read('.node-version').trim()
   const pkg = JSON.parse(read('package.json'))
   const docker = read('ops/Dockerfile')
+  const major = Number(expected.split('.')[0])
+  if (
+    pkg.engines?.node !== `>=${expected} <${major + 1}` ||
+    !pkg.devDependencies['@types/node'].startsWith('^' + major + '.')
+  )
+    throw Error('Node engine floor and type declarations must match .node-version')
   const bases = [
     ...docker.matchAll(/^FROM (\S+)/gm),
     ...read('ops/backup/image.mjs').matchAll(/FROM (node:\S+)/g),

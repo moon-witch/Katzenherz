@@ -9,5 +9,8 @@
 !docs/design/design-tokens.css
 !ops/stage.ts
 !ops/fixtures.ts
+!ops/checks/migration-history.ts
+!ops/backup/*.mjs
+!ops/pack-catalogue.mjs
 !migrations/*.sql
 !migrations/meta/_journal.json
