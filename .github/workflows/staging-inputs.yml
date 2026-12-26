@@ -7,7 +7,7 @@ jobs:
     if: github.ref == 'refs/heads/main' && github.event.repository.private
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           persist-credentials: false
       - run: sh ops/staging-archive.sh > source.tar.gz
