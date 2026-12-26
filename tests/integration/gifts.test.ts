@@ -125,15 +125,9 @@ test('S5 mixed intervals retain the union of paid posts and exclude unpaid gaps'
     return row.ok
   }
   for (const start of ['2096-02-15T12:00Z', '2096-07-01T10:00Z']) {
-    const contract = await checkout(sql, owner, {
-      key: uuid(),
-      animal,
-      method: 'PayPal',
-      rappen: 1500,
-      campaign: null,
-      locale: 'de',
-      consent: true,
-    })
+    // Seed two non-overlapping future periods without restarting during the first paid term.
+    const [{ id: contract }] =
+      await sql`insert into payment_orders(request,payer,animal,method,rappen,locale) values(gen_random_uuid(),${owner},${animal},'PayPal',1500,'de') returning id`
     const event = uuid()
     await sql`insert into local_provider_events(id,reference,intent,method,account,currency,amount,kind,period,occurred) values(${event},${uuid()},${contract},'PayPal','kh-local','CHF',1500,'paid',0,${start})`
     await reconcile(sql, event)

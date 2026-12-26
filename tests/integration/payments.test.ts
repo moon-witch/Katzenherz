@@ -1,5 +1,5 @@
 import { resolveCase } from '../../src/lib/server/payments/review'
-import { scheduleRenewals } from '../../src/lib/server/payments/renewals'
+import { scheduleRenewals, scheduleOverdue } from '../../src/lib/server/payments/renewals'
 import { deliver } from '../../src/lib/server/supporters/delivery'
 import { afterAll, expect, test, vi } from 'vitest'
 import postgres from 'postgres'
@@ -496,16 +496,13 @@ test('L2 full refund nets to zero and preserves history', async () => {
   ).toHaveLength(1)
   expect(await access(user, '2026-02-01')).toBe(true)
 })
-test('L1 baseline: restart within already paid term', async () => {
+test('L1 prevent restart within already paid term', async () => {
   const now = new Date().toISOString(),
     { user, id } = await monthlyFixture(1500, now)
   await cancel(sql, user, id)
   await reconcile(sql, await event(id, 'cancelled', 0, now))
-  const second = await checkout(sql, user, quote())
-  await reconcile(sql, await event(second, 'paid', 0, now))
-  expect(
-    await sql`select from coverage c join payment_orders o on o.id=c.contract where o.payer=${user} and c.starts<=now() and c.ends>now()`,
-  ).toHaveLength(2)
+  await expect(checkout(sql, user, quote())).rejects.toThrow()
+  expect(await access(user, now)).toBe(true)
 })
 test('D1 only matching paid evidence can cover a period', async () => {
   const { id } = await monthlyFixture()
@@ -544,15 +541,17 @@ test('D2 direct switches require matching donor and coverage', async () => {
     await sql`select from sponsorship_records r join direct_sponsorships s using(relationship) where s.donor=${donor} and r.kind='monthly'`,
   ).toHaveLength(1)
 })
-test('E1 baseline: earlier failure arrives second', async () => {
+test('E1 earlier failure arrives second', async () => {
   const { id, user } = await monthlyFixture()
   for (const d of ['2026-03-03', '2026-03-01'])
     await reconcile(sql, await event(id, 'failed', 1, d))
-  expect(await access(user, '2026-03-09')).toBe(true)
+  expect(await access(user, '2026-03-07T23:59:59Z')).toBe(true)
+  expect(await access(user, '2026-03-08')).toBe(false)
 })
-test('L3 baseline: a late paid event covers a past month only', async () => {
+test('L3 a full period late requires review', async () => {
   const { id, user } = await monthlyFixture()
-  expect(await reconcile(sql, await event(id, 'paid', 1, '2026-04-04'))).toBe('paid')
+  expect(await reconcile(sql, await event(id, 'paid', 1, '2026-04-04'))).toBe('late-period')
+  expect(await sql`select from collection_holds where contract=${id}`).toHaveLength(1)
   expect(await access(user, '2026-04-04')).toBe(false)
 })
 test('two competing payments produce only one accepted renewal', async () => {
@@ -612,4 +611,80 @@ test('A1 unrelated provider references may coincide', async () => {
     expect(await reconcile(sql, await event(id, 'paid', 0, undefined, reference))).toBe('paid')
   }
   expect(await sql`select from ledger where reference=${reference} and accepted`).toHaveLength(2)
+})
+async function unpaid() {
+  const { id, user } = await monthlyFixture(1500, new Date().toISOString())
+  await sql`update users set "emailVerified"=true where id=${user}`
+  await sql`update mandates set anchor=now()-interval '1 month 2 days',due=now()-interval '1 day' where contract=${id}`
+  await Promise.all([scheduleOverdue(sql), scheduleOverdue(sql)])
+  const [notice] = await sql`select id from overdue_notices where contract=${id}`
+  return { id, user, notice: notice.id as string }
+}
+test('overdue notice is sent once and only an unpaid agreement stops after two weeks', async () => {
+  const { id, notice } = await unpaid()
+  smtp.mockClear().mockResolvedValue({ accepted: ['member@example.test'] })
+  await Promise.all([deliver(sql, 'notice:' + notice), deliver(sql, 'notice:' + notice)])
+  expect(smtp).toHaveBeenCalledTimes(1)
+  expect(smtp).toHaveBeenCalledWith(
+    expect.objectContaining({ text: expect.stringContaining('14 Tagen') }),
+  )
+  await sql`update notices set sent_at=now()-interval '335 hours' where id=${notice}`
+  await scheduleOverdue(sql)
+  expect(await sql`select from mandates where contract=${id} and state='active'`).toHaveLength(1)
+  await sql`update notices set sent_at=now()-interval '336 hours' where id=${notice}`
+  await Promise.all([scheduleOverdue(sql), scheduleOverdue(sql)])
+  expect(await sql`select from notices where target=${id} and purpose='failure'`).toHaveLength(1)
+  expect(await sql`select from jobs where operation=${'stop:' + id}`).toHaveLength(1)
+  await requestCancellation(sql, 'stop:' + id)
+  expect(await sql`select from mandates where contract=${id} and state='cancelled'`).toHaveLength(1)
+})
+test('recovery, pending journal entries and failed mail do not trigger automatic stops', async () => {
+  const { id, notice } = await unpaid()
+  await sql`update notices set state='failed',created=now()-interval '20 days' where id=${notice}`
+  await scheduleOverdue(sql)
+  expect(await sql`select from mandates where contract=${id} and state='active'`).toHaveLength(1)
+  const payment = await event(id, 'paid', 1, new Date().toISOString())
+  await sql`update notices set state='accepted',sent_at=now()-interval '337 hours' where id=${notice}`
+  await scheduleOverdue(sql)
+  expect(await reconcile(sql, payment)).toBe('paid')
+  await scheduleOverdue(sql)
+  expect(await sql`select from jobs where operation=${'stop:' + id}`).toHaveLength(0)
+})
+test('refund hold blocks collection until reviewed', async () => {
+  const { id } = await monthlyFixture()
+  await reconcile(sql, await event(id, 'refund'))
+  expect(await reconcile(sql, await event(id, 'paid', 1, '2026-03-01'))).toBe('on-hold')
+  const [item] = await sql`select * from payment_summary where id=${id}`
+  expect(item.paused).toBe(true)
+  const fields = new FormData()
+  for (const [k, v] of Object.entries({
+    reason: 'Reconciled with provider',
+    verified: 'yes',
+    resolve: 'resume',
+    evidence: item.evidence,
+  }))
+    fields.set(k, v)
+  expect(
+    await sql.begin((tx) =>
+      resolveCase(tx, '00000000-0000-4000-8000-000000000001', id, uuid(), fields),
+    ),
+  ).toBe(true)
+  expect(await sql`select from collection_holds where contract=${id}`).toHaveLength(0)
+})
+test('F9 notify a changed amount after an accepted reminder exactly once', async () => {
+  const user = await member(),
+    id = await upcoming(user)
+  await sql`update users set "emailVerified"=true where id=${user}`
+  await scheduleRenewals(sql, 24)
+  const [first] = await reminders(id)
+  smtp.mockClear().mockResolvedValue({ accepted: ['member@example.test'] })
+  await deliver(sql, first.operation)
+  await sql`update mandates set "nextAmount"=5000 where contract=${id}`
+  await Promise.all([scheduleRenewals(sql, 24), scheduleRenewals(sql, 24)])
+  const notices = await reminders(id)
+  expect(notices).toHaveLength(2)
+  await deliver(sql, notices[1].operation)
+  await scheduleRenewals(sql, 24)
+  expect(await reminders(id)).toHaveLength(2)
+  expect(smtp.mock.calls[1][0].text).toContain('50,00')
 })

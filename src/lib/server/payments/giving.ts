@@ -156,16 +156,18 @@ type Plan = {
   confirmed: string | null
   paidEnd: string
   graceEnded: boolean
+  paused: boolean
+  cancelAt: string | null
 }
 export async function account({ locals }: Pick<RequestEvent, 'locals'>) {
   const user = member(locals)
   const sql = locals.db.$client
   const plans = await sql<
     Plan[]
-  >`select o.id,o.method,o.animal,a.name,l.name as location,m.state,paid.amount as current,coalesce(m."nextAmount",o.rappen) upcoming,m.period,(m.due>now() and m.failure is null and m.state='active') editable,m."stopKind",m.confirmed,m.due,m.failure+interval '168 hours' as grace,
+  >`select o.id,o.method,o.animal,a.name,l.name as location,m.state,paid.amount as current,coalesce(m."nextAmount",o.rappen) upcoming,m.period,h.contract is not null paused,d.cancel_at "cancelAt",(h.contract is null and m.due>now() and m.failure is null and m.state='active') editable,m."stopKind",m.confirmed,m.due,m.failure+interval '168 hours' as grace,
  c.starts<=now() and now()<c.ends as active,c.ends "paidEnd",coalesce(m.failure+interval '168 hours'<=now(),false) as "graceEnded"
  from payment_orders o join mandates m on m.contract=o.id join coverage c on c.contract=m.contract and c.period=m.period
- join ledger paid on paid.id=c.entry join animals a on o.animal=a.id join locations l on l.id=a."locationId"
+ left join collection_holds h on h.contract=m.contract left join overdue_notices d on d.contract=m.contract join ledger paid on paid.id=c.entry join animals a on o.animal=a.id join locations l on l.id=a."locationId"
  where o.payer=${user} order by o.created desc`
   const received = await sql<
     {

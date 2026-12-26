@@ -66,7 +66,7 @@ export async function updateSponsorship({ locals, request }: RequestEvent) {
       const [plan] =
         await tx`select m.period,coalesce(m."nextAmount",o.rappen) as expected from mandates m
     join payment_orders o on o.id=m.contract where o.payer=${payer} and o.animal=${animal} and m.contract=${id}
-    and m.state='active' and m.failure is null and m.due>clock_timestamp() for update of m`
+    and not exists(select from collection_holds where contract=m.contract) and m.state='active' and m.failure is null and m.due>clock_timestamp() for update of m`
       if (
         !plan ||
         String(plan.period) !== data.get('period') ||

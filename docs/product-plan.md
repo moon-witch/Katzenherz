@@ -22,7 +22,7 @@ Each sponsorship supports one animal at CHF 15 or more per month. Multiple peopl
 
 Active sponsors and gift recipients can read the entire shared timeline for their animal. Private notes and questions remain restricted to their intended participants. Cancellation preserves access through the paid term. At expiry, retain shared posts published during any paid period for that user and animal. Use the gift term for recipients. A separate active entitlement still gives full shared history.
 
-Notify the sponsor after a failed renewal. Keep active access for seven days from the first failure for that billing period. Duplicate events and retries do not restart the clock. If unresolved, apply the expired access rule. Posts from an unpaid grace period are not retained unless payment later covers that period. Recheck access after confirmed recovery.
+Email the sponsor once when a monthly renewal becomes overdue. If it is still unpaid 14 days after confirmed mail handoff, automatically request cancellation. An unresolved refund pauses further collection and requires staff review. Preserve existing recognition and paid history. A new sponsorship for the same cat must wait until the paid term ends. Review any payment arriving at least one full period late before booking it. Keep active access for seven days from the first failure for that billing period. Duplicate events and retries do not restart the clock. If unresolved, apply the expired access rule. Posts from an unpaid grace period are not retained unless payment later covers that period. Recheck access after confirmed recovery.
 
 ### Payment provider validation
 

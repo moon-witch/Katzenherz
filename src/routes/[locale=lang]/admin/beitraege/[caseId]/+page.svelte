@@ -62,6 +62,18 @@
             <button name="retry" value="stop">Erneut anfordern</button>
           </form>{/if}{/if}
     {/if}
+    {#if data.overdue}
+      <p>Zahlungserinnerung · {states[data.overdue.state]}</p>
+      {#if data.overdue.cancel_at && !data.item.paused}<p>
+          Automatische Kündigung bei ausbleibender Zahlung am {when(
+            data.locale,
+            data.overdue.cancel_at,
+          )}
+        </p>
+      {:else if ['failed', 'uncertain', 'suppressed'].includes(data.overdue.state)}<p role="alert">
+          Versand prüfen. Ohne Versandbestätigung erfolgt keine automatische Kündigung.
+        </p>{/if}
+    {/if}
     {#if data.reminders.length}
       <section>
         <h2>Vorabhinweise</h2>

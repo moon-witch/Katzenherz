@@ -150,7 +150,15 @@ test('D3 D4 checkout, owner-only pending return and independent cancellation', a
     })
     await sql`update mandates set anchor=now()-interval '1 month 2 days',due=now()-interval '1 day' where contract=${id}`
     provider(id, 'failed')
+    for (let i = 0; i < 2; i++)
+      execFileSync('pnpm', ['worker', '--drain'], { env: { ...process.env, ORIGIN: origin } })
+    expect(
+      await sql`select from overdue_notices where contract=${id} and cancel_at-sent_at=interval '336 hours'`,
+    ).toHaveLength(1)
+    const overdue = await onlyReminder(email, id, 'Zahlung prüfen')
+    expect(overdue).toContain('14 Tagen')
     await page.reload()
+    await expect(page.getByText(/Bei ausbleibender Zahlung/)).toBeVisible()
     await page.locator('section .action').click()
     await expect(page.getByText(/Weitere Versuche/)).toBeVisible()
     await inspectLayout(page, 'recovery')

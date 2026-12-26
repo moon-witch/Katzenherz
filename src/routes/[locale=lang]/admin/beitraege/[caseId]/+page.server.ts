@@ -44,11 +44,15 @@ export const load: PageServerLoad = async ({ locals, params }) => {
   const reminders = await sql<{ id: string; due: string; created: string; state: string }[]>`
     select id,"renewalDue" due,created,state from notices
     where target=${item.id} and purpose='renewal' order by "renewalDue" desc`
+  const [overdue] = await sql<
+    { state: string; cancel_at: string | null }[]
+  >`select state,cancel_at from overdue_notices where contract=${item.id}`
   const resolutions = await sql<
     { id: string; created: string; reason: string }[]
   >`select id,created,reason from payment_resolutions where contract=${item.id} order by created desc`
   return {
     item,
+    overdue,
     resolutions: Array.from(resolutions),
     events: Array.from(events),
     reminders: Array.from(reminders),

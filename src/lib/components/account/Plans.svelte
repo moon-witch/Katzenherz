@@ -68,7 +68,22 @@
   <section class="paper" data-contract={plan.id}>
     <h2>{plan.name ?? messages[data.locale].colony} · {plan.location}</h2>
     <p>{plan.method} · {money(data.locale, plan.current)} {directCopy(data.locale).month}</p>
-    {#if plan.state === 'active' && plan.current !== plan.upcoming}<p>
+    {#if plan.paused && plan.state === 'active'}<p>
+        {data.locale === 'en'
+          ? 'Collection paused for review'
+          : data.locale === 'el'
+            ? 'Η χρέωση έχει παγώσει για έλεγχο'
+            : 'Einzug zur Prüfung pausiert'}
+      </p>
+    {:else if plan.cancelAt}<p>
+        {data.locale === 'en'
+          ? 'Ends if unpaid'
+          : data.locale === 'el'
+            ? 'Λήξη αν δεν πληρωθεί'
+            : 'Bei ausbleibender Zahlung endet die Patenschaft am'}
+        {when(data.locale, plan.cancelAt)}
+      </p>
+    {:else if plan.state === 'active' && plan.current !== plan.upcoming}<p>
         <strong>{copy.next} · {money(data.locale, plan.upcoming)}</strong>
       </p>{/if}
     {#if plan.editable}

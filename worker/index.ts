@@ -3,7 +3,7 @@ import { pull } from '../src/lib/server/imports/instagramLive'
 import { storage } from '../src/lib/server/media/storage'
 import { webConfig } from '../src/lib/server/config'
 import { writeFile } from 'node:fs/promises'
-import { scheduleRenewals } from '../src/lib/server/payments/renewals'
+import { scheduleOverdue, scheduleRenewals } from '../src/lib/server/payments/renewals'
 import { processVideo } from './video'
 import { requestCancellation } from '../src/lib/server/payments/payments'
 import { sendInvitation } from '../src/lib/server/payments/gifts'
@@ -41,6 +41,7 @@ try {
     if (Date.now() >= nextCheck) {
       await expireTransfers(sql).catch(() => console.warn('Staged upload cleanup deferred'))
       await scheduleChecks(sql)
+      await scheduleOverdue(sql)
       await scheduleRenewals(sql, config.KH_RENEWAL_LEAD_HOURS)
       if (process.env.KH_STAGE === 'staging')
         await writeFile('/tmp/kh-heartbeat', String(Date.now()))

@@ -17,6 +17,7 @@ function german(swiss: boolean) {
       'Kann ich monatlich kündigen?',
       'Ja. Du kannst deine Patenschaft jederzeit in deinem Account kündigen. Sie läuft bis zum Ende des bereits bezahlten Zeitraums. Danach buchen wir nichts mehr ab.',
       'Deine persönlichen Nachrichten und die Beiträge aus deiner Patenschaft bleiben im Mitgliederbereich erhalten. Wenn du dieselbe Katze später wieder unterstützt, kannst du auch nachlesen, was du in der Zwischenzeit verpasst hast. Solange deine Patenschaft läuft, kommen neue Nachrichten und Fotos dazu.',
+      'Ist dein Monatsbeitrag überfällig, erinnern wir dich einmal per E-Mail. Bleibt die Zahlung offen, endet die Patenschaft automatisch 14 Tage nach dieser E-Mail.',
     ],
     guest: [
       'Kann ich auch ohne Account spenden?',
@@ -59,6 +60,7 @@ export const helpFaq: Record<Locale, ReturnType<typeof german>> = {
       'Can I cancel each month?',
       'Yes. Cancel anytime in your account. Your sponsorship continues until the end of the month you’ve paid for. We won’t charge you again.',
       'Your personal messages and posts from your sponsorship stay in your members’ area. If you sponsor the same cat again, you can catch up on posts you missed and get new photos and updates while you’re a sponsor.',
+      'If your monthly payment is overdue, we send one email reminder. If it remains unpaid, the sponsorship ends automatically 14 days after that email.',
     ],
     guest: [
       'Can I donate without an account?',
@@ -96,6 +98,7 @@ export const helpFaq: Record<Locale, ReturnType<typeof german>> = {
       'Μπορώ να διακόψω την αναδοχή κάθε μήνα;',
       'Ναι. Μπορείς να ακυρώσεις την αναδοχή όποτε θέλεις από τον λογαριασμό σου. Ισχύει μέχρι το τέλος του μήνα που έχεις πληρώσει. Μετά δεν θα χρεωθείς ξανά.',
       'Τα προσωπικά σου μηνύματα και οι αναρτήσεις της περιόδου αναδοχής παραμένουν στον χώρο μελών. Αν στηρίξεις ξανά την ίδια γάτα, θα δεις και όσα έχασες στο μεταξύ. Όσο διαρκεί η αναδοχή σου, θα λαμβάνεις νέες φωτογραφίες και ενημερώσεις.',
+      'Αν καθυστερήσει η πληρωμή σου, στέλνουμε μία υπενθύμιση μέσω email. Αν δεν πληρωθεί, η αναδοχή λήγει αυτόματα 14 ημέρες μετά το email.',
     ],
     guest: [
       'Μπορώ να κάνω δωρεά χωρίς λογαριασμό;',

@@ -218,7 +218,17 @@ export async function reconcile(db: Sql, event: string, secret?: string) {
           m.state === 'active' &&
           m.period + 1 === e.period &&
           new Date(e.occurred) >= new Date(m.due)
+    const paused = !!m && (await tx`select from collection_holds where contract=${o.id}`).length > 0
+    const late =
+      validPeriod &&
+      !!m &&
+      e.period > 0 &&
+      (
+        await tx`select ${e.occurred}::timestamptz >= ((${m.anchor}::timestamptz at time zone 'Europe/Zurich')+make_interval(months=>${e.period + 1})) at time zone 'Europe/Zurich' as late`
+      )[0].late
     const eligible =
+      !paused &&
+      !late &&
       e.kind !== 'refund' &&
       matches &&
       expected === e.amount &&
@@ -239,7 +249,7 @@ export async function reconcile(db: Sql, event: string, secret?: string) {
         await tx`update payment_orders set status='failed' where id=${o.id}`
         await tx`delete from sponsor_names where pending=${o.id}`
       } else if (eligible) {
-        await tx`update mandates set failure=coalesce(failure,${e.occurred}) where contract=${o.id}`
+        await tx`update mandates set failure=least(failure,${e.occurred}) where contract=${o.id}`
         await enqueue(tx, o.payer, 'failure', o.id, 'failure:' + o.id + ':' + e.period)
       }
       return finish('failed')
@@ -271,9 +281,20 @@ export async function reconcile(db: Sql, event: string, secret?: string) {
     if (!accepted) {
       if (o.status === 'pending')
         await tx`update payment_orders set status='review' where id=${o.id}`
-      return finish(!matches || e.amount !== expected ? 'mismatch' : 'late-or-unexpected', true)
+      return finish(
+        !matches || e.amount !== expected
+          ? 'mismatch'
+          : paused
+            ? 'on-hold'
+            : late
+              ? 'late-period'
+              : 'late-or-unexpected',
+        true,
+      )
     }
     if (refund) {
+      if (m)
+        await tx`update notices set state='suppressed' where target=${o.id} and purpose='renewal' and state='queued'`
       if ((!o.animal || gift) && balance.net === e.amount)
         await tx`update payment_orders set status='refunded' where id=${o.id}`
       return finish('refund', !!o.animal || e.amount !== o.rappen)
@@ -283,6 +304,8 @@ export async function reconcile(db: Sql, event: string, secret?: string) {
       await issue(tx, o.id, secret)
       await enqueue(tx, o.payer, 'receipt', o.id, 'receipt:' + entry.id)
     } else if (o.animal) {
+      if (m)
+        await tx`update notices set state='suppressed' where target=${o.id} and purpose='failure' and state='queued'`
       if (e.amount >= recognition)
         await tx`update sponsor_names set pending=null where pending=${o.id} and person=${o.payer} and animal=${o.animal}`
       const anchor = m?.anchor ?? e.occurred

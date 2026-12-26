@@ -17,14 +17,16 @@ export async function verifySuppression(sql: Sql, id: string) {
   expect(await sql`select from notices where id=${id} and state='suppressed'`).toHaveLength(1)
 }
 
-export async function onlyReminder(email: string, contract: string) {
+export async function onlyReminder(
+  email: string,
+  contract: string,
+  subject = 'Nächste monatliche Zahlung',
+) {
   const api = 'http://127.0.0.1:58025/api/v1/'
   const result = await (
     await fetch(api + 'search?query=' + encodeURIComponent('to:' + email))
   ).json()
-  const reminders = result.messages.filter(
-    (m: { Subject: string }) => m.Subject === 'Nächste monatliche Zahlung',
-  )
+  const reminders = result.messages.filter((m: { Subject: string }) => m.Subject === subject)
   expect(reminders).toHaveLength(1)
   const mail = await (await fetch(api + 'message/' + reminders[0].ID)).json()
   expect(mail.Text).toContain('#' + contract.slice(-8))

@@ -32,10 +32,10 @@ export async function deliver(sql: Sql, operation: string) {
   const message = await sql.begin(async (tx) => {
     // Serialize the queued-to-sending decision with stops and renewals.
     await tx`select from mandates m join notices n on m.contract=n.target
-      where n.id=${id} and n.purpose='renewal' and n.state='queued' for update of m`
+      where n.id=${id} and n.purpose in ('renewal','failure') and n.state='queued' for update of m`
     const [row] =
       await tx`select n.state,n.purpose,n.target,n."renewalDue",o.method,coalesce(m."nextAmount",o.rappen) rappen,u.email,coalesce(p.locale,q.locale,o.locale,'de') as lang,
-    u."emailVerified" and case n.purpose
+    u."emailVerified" and (n.purpose not in ('failure','renewal') or not exists(select from collection_holds where contract=n.target)) and case n.purpose
     when 'update' then may_read_update(u.id,s) and has_access(u.id,s.animal,null,now()) and not a.memorial
       and coalesce(case when s.recipient is null then p.shared else p.personal end,true)
     when 'answer' then q.asker=u.id and coalesce(p.answers,true) and not cat.memorial
@@ -44,7 +44,7 @@ export async function deliver(sql: Sql, operation: string) {
       and m.due=n."renewalDue" and m.due>clock_timestamp() and not sponsored.memorial
       and not exists(select from payment_events e where e.intent=o.id
         and e.processed is null and e.kind in ('cancelled','revoked'))
-    when 'failure' then m.failure is not null and m.state='active' and n.operation='failure:'||o.id||':'||(m.period+1)
+    when 'failure' then not sponsored.memorial and m.failure is not null and m.state='active' and n.operation='failure:'||o.id||':'||(m.period+1)
     else false end as allowed
     from notices n join users u on n.recipient=u.id
     left join preferences p on p.member=u.id
@@ -56,9 +56,10 @@ export async function deliver(sql: Sql, operation: string) {
     left join payment_orders o on o.id=n.target and o.payer=u.id
     left join animals sponsored on sponsored.id=o.animal
     left join mandates m on m.contract=o.id where n.id=${id} for update of n`
-    if (row?.state === 'sending') await tx`update notices set state='uncertain' where id=${id}`
+    if (row?.state === 'sending')
+      await tx`update notices set state='uncertain' where id=${id} and (sending_at is null or sending_at < now()-interval '45 seconds')`
     if (row?.state !== 'queued') return
-    if (row.allowed && (row.purpose === 'answer' || row.purpose === 'renewal')) {
+    if (row.allowed && ['answer', 'renewal', 'failure'].includes(row.purpose)) {
       const origin = new URL(process.env.ORIGIN ?? '')
       row.link =
         origin.origin +
@@ -67,13 +68,25 @@ export async function deliver(sql: Sql, operation: string) {
         '/mein-bereich/' +
         (row.purpose === 'answer' ? 'antwort/' + row.target : 'zahlungen')
     }
-    await tx`update notices set state=${row.allowed ? 'sending' : 'suppressed'} where id=${id}`
+    if (row.purpose === 'renewal' && row.allowed)
+      await tx`update notices set quoted_amount=${row.rappen} where id=${id}`
+    await tx`update notices set sending_at=case when purpose in ('renewal','failure') then clock_timestamp() end,state=${row.allowed ? 'sending' : 'suppressed'} where id=${id}`
     if (row.allowed) return row
   })
   if (!message) return
   const lang = message.lang === 'en' ? 'en' : message.lang === 'el' ? 'el' : 'de'
   const subject = copy[lang][message.purpose as keyof typeof copy.de]
   const lines = ['KatzenHerz · ' + subject]
+  if (message.purpose === 'failure') {
+    lines.push(
+      {
+        de: 'Dein Monatsbeitrag ist noch offen. Bitte prüfe die Zahlung in deinem Mitgliederbereich. Bleibt sie offen, endet deine Patenschaft automatisch in 14 Tagen. Du erhältst keine weitere Zahlungserinnerung.',
+        en: 'Your monthly payment is overdue. Please check the payment in your account. If it remains unpaid, your sponsorship will end automatically in 14 days. This is the only overdue reminder.',
+        el: 'Η μηνιαία πληρωμή σου εκκρεμεί. Έλεγξέ τη στον λογαριασμό σου. Αν δεν πληρωθεί, η αναδοχή θα λήξει αυτόματα σε 14 ημέρες. Αυτή είναι η μοναδική υπενθύμιση.',
+      }[lang],
+      message.method + ' · #' + message.target.slice(-8),
+    )
+  }
   if (message.purpose === 'renewal') {
     const locale = message.lang === 'de-CH' ? 'de-CH' : lang
     const amount = new Intl.NumberFormat(locale, {
@@ -118,5 +131,5 @@ export async function deliver(sql: Sql, operation: string) {
       state = 'failed'
     // Leave ambiguous submissions for operator review.
   }
-  await sql`update notices set state=${state} where id=${id} and state='sending'`
+  await sql`update notices set state=${state},sent_at=case when purpose in ('renewal','failure') and ${state}='accepted' then clock_timestamp() end where id=${id} and state='sending'`
 }
