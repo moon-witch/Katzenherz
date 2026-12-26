@@ -766,3 +766,11 @@ All 70 integration tests and 55 unit tests, lint, types and build passed. Across
 The association approved an email and on-screen confirmation for both groups. Migration 0046 stores the guest address against the order without making an account. A guest checkout now requires a valid address. A repeat request cannot change its destination. Verified members use their account address. The existing owner-only payment result page shows settlement. One transactional notice per accepted ledger entry covers general and campaign donations. An annual certificate is separate. Older anonymous orders without a destination cannot be emailed retrospectively.
 
 Applied locally. All 72 integration tests and 55 unit tests, types, lint, build and the 1,081 ms restore drill passed. Ten Chromium and WebKit payment and beneficiary checks passed, including an actual guest confirmation in isolated Mailpit. No live mail was sent.
+
+### 01 and 09 · Verified source archive and clean reset
+
+On 26 December all 149 URLs from the current public sitemaps matched the 20 December archive after URL normalization. Checked the ZIP for corruption and verified 1,973 asset sizes and digests. The baseline pins revision 00f35d3, contains 2,000 files including the approved selections and preserves unreviewed sources outside the website. It does not assert byte-for-byte freshness of the live site.
+
+Coolify’s standalone kh-source-archive has no public domain. The local and server archive SHA-256 values matched before and after deployment urhrcp7scpdii3vymzjrtyls. The failed empty Compose probe was removed. The [staging recovery runbook](../ops/backup/README.md) covers the separate read-only restore job. No existing stage was reset.
+
+The local fresh database drill restored 143 profiles, 189 stories, five pages and zero payments and refused a repeat run. The two additional import drills preserved existing edits and skipped duplicate publications. Database and media recovery for real production changes, off-server retention, live rollout and compatible rollback remain separate gates.

@@ -6,11 +6,11 @@ if (options.some((option) => !['--assistant', '--login-relay'].includes(option) 
   throw Error('Invalid staging option')
 if (
   !/^[a-f0-9]{40}$/.test(revision) ||
-  !['bootstrap', 'migrate', 'run'].includes(mode) ||
+  !['bootstrap', 'migrate', 'run', 'restore'].includes(mode) ||
   ![image, network].every((s) => /^[a-z0-9]{24}$/.test(s))
 )
   throw Error(
-    'Use bootstrap, migrate or run followed by the build UUID and dependency service UUID and full commit',
+    'Use bootstrap, migrate, restore or run followed by the build UUID and dependency service UUID and full commit',
   )
 const origin = 'https://katzenherz-staging.moonwitch.art'
 const common = `    image: ${image}:${revision}
@@ -33,8 +33,17 @@ ${['STAGED', 'PRIVATE', 'PUBLIC']
   )
   .join('\n')}`
 const services =
-  mode !== 'run'
-    ? `  migrate:
+  mode === 'restore'
+    ? `  restore:
+${common}
+    command: ['node','ops/backup/reset-stage.mjs']
+    restart: 'no'
+    volumes:
+      - original:/archive:ro
+    environment:
+${settings}`
+    : mode !== 'run'
+      ? `  migrate:
 ${common}
     command: ['node', 'build/stage.mjs'${mode === 'bootstrap' ? ", '--fixtures'" : ''}]
     restart: 'no'
@@ -43,7 +52,7 @@ ${common}
       KH_STAGE: staging
       DATABASE_URL: \${MIGRATION_URL}
       KH_RUNTIME_PASSWORD: \${KH_RUNTIME_PASSWORD}`
-    : `  web:
+      : `  web:
 ${common}
     command: ['node', 'build/index.js']
     restart: unless-stopped
@@ -75,6 +84,7 @@ ${settings}
       retries: 4`
 console.log(`services:
 ${services}
+${mode === 'restore' ? 'volumes:\n  original:\n    external: true\n    name: kkmxkwlz3kmqhmqed89lhxgq-kh-original-v1' : ''}
 networks:
   ${network}:
     name: ${network}
