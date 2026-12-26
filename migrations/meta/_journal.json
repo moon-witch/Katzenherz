@@ -288,6 +288,13 @@
       "when": 1798238701574,
       "tag": "0040_monthly_choice",
       "breakpoints": true
+    },
+    {
+      "idx": 41,
+      "version": "7",
+      "when": 1798284740053,
+      "tag": "0041_sponsorship_evidence",
+      "breakpoints": true
     }
   ]
 }

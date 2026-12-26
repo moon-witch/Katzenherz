@@ -6,5 +6,5 @@ export function assertRevision(env: NodeJS.ProcessEnv) {
 export async function assertSchema(sql: Sql) {
   await sql`select a.summary, m."nextAmount", o.status, q.person, n.pending, d.switched
  from audit a cross join editorial_suggestions cross join mandates m cross join open_sponsorships o
- cross join qualified_sponsors q cross join sponsor_names n cross join direct_sponsorships d limit 0`
+ cross join qualified_sponsors q cross join sponsor_names n cross join direct_sponsorships d cross join sponsorship_records cross join contribution_terms limit 0`
 }

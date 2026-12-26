@@ -506,15 +506,42 @@ test('L1 baseline: restart within already paid term', async () => {
     await sql`select from coverage c join payment_orders o on o.id=c.contract where o.payer=${user} and c.starts<=now() and c.ends>now()`,
   ).toHaveLength(2)
 })
-test('D1 baseline: repeated entry across coverage periods', async () => {
+test('D1 only matching paid evidence can cover a period', async () => {
   const { id } = await monthlyFixture()
   await expect(
-    sql.begin(async (tx) => {
-      const result =
-        await tx`insert into coverage(contract,period,entry,starts,ends) select contract,period+1,entry,starts,ends from coverage where contract=${id} returning period`
-      if (result.length === 1) throw Error('diagnostic rolled back')
-    }),
-  ).rejects.toThrow('diagnostic rolled back')
+    sql`insert into coverage(contract,period,entry,starts,ends) select contract,period+1,entry,starts,ends from coverage where contract=${id}`,
+  ).rejects.toMatchObject({ code: '23505' })
+  await expect(sql`update coverage set period=2 where contract=${id}`).rejects.toMatchObject({
+    code: '23503',
+  })
+  await expect(sql`update ledger set accepted=false where intent=${id}`).rejects.toThrow(
+    'compensating',
+  )
+  await sql`update mandates set "nextAmount"=2700 where contract=${id}`
+  expect(
+    Array.from(
+      await sql`select effective_period,amount from contribution_terms where contract=${id} order by version`,
+    ),
+  ).toEqual([
+    { effective_period: 0, amount: 1500 },
+    { effective_period: 1, amount: 2700 },
+  ])
+})
+test('D2 direct switches require matching donor and coverage', async () => {
+  const { id, user } = await monthlyFixture(),
+    donor = uuid()
+  await sql`insert into direct_donors(id,email,name,language,address,phone,history,member,accepted,delivery) values(${donor},${user + '@example.test'},'Example','de','','','[]',${user},now(),'accepted')`
+  await sql`insert into direct_sponsorships(donor,animal,amount,starts) values(${donor},${animal},1500,current_date-10)`
+  const wrong = await legacyOrder(await member()),
+    pending = await legacyOrder(user)
+  for (const target of [wrong, pending, null])
+    await expect(
+      sql`update direct_sponsorships set online=${target},switched=now() where donor=${donor}`,
+    ).rejects.toMatchObject({ code: '23514' })
+  await sql`update direct_sponsorships set online=${id},switched=now() where donor=${donor}`
+  expect(
+    await sql`select from sponsorship_records r join direct_sponsorships s using(relationship) where s.donor=${donor} and r.kind='monthly'`,
+  ).toHaveLength(1)
 })
 test('E1 baseline: earlier failure arrives second', async () => {
   const { id, user } = await monthlyFixture()

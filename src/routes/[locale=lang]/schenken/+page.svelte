@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { giftPrice } from '$lib/donations/gifts'
   import { journey } from '$lib/journey'
   import { gifts } from '$lib/donations/gifts'
   import GiftCard from '$lib/components/giving/GiftCard.svelte'
@@ -41,7 +42,8 @@
       >
       <label
         >{t.term}<select name="months" bind:value={months}
-          >{#each [3, 6, 12] as n (n)}<option value={n}>{n} {t.months} · CHF {n * 15}</option
+          >{#each [3, 6, 12] as n (n)}<option value={n}
+              >{n} {t.months} · CHF {giftPrice(n) / 100}</option
             >{/each}</select
         ></label
       >
@@ -73,11 +75,11 @@
         >{g.method}<select name="method"><option>PayPal</option><option>TWINT</option></select
         ></label
       >
-      <input type="hidden" name="rappen" value={months * 1500} />
+      <input type="hidden" name="rappen" value={giftPrice(months)} />
       <label class="choice"
         ><input name="consent" type="checkbox" required />{t.once} · {money(
           data.locale,
-          months * 1500,
+          giftPrice(months),
         )}</label
       >
       {#if data.simulation}<button>{g.submit} →</button>{:else}<strong

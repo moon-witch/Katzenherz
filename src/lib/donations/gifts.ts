@@ -128,3 +128,9 @@ export function dates(locale: Locale, start: string, months: number) {
   const fmt = new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeZone: 'UTC' })
   return fmt.format(from) + ' – ' + fmt.format(last)
 }
+
+// Gift offers have their own price schedule. A paid order retains its quoted price.
+export const giftPrices = { 3: 4500, 6: 9000, 12: 18000 } as const
+export function giftPrice(months: number) {
+  return Object.hasOwn(giftPrices, months) ? giftPrices[months as keyof typeof giftPrices] : 0
+}

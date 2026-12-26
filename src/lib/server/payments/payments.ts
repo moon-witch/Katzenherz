@@ -1,3 +1,4 @@
+import { giftPrice } from '../../donations/gifts'
 import { recognition, validName } from '../../contribution'
 import { credit } from './sponsorship'
 import { giftInput, issue } from './gifts'
@@ -41,7 +42,7 @@ export async function checkout(db: Sql, payer: string | null, input: unknown) {
   const v = request.parse(input)
   if (
     v.gift &&
-    (!v.animal || v.rappen !== v.gift.months * 1500 || !['PayPal', 'TWINT'].includes(v.method))
+    (!v.animal || v.rappen !== giftPrice(v.gift.months) || !['PayPal', 'TWINT'].includes(v.method))
   )
     throw new PaymentConflict()
   if (v.display && (!v.animal || v.gift || v.rappen < recognition)) throw new PaymentConflict()
@@ -211,7 +212,7 @@ export async function reconcile(db: Sql, event: string, secret?: string) {
       validPeriod &&
       (!gift ||
         !!(
-          await tx`select from gifts where contract=${o.id} and months*1500=${e.amount} and "endDay">(now() at time zone 'Europe/Zurich')::date`
+          await tx`select from gifts where contract=${o.id} and "endDay">(now() at time zone 'Europe/Zurich')::date`
         )[0]) &&
       (await available(
         tx,
@@ -270,14 +271,14 @@ export async function reconcile(db: Sql, event: string, secret?: string) {
     } else if (o.animal) {
       if (e.amount >= recognition)
         await tx`update sponsor_names set pending=null where pending=${o.id} and person=${o.payer} and animal=${o.animal}`
-      if (!m)
-        await tx`update direct_sponsorships set switched=now() where online=${o.id} and switched is null`
       const anchor = m?.anchor ?? e.occurred
       const [period] =
         await tx`select ((${anchor}::timestamptz at time zone 'Europe/Zurich')+make_interval(months=>${e.period + 1})) at time zone 'Europe/Zurich' as due`
       await tx`insert into mandates(contract,state,anchor,due,period) values(${o.id},'active',${anchor},${period.due},${e.period})
  on conflict(contract) do update set due=excluded.due,period=excluded.period,failure=null`
       await tx`insert into coverage(contract,period,entry,starts,ends) values(${o.id},${e.period},${entry.id},${m?.due ?? anchor},${period.due})`
+      if (!m)
+        await tx`update direct_sponsorships set switched=${e.occurred} where online=${o.id} and switched is null`
       await enqueue(tx, o.payer, 'receipt', o.id, 'receipt:' + entry.id)
     }
     return finish('paid')

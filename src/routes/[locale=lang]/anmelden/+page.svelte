@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { giftPrice } from '$lib/donations/gifts'
   import { confirmAction } from '$lib/navigation/confirmAction'
   import { journey } from '$lib/journey'
   import { gallery } from '$lib/i18n'
@@ -93,8 +94,9 @@
       </p>{:else if data.intent === 'gift'}<p>
         {copy.gift}
         {#if data.months}{data.months}
-          {gifts[data.locale].months} · CHF {Number(data.months) * 15}. {gifts[data.locale]
-            .once}{:else}{j.terms}{/if}
+          {gifts[data.locale].months} · CHF {giftPrice(Number(data.months)) / 100}. {gifts[
+            data.locale
+          ].once}{:else}{j.terms}{/if}
         {j.free}
       </p>{:else if data.intent === 'claim'}<p>{gifts[data.locale].notice}</p>{/if}
     {#if data.pending || data.member || data.editor}

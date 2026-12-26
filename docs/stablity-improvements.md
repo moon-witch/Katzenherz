@@ -689,3 +689,9 @@ Still required before live release under R10 and T4 are a timed restore from ind
 ### Confirmed policy changes
 
 Wait for the paid term to end before a new recurring charge. Hold settlements at least one full period late for review. A monthly refund pauses collection for staff review and preserves paid history and recognition. Send one overdue email per missed renewal and cancel if still unpaid two weeks after sending. Preserve the existing seven-day shared timeline grace period.
+
+### 02 · Sponsorship identity and paid evidence
+
+Migration 0041 adds a shared sponsorship view, preserves a direct relationship ID through a confirmed switch and records effective monthly terms. The upgrade rejects mismatched historical coverage and switch evidence. New coverage must match an accepted positive CHF entry by contract and period. Gift prices are independent from monthly offers and settlement uses the original quote. Backfilled terms reflect paid amounts and the known upcoming choice. Earlier unsaved edits cannot be reconstructed.
+
+D1 and D2 now have permanent negative and positive checks. The populated 0040 upgrade, restore and re-upgrade passed in 899 ms. All 55 integration tests, 54 unit tests, lint and type checks passed. The upcoming lifecycle slices will consume the new views.
