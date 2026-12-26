@@ -796,3 +796,11 @@ A received gift offers a separate monthly checkout after the last covered Zurich
 Migration 0047 keeps previous bank sponsorship terms, normalizes accepted donor history and stores new transfer evidence by unique reference. Corrections supersede an entry without deleting it. Editors can correct name, address and phone, end or pause an arrangement on a specific day, restart after a gap and record changed amounts. The verified login identity stays locked. Contact updates and evidence changes require a current version and editor authorization. No maintenance operation authorizes online collection.
 
 All 73 integration checks passed including a gap, preserved messages, duplicate reference, correction and subsequent online switch. The donor browser journey, build, types, lint, 57 unit tests and populated recovery drill passed. Applied 0047 locally.
+
+### P1 08c · Annual review
+
+Migration 0048 and Beiträge → Jahresabschluss group signed accepted CHF entries by recipient and Zurich payment year. Gifts credit the buyer. Current linked transfer evidence counts once. Review pending imports separately. Resolve open cases, changed recipients and cross-year refunds manually. Verify guest identity and suspected duplicate transfers against source documents.
+
+Set KH_STATEMENT_APPROVER to Pascale’s editor user UUID in Coolify only after approving the email text and checking a dry run. Without it the review stays read-only. Closed years require individual sign-off. The worker rechecks evidence, records SMTP acceptance separately from ambiguous or rejected submissions and suppresses automatic retries. Check mail logs for exceptions. Compare prior approvals with corrected totals including rows that disappeared entirely. No live mail issued.
+
+74 integration and 57 unit checks passed, including a simulated buyer, guest, transfer, partial refunds, year boundary, concurrent evidence changes and repeat delivery. Type, lint and populated upgrade/restore passed. Live verification and policy sign-off remain open.

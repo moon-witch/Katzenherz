@@ -9,6 +9,7 @@ import { processVideo } from './video'
 import { requestCancellation } from '../src/lib/server/payments/payments'
 import { sendInvitation } from '../src/lib/server/payments/gifts'
 import { report, scheduleChecks, syncJournal } from '../src/lib/server/payments/settlements'
+import { deliverAnnual } from '../src/lib/server/supporters/annual'
 import { deliver } from '../src/lib/server/supporters/delivery'
 import postgres from 'postgres'
 import { setTimeout as delay } from 'node:timers/promises'
@@ -41,6 +42,7 @@ const handle: Handler = async (kind, key, signal) => {
   if (kind === 'invite') return sendInvitation(sql, key)
   if (kind === 'sync') return void (await syncJournal(sql))
   if (kind === 'settle') return report(sql)
+  if (kind === 'statement') return deliverAnnual(sql, key)
   if (kind === 'notice') return deliver(sql, key)
   if (kind !== 'probe') throw Error('Unsupported job')
 }

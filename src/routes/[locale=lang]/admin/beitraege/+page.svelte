@@ -11,6 +11,7 @@
 <div class="finance">
   <h1>Beiträge &amp; <em>Zahlungen</em></h1>
   <a href={data.prefix + '/admin/uebernahme'}>Bestehende Spender einladen →</a>
+  <a href={data.prefix + '/admin/beitraege/jahresabschluss'}>Jahresabschluss →</a>
   <p>Lokale Simulation · Nur Redaktion</p>
   {#snippet daily(day: string, choose: (date: string) => void)}
     <section class="reconciliation" aria-label="Tagesabgleich">
