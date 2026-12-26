@@ -68,6 +68,10 @@ Run `sh ops/checks/candidate.sh` from a clean checkout after local setup. Check 
 
 Codex generated the private synthetic retention and exception report in `.local/pilot-synthetic.json`. The [handover record](pilot-handover.md) covers the weekly Zurich reporting period, confirmation cohorts, readable updates, outstanding work and operator actions. Visit and staff-effort tallies are optional manual inputs. No tracking or purge was enabled. Type checks, lint, 72 units and 98 integrations passed. A delayed invitation retained its original date, resumed mail delivered only a new notice, private updates counted only for their intended recipient and corrected statements required fresh evidence. The 049a3cb browser suite also exercised quota exhaustion, offline drafts and revoked access. These are synthetic rehearsals. Owner sign-off and physical device checks remain open.
 
+### P0.0 follow-up · Hosted editor check · 26 December
+
+Codex ran `sh ops/checks/candidate.sh` on 97db126. All local steps passed, including 72 units, 98 integrations, 80 browser cases and a 1.214 second recovery. See `.local/candidate/97db1264bad469c3c37e191249bc81e676d26b36/20261226T153729Z`. Only the horizontally scrollable news topics at 320 and 390 were flagged. The verified archive digest was 46f1870519f8508e1d5569304a56459fd8a6cddf0829eb2315e09e3cd9043931. A separate Docker drill verified all 56 migrations, repeat migration and rollback to faec6dd. The drain probe rejected an exhausted job and the combined live configuration parsed without activation. [Run 51969295169](https://github.com/moon-witch/Katzenherz/actions/runs/51969295169) matched the dependency inventory but found two nested elements sharing a CSS class. The workspace assertion now requires the translation heading in the named Kai region. All six workspace checks passed in an isolated rerun.
+
 ## Work that needs the inputs above
 
 | Order | Implementation and verification I can do after access | Required acceptance |

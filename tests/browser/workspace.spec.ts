@@ -293,7 +293,12 @@ test('workspace', async ({ page, browserName }) => {
   await expect(page).toHaveURL(/\/admin\?assistant=1$/)
   await expect(page.locator('#assistant')).toBeVisible()
   await page.goto('/admin/werkstatt/sprachen?assistant=1')
-  await expect(page.locator('#assistant .work')).toBeVisible()
+  await expect(
+    page
+      .locator('#assistant')
+      .getByRole('region', { name: 'Aufgabe in Kai' })
+      .getByRole('heading', { name: 'Übersetzungen prüfen', exact: true }),
+  ).toBeVisible()
   await page.goto('/de/admin')
   await inspectLayout(page, 'admin')
   await capture('admin')
