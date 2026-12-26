@@ -762,3 +762,35 @@ test('overdue email waits for pending evidence and reuses only an unsent job', a
   await deliver(sql, operation)
   expect(smtp).toHaveBeenCalledTimes(1)
 })
+test('incremental Zurich settlements agree with full verification after late evidence', async () => {
+  const { report } = await import('../../src/lib/server/payments/settlements')
+  const { recordSimulation } = await import('../../src/lib/server/payments/journal')
+  const reference = uuid(),
+    externalId = uuid()
+  for (const provider of ['PayPal', 'TWINT']) {
+    const intent = await legacyOrder(await member(), provider)
+    const data = { provider, externalId, intent, reference, amount: 1500, period: 0, kind: 'paid' }
+    const [a, b] = await Promise.all([recordSimulation(sql, data), recordSimulation(sql, data)])
+    expect(a).toBe(b)
+    await expect(recordSimulation(sql, { ...data, amount: 1600 })).rejects.toThrow('Conflicting')
+    await reconcile(sql, a)
+  }
+  expect(await sql`select from ledger where reference=${reference} and accepted`).toHaveLength(2)
+  const id = await legacyOrder(await member())
+  await event(id, 'paid', 0, '2016-01-02T23:30Z')
+  await report(sql, undefined, true)
+  const read = async () =>
+    Array.from(
+      await sql`select day::text,provider,booked,issues from settlement_reports order by day`,
+    )
+  const [before] = await sql`select checked::text from settlement_reports where day='2016-01-03'`
+  await event(id, 'refund', 0, '2016-01-03T23:30Z')
+  await report(sql)
+  const incremental = await read()
+  expect(incremental.find((r) => r.day === '2016-01-04')?.booked).toBe('-1500')
+  expect(
+    (await sql`select checked::text from settlement_reports where day='2016-01-03'`)[0],
+  ).toEqual(before)
+  await report(sql, undefined, true)
+  expect(await read()).toEqual(incremental)
+})

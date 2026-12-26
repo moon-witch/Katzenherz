@@ -860,3 +860,9 @@ Extended the direct donor test through annual review at 390, 820 and 1440 pixels
 The complete local browser run passed 78 of 80 checks. Chromium and WebKit both identified the old URL-derived archive fixture. Updated the fixture to set archive membership explicitly and verified an undated archived article omits datePublished, then uses a supplied original date with a changed source URL. Both targeted reruns passed. The expanded annual review journey also passed separately. All 80 scenarios now have passing local evidence across the main run and reruns. This is emulation with synthetic data and isolated delivery.
 
 Keep live backups inactive until cutover. Still required for launch are the curated production manifest, provider sandbox and approved mail configuration, operator assignments, physical handover, live volume verification and separate release approval. Independent off-server storage remains a post-launch action.
+
+### P2 12a · S1 and A1
+
+Migration 0054 records changes to event, ledger and case evidence transactionally. The first run and weekly verification rebuild all dates. Other runs process affected Zurich dates and yesterday, preserving untouched check times. New simulator events use provider, account and external identity for replay, separate from the common internal UUID and business reference. Historical receipt times stay unknown. Both local payment methods can reuse an external ID without sharing a booking. Keep real adapters disabled pending provider-specific certification.
+
+A late refund matched the full rebuild across all report rows. Conflicting replay failed, identical concurrent deliveries returned one identity. Passed 83 integration and 58 unit tests, type, lint and populated upgrade/restore.

@@ -1,3 +1,4 @@
+import { recordSimulation } from './journal'
 import { enqueue } from '../supporters/notice'
 import { giftPrice } from '../../donations/gifts'
 import { recognition, validName } from '../../contribution'
@@ -158,10 +159,15 @@ export async function requestCancellation(sql: Sql, operation: string, outage?: 
       await tx`select id from payment_events where intent=${contract} and reference=${operation} and kind=${kind} and account='kh-local' and method=${m.method} and currency='CHF'`
     if (prior) return prior.id
     if (outage === m.method) throw Error('Local cancellation service unavailable')
-    const id = crypto.randomUUID()
-    await tx`insert into local_provider_events(id,reference,intent,method,account,currency,amount,kind,period,occurred) values
- (${id},${operation},${contract},${m.method},'kh-local','CHF',${m.rappen},${kind},${m.period},now())`
-    return id
+    return recordSimulation(tx, {
+      provider: m.method,
+      externalId: operation,
+      intent: contract,
+      reference: operation,
+      amount: m.rappen,
+      period: m.period,
+      kind,
+    })
   })
   if (event) await reconcile(sql, event)
 }

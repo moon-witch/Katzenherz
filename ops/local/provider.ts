@@ -1,3 +1,4 @@
+import { recordSimulation } from '../../src/lib/server/payments/journal'
 import { local } from './config'
 import postgres from 'postgres'
 import { z } from 'zod'
@@ -11,7 +12,7 @@ try {
   const [o] =
     await db`select o.*,m.period, m."nextAmount",l.amount as current from payment_orders o left join mandates m on m.contract=o.id left join coverage c on c.contract=o.id and c.period=m.period left join ledger l on l.id=c.entry where o.id=${z.uuid().parse(intent)}`
   if (!o) throw Error('Unknown local order')
-  const event = crypto.randomUUID()
+
   const period = ['refund', 'dispute', 'cancelled', 'revoked'].includes(kind)
     ? (o.period ?? 0)
     : (o.period ?? -1) + 1
@@ -22,8 +23,15 @@ try {
       ? ((kind === 'refund' ? o.current : o.nextAmount) ?? o.rappen) + (kind === 'mismatch' ? 1 : 0)
       : z.coerce.number().int().positive().max(2147483647).parse(partial)
   const ref = reference ?? [o.method, o.id, period, kind].join('-')
-  await db`insert into local_provider_events(id,reference,intent,method,account,currency,amount,kind,period,occurred) values
- (${event},${ref},${intent},${o.method},'kh-local','CHF',${amount},${['timeout', 'mismatch'].includes(kind) ? 'paid' : kind},${period},now())`
+  const event = await recordSimulation(db, {
+    provider: o.method,
+    externalId: crypto.randomUUID(),
+    intent,
+    reference: ref,
+    amount,
+    period,
+    kind: ['timeout', 'mismatch'].includes(kind) ? 'paid' : kind,
+  })
   console.log(
     'Local simulation',
     kind === 'timeout' ? 'awaiting reconciliation' : await reconcile(db, event),
