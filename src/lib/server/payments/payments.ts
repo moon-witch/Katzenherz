@@ -1,3 +1,4 @@
+import { enqueue } from '../supporters/notice'
 import { giftPrice } from '../../donations/gifts'
 import { recognition, validName } from '../../contribution'
 import { credit } from './sponsorship'
@@ -115,18 +116,6 @@ export async function checkout(db: Sql, payer: string | null, input: unknown) {
     }
     return String(intent.id)
   })
-}
-
-export async function enqueue(
-  tx: TransactionSql,
-  recipient: string,
-  purpose: string,
-  target: string,
-  operation: string,
-) {
-  const [notice] =
-    await tx`insert into notices(operation,recipient,purpose,target) values(${operation},${recipient},${purpose},${target}) on conflict do nothing returning id`
-  if (notice) await tx`insert into jobs(operation,kind) values(${'notice:' + notice.id},'notice')`
 }
 
 export async function cancel(

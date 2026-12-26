@@ -717,3 +717,9 @@ Migration 0044 tracks recognition revisions without keeping deleted display name
 Farewells include current invited and accepted bank-transfer sponsors exactly once, with separate manual contact instructions. Drafts, expired terms and completed switches are excluded. Recording a farewell closes ongoing direct access while preserving earlier posts.
 
 All 63 integration and 54 unit checks passed, together with lint and type checks. The expanded recovery drill compared individual entries, coverage intervals and open cases. A CHF 12.50 partial refund against CHF 50 left CHF 37.50 and a collection hold after both upgrades. The drill took 905 ms. Applied migrations through 0044 to the verified local development database. The complete browser run is in progress.
+
+### 06a · Worker startup and service boundaries
+
+The worker now validates the database, secret, media credentials, origin, renewal lead and isolated Mailpit destination before consuming jobs. Storage and multipart clients are constructed once. Migrations need only database configuration. Live delivery remains gated. Member navigation, transactional notices and sponsorship edits now have independent entry points. Form parsing and redirects stay in the route.
+
+All 63 integration and 54 unit checks passed, together with lint and types. The configuration test covers missing storage, an unsupported SMTP destination and valid local and staging configurations. The P0 browser run passed the workspace, direct donor and assistant groups and is continuing through the remaining journeys.

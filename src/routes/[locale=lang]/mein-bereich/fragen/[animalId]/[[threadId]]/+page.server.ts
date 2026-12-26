@@ -1,5 +1,5 @@
 import { error, fail, isHttpError, redirect } from '@sveltejs/kit'
-import { member } from '$lib/server/payments/giving'
+import { member } from '$lib/server/auth/member'
 import { ask, id, history, message, conversations } from '$lib/server/supporters/questions'
 import { limit } from '$lib/server/auth/editor'
 import type { Actions, PageServerLoad } from './$types'

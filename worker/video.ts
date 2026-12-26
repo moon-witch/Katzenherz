@@ -6,7 +6,6 @@ import { join } from 'node:path'
 import { promisify } from 'node:util'
 import type { Sql } from 'postgres'
 import { storage } from '../src/lib/server/media/storage'
-import { webConfig } from '../src/lib/server/config'
 
 async function convert(source: Buffer) {
   const cwd = await mkdtemp(join(tmpdir(), 'kh-video-'))
@@ -105,12 +104,12 @@ async function convert(source: Buffer) {
   }
 }
 
-export async function processVideo(sql: Sql, operation: string) {
+export async function processVideo(sql: Sql, operation: string, media: ReturnType<typeof storage>) {
   const video = operation.slice('video:'.length)
   const [row] =
     await sql`select "videoChecksum" as checksum from supporter_updates where video=${video} and playback is null and not rejected and published is null`
   if (!row) return
-  const media = storage(webConfig.parse(process.env))
+
   const source = Buffer.from(await media.videoSource(video))
   const result =
     createHash('sha256').update(source).digest('hex') === row.checksum

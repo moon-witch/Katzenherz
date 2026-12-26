@@ -1,7 +1,7 @@
 import { z } from 'zod'
 import { error, redirect, fail } from '@sveltejs/kit'
 import { claim, digest } from '$lib/server/payments/gifts'
-import { member } from '$lib/server/payments/giving'
+import { member } from '$lib/server/auth/member'
 import type { Card } from '$lib/donations/gifts'
 import type { Actions, PageServerLoad } from './$types'
 const parse = (raw: string) => z.uuid().safeParse(raw).data ?? error(404)

@@ -1,4 +1,4 @@
-import { enqueue } from './payments'
+import { enqueue } from '../supporters/notice'
 import type { Sql } from 'postgres'
 
 // Claim in the same lock order as cancellation. Competing scans can skip busy

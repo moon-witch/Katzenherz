@@ -1,4 +1,3 @@
-import { fail, redirect, type RequestEvent } from '@sveltejs/kit'
 import type { Sql, TransactionSql } from 'postgres'
 import { z } from 'zod'
 import { donationAmount, minimum, recognition, validName } from '../../contribution'
@@ -40,22 +39,34 @@ export async function recognitionSettings(sql: Sql, person: string) {
   )
 }
 
-export async function updateSponsorship({ locals, request }: RequestEvent) {
-  const payer = locals.member
-  const data = await request.formData()
-  const animal = z.uuid().safeParse(data.get('animal')).data
-  const op = data.get('op')
-  if (!payer || !animal) return fail(403, { invalid: true })
-  const sql = locals.db.$client
-  const ok = await sql.begin(async (tx) => {
+export async function changeSponsorship(
+  sql: Sql,
+  payer: string,
+  animal: string,
+  requestId: string,
+  input: Record<
+    | 'op'
+    | 'publish'
+    | 'display'
+    | 'consentVersion'
+    | 'contract'
+    | 'monthly'
+    | 'consent'
+    | 'period'
+    | 'expected',
+    unknown
+  >,
+) {
+  const { op } = input
+  return sql.begin(async (tx) => {
     // Same lock order as checkout and reconciliation.
     await tx`select id from animals where id=${animal} for update`
-    const display = data.get('publish') === 'yes' ? String(data.get('display') ?? '').trim() : null
+    const display = input.publish === 'yes' ? String(input.display ?? '').trim() : null
     if (display !== null && !validName(display)) return false
     if (display) {
       const [current] =
         await tx`select version from recognition_versions where person=${payer} and animal=${animal}`
-      if ((current?.version ?? 'new') !== data.get('consentVersion')) return false
+      if ((current?.version ?? 'new') !== input.consentVersion) return false
     }
     if (op === 'remove') {
       await tx`delete from sponsor_names where person=${payer} and animal=${animal}`
@@ -68,13 +79,13 @@ export async function updateSponsorship({ locals, request }: RequestEvent) {
         return false
       await credit(tx, payer, animal, display, null)
     } else if (op === 'amount') {
-      const id = z.uuid().safeParse(data.get('contract')).data
-      const amount = donationAmount(String(data.get('monthly')))
+      const id = z.uuid().safeParse(input.contract).data
+      const amount = donationAmount(String(input.monthly))
       if (
         !id ||
         !amount ||
         amount < minimum ||
-        data.get('consent') !== 'yes' ||
+        input.consent !== 'yes' ||
         (display && amount < recognition)
       )
         return false
@@ -82,20 +93,14 @@ export async function updateSponsorship({ locals, request }: RequestEvent) {
         await tx`select m.period,coalesce(m."nextAmount",o.rappen) as expected from mandates m
     join payment_orders o on o.id=m.contract where o.payer=${payer} and o.animal=${animal} and m.contract=${id}
     and not exists(select from collection_holds where contract=m.contract) and m.state='active' and m.failure is null and m.due>clock_timestamp() for update of m`
-      if (
-        !plan ||
-        String(plan.period) !== data.get('period') ||
-        String(plan.expected) !== data.get('expected')
-      )
+      if (!plan || String(plan.period) !== input.period || String(plan.expected) !== input.expected)
         return false
       await tx`update mandates set "nextAmount"=${amount} where contract=${id}`
       if (amount < recognition)
         await tx`delete from sponsor_names where person=${payer} and animal=${animal} and pending=${id}`
       if (display) await credit(tx, payer, animal, display, id)
     } else return false
-    await tx`insert into audit(actor,action,target,request)values(${payer},${'sponsorship-' + op},${animal},${locals.requestId})`
+    await tx`insert into audit(actor,action,target,request)values(${payer},${'sponsorship-' + op},${animal},${requestId})`
     return true
   })
-  if (!ok) return fail(409, { invalid: true })
-  redirect(303, locals.prefix + '/mein-bereich/patenschaften?updated=' + animal)
 }

@@ -1,6 +1,6 @@
 import { results } from '$lib/server/content/campaigns'
 import { published } from '$lib/server/content/stories'
-import { member } from '$lib/server/payments/giving'
+import { member } from '$lib/server/auth/member'
 import { contributions, period } from '$lib/server/supporters/impact'
 import type { PageServerLoad } from './$types'
 export const load: PageServerLoad = async ({ locals, url }) => {

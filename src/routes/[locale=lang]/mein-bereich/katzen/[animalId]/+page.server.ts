@@ -1,5 +1,5 @@
 import { accountAnimals } from '$lib/server/supporters/coverage'
-import { member } from '$lib/server/payments/giving'
+import { member } from '$lib/server/auth/member'
 import { uuid, visible } from '$lib/server/supporters/updates'
 import type { PageServerLoad } from './$types'
 export const load: PageServerLoad = async ({ params, locals, url }) => {

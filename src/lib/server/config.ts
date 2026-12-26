@@ -1,13 +1,6 @@
+import { mailpit } from './supporters/mail'
 import { z } from 'zod'
-const database = z.object({ DATABASE_URL: z.url({ protocol: /^postgres(ql)?$/ }) })
-export const workerConfig = database.extend({
-  KH_RENEWAL_LEAD_HOURS: z.coerce
-    .number()
-    .int()
-    .min(1)
-    .max(28 * 24)
-    .default(72),
-})
+export const database = z.object({ DATABASE_URL: z.url({ protocol: /^postgres(ql)?$/ }) })
 export const webConfig = database.extend({
   ORIGIN: z.url({ protocol: /^https?$/ }).refine((value) => new URL(value).origin === value),
   BETTER_AUTH_SECRET: z.string().min(32),
@@ -22,3 +15,22 @@ export const webConfig = database.extend({
   S3_ENDPOINT: z.url(),
   S3_UPLOAD_ENDPOINT: z.url().optional(),
 })
+export const workerConfig = webConfig
+  .extend({
+    KH_STAGE: z.literal('staging').optional(),
+    KH_INSTAGRAM_TOKEN: z.string().optional(),
+    KH_RENEWAL_LEAD_HOURS: z.coerce
+      .number()
+      .int()
+      .min(1)
+      .max(28 * 24)
+      .default(72),
+  })
+  .refine((value) => {
+    try {
+      mailpit(value)
+      return true
+    } catch {
+      return false
+    }
+  }, 'Isolated worker mail destination required')

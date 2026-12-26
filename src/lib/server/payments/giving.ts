@@ -1,3 +1,4 @@
+import { member } from '../auth/member'
 import { recognitionSettings } from './sponsorship'
 import { minimum } from '../../contribution'
 import { memberRecord } from '../supporters/direct'
@@ -12,40 +13,6 @@ import { donationAmount } from './quote'
 import { catalogue } from '../catalogue'
 import { limit } from '../auth/editor'
 
-export function destination(value?: string | null) {
-  if (!value) return ''
-  if (
-    [
-      'konto',
-      'zahlungen',
-      'wirkung',
-      'benachrichtigungen',
-      'fragen',
-      'patenschaften',
-      'geschenke',
-      'favoriten',
-    ].includes(value)
-  )
-    return value
-  const [section, id, extra] = value.split('/')
-  return extra === undefined &&
-    ['nachrichten', 'katzen', 'fragen'].includes(section) &&
-    z.uuid().safeParse(id).success
-    ? value
-    : ''
-}
-export function member(locals: App.Locals) {
-  if (!locals.member)
-    redirect(
-      303,
-      locals.prefix +
-        '/anmelden' +
-        (destination(locals.destination)
-          ? '?next=' + encodeURIComponent(destination(locals.destination))
-          : ''),
-    )
-  return locals.member
-}
 export async function offers({ locals, params }: Pick<RequestEvent, 'locals' | 'params'>) {
   const { animalId, slug } = params
   if (animalId && !locals.member)

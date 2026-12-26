@@ -1,4 +1,4 @@
-import { enqueue } from '$lib/server/payments/payments'
+import { enqueue } from '$lib/server/supporters/notice'
 import { error, fail, isHttpError, redirect } from '@sveltejs/kit'
 import { requireEditor } from '$lib/server/auth/editor'
 import { history, id, message } from '$lib/server/supporters/questions'

@@ -8,8 +8,35 @@ test.each(['PayPal', 'TWINT'])('D3 flexible monthly price for %s', (method) => {
     )
 })
 test('separate environment requirements', () => {
-  const env = { DATABASE_URL: 'postgres://localhost/db' }
-  expect(webConfig.safeParse(env).success).toBe(false)
+  const db = { DATABASE_URL: 'postgres://localhost/db' }
+  expect(webConfig.safeParse(db).success).toBe(false)
+  expect(workerConfig.safeParse(db).success).toBe(false)
+  const secret = 'x'.repeat(32)
+  const env = {
+    ...db,
+    ORIGIN: 'http://localhost:5173',
+    SMTP_HOST: '127.0.0.1',
+    SMTP_PORT: 51025,
+    BETTER_AUTH_SECRET: secret,
+    S3_ENDPOINT: 'http://localhost:53900',
+    S3_STAGED_KEY: 'stage',
+    S3_PRIVATE_KEY: 'private',
+    S3_PUBLIC_KEY: 'public',
+    S3_STAGED_SECRET: secret,
+    S3_PRIVATE_SECRET: secret,
+    S3_PUBLIC_SECRET: secret,
+  }
+  expect(workerConfig.safeParse({ ...env, SMTP_HOST: 'external.test' }).success).toBe(false)
+  expect(workerConfig.safeParse({ ...env, S3_PRIVATE_SECRET: '' }).success).toBe(false)
+  expect(
+    workerConfig.safeParse({
+      ...env,
+      KH_STAGE: 'staging',
+      ORIGIN: 'https://staging.example.test',
+      SMTP_HOST: 'mailpit',
+      SMTP_PORT: 1025,
+    }).success,
+  ).toBe(true)
   expect(workerConfig.parse(env).KH_RENEWAL_LEAD_HOURS).toBe(72)
   expect(workerConfig.parse({ ...env, KH_RENEWAL_LEAD_HOURS: '24' }).KH_RENEWAL_LEAD_HOURS).toBe(24)
   for (const value of ['0', '-1', '1.5', '673', 'NaN'])

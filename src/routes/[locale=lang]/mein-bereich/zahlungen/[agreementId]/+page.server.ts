@@ -1,6 +1,6 @@
 import { error } from '@sveltejs/kit'
 import { z } from 'zod'
-import { member } from '$lib/server/payments/giving'
+import { member } from '$lib/server/auth/member'
 import { syncJournal } from '$lib/server/payments/settlements'
 import type { Actions, PageServerLoad } from './$types'
 

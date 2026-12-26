@@ -1,7 +1,7 @@
 import { assertRevision, assertSchema } from '../src/lib/server/release'
 import { pull } from '../src/lib/server/imports/instagramLive'
 import { storage } from '../src/lib/server/media/storage'
-import { webConfig } from '../src/lib/server/config'
+import { multipart } from '../src/lib/server/media/multipart'
 import { writeFile } from 'node:fs/promises'
 import { scheduleOverdue, scheduleRenewals } from '../src/lib/server/payments/renewals'
 import { processVideo } from './video'
@@ -16,6 +16,8 @@ import { expireTransfers } from './transfers'
 import { workerConfig } from '../src/lib/server/config'
 assertRevision(process.env)
 const config = workerConfig.parse(process.env)
+const media = storage(config)
+const uploads = multipart(config)
 const sql = postgres(config.DATABASE_URL)
 let importAfter = 0
 let importing: Promise<void> | undefined
@@ -25,11 +27,11 @@ for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, () => (running = 
 try {
   await assertSchema(sql)
   do {
-    if (!importing && process.env.KH_INSTAGRAM_TOKEN && Date.now() >= importAfter) {
+    if (!importing && config.KH_INSTAGRAM_TOKEN && Date.now() >= importAfter) {
       importAfter = Date.now() + 900000
-      const token = process.env.KH_INSTAGRAM_TOKEN
+      const token = config.KH_INSTAGRAM_TOKEN
       importing = Promise.resolve()
-        .then(() => pull(sql, token, storage(webConfig.parse(process.env))))
+        .then(() => pull(sql, token, media))
         .then((more) => {
           if (more) importAfter = Date.now() + 5000
         })
@@ -39,7 +41,9 @@ try {
         })
     }
     if (Date.now() >= nextCheck) {
-      await expireTransfers(sql).catch(() => console.warn('Staged upload cleanup deferred'))
+      await expireTransfers(sql, uploads).catch(() =>
+        console.warn('Staged upload cleanup deferred'),
+      )
       await scheduleChecks(sql)
       await scheduleOverdue(sql)
       await scheduleRenewals(sql, config.KH_RENEWAL_LEAD_HOURS)
@@ -48,8 +52,8 @@ try {
       nextCheck = Date.now() + 30000
     }
     const worked = await runNext(sql, async (kind, key) => {
-      if (kind === 'erase-photo') return storage(webConfig.parse(process.env)).erasePhoto(key)
-      if (kind === 'video') return processVideo(sql, key)
+      if (kind === 'erase-photo') return media.erasePhoto(key)
+      if (kind === 'video') return processVideo(sql, key, media)
       if (kind === 'stop') return requestCancellation(sql, key, process.env.KH_LOCAL_OUTAGE)
       if (kind === 'invite') return sendInvitation(sql, key)
       if (kind === 'sync') return void (await syncJournal(sql))

@@ -1,5 +1,5 @@
 import { env } from '$env/dynamic/private'
-import { member } from '$lib/server/payments/giving'
+import { member } from '$lib/server/auth/member'
 import { invitation, replace } from '$lib/server/payments/gifts'
 import { error, redirect } from '@sveltejs/kit'
 import type { Card } from '$lib/donations/gifts'

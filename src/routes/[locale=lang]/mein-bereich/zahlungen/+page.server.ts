@@ -1,5 +1,5 @@
 export { account as load } from '$lib/server/payments/giving'
-import { member } from '$lib/server/payments/giving'
+import { member } from '$lib/server/auth/member'
 import { cancel, PaymentConflict } from '$lib/server/payments/payments'
 import { error, redirect } from '@sveltejs/kit'
 import type { Actions } from './$types'

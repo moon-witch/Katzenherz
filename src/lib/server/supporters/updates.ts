@@ -6,8 +6,8 @@ import { locales } from '../../i18n'
 import { languageDecision } from '../../profile'
 import type { Content, Post } from '../../account/updates'
 import { requireEditor } from '../auth/editor'
-import { enqueue } from '../payments/payments'
-import { member } from '../payments/giving'
+import { enqueue } from './notice'
+import { member } from '../auth/member'
 
 type Draft = Post & {
   correctionOf: string | null

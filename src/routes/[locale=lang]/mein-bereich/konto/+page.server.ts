@@ -1,5 +1,5 @@
 import { rememberLanguage } from '$lib/server/auth/language'
-import { member } from '$lib/server/payments/giving'
+import { member } from '$lib/server/auth/member'
 import { isLocale } from '$lib/i18n'
 import { fail, redirect } from '@sveltejs/kit'
 import type { Actions, PageServerLoad } from './$types'
