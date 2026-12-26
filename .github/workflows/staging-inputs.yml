@@ -11,7 +11,7 @@ jobs:
         with:
           persist-credentials: false
       - run: sh ops/staging-archive.sh > source.tar.gz
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: staging-${{ github.sha }}
           path: source.tar.gz
