@@ -55,10 +55,7 @@
 </script>
 
 <Direct {data} overview problem={form?.directError} />
-{#if data.plans.some((p) => p.grace && !p.graceEnded && p.state === 'active')}<a
-    class="action"
-    href={base + '/zahlungen'}>{t.billing} · {t.retry}</a
-  >{/if}
+{#if data.grace}<a class="action" href={base + '/zahlungen'}>{t.billing} · {t.retry}</a>{/if}
 <div class="grid">
   <section>
     {#if !navigating.to}

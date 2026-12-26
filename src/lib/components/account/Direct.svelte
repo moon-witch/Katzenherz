@@ -1,4 +1,5 @@
 <script lang="ts">
+  import HistoryLinks from './HistoryLinks.svelte'
   import { directCopy } from '$lib/direct'
   import { minimum } from '$lib/contribution'
   import { money } from '$lib/giving'
@@ -64,6 +65,7 @@
               {item.purpose}
             </p>{/each}
         {/if}
+        <HistoryLinks next={d.next} param="transfer" />
       {/if}
     {/if}
     {#if !overview || d?.pending || problem}<a href={base + '/kontakt'}>{t.contact} →</a>{/if}

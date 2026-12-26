@@ -146,15 +146,30 @@ export async function prepareDonor({ locals, request }: RequestEvent) {
   redirect(303, locals.prefix + '/admin/uebernahme?id=' + id)
 }
 
-export async function memberRecord(sql: Sql, member: string) {
+export async function memberRecord(
+  sql: Sql,
+  member: string,
+  before: string | null = null,
+  overview = false,
+) {
   const [row] = await sql<
-    { id: string; history: Entry[]; member: string | null; version: string }[]
-  >`select d.id,donor_history(d.id) history,d.member,d.version from direct_donors d join users u on u.id=${member} and u."emailVerified"
+    { id: string; member: string | null; version: string }[]
+  >`select d.id,d.member,d.version from direct_donors d join users u on u.id=${member} and u."emailVerified"
  where d.member=u.id or (d.member is null and d.delivery='sent' and d.sent>now()-interval '14 days' and d.email=lower(u.email))
  order by d.member nulls last limit 1`
   if (!row) return null
   if (!row.member) return { pending: true as const, version: row.version }
-  return { pending: false as const, history: row.history, terms: await terms(sql, row.id) }
+  const history = overview
+    ? []
+    : await sql<
+        (Entry & { id: string })[]
+      >`select id,paid::text date,amount,purpose from current_transfers where donor=${row.id} and amount>0 and (${before}::uuid is null or (paid,id)<(select paid,id from transfer_evidence where donor=${row.id} and id=${before})) order by paid desc,id desc limit 26`
+  return {
+    pending: false as const,
+    history: history.slice(0, 25),
+    next: history.length > 25 ? history[24].id : null,
+    terms: await terms(sql, row.id),
+  }
 }
 export async function acceptDirect({ locals, request }: RequestEvent) {
   const member = locals.member

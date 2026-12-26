@@ -794,3 +794,26 @@ test('incremental Zurich settlements agree with full verification after late evi
   await report(sql, undefined, true)
   expect(await read()).toEqual(incremental)
 })
+test('bounded account history keeps exact totals across tied dates and scopes cursors', async () => {
+  const { overview } = await import('../../src/lib/server/payments/giving')
+  const payer = await member(),
+    order = await legacyOrder(payer)
+  await sql`with ev as (insert into local_provider_events(id,reference,intent,method,account,currency,amount,kind,period,occurred,processed,result)
+ select gen_random_uuid(),gen_random_uuid()::text,${order},'TWINT','kh-local','CHF',1500,'paid',i,'2021-01-01'::timestamp+(i/3)*interval '1 month',now(),'paid' from generate_series(1,101)i returning *)
+ insert into ledger(event,reference,intent,period,amount,currency,accepted) select id,reference,intent,period,amount,currency,true from ev`
+  let before: string | null = null
+  const seen = new Set<string>()
+  do {
+    const page = await contributions(sql, payer, null, before)
+    expect(page.total).toBe(151500)
+    expect(page.payments.length).toBeLessThanOrEqual(25)
+    for (const p of page.payments) seen.add(p.entry)
+    before = page.next
+  } while (before)
+  expect(seen.size).toBe(101)
+  const summary = await overview({ locals: { member: payer, db: { $client: sql } } as App.Locals })
+  expect(summary.total).toBe(151500)
+  expect(JSON.stringify(summary).length).toBeLessThan(1024)
+  expect(summary).not.toHaveProperty('payments')
+  expect((await contributions(sql, payer, null, uuid())).payments).toHaveLength(0)
+})

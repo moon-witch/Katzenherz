@@ -8,7 +8,7 @@ import { results } from '../content/campaigns'
 import type { Story } from '../../editorial/story'
 import { error, fail, redirect, type RequestEvent } from '@sveltejs/kit'
 import { z } from 'zod'
-import { contributions } from '../supporters/impact'
+import { contributions, cursor } from '../supporters/impact'
 import { checkout, PaymentConflict } from './payments'
 import { donationAmount } from './quote'
 import { catalogue } from '../catalogue'
@@ -128,7 +128,8 @@ type Plan = {
   paused: boolean
   cancelAt: string | null
 }
-export async function account({ locals }: Pick<RequestEvent, 'locals'>) {
+type AccountRequest = Pick<RequestEvent, 'locals' | 'url'>
+async function agreements({ locals, url }: AccountRequest) {
   const user = member(locals)
   const sql = locals.db.$client
   const plans = await sql<
@@ -138,13 +139,42 @@ export async function account({ locals }: Pick<RequestEvent, 'locals'>) {
  from payment_orders o join mandates m on m.contract=o.id join coverage c on c.contract=m.contract and c.period=m.period
  left join collection_holds h on h.contract=m.contract left join overdue_notices d on d.contract=m.contract join ledger paid on paid.id=c.entry join animals a on o.animal=a.id join locations l on l.id=a."locationId"
  where o.payer=${user} order by o.created desc`
-  const received = await receivedGifts(sql, user)
   return {
     credits: await recognitionSettings(sql, user),
-    direct: await memberRecord(sql, user),
-    cats: await accountAnimals(sql, user),
+    direct: await memberRecord(sql, user, cursor(url.searchParams, 'transfer')),
     plans: Array.from(plans),
-    received: Array.from(received),
-    ...(await contributions(sql, user)),
+  }
+}
+export async function sponsorships(event: AccountRequest) {
+  const { locals } = event,
+    user = member(locals),
+    sql = locals.db.$client
+  return {
+    ...(await agreements(event)),
+    cats: await accountAnimals(sql, user),
+    received: Array.from(await receivedGifts(sql, user)),
+  }
+}
+export async function billing(event: AccountRequest) {
+  const { locals, url } = event
+  return {
+    ...(await agreements(event)),
+    ...(await contributions(locals.db.$client, member(locals), null, cursor(url.searchParams))),
+  }
+}
+export async function overview({ locals }: Pick<RequestEvent, 'locals'>) {
+  const user = member(locals),
+    sql = locals.db.$client
+  const [summary] = await sql<
+    { total: number; grace: boolean; gift: boolean; displayName: string }[]
+  >`
+ select name "displayName",exists(select from gifts g join payment_orders o on o.id=g.contract where o.payer=u.id) gift,
+ exists(select from payment_orders o join mandates m on m.contract=o.id where o.payer=u.id and m.state='active' and m.failure+interval '168 hours'>now()) grace,
+ (select coalesce(sum(l.amount),0)::float8 from payment_orders o join ledger l on l.intent=o.id join payment_events e on e.id=l.event where o.payer=u.id and l.accepted and l.currency='CHF') total
+ from users u where u.id=${user}`
+  return {
+    ...summary,
+    direct: await memberRecord(sql, user, null, true),
+    cats: await accountAnimals(sql, user),
   }
 }

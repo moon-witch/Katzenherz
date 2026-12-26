@@ -1,4 +1,5 @@
 <script lang="ts">
+  import HistoryLinks from '$lib/components/account/HistoryLinks.svelte'
   import Campaign from '$lib/components/giving/Campaign.svelte'
   import Story from '$lib/components/public/Story.svelte'
   import { impact } from '$lib/impact'
@@ -37,6 +38,7 @@
         <span>{money(locale, row.amount)}</span>
       </a>
     {:else}<p>{t.empty}</p>{/each}
+    <HistoryLinks next={data.next} />
     <p>{g.certificate}</p>
     <a href={base + '/mein-bereich/zahlungen'}>{g.billing}</a>
   </section>

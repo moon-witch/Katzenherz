@@ -2,7 +2,7 @@ import { fail, redirect, type RequestEvent } from '@sveltejs/kit'
 import { z } from 'zod'
 import { changeSponsorship } from '$lib/server/payments/sponsorship'
 export const actions = { update: updateSponsorship }
-export { account as load } from '$lib/server/payments/giving'
+export { sponsorships as load } from '$lib/server/payments/giving'
 
 async function updateSponsorship({ locals, request }: RequestEvent) {
   const payer = locals.member

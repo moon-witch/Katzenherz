@@ -62,3 +62,17 @@ test('F8 corrections, transfer identity, gap and confirmed switch retain the old
   )
   expect(await sql`select from open_sponsorships where payer=${member}`).toHaveLength(1)
 })
+test('normalized transfer history is scoped and bounded', async () => {
+  const { memberRecord } = await import('../../src/lib/server/supporters/direct')
+  const id = uuid(),
+    email = id + '@example.test'
+  await sql`insert into users(id,name,email,"emailVerified")values(${id},'Member',${email},true)`
+  await sql`insert into direct_donors(email,name,language,address,phone,history,member,accepted,delivery) values(${email},'Original','de','','',(select jsonb_agg(jsonb_build_object('date','2021-01-01','amount',i,'purpose','Gift')) from generate_series(1,40)i),${id},now(),'accepted')`
+  const first = await memberRecord(sql, id)
+  if (!first || first.pending || !first.next) throw Error('missing transfer page')
+  const last = await memberRecord(sql, id, first.next)
+  if (!last || last.pending) throw Error('missing transfer page')
+  expect(last.next).toBeNull()
+  expect(first.history).toHaveLength(25)
+  expect([...first.history, ...last.history].reduce((n, r) => n + r.amount, 0)).toBe(820)
+})

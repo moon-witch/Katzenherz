@@ -866,3 +866,9 @@ Keep live backups inactive until cutover. Still required for launch are the cura
 Migration 0054 records changes to event, ledger and case evidence transactionally. The first run and weekly verification rebuild all dates. Other runs process affected Zurich dates and yesterday, preserving untouched check times. New simulator events use provider, account and external identity for replay, separate from the common internal UUID and business reference. Historical receipt times stay unknown. Both local payment methods can reuse an external ID without sharing a booking. Keep real adapters disabled pending provider-specific certification.
 
 A late refund matched the full rebuild across all report rows. Conflicting replay failed, identical concurrent deliveries returned one identity. Passed 83 integration and 58 unit tests, type, lint and populated upgrade/restore.
+
+### P2 12b · S2, S5 and A2
+
+The overview reads a single financial summary plus the direct relationship and cat list. No plan rows, receipt list or imported history leave the financial summary. The synthetic 101-payment overview with no linked donor required three queries in this service and serialized below 1 KiB. Route-level editorial cards and messages remain separate. Agreements omit payment rows. Billing skips the cat and gift lists. Billing and impact aggregate and page in one SQL snapshot with 25 details per page, ordered by occurrence and entry ID. Earlier bank transfers use the normalized current evidence and their own cursor. They remain separately labelled.
+
+Verified 101 tied-date payments, 40 same-day transfers and out-of-scope cursors. Passed 85 integration and 58 unit tests, type, lint, production build and the Chromium direct and monthly journeys.

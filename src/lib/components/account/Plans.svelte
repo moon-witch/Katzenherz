@@ -10,14 +10,17 @@
   import { mediaURL } from '$lib/profile'
   import { impact } from '$lib/impact'
   import { dates, gifts } from '$lib/donations/gifts'
-  import type { account } from '$lib/server/payments/giving'
+  import HistoryLinks from './HistoryLinks.svelte'
+  import type { billing as billingData, sponsorships } from '$lib/server/payments/giving'
   import { giving, money, when } from '$lib/giving'
   import { messages, type Locale } from '$lib/i18n'
   let {
     data,
     billing = false,
-  }: { data: Awaited<ReturnType<typeof account>> & { locale: Locale }; billing?: boolean } =
-    $props()
+  }: {
+    data: Awaited<ReturnType<typeof billingData | typeof sponsorships>> & { locale: Locale }
+    billing?: boolean
+  } = $props()
   const copy = $derived(contributionsCopy[data.locale])
   let c = $derived(coverage[data.locale])
   let t = $derived(giving[data.locale]),
@@ -33,7 +36,7 @@
 {#if billing}<p>{t.certificate}</p>{/if}
 <Direct {data} />
 <p>{t.local}</p>
-{#if !billing}
+{#if 'cats' in data}
   <div class="animals">
     {#each data.cats as cat (cat.id)}
       <a class="paper" href={base + '/katzen/' + cat.id}>
@@ -195,13 +198,14 @@
     {/if}
   </section>
 {/each}
-{#if billing}
+{#if 'payments' in data}
   <a href={base + '/wirkung'}>{impact[data.locale].link}</a>
   <h2>{t.history}</h2>
   {#each data.payments as payment (payment)}<p>
       {payment.name ?? (payment.animal ? messages[data.locale].colony : t.association)} · {payment.method}
       · {when(data.locale, payment.booked)} · {money(data.locale, payment.amount)}
     </p>{/each}
+  <HistoryLinks next={data.next} />
   <p>{t.total} · {money(data.locale, data.total)}</p>
 {:else}
   <a class="action" href={base + '/zahlungen'}>{t.billing}</a>
