@@ -671,3 +671,11 @@ This is the single delivery order for all 59 findings. Each ID has one primary w
 ### How to close a package
 
 Record the owner, linked finding IDs, approved policy decisions, implementation change, automated regression results, operational evidence and recovery procedure. Mark each package as planned, in progress, verified or deferred with a reason and review date. All packages are **planned** at the time of this audit. Evidence collected during an audit does not count as a completed fix.
+
+## P0 implementation log
+
+The entries below supersede the audit snapshots as changes land. A passing baseline describes the earlier behaviour and does not establish a fix.
+
+### Regression baseline · verified locally
+
+Preserved all eleven diagnostic scenarios in the payment and farewell integration suites. F2 runs inside the existing concurrent farewell case. The other ten run independently. All 54 integration tests passed on a fresh isolated database. Convert the characterization assertions to the intended rules in their owning slices. The underlying application baseline also passed type checks, lint, 53 unit tests and a production build.

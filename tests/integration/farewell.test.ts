@@ -54,11 +54,20 @@ test('G4 private stop, queued deliveries, cancellation outage, replay and late d
   await sql`insert into notices(operation,recipient,purpose,target) values(${uuid()},${a},'update',${post.id})`
   await sql`update mandates set due=now()+interval '2 hours' where contract in (${one},${two})`
   await scheduleRenewals(sql, 24)
+  // F2 baseline for a direct sponsor alongside paying members.
+  const direct = await member(),
+    donor = uuid()
+  await sql`insert into direct_donors(id,email,name,language,address,phone,history,member,accepted,delivery) values(${donor},${direct + '@example.test'},'Example','de','','','[]',${direct},now(),'accepted')`
+  await sql`insert into direct_sponsorships(donor,animal,amount,starts) values(${donor},${animal},1500,current_date-10)`
   const record = () => sql.begin((tx) => stop(tx, animal, actor, today, uuid()))
   expect((await Promise.all([record(), record()])).filter(Boolean)).toHaveLength(1)
   expect(
     await sql`select from notices where purpose='renewal' and target in (${one},${two},${gift}) and state='suppressed'`,
   ).toHaveLength(2)
+  expect(
+    await sql`select from followups where animal=${animal} and contact=${direct + '@example.test'}`,
+  ).toHaveLength(0)
+  expect((await sql`select direct_access(${direct},${animal},null,now()) ok`)[0].ok).toBe(true)
   await expect(checkout(sql, a, { ...quote, key: uuid() })).rejects.toThrow()
   expect(await claim(sql, recipient, gift, invitation(gift, generation))).toBe(false)
   await sendInvitation(sql, 'invite:' + gift + ':' + generation)

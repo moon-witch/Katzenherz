@@ -447,3 +447,101 @@ test('public recognition requires consent and a confirmed payment, then survives
   await requestCancellation(sql, 'stop:' + id)
   expect(await publicNames()).toHaveLength(1)
 })
+
+// Characterize the audit reproductions before changing their respective policies.
+async function monthlyFixture(amount = 1500, date = '2026-01-31T12:00Z') {
+  const user = await member(),
+    id = await checkout(sql, user, {
+      ...quote(),
+      rappen: amount,
+      display: amount >= 5000 ? 'Ada' : undefined,
+    })
+  expect(await reconcile(sql, await event(id, 'paid', 0, date, uuid(), amount))).toBe('paid')
+  return { user, id }
+}
+test('F1 a reviewed first payment cannot be retried without resolution', async () => {
+  const user = await member(),
+    id = await checkout(sql, user, quote())
+  expect(await reconcile(sql, await event(id, 'paid', 0, undefined, uuid(), 1499))).toBe('mismatch')
+  expect(await reconcile(sql, await event(id, 'paid'))).toBe('late-or-unexpected')
+  await expect(checkout(sql, user, quote())).rejects.toThrow()
+  expect(
+    await sql`select id from open_sponsorships where id=${id} and status='review'`,
+  ).toHaveLength(1)
+})
+test('F3 baseline: changed publication preference on checkout retry', async () => {
+  const user = await member(),
+    q = { ...quote(), rappen: 5000 }
+  const id = await checkout(sql, user, { ...q, display: 'Ada' })
+  expect(await checkout(sql, user, q)).toBe(id)
+  await reconcile(sql, await event(id, 'paid', 0, undefined, uuid(), 5000))
+  expect(
+    await sql`select from sponsor_names where person=${user} and pending is null`,
+  ).toHaveLength(1)
+})
+test('F4 baseline: old price on renewal', async () => {
+  const { id } = await monthlyFixture()
+  await sql`update mandates set "nextAmount"=5000 where contract=${id}`
+  expect(await reconcile(sql, await event(id, 'paid', 1, '2026-03-01'))).toBe('late-or-unexpected')
+})
+test('L2 full refund nets to zero and preserves history', async () => {
+  const { user, id } = await monthlyFixture(5000)
+  expect(await reconcile(sql, await event(id, 'refund', 0, undefined, uuid(), 5000))).toBe('refund')
+  expect((await contributions(sql, user)).total).toBe(0)
+  expect(await sql`select from mandates where contract=${id} and state='active'`).toHaveLength(1)
+  expect(await sql`select from qualified_sponsors where person=${user}`).toHaveLength(1)
+  expect(
+    await sql`select from sponsor_names where person=${user} and pending is null`,
+  ).toHaveLength(1)
+  expect(await access(user, '2026-02-01')).toBe(true)
+})
+test('L1 baseline: restart within already paid term', async () => {
+  const now = new Date().toISOString(),
+    { user, id } = await monthlyFixture(1500, now)
+  await cancel(sql, user, id)
+  await reconcile(sql, await event(id, 'cancelled', 0, now))
+  const second = await checkout(sql, user, quote())
+  await reconcile(sql, await event(second, 'paid', 0, now))
+  expect(
+    await sql`select from coverage c join payment_orders o on o.id=c.contract where o.payer=${user} and c.starts<=now() and c.ends>now()`,
+  ).toHaveLength(2)
+})
+test('D1 baseline: repeated entry across coverage periods', async () => {
+  const { id } = await monthlyFixture()
+  await expect(
+    sql.begin(async (tx) => {
+      const result =
+        await tx`insert into coverage(contract,period,entry,starts,ends) select contract,period+1,entry,starts,ends from coverage where contract=${id} returning period`
+      if (result.length === 1) throw Error('diagnostic rolled back')
+    }),
+  ).rejects.toThrow('diagnostic rolled back')
+})
+test('E1 baseline: earlier failure arrives second', async () => {
+  const { id, user } = await monthlyFixture()
+  for (const d of ['2026-03-03', '2026-03-01'])
+    await reconcile(sql, await event(id, 'failed', 1, d))
+  expect(await access(user, '2026-03-09')).toBe(true)
+})
+test('L3 baseline: a late paid event covers a past month only', async () => {
+  const { id, user } = await monthlyFixture()
+  expect(await reconcile(sql, await event(id, 'paid', 1, '2026-04-04'))).toBe('paid')
+  expect(await access(user, '2026-04-04')).toBe(false)
+})
+test('two competing payments produce only one accepted renewal', async () => {
+  const { id } = await monthlyFixture()
+  const calls = await Promise.all([
+    event(id, 'paid', 1, '2026-03-01'),
+    event(id, 'paid', 1, '2026-03-01'),
+  ])
+  expect((await Promise.all(calls.map((e) => reconcile(sql, e)))).sort()).toEqual([
+    'late-or-unexpected',
+    'paid',
+  ])
+  expect(await sql`select from ledger where intent=${id} and period=1 and accepted`).toHaveLength(1)
+})
+test('B3 baseline: signed-in one-time donation has no email receipt', async () => {
+  const user = await member(),
+    id = await checkout(sql, user, { ...quote(), animal: null })
+  await reconcile(sql, await event(id, 'paid'))
+  expect(await sql`select from notices where target=${id} and purpose='receipt'`).toHaveLength(0)
+})
