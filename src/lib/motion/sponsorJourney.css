@@ -1,0 +1,57 @@
+dialog.sponsor-flight {
+  position: fixed;
+  inset: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  background: transparent;
+  overflow: clip;
+  cursor: pointer;
+  outline: none;
+}
+dialog.sponsor-flight::backdrop {
+  background: transparent;
+}
+html:has(.sponsor-flight[open]) {
+  overflow: hidden;
+}
+.sponsor-flight .veil {
+  position: absolute;
+  inset: 0;
+  background: var(--kh-palette-paper);
+}
+.sponsor-flight img,
+.sponsor-flight .greeting {
+  position: absolute;
+  display: block;
+  margin: 0;
+  pointer-events: none;
+}
+.sponsor-flight img {
+  object-fit: cover;
+  box-sizing: border-box;
+  border: solid var(--kh-surface-photo);
+  border-radius: 12px;
+  box-shadow: var(--kh-shadow-print);
+}
+.sponsor-flight .greeting {
+  width: min(90%, 560px);
+  font: 600 clamp(32px, 5vw, 48px)/1.12 var(--kh-family-hand);
+  color: var(--kh-text-accent);
+  text-align: center;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+.sponsor-flight .greeting:lang(el) {
+  font-family: inherit;
+  font-size: clamp(22px, 4vw, 36px);
+}
+
+/* Keep layout measurable while the travelling photo is the only one in view. */
+html:has(.sponsor-flight[open]:not(.landed)) [data-sponsor-portrait] {
+  visibility: hidden;
+}

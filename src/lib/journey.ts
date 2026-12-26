@@ -13,7 +13,7 @@ const de = {
   review: 'Nur Vorschau · Zahlungen sind hier deaktiviert.',
   gift: 'Patenschaft verschenken',
   terms:
-    'Mit persönlicher Karte. Einmalig CHF 45, 90 oder 180 für 3, 6 oder 12 Monate. Keine automatische Verlängerung.',
+    'Du gestaltest die Urkunde selbst und zahlst einmalig CHF 45, CHF 90 oder CHF 180 für 3, 6 oder 12 Monate. Die Patenschaft endet automatisch.',
   free: 'Beim Anmelden wird nichts abgebucht.',
   all: 'Alle Katzen kennenlernen',
   updates: 'mit persönlichen Updates',
@@ -38,7 +38,7 @@ export const journey = {
     review: 'Preview only · Payments disabled here.',
     gift: 'Give a sponsorship',
     terms:
-      'Personal card included. Prepay CHF 45, 90 or 180 for 3, 6 or 12 months. No automatic renewal.',
+      'Personal card included. Prepay CHF 45, CHF 90 or CHF 180 for 3, 6 or 12 months. No automatic renewal.',
     free: 'Signing in does not charge you.',
     all: 'Meet all the cats',
     updates: 'with personal updates',
@@ -60,7 +60,7 @@ export const journey = {
     review: 'Μόνο προεπισκόπηση · Οι πληρωμές είναι απενεργοποιημένες.',
     gift: 'Χάρισε μια αναδοχή',
     terms:
-      'Με προσωπική κάρτα. Προπληρωμή CHF 45, 90 ή 180 για 3, 6 ή 12 μήνες. Χωρίς αυτόματη ανανέωση.',
+      'Με προσωπική κάρτα. Προπληρωμή 45 CHF, 90 CHF ή 180 CHF για 3, 6 ή 12 μήνες. Χωρίς αυτόματη ανανέωση.',
     free: 'Η σύνδεση δεν επιφέρει χρέωση.',
     all: 'Γνώρισε όλες τις γάτες',
     updates: 'με προσωπικές ενημερώσεις',

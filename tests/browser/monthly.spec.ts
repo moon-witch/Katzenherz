@@ -66,6 +66,10 @@ test('custom monthly amount, next renewal, public thank-you and withdrawal', asy
       ),
     ).toEqual([4500, 5000])
     await visitor.reload()
+    const catName = await visitor.locator('article h1 em').innerText()
+    await expect(visitor.locator('.thanks h2')).toHaveText(
+      'Ein besonderes Dankeschön von ' + catName + ' geht an:',
+    )
     await expect(visitor.locator('.thanks')).toContainText(name)
     await page.goto('/de/mein-bereich/patenschaften')
     await plan.locator('summary').click()

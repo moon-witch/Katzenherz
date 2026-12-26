@@ -9,13 +9,14 @@
   import { lockCapture } from '$lib/offline/drafts'
   import { guard } from '$lib/account/session'
   import { sectionClick, sectionNavigation } from '$lib/motion/scroll'
+  import { sponsorJourney } from '$lib/motion/sponsorJourney'
   import { afterNavigate, beforeNavigate, onNavigate } from '$app/navigation'
   import { page } from '$app/state'
   import { install } from '$lib/navigation/install'
   import { scrollHeader } from '$lib/navigation/scrollHeader'
   import SiteFooter from '$lib/components/common/SiteFooter.svelte'
   import Icon from '$lib/Icon.svelte'
-  import { journey } from '$lib/journey'
+
   import { giving } from '$lib/giving'
   import { locales, messages } from '$lib/i18n'
   let { data, children } = $props()
@@ -123,6 +124,7 @@
   }
   // Let the router distinguish Back/Forward from hash and focus events.
   onNavigate(sectionNavigation)
+  onNavigate(sponsorJourney)
   beforeNavigate(({ type }) => {
     if (type === 'popstate' && data.stamp)
       document.documentElement.classList.add('session-traversal')
@@ -146,8 +148,7 @@
     document.documentElement.lang = data.locale
     document.documentElement.dataset.hydrated = 'true'
   })
-  let j = $derived(journey[data.locale])
-  let project = $derived(area === 'aktionen' && page.data.campaign?.open)
+
   let primary = $derived(
     area === 'aktionen' || area === 'schenken' || area === 'patenschaft'
       ? 'helfen'
@@ -156,9 +157,6 @@
         : area === 'arbeit'
           ? ''
           : area,
-  )
-  let donation = $derived(
-    area === 'aktionen' && page.data.campaign ? '#donation' : data.prefix + '/spenden',
   )
   let appealFooter = $derived(
     [
@@ -238,11 +236,7 @@
         >{t.saved}</a
       >
       {@render accountLink('wide')}
-      <a
-        class="give"
-        aria-current={area === 'spenden' ? 'page' : undefined}
-        aria-label={project ? j.give : undefined}
-        href={donation}
+      <a class="give" href={base + '/helfen#hilfe'}
         ><svg viewBox="0 0 24 24" aria-hidden="true"
           ><path d="M3 8h18v5H3zM5 13v8h14v-8M12 21V8C1 8 7-3 12 8c5-11 11 0 0 0" /></svg
         >{giving[data.locale].donate}</a
@@ -299,7 +293,7 @@
 </header>
 <main {@attach smoothImages} id="main" class={{ opening: !area }}>{@render children()}</main>
 {#if !office}
-  <SiteFooter locale={data.locale} donate={appealFooter ? donation : undefined}>
+  <SiteFooter locale={data.locale} donate={appealFooter ? base + '/spenden' : undefined}>
     <div class="currencies" data-sveltekit-preload-data="off" data-sveltekit-reload>
       {#each ['CHF', 'EUR', 'auto'] as unit (unit)}
         <a

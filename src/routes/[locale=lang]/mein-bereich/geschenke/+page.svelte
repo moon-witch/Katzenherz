@@ -1,8 +1,10 @@
 <script lang="ts">
+  import Invitation from '$lib/components/account/Invitation.svelte'
+  import { memberCopy } from '$lib/account/member'
   import ConfirmButton from '$lib/components/common/ConfirmButton.svelte'
   import GiftCard from '$lib/components/giving/GiftCard.svelte'
   import { gifts } from '$lib/donations/gifts'
-  import { money, giving } from '$lib/giving'
+  import { money } from '$lib/giving'
   import { messages } from '$lib/i18n'
   let { data } = $props()
   let t = $derived(gifts[data.locale])
@@ -13,7 +15,7 @@
   <h1>
     {#if data.locale.startsWith('de')}Meine <em>Geschenke</em>{:else}{t.mine}{/if}
   </h1>
-  <a href={data.prefix + '/schenken'}>{t.give}</a>
+  {#if data.items.length}<a href={data.prefix + '/schenken'}>{t.give}</a>{/if}
   {#each data.items as item (item.id)}
     <section class="split">
       <div><GiftCard card={item} locale={data.locale} download /></div>
@@ -37,7 +39,14 @@
         {/if}
       </div>
     </section>
-  {:else}<p>{giving[data.locale].empty}</p>{/each}
+  {:else}<Invitation
+      image="/photos/pirate.webp"
+      alt="Pirate"
+      title={t.give}
+      text={memberCopy[data.locale].gift}
+      href={data.prefix + '/schenken'}
+      label={t.give}
+    />{/each}
 </div>
 
 <style>

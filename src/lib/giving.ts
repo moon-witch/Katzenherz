@@ -169,10 +169,23 @@ export function when(locale: Locale, date: string) {
   }).format(new Date(date))
 }
 
+// The two fixed price lists share a face value. This is not a settlement conversion.
+export function price(amount: number | string, currency: string) {
+  return currency === 'EUR' ? `EUR ${amount} (CHF ${amount})` : `CHF ${amount}`
+}
+
+export function offerMoney(locale: Locale, amount: number, currency: string) {
+  const original = money(locale, amount)
+  return currency === 'EUR' ? `${money(locale, amount, 'EUR')} (${original})` : original
+}
+
 export function priceText(text: string, currency: string) {
-  return currency === 'EUR'
-    ? text.replaceAll('CHF', 'EUR').replaceAll('15 Franken', '15 Euro')
-    : text
+  if (currency !== 'EUR') return text
+  return text.replace(/CHF (\d+)|(\d+) CHF|15 Franken|CHF/g, (match, before, after) => {
+    if (before) return price(before, currency)
+    if (after) return `${after} EUR (${after} CHF)`
+    return match === '15 Franken' ? '15 Euro (CHF 15)' : 'EUR'
+  })
 }
 export function campaignMoney(
   locale: Locale,
@@ -180,6 +193,12 @@ export function campaignMoney(
   settings: { currency: string; eurRate: number | null },
 ) {
   if (settings.currency === 'EUR' && settings.eurRate)
-    return '≈ ' + money(locale, Math.round(amount / settings.eurRate), 'EUR')
+    return (
+      '≈ ' +
+      money(locale, Math.round(amount / settings.eurRate), 'EUR') +
+      ' (' +
+      money(locale, amount) +
+      ')'
+    )
   return money(locale, amount)
 }

@@ -30,7 +30,7 @@ export const load: PageServerLoad = async ({ locals, url }) => {
   return {
     donation: intent === 'account' ? donationTarget(q) : undefined,
     monthly: intent === 'sponsor' ? selectedMonthly(q) : null,
-    donationLogin: q.get('login') === '1',
+
     context: searchSuffix(searchValues(q)),
     months: giftMonths(q),
     intent,
@@ -75,10 +75,10 @@ export const actions = {
     }
     const sql = locals.db.$client
     const email = z.email().safeParse(String(data.get('email')).trim().toLowerCase())
-    const mode = data.get('mode') === 'create' ? 'create' : 'login'
-    if (!email.success) return fail(400, { mode, invalid: true })
+
+    if (!email.success) return fail(400, { invalid: true })
     if ((await limit(sql, 'ip', getClientAddress(), 40, 600)).blocked)
-      return fail(429, { mode, invalid: true, wait: true })
+      return fail(429, { invalid: true, wait: true })
     const otp = data.get('otp')
     const body = { email: email.data }
     if (data.has('resend') || otp === null) {
@@ -86,13 +86,13 @@ export const actions = {
         try {
           await locals.auth.api.sendVerificationOTP({ headers, body: { ...body, type: 'sign-in' } })
         } catch {
-          return fail(503, { mode, invalid: true })
+          return fail(503, { invalid: true })
         }
-      } else return fail(429, { mode, ...body, invalid: true, wait: true })
-      return { mode, ...body }
+      } else return fail(429, { ...body, invalid: true, wait: true })
+      return { ...body }
     }
     if ((await limit(sql, 'verify', email.data, 10, 600)).blocked)
-      return fail(429, { mode, ...body, wait: true, invalid: true })
+      return fail(429, { ...body, wait: true, invalid: true })
     let result
     try {
       result = await locals.auth.api.signInEmailOTP({
@@ -100,7 +100,7 @@ export const actions = {
         body: { ...body, otp: String(otp) },
       })
     } catch {
-      return fail(400, { ...body, mode, invalid: true })
+      return fail(400, { ...body, invalid: true })
     }
     const { key } = await limit(sql, 'send', email.data, 1, 60)
     await sql`delete from throttle where key=${key}`

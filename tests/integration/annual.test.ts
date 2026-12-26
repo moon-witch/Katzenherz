@@ -7,6 +7,7 @@ afterAll(() => sql.end())
 const uuid = () => crypto.randomUUID()
 const animal = '00000000-0000-4000-8000-000000000010'
 const actor = '00000000-0000-4000-8000-000000000001'
+import { annualArchive } from '../../src/lib/server/supporters/archive'
 import { vi } from 'vitest'
 import { annualReview, approveAnnual, deliverAnnual } from '../../src/lib/server/supporters/annual'
 const sendMail = vi.fn().mockResolvedValue({ accepted: ['ok'] })
@@ -61,6 +62,13 @@ test('year end review requires verified identity, credits the buyer, nets refund
   expect(sendMail).toHaveBeenCalledExactlyOnceWith(
     expect.objectContaining({ to: email, text: expect.stringContaining('CHF 59.00') }),
   )
+  const [issued] = await annualArchive(sql, member, 2018)
+  expect(issued).toMatchObject({ amount: '5900', corrected: true, year: 2018 })
+  expect(issued.id).toBe(op.slice('statement:'.length))
+  expect(await annualArchive(sql, uuid())).toHaveLength(0)
+  await sql`update users set email=${uuid() + '@example.test'} where id=${member}`
+  expect((await annualArchive(sql, member, 2018))[0].id).toBe(issued.id)
+  await sql`update users set email=${email} where id=${member}`
   await book(gift, -500, '2018-12-31T23:30Z')
   for (const year of [2018, 2019])
     expect((await review(year)).flags).toContain('Jahresübergreifende Rückzahlung')

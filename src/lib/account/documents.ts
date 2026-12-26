@@ -1,0 +1,57 @@
+import type { Locale } from '../i18n'
+const de = {
+  title: 'Spendenbescheinigungen',
+  hint: 'Hier findest du deine jährlichen Bescheinigungen als PDF. Sobald eine Bescheinigung fertig ist, bekommst du sie auch per E-Mail.',
+  current: 'Nach Jahresende',
+  pending: 'Noch nicht ausgestellt',
+  corrected: 'Korrigiert',
+  download: 'PDF herunterladen',
+  empty: 'Sobald deine erste Spende bestätigt ist, erscheint hier das Spendenjahr.',
+  missing: 'Fehlt ein Jahr? Schreib uns',
+  profile: 'Dein Profil',
+  notifications: 'Post per E-Mail',
+  privacy:
+    'Diese E-Mails kannst du abwählen. Im Mitgliederbereich bleiben alle Nachrichten verfügbar. Über Zahlungen informieren wir dich immer.',
+  personal: 'Persönliche Nachrichten',
+  language: 'E-Mail-Sprache',
+  conflict:
+    'Deine E-Mail-Einstellungen haben sich inzwischen geändert. Prüfe die aktuellen Angaben und speichere erneut.',
+}
+export const documents: Record<Locale, typeof de> = {
+  de,
+  'de-CH': de,
+  en: {
+    title: 'Donation certificates',
+    hint: 'Download your annual certificates as PDFs. We’ll also email each certificate when it’s ready.',
+    current: 'After year-end',
+    pending: 'Not issued yet',
+    corrected: 'Corrected',
+    download: 'Download PDF',
+    empty: 'Your first donation year will appear here once your payment is confirmed.',
+    missing: 'Missing a year? Contact us',
+    profile: 'Your profile',
+    notifications: 'Email notifications',
+    privacy:
+      'You can opt out of these emails. Messages remain available here and we’ll always email you about payments.',
+    personal: 'Personal notes',
+    language: 'Email language',
+    conflict: 'Your email settings have changed. Review the current options and save again.',
+  },
+  el: {
+    title: 'Βεβαιώσεις δωρεών',
+    hint: 'Εδώ θα βρεις τις ετήσιες βεβαιώσεις σου σε PDF. Θα σου τις στείλουμε και με email μόλις είναι έτοιμες.',
+    current: 'Μετά το τέλος του έτους',
+    pending: 'Δεν έχει εκδοθεί ακόμη',
+    corrected: 'Διορθωμένη',
+    download: 'Λήψη PDF',
+    empty: 'Το έτος της πρώτης δωρεάς σου θα εμφανιστεί εδώ μόλις επιβεβαιωθεί η πληρωμή.',
+    missing: 'Λείπει κάποιο έτος; Γράψε μας',
+    profile: 'Το προφίλ σου',
+    notifications: 'Ειδοποιήσεις email',
+    privacy:
+      'Μπορείς να απενεργοποιήσεις αυτά τα email. Τα μηνύματα παραμένουν διαθέσιμα εδώ. Για πληρωμές θα λαμβάνεις πάντα email.',
+    personal: 'Προσωπικά μηνύματα',
+    language: 'Γλώσσα email',
+    conflict: 'Οι ρυθμίσεις email άλλαξαν. Έλεγξέ τες και αποθήκευσε ξανά.',
+  },
+}

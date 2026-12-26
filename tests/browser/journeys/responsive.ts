@@ -58,8 +58,9 @@ export async function inspectLayout(page: Page, screen: string) {
           )
             found.add(id + ' outside')
         }
-        const menu = document.querySelector<HTMLElement>('.member .index')
-        if (menu)
+        for (const menu of document.querySelectorAll<HTMLElement>(
+          '.member aside section.sage:has(.member-link)',
+        ))
           for (const row of menu.querySelectorAll('a')) {
             if (
               row.getBoundingClientRect().width <

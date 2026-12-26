@@ -513,6 +513,7 @@
     {#if pick}
       {#key pick.id}
         <a
+          data-sponsor-source={sponsoring ? pick.id : undefined}
           href={base +
             '/' +
             pick.id +

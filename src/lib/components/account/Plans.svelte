@@ -1,4 +1,8 @@
 <script lang="ts">
+  import { disclosure } from '$lib/motion/disclosure'
+  import { memberCopy } from '$lib/account/member'
+  import Icon from '$lib/Icon.svelte'
+  import Invitation from './Invitation.svelte'
   import { priceText } from '$lib/giving'
   import Monthly from '../giving/Monthly.svelte'
   import PublicName from '../giving/PublicName.svelte'
@@ -21,11 +25,13 @@
   }: {
     data: Awaited<ReturnType<typeof billingData | typeof sponsorships>> & {
       locale: Locale
+      simulation: boolean
       currency: string
     }
     billing?: boolean
   } = $props()
   const copy = $derived(contributionsCopy[data.locale])
+  let a = $derived(memberCopy[data.locale])
   let c = $derived(coverage[data.locale])
   let t = $derived(giving[data.locale]),
     base = $derived(routePrefix() + '/mein-bereich')
@@ -39,21 +45,32 @@
 </h1>
 {#if billing}<p>{t.certificate}</p>{/if}
 <Direct {data} />
-<p>{t.local}</p>
+{#if data.simulation}<small class="simulation">{t.local}</small>{/if}
 {#if 'cats' in data}
-  <div class="animals">
-    {#each data.cats as cat (cat.id)}
-      <a class="paper" href={base + '/katzen/' + cat.id}>
-        {#if cat.photo}<img
-            src={mediaURL(cat.photo, false, 480)}
-            alt={cat.alt ?? ''}
-            lang="de"
-          />{/if}
-        <strong>{cat.name ?? messages[data.locale].colony} · {cat.location}</strong>
-        <span>{cat.active ? t.active : coverage[data.locale].history}</span>
-      </a>
-    {/each}
-  </div>
+  {#if !data.cats.length && !data.plans.length && !data.received.length && !data.direct}
+    <Invitation
+      image="/photos/amber.webp"
+      alt="Amber"
+      title={a.start}
+      text={a.plans}
+      href={routePrefix() + '/patenschaft'}
+      label={t.sponsor}
+    />
+  {/if}
+  {#if data.cats.length}<div class="animals">
+      {#each data.cats as cat (cat.id)}
+        <a class="paper" href={base + '/katzen/' + cat.id}>
+          {#if cat.photo}<img
+              src={mediaURL(cat.photo, false, 480)}
+              alt={cat.alt ?? ''}
+              lang="de"
+            />{/if}
+          <strong>{cat.name ?? messages[data.locale].colony} · {cat.location}</strong>
+          <span>{cat.active ? t.active : coverage[data.locale].history}</span>
+          <b>{t.updates} <Icon name="arrow" size={18} /></b>
+        </a>
+      {/each}
+    </div>{/if}
   {#each data.received as gift (gift)}
     <section class="paper">
       <h2>{gift.name ?? messages[data.locale].colony} · {gift.location}</h2>
@@ -78,6 +95,7 @@
     </section>
   {/each}
 {/if}
+{#if data.plans.length && !billing}<h2>{a.manage}</h2>{/if}
 {#each data.plans as plan (plan.id)}
   <section class="paper" id={'plan-' + plan.id} data-contract={plan.id}>
     <h2>{plan.name ?? messages[data.locale].colony} · {plan.location}</h2>
@@ -104,7 +122,7 @@
         <strong>{copy.next} · {money(data.locale, plan.upcoming, plan.currency)}</strong>
       </p>{/if}
     {#if plan.editable}
-      <details>
+      <details {@attach disclosure}>
         <summary>{copy.edit}</summary>
         <form method="post" action={base + '/patenschaften?/update'}>
           <input type="hidden" name="op" value="amount" />
@@ -181,7 +199,7 @@
       {/each}
     {/if}
   </section>
-{:else}<a href={routePrefix() + '/katzen'}>{messages[data.locale].cats}</a>{/each}
+{/each}
 {#each data.credits.filter((row) => row.earned || row.display) as row (row.animal)}
   <section class="paper acknowledgement">
     <h2>{copy.public} · {row.label}</h2>
@@ -194,7 +212,7 @@
       </form>
     {/if}
     {#if row.earned}
-      <details>
+      <details {@attach disclosure}>
         <summary>{row.display ? copy.change : copy.optional}</summary>
         <form method="post" action={base + '/patenschaften?/update'}>
           <input type="hidden" name="animal" value={row.animal} />
@@ -214,18 +232,64 @@
 {#if 'payments' in data}
   <a href={base + '/wirkung'}>{impact[data.locale].link}</a>
   <h2>{t.history}</h2>
-  {#each data.payments as payment (payment)}<p>
-      {payment.name ?? (payment.animal ? messages[data.locale].colony : t.association)} · {payment.method}
-      · {when(data.locale, payment.booked)} · {money(data.locale, payment.amount, payment.currency)}
-    </p>{/each}
-  <HistoryLinks next={data.next} />
-  <p>{t.total} · {money(data.locale, data.total)}</p>
+  <div class="paper ledger">
+    {#each data.payments as payment (payment)}<div class="payment">
+        <span>
+          {payment.name ?? (payment.animal ? messages[data.locale].colony : t.association)} · {payment.method}
+          · {when(data.locale, payment.booked)}</span
+        ><strong>{money(data.locale, payment.amount, payment.currency)}</strong>
+      </div>{:else}<p>{t.empty}</p>{/each}
+    <HistoryLinks next={data.next} />
+    <p>{t.total} · <strong>{money(data.locale, data.total)}</strong></p>
+  </div>
 {:else}
-  <a class="action" href={base + '/zahlungen'}>{t.billing}</a>
+  <a class="member-link" href={base + '/zahlungen'}
+    ><Icon name="save" />{t.billing}<Icon name="arrow" /></a
+  >
+  <a class="member-link" href={base + '/geschenke'}
+    ><Icon name="gift" />{gifts[data.locale].mine}<Icon name="arrow" /></a
+  >
 {/if}
 
 <style>
+  .simulation {
+    display: block;
+    margin-bottom: 16px;
+    color: var(--kh-text-secondary);
+  }
+  .payment {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    border-bottom: 1px solid var(--kh-border-divider);
+    padding: 16px 0;
+  }
+  .payment strong {
+    font-variant-numeric: tabular-nums;
+  }
+  .ledger {
+    font-size: 1rem;
+  }
+  details {
+    border-block: 1px solid var(--kh-border-panel);
+  }
+  details form {
+    overflow: clip;
+    padding: 4px;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  summary::after {
+    content: '+';
+    margin-left: auto;
+    font-size: 1.55rem;
+  }
+  details[open] summary::after {
+    rotate: 45deg;
+  }
   summary {
+    display: flex;
     cursor: pointer;
     color: var(--kh-text-accent);
     padding: 12px 0;
@@ -239,7 +303,7 @@
   }
   .animals {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
     gap: 16px;
     margin-bottom: 1.5rem;
   }
@@ -248,9 +312,33 @@
       grid-template-columns: minmax(0, 1fr);
     }
   }
+  .animals a b {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--kh-text-accent);
+    font-size: 1rem;
+  }
+  .animals a span {
+    font-size: 1rem;
+    color: var(--kh-text-secondary);
+  }
+  .animals a:only-child {
+    grid-template-columns: min(32%, 185px) minmax(0, 1fr);
+    align-items: center;
+    column-gap: 20px;
+  }
+  .animals a:only-child img {
+    grid-row: 1/4;
+    aspect-ratio: 1;
+    transform: rotate(-2deg);
+  }
+  .animals a:only-child:not(:has(img)) {
+    grid-template-columns: 1fr;
+  }
   .animals a {
     box-shadow: var(--kh-shadow-print);
-    border-radius: 4px;
+    border-radius: 18px;
     display: grid;
     gap: 8px;
     align-content: start;
@@ -259,6 +347,7 @@
   .animals img {
     width: 100%;
     aspect-ratio: 1.4;
+    border-radius: 10px;
     object-fit: cover;
   }
   .animals strong {

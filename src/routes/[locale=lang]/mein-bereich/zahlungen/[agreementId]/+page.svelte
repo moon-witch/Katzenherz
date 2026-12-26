@@ -27,7 +27,7 @@
               : t.paid}</em
         >
       </h1>
-      <p>{t.local}</p>
+      {#if data.simulation}<p>{t.local}</p>{/if}
     </section>
     <div class="paper">
       <h2>{money(data.locale, plan.amount, plan.currency)} · {plan.method}</h2>

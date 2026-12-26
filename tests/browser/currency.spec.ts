@@ -26,7 +26,7 @@ test('Currency follows country independently of language and locks to the paymen
       await page.setViewportSize({ width, height: 900 })
       await page.goto('/de-CH/helfen')
       await expect(page.locator('main')).toContainText('EUR 15')
-      await expect(page.locator('main')).not.toContainText('CHF')
+      await expect(page.locator('main')).toContainText('EUR 15 (CHF 15)')
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width)
     }
     await pick(page, 'CHF')
@@ -74,7 +74,7 @@ test('EUR member checkout retains original sponsorship and gift prices after swi
     await login(page, crypto.randomUUID() + '@example.test')
     const options = page.locator('.monthly-options')
     for (const tier of [15, 25, 50]) await expect(options).toContainText('EUR ' + tier)
-    await options.getByText('EUR 25', { exact: true }).click()
+    await options.getByText('EUR 25 (CHF 25)', { exact: true }).click()
     await page.getByLabel('PayPal').check()
     const pay = async () => {
       await page.locator('[name=consent]').check()
@@ -92,7 +92,7 @@ test('EUR member checkout retains original sponsorship and gift prices after swi
     await page.locator('[name=recipient]').fill('Mia')
     await page.locator('textarea').fill('Für dich.')
     await page.locator('[name=months]').selectOption({ index: 1 })
-    await expect(page.locator('[name=months]')).toContainText('EUR 90')
+    await expect(page.locator('[name=months]')).toContainText('EUR 90 (CHF 90)')
     await pay()
     await pick(page, 'CHF')
     await expect(page.locator('.currencies a[aria-current]')).toHaveText('CHF')

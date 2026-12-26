@@ -1,5 +1,7 @@
 import type { Locale } from './i18n'
 const de = {
+  greeting: (name: string) => `${name} freut sich schon auf dich!`,
+  thanks: (name: string) => `Ein besonderes Dankeschön von ${name} geht an:`,
   steps: ['Patenkatze', 'Monatsbeitrag', 'Zahlung'],
   welcome: 'Schön, dass du eine Patenschaft übernehmen willst!',
   joy: 'Unsere Katzen freuen sich schon auf dich.',
@@ -8,6 +10,8 @@ const de = {
   next: 'Weiter zur Zahlung',
   change: 'Betrag ändern',
   others: 'Weitere Aktionen',
+  proceed: 'Mit Account weiter',
+  selected: 'Ausgewählte Aktion',
   general: 'Vereinsspende',
   flexible:
     'Wir setzen deine Spende dort ein, wo unsere Katzen sie gerade am dringendsten brauchen.',
@@ -18,6 +22,8 @@ export const supportFlow: Record<Locale, typeof de> = {
   de,
   'de-CH': de,
   en: {
+    greeting: (name: string) => `${name} can’t wait to meet you!`,
+    thanks: (name: string) => `A special thank you from ${name} to:`,
     steps: ['Cat', 'Monthly gift', 'Payment'],
     welcome: 'We’re so glad you want to sponsor a cat!',
     joy: 'Our cats can’t wait to meet you.',
@@ -26,12 +32,16 @@ export const supportFlow: Record<Locale, typeof de> = {
     next: 'Continue to payment',
     change: 'Change amount',
     others: 'More campaigns',
+    proceed: 'Continue with an account',
+    selected: 'Selected campaign',
     general: 'Donate to the association',
     flexible: 'We’ll use your gift where our cats need it most.',
     guest: 'Donate without an account',
     account: 'A free account keeps your donations and confirmations together.',
   },
   el: {
+    greeting: (name: string) => `${name} — Ανυπομονώ να σε γνωρίσω!`,
+    thanks: (name: string) => `Ένα ξεχωριστό ευχαριστώ από ${name} προς:`,
     steps: ['Γάτα', 'Μηνιαίο ποσό', 'Πληρωμή'],
     welcome: 'Χαιρόμαστε που θέλεις να γίνεις ανάδοχος!',
     joy: 'Οι γάτες μας ανυπομονούν να σε γνωρίσουν.',
@@ -40,6 +50,8 @@ export const supportFlow: Record<Locale, typeof de> = {
     next: 'Συνέχεια στην πληρωμή',
     change: 'Αλλαγή ποσού',
     others: 'Άλλες δράσεις',
+    proceed: 'Συνέχεια με λογαριασμό',
+    selected: 'Επιλεγμένη δράση',
     general: 'Δωρεά στον σύλλογο',
     flexible: 'Χρησιμοποιούμε τη δωρεά σου εκεί όπου οι γάτες μας τη χρειάζονται περισσότερο.',
     guest: 'Δωρεά χωρίς λογαριασμό',

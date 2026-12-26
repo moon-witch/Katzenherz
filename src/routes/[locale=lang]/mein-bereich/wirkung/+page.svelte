@@ -2,6 +2,7 @@
   import HistoryLinks from '$lib/components/account/HistoryLinks.svelte'
   import Campaign from '$lib/components/giving/Campaign.svelte'
   import Story from '$lib/components/public/Story.svelte'
+  import { documents } from '$lib/account/documents'
   import { impact } from '$lib/impact'
   import { giving, money, when } from '$lib/giving'
   import { messages } from '$lib/i18n'
@@ -13,19 +14,23 @@
 </script>
 
 <h1>{t.title} <em>{t.accent}</em></h1>
-<form method="GET">
-  <label>{t.from}<input type="date" name="from" required value={data.range?.from ?? ''} /></label>
-  <label>{t.to}<input type="date" name="to" required value={data.range?.to ?? ''} /></label>
-  <button>{t.apply}</button>
-  <a href={base + '/mein-bereich/wirkung'}>{t.month}</a>
-  <a href="?period=all">{t.all}</a>
-</form>
-<p>{t.note}</p>
 <div class="columns">
   <section class="paper">
     <h2>{money(locale, data.total)}</h2>
     <p>{g.total} · {data.range ? data.range.from + ' – ' + data.range.to : t.all}</p>
     <p>{t.paid} {money(locale, data.settled)} · {t.refunds} {money(locale, data.refunds)}</p>
+    <form method="GET" class="sage">
+      <div class="periods">
+        <a href={base + '/mein-bereich/wirkung'}>{t.month}</a>
+        <a href="?period=all">{t.all}</a>
+      </div>
+      <label
+        >{t.from}<input type="date" name="from" required value={data.range?.from ?? ''} /></label
+      >
+      <label>{t.to}<input type="date" name="to" required value={data.range?.to ?? ''} /></label>
+      <button>{t.apply}</button>
+    </form>
+    <p class="note">{t.note}</p>
     {#each data.payments as row (row.entry)}
       <a class="record" href={base + '/beitrag/' + row.id}>
         <span
@@ -40,6 +45,9 @@
     {:else}<p>{t.empty}</p>{/each}
     <HistoryLinks next={data.next} />
     <p>{g.certificate}</p>
+    <a class="member-link" href={base + '/mein-bereich/bescheinigungen'}
+      >{documents[locale].title} →</a
+    >
     <a href={base + '/mein-bereich/zahlungen'}>{g.billing}</a>
   </section>
   <aside>
@@ -66,6 +74,23 @@
 </div>
 
 <style>
+  .periods {
+    display: flex;
+    gap: 14px;
+    flex-wrap: wrap;
+    width: 100%;
+    color: var(--kh-text-accent);
+  }
+  .note {
+    color: var(--kh-text-secondary);
+    font-size: 1rem;
+  }
+  form {
+    padding: 14px;
+    border-radius: 18px;
+    font-size: 1rem;
+    margin-bottom: 18px;
+  }
   form,
   .record {
     display: flex;
@@ -78,7 +103,13 @@
     width: auto;
     max-width: 100%;
   }
+  form button {
+    flex-grow: 1;
+  }
   label {
+    flex-grow: 1;
+    display: grid;
+    gap: 4px;
     min-width: 0;
   }
   form a {
@@ -98,6 +129,8 @@
     margin: 0;
   }
   .record {
+    width: 100%;
+    font-size: 1rem;
     justify-content: space-between;
     align-items: center;
     color: inherit;
@@ -116,6 +149,22 @@
   section > a:last-child {
     display: inline-block;
     margin-top: 1rem;
+  }
+  @container (max-width: 620px) {
+    form label {
+      width: 100%;
+    }
+    form button {
+      width: 100%;
+    }
+    form a {
+      flex: 1 1 auto;
+      justify-content: center;
+      text-align: center;
+    }
+    input {
+      width: 100%;
+    }
   }
   @media (min-width: 960px) {
     .columns {

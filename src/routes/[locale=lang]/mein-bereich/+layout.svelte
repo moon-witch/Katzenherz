@@ -1,10 +1,13 @@
 <script lang="ts">
-  import { slide } from 'svelte/transition'
-  import { prefersReducedMotion } from 'svelte/motion'
+  import '$lib/components/account/member.css'
+  import '$lib/motion/member.css'
+  import '$lib/motion/reveal.css'
+  import { reveal } from '$lib/motion/reveal'
   import { tabStrip } from '$lib/navigation/tabMotion'
   import Icon from '$lib/Icon.svelte'
   import { giving } from '$lib/giving'
   import { gifts } from '$lib/donations/gifts'
+  import { documents } from '$lib/account/documents'
   import { impact } from '$lib/impact'
   import { questions } from '$lib/account/questions'
   import { messages } from '$lib/i18n'
@@ -14,17 +17,10 @@
   let section = $derived(data.path.split('/')[2] ?? '')
   let tabs = $derived(
     locale === 'en'
-      ? [giving[locale].overview, 'Sponsorships', 'Messages', 'Account', 'Welcome', 'back!']
+      ? [giving[locale].overview, 'Sponsorships', 'Messages', 'Account']
       : locale === 'el'
-        ? [giving[locale].overview, 'Αναδοχές', 'Μηνύματα', 'Λογαριασμός', 'Καλώς', 'ήρθες!']
-        : [
-            giving[locale].overview,
-            'Patenschaften',
-            'Nachrichten',
-            'Account',
-            'Schön, dass du',
-            'da bist!',
-          ],
+        ? [giving[locale].overview, 'Αναδοχές', 'Μηνύματα', 'Λογαριασμός']
+        : [giving[locale].overview, 'Patenschaften', 'Nachrichten', 'Account'],
   )
   const paths = ['', '/patenschaften', '/fragen', '/konto']
   const icons = ['home', 'heart', 'chat', 'person'] as const
@@ -46,6 +42,8 @@
         return t.preferences
       case 'zahlungen':
         return page.params.agreementId ? t.history : t.billing
+      case 'bescheinigungen':
+        return documents[locale].title
       case 'wirkung':
         return impact[locale].link
       case 'geschenke':
@@ -70,20 +68,17 @@
         return tabs[current]
     }
   })
-  let name = $derived(typeof page.data.displayName === 'string' ? page.data.displayName : '')
+  const appear = reveal('.paper, #updates article, .record')
 </script>
 
 <svelte:head>
   {#if !page.error}<title>{tabTitle} · KatzenHerz</title>{/if}
 </svelte:head>
 <div class="member">
-  {#if !section}<h1 transition:slide={{ duration: prefersReducedMotion.current ? 0 : 225 }}>
-      {name ? (locale === 'el' ? 'Γεια σου,' : locale === 'en' ? 'Hello,' : 'Hallo,') : tabs[4]}
-      <em>{name ? name + '!' : tabs[5]}</em>
-    </h1>{/if}
   <nav
+    class="member-tabs"
     aria-label={messages[locale].login}
-    data-tabs="line"
+    data-tabs="pill"
     data-sveltekit-keepfocus
     {@attach tabStrip}
   >
@@ -95,54 +90,73 @@
       >
     {/each}
   </nav>
-  <div data-tab-content>{@render children()}</div>
+  <div
+    data-tab-content
+    {@attach (node) => {
+      void data.path
+      return appear(node)
+    }}
+  >
+    {@render children()}
+  </div>
 </div>
 
 <style>
-  h1,
-  h1 em {
-    font-size: clamp(34px, 4vw, 48px);
-  }
-  .member {
-    max-width: 1180px;
-    margin: auto;
-    container-type: inline-size;
-  }
-  .member :global([data-tab-content] > .finance) {
-    margin-inline: 0;
-  }
   nav {
     display: flex;
-    gap: 28px;
-    border-bottom: 1px solid var(--kh-palette-sage);
-    margin-bottom: 26px;
+    width: fit-content;
+    max-width: 100%;
+    padding: 5px;
+    gap: 4px;
+    border-radius: 32px;
+    background: var(--kh-surface-private);
+    margin: 0 auto clamp(26px, 4vw, 46px);
   }
   a {
-    gap: 7px;
+    flex: auto;
+    padding: 10px clamp(12px, 2vw, 26px);
+    display: flex;
+    align-items: center;
     justify-content: center;
-    min-height: 48px;
+    text-align: center;
+    gap: 8px;
+    border-radius: 26px;
+    font-size: 1rem;
     font-weight: 800;
-    border-bottom: 3px solid transparent;
+    line-height: 1.2;
+    text-decoration: none;
+  }
+  a:hover {
+    color: var(--kh-text-accent);
   }
   a[aria-current] {
-    color: var(--kh-palette-rose);
-    border-color: currentColor;
+    background: var(--kh-surface-raised);
+    color: var(--kh-text-accent);
+    box-shadow: 0 2px 6px #293f3418;
   }
-  @container (max-width:600px) {
+  @container (max-width:680px) {
     nav {
-      justify-content: space-between;
-      font-size: 0.875rem;
-      gap: 6px;
-      margin-bottom: 20px;
+      width: 100%;
+      border-radius: 20px;
+      gap: 0;
+      padding: 4px;
     }
-    a :global(svg) {
-      display: none;
+    a {
+      flex-direction: column;
+      gap: 5px;
+      padding: 8px 4px;
+      font-size: clamp(0.76rem, 3.2cqw, 0.92rem);
+      border-radius: 16px;
     }
   }
-  @container (max-width:21rem) {
+  @container (max-width:335px) {
     nav {
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    a {
+      flex-direction: row;
+      gap: 5px;
     }
   }
 </style>

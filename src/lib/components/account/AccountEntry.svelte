@@ -1,154 +1,290 @@
 <script lang="ts">
+  import { fromAction } from 'svelte/attachments'
+  import { enhance } from '$app/forms'
+  import type { SubmitFunction } from '@sveltejs/kit'
+  import { untrack, onMount } from 'svelte'
+  import CodeInput from './CodeInput.svelte'
+  import Icon from '$lib/Icon.svelte'
   import { messages, type Locale } from '$lib/i18n'
+  import { access } from '$lib/account/access'
   import type { entryCopy } from '$lib/account/entry'
-  import { tick, untrack } from 'svelte'
+  import { revealAccessStep } from '$lib/motion/access'
+  import '$lib/motion/access.css'
+
+  type ResponseData = { email?: string; invalid?: boolean; wait?: boolean }
   let {
     locale,
     copy,
-    first,
-    initialMode,
     form,
     back,
   }: {
     locale: Locale
     copy: ReturnType<typeof entryCopy>
-    first: boolean
-    initialMode?: 'login' | 'create'
-    form?: { email?: string; invalid?: boolean; wait?: boolean; mode?: string } | null
+    form?: ResponseData | null
     back: string
   } = $props()
   let t = $derived(messages[locale])
-  let mode = $state(untrack(() => form?.mode ?? initialMode ?? ''))
+  let a = $derived(access[locale])
+  let email = $state(untrack(() => form?.email ?? ''))
   let code = $state(untrack(() => !!form?.email))
   let busy = $state(false),
     offline = $state(false),
-    changed = $state(false)
-  let address = $state<HTMLInputElement>()
-  async function choose(next: string) {
-    mode = next
+    resent = $state(false)
+  let problem = $state(
+    untrack(() =>
+      form?.wait ? copy.wait : form?.invalid ? (code ? copy.expired : t.invalid) : '',
+    ),
+  )
+  let field = $state<HTMLInputElement>()
+  let panel: HTMLDivElement
+  onMount(() => {
+    offline = !navigator.onLine
+  })
+
+  async function focusStep() {
+    await revealAccessStep(panel)
+    field?.focus()
+  }
+  function previousStep() {
+    if (busy) return
     code = false
-    changed = true
-    await tick()
-    address?.focus()
+    resent = false
+    problem = ''
+    void focusStep()
+  }
+  const submit: SubmitFunction<ResponseData, ResponseData> = ({ cancel, submitter, formData }) => {
+    offline = !navigator.onLine
+    if (busy || offline) return cancel()
+    const resend = submitter?.getAttribute('name') === 'resend'
+    if (resend) formData.delete('otp')
+    busy = true
+    problem = ''
+    resent = false
+    return async ({ result, update }) => {
+      try {
+        if (result.type === 'redirect') {
+          await update()
+          return
+        }
+        if (result.type === 'error') {
+          problem = t.invalid
+          if (field?.name === 'otp') field.select()
+          return
+        }
+        const data = result.data
+        if (data?.email) {
+          email = data.email
+          code = true
+        }
+        if (data?.wait) problem = copy.wait
+        else if (result.type === 'failure')
+          problem = result.status === 503 ? a.retry : code ? copy.expired : a.invalid
+        else resent = resend
+        if (code && field?.name === 'otp' && (!resend || !data?.wait)) {
+          field.value = ''
+          field.dispatchEvent(new Event('input', { bubbles: true }))
+        }
+      } finally {
+        busy = false
+      }
+      await focusStep()
+    }
   }
 </script>
 
 <svelte:window
   onoffline={() => (offline = true)}
-  ononline={() => (offline = false)}
+  ononline={() => {
+    offline = false
+    if (field?.name === 'otp' && field.value.length === 6 && !busy) field.form?.requestSubmit()
+  }}
   onpageshow={() => (busy = false)}
 />
-{#if !mode}
-  <div class="choices">
-    {#if first}
-      <button class="login" onclick={() => choose('login')}>{copy.login}</button>
-      <button class="create secondary" onclick={() => choose('create')}>{copy.create}</button>
+<form
+  method="POST"
+  class="paper access-form"
+  aria-busy={busy}
+  {@attach fromAction(enhance<ResponseData, ResponseData>, () => submit)}
+>
+  <div class="fields" bind:this={panel}>
+    {#if code}
+      <input type="hidden" name="email" value={email} />
+      <h2><span class="mail"><Icon name="mail" size={25} /></span>{a.sent}</h2>
+      <p>{a.recipient} <strong>{email}</strong></p>
+      <CodeInput bind:field {busy} label={t.code} automatic />
+      <button class="text previous" type="button" disabled={busy} onclick={previousStep}
+        >{#if busy}<span class="waiting"><Icon name="paw" /></span
+          >{copy.busy}{:else}{a.other}{/if}</button
+      >
+      <small id="validity">{a.validity}</small>
     {:else}
-      <button class="create" onclick={() => choose('create')}>{copy.create}</button>
-      <button class="login secondary" onclick={() => choose('login')}>{copy.existing}</button>
+      <h2>{a.passwordless}</h2>
+      <p>{t.intro}</p>
+      <label
+        >{t.email}<input
+          bind:this={field}
+          bind:value={email}
+          name="email"
+          type="email"
+          required
+          autocomplete="email"
+          autocapitalize="none"
+          spellcheck="false"
+          readonly={busy}
+        /></label
+      >
     {/if}
   </div>
-{:else}
-  <form
-    method="POST"
-    class="paper"
-    aria-busy={busy}
-    onsubmit={(e) => {
-      offline = !navigator.onLine
-      if (busy || offline) e.preventDefault()
-      else if (e.submitter?.classList.contains('resend')) {
-        e.currentTarget.querySelector<HTMLInputElement>('[name=otp]')!.disabled = true
-        busy = true
-      } else busy = true
-    }}
-  >
-    <h2>{mode === 'login' ? copy.login : copy.create}</h2>
-    <p>{t.intro}</p>
-    <input type="hidden" name="mode" value={mode} />
-    <label
-      >{t.email}<input
-        bind:this={address}
-        name="email"
-        type="email"
-        required
-        autocomplete="email"
-        readonly={code}
-        value={form?.email}
-      /></label
-    >
-    {#if code}<label
-        >{t.code}<input
-          name="otp"
-          required
-          autocomplete="one-time-code"
-          inputmode="numeric"
-          pattern={'[0-9]{6}'}
-          maxlength="6"
-        /></label
-      >{/if}
-    {#if !changed && form?.invalid}<p role="alert">
-        {form.wait ? copy.wait : code ? copy.expired : t.invalid}
-      </p>{/if}
-    {#if offline}<p role="alert">{copy.offline}</p>{/if}
-    <button class="continue" disabled={busy || offline}
-      >{busy
-        ? copy.busy
-        : code
-          ? mode === 'login'
-            ? copy.login
-            : copy.create
-          : mode === 'login'
-            ? copy.send
-            : copy.join}</button
-    >
-    {#if code}<button
-        class="secondary resend"
-        formnovalidate
-        name="resend"
-        value="1"
-        disabled={busy || offline}>{copy.resend}</button
-      >{/if}
-  </form>
-  {#if code}<button class="secondary" onclick={() => choose(mode)}>{copy.correct}</button>{/if}
-  <button class="secondary switch" onclick={() => choose(mode === 'login' ? 'create' : 'login')}
-    >{mode === 'login' ? copy.create : copy.existing}</button
-  >
-{/if}
-<a href={back}>{copy.back}</a>
+  {#if offline || problem}<p role="alert">{offline ? copy.offline : problem}</p>{/if}
+  {#if resent}<p role="status">{a.resent}</p>{/if}
+  <button class={{ continue: true, automatic: code }} disabled={busy || offline}>
+    {#if busy}<span class="waiting"><Icon name="paw" /></span>{copy.busy}
+    {:else}{code ? t.verify : t.send}<Icon name="arrow" />{/if}
+  </button>
+  {#if code}
+    <div class="help">
+      <small>{a.help}</small>
+      <button class="text resend" formnovalidate name="resend" value="1" disabled={busy || offline}
+        >{copy.resend}</button
+      >
+    </div>
+  {/if}
+</form>
+<a href={back}><Icon name="left" size={18} />{copy.back}</a>
 
 <style>
-  .choices {
+  form {
+    align-content: start;
+    overflow: clip;
+    gap: 18px;
+    padding: clamp(18px, 3vw, 34px);
+    border-radius: 24px;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .fields {
     display: grid;
     gap: 12px;
+    min-width: 0;
+    grid-template-columns: minmax(0, 1fr);
   }
-  .secondary {
+  .text {
     background: transparent;
+    color: var(--kh-text-secondary);
+    min-height: 44px;
+    font-size: 1rem;
+    padding: 6px;
+  }
+  .text,
+  a {
     color: var(--kh-text-accent);
-    border: 1px solid currentColor;
   }
-  .secondary:hover {
-    background: var(--kh-surface-private);
+  .text {
+    padding-inline: 0;
+    width: fit-content;
+    text-decoration: underline;
+    text-underline-offset: 4px;
   }
-  form + button,
-  .switch {
-    margin-top: 12px;
+  .text:hover {
+    color: var(--kh-action-hover);
   }
   h2,
   p {
     margin: 0;
   }
   h2 {
-    font-size: clamp(24px, 3vw, 34px);
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-size: clamp(25px, 2.4vw, 32px);
+    text-wrap: balance;
   }
-  input {
+  .mail {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 44px;
+    height: 44px;
+    background: var(--kh-surface-selected);
+    color: var(--kh-text-accent);
+    border-radius: 50%;
+  }
+  p,
+  small {
+    color: var(--kh-text-secondary);
+    line-height: 1.45;
+  }
+  p,
+  label {
     font-size: 1rem;
   }
-  a {
-    margin-top: 8px;
-    color: var(--kh-text-accent);
-    text-decoration: underline;
+  small {
+    font-size: 0.92rem;
   }
-  form {
-    gap: 16px;
+  label {
+    font-weight: 750;
+  }
+  strong {
+    display: block;
+    color: var(--kh-text-primary);
+  }
+  input {
+    margin-top: 5px;
+    font-weight: 550;
+    font-size: 1.05rem;
+    border-radius: 13px;
+    background: var(--kh-surface-photo);
+  }
+  input:focus {
+    border-color: var(--kh-text-accent);
+    background: white;
+    box-shadow: 0 0 0 5px var(--kh-surface-selected);
+  }
+  .text.previous {
+    font-size: 0.92rem;
+    border: none;
+    box-shadow: none;
+    text-decoration: none;
+    min-height: 40px;
+    margin: -8px 0;
+    justify-self: center;
+  }
+  :global(html[data-hydrated='true']) .automatic {
+    display: none;
+  }
+  .continue,
+  .previous,
+  a {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 1rem;
+  }
+  .continue {
+    min-height: 54px;
+  }
+  .help {
+    text-align: center;
+    display: grid;
+    justify-items: center;
+  }
+  a {
+    width: fit-content;
+    margin-top: 8px;
+  }
+  [role='alert'],
+  [role='status'] {
+    padding: 10px 14px;
+    border-radius: 12px;
+    background: var(--kh-status-error-bg);
+    color: var(--kh-status-error);
+  }
+  [role='status'] {
+    background: var(--kh-status-success-bg);
+    color: var(--kh-status-success);
+  }
+  @media (max-width: 480px) {
+    form {
+      gap: 14px;
+    }
   }
 </style>

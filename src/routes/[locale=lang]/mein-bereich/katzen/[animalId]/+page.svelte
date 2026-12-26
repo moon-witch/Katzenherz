@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { mediaURL } from '$lib/profile'
+  import Icon from '$lib/Icon.svelte'
   import { coverage } from '$lib/account/coverage'
   import { questions } from '$lib/account/questions'
   import { messages } from '$lib/i18n'
@@ -8,6 +10,7 @@
   let { data } = $props()
   let t = $derived(giving[data.locale])
   let base = $derived(data.prefix + '/mein-bereich')
+  let portrait = $derived(data.cats.find((c) => c.id === data.id))
   let video = $derived(data.posts.find((post) => post.video))
   let note = $derived(data.posts.find((post) => post.personal))
   let labels = $derived(
@@ -22,21 +25,29 @@
 <div class="finance timeline">
   <a href={data.prefix + '/mein-bereich'}>← {messages[data.locale].login}</a>
   <a href={base + '/patenschaften'}>{t.plans}</a>
-  <h1>
-    {data.locale === 'en' ? 'Time with' : data.locale === 'el' ? 'Μαζί με' : 'Zeit mit'}
-    <em>{data.cat.name ?? messages[data.locale].colony}</em>
-  </h1>
-  <p>
-    {data.cat.location}{#if data.cat.active}
-      · {t.active}{/if}
-  </p>
+  <div class="heading">
+    {#if portrait?.photo}<img
+        src={mediaURL(portrait.photo, false, 480)}
+        alt={portrait.alt ?? ''}
+      />{/if}
+    <div>
+      <h1>
+        {data.locale === 'en' ? 'Time with' : data.locale === 'el' ? 'Μαζί με' : 'Zeit mit'}
+        <em>{data.cat.name ?? messages[data.locale].colony}</em>
+      </h1>
+      <p>
+        {data.cat.location}{#if data.cat.active}
+          · {t.active}{/if}
+      </p>
+    </div>
+  </div>
   {#if !data.cat.active}<p>{coverage[data.locale].ended}</p>{/if}
   <div class="columns">
     <aside>
-      <section class="paper">
+      <section class="paper sage">
         <h2>{labels[0]}</h2>
         {#if data.cat.ask}<a class="action" href={data.prefix + '/mein-bereich/fragen/' + data.id}
-            >{questions[data.locale].ask}</a
+            ><Icon name="chat" size={18} />{questions[data.locale].ask}</a
           >{/if}
         {#if !data.cat.ask}<a href={base + '/fragen'}>{questions[data.locale].list}</a>{/if}
         {#if video}<a href={base + '/medien/' + video.id}
@@ -44,7 +55,7 @@
           >{/if}
         {#if note}<a href={base + '/nachrichten/' + note.id}>{labels[1]}</a>{/if}
       </section>
-      {#if data.cats.length}
+      {#if data.cats.length > 1}
         <section class="paper">
           <h2>{labels[2]}</h2>
           {#each data.cats as cat (cat.id)}
@@ -69,6 +80,33 @@
 </div>
 
 <style>
+  .heading {
+    display: flex;
+    align-items: center;
+    gap: clamp(16px, 3vw, 34px);
+    margin: 18px 0 24px;
+  }
+  .heading img {
+    width: clamp(82px, 14vw, 148px);
+    aspect-ratio: 1;
+    object-fit: cover;
+    border: 5px solid white;
+    box-shadow: var(--kh-shadow-print);
+    transform: rotate(-4deg);
+    border-radius: 8px;
+  }
+  .heading h1,
+  .heading p {
+    margin: 0;
+  }
+  .heading p {
+    margin-top: 8px;
+    color: var(--kh-text-secondary);
+  }
+  .action {
+    gap: 8px;
+  }
+
   #updates :global(article:first-child) {
     background: var(--kh-palette-postcard);
     border-radius: 24px;
@@ -123,9 +161,9 @@
   }
   @media (max-width: 959px) {
     aside {
-      grid-row: 2;
+      grid-row: 1;
     }
-    section.paper {
+    aside section.paper {
       display: flex;
       align-items: center;
       flex-wrap: wrap;
@@ -134,7 +172,7 @@
       background: none;
       border: none;
     }
-    h2 {
+    aside h2 {
       display: none;
     }
   }

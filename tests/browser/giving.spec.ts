@@ -210,10 +210,10 @@ test('D3 D4 checkout, owner-only pending return and independent cancellation', a
     await page.locator('#donation form button').click()
     const donation = await page.locator('code').innerText()
     await page.goto('/de/mein-bereich')
-    await page
-      .locator('a[href="' + path + '"]')
-      .first()
-      .click()
+    await page.locator('.impact').click()
+    await expect(page).toHaveURL(origin + path + '?period=all')
+    await page.getByText('Dieser Monat', { exact: true }).click()
+    await expect(page).toHaveURL(origin + path)
     await page.getByText('Gesamtzeitraum', { exact: true }).click()
     const rows = page.locator('.record')
     await expect(rows).toHaveCount(2)
@@ -422,7 +422,8 @@ async function mixed(
     await expect(choices).toHaveCount(2)
     const specific = page.locator('#updates a[href="' + base + '/nachrichten/' + latest.id + '"]')
     const pick = async (id: string) => {
-      await page.goto(base + '?cat=' + id)
+      await choices.and(page.locator('[href="' + base + '?cat=' + id + '"]')).click()
+      await expect(page).toHaveURL(new URL(base + '?cat=' + id, page.url()).href)
       await expect(page.locator('#updates a[href="' + base + '/katzen/' + id + '"]')).toBeVisible()
     }
     await pick(cat)
@@ -530,7 +531,7 @@ test('S4 closed campaign remains readable without checkout', async ({ page }) =>
     await page.goto('/el/aktionen')
     await page.locator('a[href="/el/aktionen/' + slug + '"]').click()
     await expect(page.getByText('Έκλεισε', { exact: true })).toBeVisible()
-    await expect(page.locator('header nav .give')).toHaveAttribute('href', '#donation')
+    await expect(page.locator('header nav .give')).toHaveAttribute('href', '/el/helfen#hilfe')
     await expect(page.locator('#donation a[href="/el/spenden?donation=verein"]')).toBeVisible()
     await expect(page.locator('form')).toHaveCount(0)
     expect(

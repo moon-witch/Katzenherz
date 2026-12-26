@@ -57,7 +57,7 @@ test('D8 stack → login → saved across devices', async ({ browser, page }) =>
   const settings = page.locator('main a[href="/de/mein-bereich/konto"]').first()
   await settings.click()
   await expect(page).toHaveURL(/konto$/)
-  await page.locator('a[href$="konto?profile=1"]').click()
+  await expect(page.locator('[name=displayName]')).toBeVisible()
   const name = page.locator('[name=displayName]')
   await name.fill('Lea')
   await name.blur()
@@ -71,7 +71,7 @@ test('D8 stack → login → saved across devices', async ({ browser, page }) =>
   const back = page.waitForResponse(
     (response) =>
       response.request().resourceType() === 'document' &&
-      new URL(response.url()).pathname === '/de/mein-bereich/konto',
+      new URL(response.url()).pathname === '/de/mein-bereich',
   )
   await page.goBack()
   expect((await back).status()).toBe(200)

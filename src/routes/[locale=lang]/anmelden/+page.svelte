@@ -1,8 +1,10 @@
 <script lang="ts">
+  import { helpCopy } from '$lib/helpCopy'
+  import SponsorPortrait from '$lib/components/giving/SponsorPortrait.svelte'
   import { priceText } from '$lib/giving'
   import SponsorSteps from '$lib/components/giving/SponsorSteps.svelte'
   import { directCopy } from '$lib/direct'
-  import { giving, money } from '$lib/giving'
+  import { giving, price, offerMoney } from '$lib/giving'
   import { giftPrice } from '$lib/donations/gifts'
   import { confirmAction } from '$lib/navigation/confirmAction'
   import { journey } from '$lib/journey'
@@ -11,7 +13,8 @@
   import AccountEntry from '$lib/components/account/AccountEntry.svelte'
   import { entryCopy } from '$lib/account/entry'
   import { mediaURL } from '$lib/profile'
-  import Postcard from '$lib/Postcard.svelte'
+  import Icon from '$lib/Icon.svelte'
+  import { access } from '$lib/account/access'
   import { pendingDrafts, discardDrafts, lockCapture } from '$lib/offline/drafts'
   import Passkey from '$lib/components/account/Passkey.svelte'
 
@@ -40,20 +43,21 @@
                   ? '/helfen'
                   : '') || '/',
   )
+  let a = $derived(access[data.locale])
   let heading = $derived(
-    {
-      gift: j.gift,
-      sponsor: j.support(name),
-      claim: gifts[data.locale].redeem,
-      save: copy.save,
-      saved: copy.saved,
-      answer: t.login,
-      account: data.donation
-        ? giving[data.locale].donation
-        : data.member || data.pending || data.editor
-          ? t.login
-          : copy.account,
-    }[data.intent],
+    data.pending || data.editor
+      ? a.staff
+      : data.member
+        ? a.account
+        : {
+            gift: j.gift,
+            sponsor: j.support(name),
+            claim: gifts[data.locale].redeem,
+            save: copy.save,
+            saved: copy.saved,
+            answer: t.login,
+            account: data.donation ? giving[data.locale].donation : copy.account,
+          }[data.intent],
   )
   let busy = $state(false)
   async function signOut(event: SubmitEvent & { currentTarget: HTMLFormElement }) {
@@ -96,106 +100,183 @@
     step={3}
     previous={back}
   />{/if}
-<div class={{ split: true, context: data.intent !== 'account' }}>
+<div class="access">
   <div class="moment">
-    {#if cat?.photo}<img
-        src={mediaURL(cat.photo, false, 480)}
-        width="480"
-        height="360"
-        lang={cat.language}
-        alt={cat.alt ?? ''}
-      />{:else if data.intent === 'account'}<Postcard scene="team" />{/if}
+    {#if cat && data.intent === 'sponsor' && data.monthly}
+      <SponsorPortrait {cat} locale={data.locale} />
+    {:else}
+      <figure>
+        <img
+          src={cat?.photo ? mediaURL(cat.photo, false, 480) : '/photos/pirate.webp'}
+          width="480"
+          height="540"
+          lang={cat?.language}
+          alt={cat?.photo ? (cat.alt ?? '') : ''}
+        />
+        <figcaption>
+          {cat?.photo ? name + ' · ' + cat.location : a.welcome}
+          <Icon name="heart" size={24} />
+        </figcaption>
+      </figure>
+    {/if}
   </div>
   <section>
     <h1>{heading}</h1>
-    {#if cat}<strong>{cat.name ?? t.colony} · {cat.location}</strong>{/if}
+    {#if cat && !cat.photo}<strong>{name} · {cat.location}</strong>{/if}
     {#if data.intent === 'sponsor'}<p>
         {data.monthly
-          ? money(data.locale, data.monthly, data.currency) + ' ' + directCopy(data.locale).month
+          ? offerMoney(data.locale, data.monthly, data.currency) +
+            ' ' +
+            directCopy(data.locale).month
           : priceText(gallery[data.locale].monthly, data.currency)}. {copy.updates}
         {j.free}
       </p>{:else if data.intent === 'gift'}<p>
-        {copy.gift}
+        {helpCopy[data.locale].benefits[2].impact}
+      </p>
+      <p>
         {#if data.months}{data.months}
-          {gifts[data.locale].months} · {data.currency}
-          {giftPrice(Number(data.months)) / 100}. {gifts[data.locale].once}{:else}{priceText(
-            j.terms,
+          {gifts[data.locale].months} · {price(
+            giftPrice(Number(data.months)) / 100,
             data.currency,
-          )}{/if}
+          )}. {gifts[data.locale].once}{:else}{priceText(j.terms, data.currency)}{/if}
         {j.free}
       </p>{:else if data.intent === 'claim'}<p>{gifts[data.locale].notice}</p>{/if}
     {#if data.pending || data.member || data.editor}
       {#if data.enrolId}<p>{t.pending}</p>
         <Passkey id={data.enrolId} locale={data.locale} />{/if}
-      <form method="POST" onsubmit={signOut}>
+      <form class="session paper" method="POST" onsubmit={signOut}>
+        {#if !data.pending}<a
+            class="action"
+            href={data.prefix + (data.editor ? '/admin' : '/mein-bereich')}
+            >{data.editor ? a.staff : a.account} <Icon name="arrow" /></a
+          >{/if}
         <input type="hidden" name="signout" value="yes" />
         <button name="logout" disabled={busy}>{t.logout}</button>
         {#if !data.pending}<button name="everywhere" disabled={busy}>{t.everywhere}</button>{/if}
       </form>
     {:else}
-      {#if data.intent === 'account'}<p>{copy.area}</p>
+      {#if data.intent === 'account'}<p>{data.donation ? a.donate : copy.area}</p>
       {:else if data.intent === 'saved'}<p>{copy.devices}</p>
       {:else if data.intent === 'save'}<p>{copy.why}</p>
       {:else if data.intent === 'answer'}<p>{copy.answer}</p>{/if}
-      {#if ['gift', 'sponsor', 'account'].includes(data.intent)}<p>{copy.free}</p>{/if}
-      {#key data.intent + (cat?.id ?? '') + (data.donation ?? '') + data.donationLogin}<AccountEntry
+
+      {#key data.intent + (cat?.id ?? '') + (data.donation ?? '')}<AccountEntry
           locale={data.locale}
           {copy}
           {form}
           {back}
-          initialMode={data.donation ? (data.donationLogin ? 'login' : 'create') : undefined}
-          first={['account', 'claim', 'answer'].includes(data.intent)}
         />{/key}
     {/if}
   </section>
 </div>
 
 <style>
-  .moment img {
-    width: 100%;
+  .access {
+    display: grid;
+    grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.15fr);
+    gap: clamp(34px, 6vw, 88px);
+    max-width: 1040px;
+    margin: clamp(8px, 2vw, 28px) auto;
+    align-items: start;
+  }
+  .moment {
+    margin-top: clamp(40px, 6vw, 88px);
+  }
+  figure {
+    margin: 0 auto;
     max-width: 380px;
-    height: auto;
-    aspect-ratio: 4/3;
-    object-fit: cover;
-    border: 10px solid white;
+    background: var(--kh-surface-photo);
+    padding: 11px 11px 0;
+    border-radius: var(--kh-radius-print);
     box-shadow: var(--kh-shadow-print);
     transform: rotate(-3deg);
   }
-  .context:not(:has(img)) {
+  img {
     display: block;
-    max-width: 600px;
-    margin: auto;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 8/9;
+    object-fit: cover;
+    object-position: 50% 32%;
+    border-radius: 5px;
   }
-  @media (max-width: 760px) {
-    .context .moment {
-      order: 0;
-    }
-    .moment img {
-      height: 130px;
-      width: 160px;
-      border-width: 5px;
-    }
-    .context {
-      gap: 12px;
-    }
-    .context p {
-      margin: 8px 0;
-    }
+  figcaption {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 10px;
+    padding: 18px 4px;
+    text-align: center;
+    font: 600 clamp(25px, 2.4vw, 34px)/1.08 var(--kh-family-hand);
+    color: var(--kh-text-accent);
+    text-wrap: balance;
+  }
+  figcaption:lang(el) {
+    font: 400 1.28rem/1.2 var(--kh-family-display);
   }
   h1 {
     text-wrap: balance;
-    font-size: clamp(32px, 4vw, 58px);
+    font-size: clamp(36px, 4.1vw, 56px);
+    margin: 0 0 12px;
   }
   p {
-    font-size: var(--kh-size-lead);
-    margin: 10px 0 18px;
+    font-size: clamp(1rem, 1.45vw, 1.18rem);
+    margin: 0 0 22px;
+    line-height: 1.5;
+    text-wrap: pretty;
+  }
+  .session {
+    gap: 8px;
+    margin-top: 22px;
+  }
+  .session .action {
+    gap: 10px;
+  }
+  .session button {
+    background: transparent;
+    color: var(--kh-text-accent);
+    font-size: 1rem;
+  }
+  .session button:hover {
+    background: var(--kh-surface-selected);
   }
   @media (max-width: 760px) {
+    .access {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 20px;
+      max-width: 510px;
+      margin-top: 0;
+    }
     .moment {
-      order: 2;
+      margin: 0;
+    }
+    figure {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transform: none;
+      padding: 0;
+      background: none;
+      box-shadow: none;
+    }
+    img {
+      width: clamp(78px, 24vw, 112px);
+      aspect-ratio: 1;
+      border: 4px solid white;
+      box-shadow: var(--kh-shadow-print);
+      transform: rotate(-5deg);
+    }
+    figcaption {
+      padding: 8px 0 8px 14px;
+      max-width: 220px;
+      transform: rotate(-2deg);
+      font-size: clamp(23px, 6.6vw, 29px);
+    }
+    h1 {
+      font-size: clamp(30px, 7vw, 36px);
+      margin-bottom: 8px;
     }
     p {
-      font-size: 1rem;
       margin-bottom: 16px;
     }
   }

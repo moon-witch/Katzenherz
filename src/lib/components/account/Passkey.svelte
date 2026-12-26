@@ -1,9 +1,12 @@
 <script lang="ts">
+  import { disclosure } from '$lib/motion/disclosure'
+  import Icon from '$lib/Icon.svelte'
+  import { entryCopy } from '$lib/account/entry'
   import { routePrefix } from '$lib/routePrefix'
   import { startAuthentication, startRegistration } from '@simplewebauthn/browser'
   import { messages, type Locale } from '$lib/i18n'
   let { id, locale }: { id: string; locale: Locale } = $props()
-  let busy = $state(false),
+  let busy = $state<'register' | 'verify' | null>(null),
     failed = $state(false),
     added = $state(false)
   const de = [
@@ -42,7 +45,8 @@
     return result.json()
   }
   async function run(register: boolean) {
-    busy = true
+    if (busy) return
+    busy = register ? 'register' : 'verify'
     failed = false
     try {
       const optionsJSON = await send({ step: 'options', register })
@@ -55,24 +59,56 @@
     } catch {
       failed = true
     } finally {
-      busy = false
+      busy = null
     }
   }
 </script>
 
-<div class="paper">
-  <button disabled={busy} onclick={() => run(false)}>{labels[0]}</button>
+<div class="paper" aria-busy={!!busy}>
+  <button disabled={!!busy} onclick={() => run(false)}
+    ><Icon name="lock" />{busy === 'verify' ? entryCopy(locale, '', '').busy : labels[0]}</button
+  >
   {#if added}<p role="status">{labels[4]}</p>{:else}
-    <details>
+    <details {@attach disclosure}>
       <summary>{labels[1]}</summary>
-      <p>{labels[2]}</p>
-      <code>{id}</code>
-      <button disabled={busy} onclick={() => run(true)}>{labels[3]}</button>
+      <div class="setup">
+        <p>{labels[2]}</p>
+        <code>{id}</code>
+        <button disabled={!!busy} onclick={() => run(true)}
+          >{busy === 'register' ? entryCopy(locale, '', '').busy : labels[3]}</button
+        >
+      </div>
     </details>{/if}
   {#if failed}<p role="alert">{messages[locale].invalid}</p>{/if}
 </div>
 
 <style>
+  button {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 1rem;
+  }
+  summary {
+    margin-top: 10px;
+    color: var(--kh-text-accent);
+    justify-content: center;
+  }
+  .setup {
+    overflow: hidden;
+  }
+  [role='status'],
+  [role='alert'] {
+    padding: 12px;
+    border-radius: 12px;
+    margin: 12px 0 0;
+    background: var(--kh-status-success-bg);
+    color: var(--kh-status-success);
+  }
+  [role='alert'] {
+    background: var(--kh-status-error-bg);
+    color: var(--kh-status-error);
+  }
   details[open] {
     position: static;
     box-shadow: none;
@@ -81,6 +117,9 @@
   code {
     display: block;
     user-select: all;
+    padding: 12px;
+    background: var(--kh-surface-private);
+    border-radius: 12px;
     margin-bottom: 1rem;
   }
   .paper {

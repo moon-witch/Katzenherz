@@ -1,0 +1,40 @@
+@media (prefers-reduced-motion: no-preference) {
+  .member :is(.member-link, .animals a, .row, .record, .choice) {
+    transition:
+      color 190ms ease,
+      background-color 220ms ease,
+      box-shadow 220ms ease,
+      translate 220ms ease;
+  }
+  .member .member-link > svg:last-child,
+  .member .row img,
+  .member .animals img {
+    transition: transform 300ms var(--kh-motion-ease);
+  }
+  .member summary::after {
+    transition: rotate 250ms ease;
+  }
+  .member .member-tabs a {
+    transition: color 190ms ease;
+  }
+  .member [role='status'] {
+    animation: member-note 250ms ease-out;
+  }
+  @media (hover: hover) {
+    .member :is(.member-link, .row, .animals a, .record):hover {
+      translate: 0 -2px;
+    }
+    .member .member-link:hover > svg:last-child {
+      transform: translateX(4px);
+    }
+    .member :is(.row, .animals a):hover img {
+      transform: rotate(-3deg) scale(1.035);
+    }
+  }
+}
+@keyframes member-note {
+  from {
+    opacity: 0.25;
+    translate: 0 6px;
+  }
+}

@@ -107,12 +107,15 @@ export function tabStrip(node: HTMLElement) {
     }
     animation.onfinish = animation.oncancel = done
   })
+  // A responsive strip can change rows while the marker is travelling.
+  window.addEventListener('resize', clear)
   observer.observe(node, {
     subtree: true,
     attributes: true,
     attributeFilter: ['aria-current', 'aria-pressed'],
   })
   return () => {
+    window.removeEventListener('resize', clear)
     observer.disconnect()
     clear()
   }

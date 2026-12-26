@@ -1,6 +1,6 @@
 <script lang="ts">
   import { disclosure } from '$lib/motion/disclosure'
-  import { priceText } from '$lib/giving'
+  import { price, priceText } from '$lib/giving'
   import { routePrefix } from '$lib/routePrefix'
   import { searchSuffix, searchValues } from '$lib/navigation/browse'
   import { page } from '$app/state'
@@ -81,7 +81,7 @@
   >{/if}
 <article class={{ detail, albumCard: catalogue }}>
   <div>
-    <div class="picture">
+    <div class="picture" data-sponsor-source={sponsoring && cat.available ? cat.id : undefined}>
       {#if cat.photo}<img
           loading={catalogue ? 'lazy' : 'eager'}
           decoding="async"
@@ -155,8 +155,8 @@
             <div>
               {#each levels as amount, i (amount)}
                 <p>
-                  <strong>{page.data.currency} {amount / 100} · {tierCopy.tiers[i][0]}</strong><br
-                  />{tierCopy.tiers[i][1]}
+                  <strong>{price(amount / 100, page.data.currency)} · {tierCopy.tiers[i][0]}</strong
+                  ><br />{tierCopy.tiers[i][1]}
                   {#if amount === recognition}<br />{tierCopy.optional}{/if}
                 </p>
               {/each}

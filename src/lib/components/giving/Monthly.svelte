@@ -7,7 +7,7 @@
     minimum,
     recognition,
   } from '$lib/contribution'
-  import { giving, money } from '$lib/giving'
+  import { giving, price, offerMoney } from '$lib/giving'
   import { directCopy } from '$lib/direct'
   import type { Locale } from '$lib/i18n'
   import PublicName from './PublicName.svelte'
@@ -30,7 +30,7 @@
   let choice = $derived(levels.includes(initial) ? initial : 0)
   let custom = $derived(levels.includes(initial) ? '' : (initial / 100).toFixed(2))
   const amount = $derived(choice || donationAmount(custom) || 0)
-  const formatted = $derived(money(locale, amount, currency))
+  const formatted = $derived(offerMoney(locale, amount, currency))
 </script>
 
 <fieldset class="monthly-options">
@@ -42,7 +42,7 @@
       <label class="tier">
         <input type="radio" name="tier" {value} bind:group={choice} />
         <span
-          ><b>{currency} {value / 100}</b> · {t.tiers[i][0]}<small>{t.tiers[i][1]}</small>
+          ><b>{price(value / 100, currency)}</b> · {t.tiers[i][0]}<small>{t.tiers[i][1]}</small>
           {#if value === recognition}<small class="perk">{t.optional}</small>{/if}</span
         >
       </label>

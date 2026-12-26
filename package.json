@@ -34,6 +34,7 @@
   "dependencies": {
     "@aws-sdk/client-s3": "3.1196.0",
     "@aws-sdk/s3-request-presigner": "3.1194.0",
+    "@expo-google-fonts/noto-sans": "^0.4.2",
     "@ip-location-db/geo-whois-asn-country-mmdb": "2.3.2026061719",
     "@modelcontextprotocol/sdk": "1.32.3",
     "@simplewebauthn/browser": "^13.3.0",
@@ -45,6 +46,7 @@
     "mmdb-lib": "3.0.5",
     "nodemailer": "10.6.10",
     "openai": "7.80.0",
+    "pdfkit": "^0.21.0",
     "postgres": "4.3.0",
     "sharp": "0.35.6",
     "zod": "^4.6.7"
@@ -56,6 +58,7 @@
     "@sveltejs/vite-plugin-svelte": "^6.2.4",
     "@types/node": "^26.6.12",
     "@types/nodemailer": "8.0.2",
+    "@types/pdfkit": "^0.17.7",
     "dotenv": "18.0.10",
     "drizzle-kit": "^0.31.11",
     "esbuild": "0.28.2",

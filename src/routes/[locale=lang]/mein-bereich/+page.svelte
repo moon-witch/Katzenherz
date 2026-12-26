@@ -1,6 +1,8 @@
 <script lang="ts">
-  import { navigating } from '$app/state'
-  import { mediaURL } from '$lib/profile'
+  import { memberCopy } from '$lib/account/member'
+  import Invitation from '$lib/components/account/Invitation.svelte'
+  import { revealTab } from '$lib/navigation/tabMotion'
+  import { mediaURL, placeholderIcon } from '$lib/profile'
   import { messages } from '$lib/i18n'
   import { giving, money, when } from '$lib/giving'
   import { impact } from '$lib/impact'
@@ -8,7 +10,7 @@
   import { coverage } from '$lib/account/coverage'
   import { questions } from '$lib/account/questions'
   import Icon from '$lib/Icon.svelte'
-  import { copyFor } from '$lib/account/updates'
+
   import Update from '$lib/components/account/Update.svelte'
   import Direct from '$lib/components/account/Direct.svelte'
   let { data, form } = $props()
@@ -18,231 +20,282 @@
     m = $derived(messages[l]),
     t = $derived(giving[l])
   let r = $derived(data.reply)
+  let a = $derived(memberCopy[l])
+  let saved = $derived(data.saved[0])
+  let name = $derived(data.displayName?.trim())
+  let hello = $derived(
+    l === 'en'
+      ? ['Hello,', 'Welcome', 'back!']
+      : l === 'el'
+        ? ['Γεια σου,', 'Καλώς', 'ήρθες!']
+        : ['Hallo,', 'Schön, dass du', 'da bist!'],
+  )
   let labels = $derived(
     l === 'en'
-      ? [
-          'Your cats',
-          'Get started',
-          'Who would you like to meet?',
-          'Save your favourite cats to find them again on any device.',
-          'Timeline',
-          'Your messages',
-          'Profile',
-          'News from',
-        ]
+      ? {
+          start: 'Get started',
+          meet: 'Who would you like to meet?',
+          timeline: 'Timeline',
+          messages: 'Your messages',
+          profile: 'Profile',
+          news: 'News from',
+        }
       : l === 'el'
-        ? [
-            'Οι γάτες σου',
-            'Ξεκίνημα',
-            'Ποια γάτα θέλεις να γνωρίσεις;',
-            'Αποθήκευσε τις αγαπημένες σου γάτες για να τις βρίσκεις σε κάθε συσκευή.',
-            'Ιστορικό',
-            'Τα μηνύματά σου',
-            'Προφίλ',
-            'Νέα από',
-          ]
-        : [
-            'Deine Katzen',
-            'Dein Start',
-            'Wen möchtest du kennenlernen?',
-            'Merke dir deine Lieblingskatzen. So findest du sie auf jedem Gerät wieder.',
-            'Zum Verlauf',
-            'Deine Nachrichten',
-            'Profil ergänzen',
-            'Neues von',
-          ],
+        ? {
+            start: 'Ξεκίνημα',
+            meet: 'Ποια γάτα θέλεις να γνωρίσεις;',
+            timeline: 'Ιστορικό',
+            messages: 'Τα μηνύματά σου',
+            profile: 'Προφίλ',
+            news: 'Νέα από',
+          }
+        : {
+            start: 'Dein Start',
+            meet: 'Wen möchtest du kennenlernen?',
+            timeline: 'Zum Verlauf',
+            messages: 'Deine Nachrichten',
+            profile: 'Profil ergänzen',
+            news: 'Neues von',
+          },
   )
 </script>
 
+<h1>{name ? hello[0] : hello[1]} <em>{name ? name + '!' : hello[2]}</em></h1>
 <Direct {data} overview problem={form?.directError} />
-{#if data.grace}<a class="action" href={base + '/zahlungen'}>{t.billing} · {t.refresh}</a>{/if}
-<div class="grid">
+{#if data.grace}<a class="action grace" href={base + '/zahlungen'}>{t.billing} · {t.refresh}</a
+  >{/if}
+{#if r}
+  <a class="reply member-link" href={base + '/fragen/' + r.animal + '/' + r.id}>
+    <Icon name="mail" /><span
+      >{labels.messages} · {r.name ?? m.colony} · {r.location}<small
+        >{questions[l].answered} · {when(l, r.updated)}</small
+      ></span
+    ><Icon name="arrow" />
+  </a>
+{/if}
+<div class="member-columns">
   <section>
-    {#if !navigating.to}
-      <div id="updates">
-        {#if cat}
-          <div class="feature">
-            {#if data.post?.image}
-              <img
-                src={'/api/updates/' + data.post.id}
-                lang={copyFor(data.post.content, l).language}
-                alt={copyFor(data.post.content, l).alt}
-              />
-            {:else if !data.post?.video && cat.photo}<img
-                src={mediaURL(cat.photo, false, 1200)}
-                alt={cat.alt ?? ''}
+    {#if data.cats.length > 1}
+      <div class="picker">
+        {#each data.cats as c (c.id)}
+          <a
+            class="cat row"
+            href={base + '?cat=' + c.id}
+            aria-current={c.id === cat?.id ? 'true' : undefined}
+            data-sveltekit-noscroll
+            data-sveltekit-keepfocus
+          >
+            {#if c.photo}<img src={mediaURL(c.photo, false, 480)} alt="" />{:else}<Icon
+                name="paw"
               />{/if}
-            <div>
-              <small>{cat.location}</small>
-              <h2>{labels[7]} <em>{cat.name ?? m.colony}</em></h2>
-              {#if data.post}<Update post={data.post} locale={l} separateImage />{:else}<p>
-                  {cat.active ? t.empty : coverage[l].ended}
-                </p>{/if}
-              <a class="action" href={base + '/katzen/' + cat.id}>{labels[4]}</a>
-              {#if data.post}<a class="detail" href={base + '/nachrichten/' + data.post.id}
-                  >{t.updates}</a
+            <span>{c.name ?? m.colony}<small>{c.location}</small></span>
+          </a>
+        {/each}
+      </div>
+    {/if}
+    {#key cat?.id}
+      <div
+        id="updates"
+        {@attach (node) => {
+          if (data.cats.length > 1) revealTab(node)
+        }}
+      >
+        {#if cat}
+          <div class="feature paper soft">
+            <div class="storyhead">
+              {#if cat.photo}<img src={mediaURL(cat.photo, false, 480)} alt={cat.alt ?? ''} />{/if}
+              <div>
+                <small>{cat.location} · {cat.active ? t.active : coverage[l].history}</small>
+                <h2>{data.post ? labels.news : ''} <em>{cat.name ?? m.colony}</em></h2>
+              </div>
+            </div>
+            {#if data.post}
+              <Update post={data.post} locale={l} />
+            {:else}<p>{cat.active ? a.waiting : coverage[l].ended}</p>{/if}
+            <div class="actions">
+              {#if data.post}<a class="action" href={base + '/nachrichten/' + data.post.id}
+                  >{data.post.personal ? a.note : t.updates} <Icon name="arrow" size={18} /></a
+                >{/if}
+              <a class={{ action: !data.post }} href={base + '/katzen/' + cat.id}
+                >{labels.timeline}</a
+              >
+              {#if cat.ask}<a href={base + '/fragen/' + cat.id}
+                  ><Icon name="chat" size={18} />{questions[l].ask}</a
                 >{/if}
             </div>
           </div>
+        {:else if saved}
+          <Invitation
+            title={(saved.name ?? m.colony) + ' · ' + saved.location}
+            text={a.saved}
+            image={saved.photo ? mediaURL(saved.photo, false, 480) : placeholderIcon}
+            alt={saved.alt ?? ''}
+            href={data.prefix + '/katzen/' + saved.id}
+            label={a.visit}
+          />
         {:else}
-          <div class="feature">
-            <img src="/photos/cali.webp" alt="Cali" width="600" height="800" />
-            <div>
-              <h2>
-                {#if l.startsWith('de')}Wen möchtest du <em>kennenlernen?</em
-                  >{:else}{labels[2]}{/if}
-              </h2>
-              <p>{labels[3]}</p>
-              <a class="action" href={data.prefix + '/katzen'}>{m.cats}</a>
-            </div>
-          </div>
+          <Invitation
+            title={labels.meet}
+            text={a.invite}
+            href={data.prefix + '/katzen'}
+            label={a.explore}
+          />
         {/if}
       </div>
-      {#if r}
-        <h2>{labels[5]}</h2>
-        <a class="row" href={base + '/fragen/' + r.animal + '/' + r.id}
-          ><Icon name="chat" /><span
-            >{r.name ?? m.colony} · {r.location}<small
-              >{questions[l].answered} · {when(l, r.updated)}</small
-            ></span
-          ></a
-        >
-      {/if}
-    {/if}
+    {/key}
   </section>
   <aside>
-    <div class="paper">
-      <h2>{cat ? labels[0] : labels[1]}</h2>
-      {#each data.cats as c (c.id)}
-        <a class="row cat" href={base + '/katzen/' + c.id}>
-          {#if c.photo}<img src={mediaURL(c.photo, false, 480)} alt="" />{/if}
-          <span>{c.name ?? m.colony}<small>{c.location}</small></span><b
-            >{c.active ? t.active : coverage[l].history}</b
-          ></a
-        >
-      {/each}
-      {#if !cat}
-        {#each data.saved as c (c.id)}<a class="row" href={data.prefix + '/katzen/' + c.id}
-            ><Icon name="heart" />{c.name ?? m.colony} · {c.location}</a
-          >{/each}
-        <a class="row" href={base + '/konto?profile=1'}><Icon name="person" />{labels[6]}</a>
-      {/if}
-      <a class="row" href={base + '/favoriten'}
-        ><Icon name="heart" />{m.saved} {data.saved[0]?.total ?? ''}</a
+    {#if data.total > 0}
+      <a class="paper sage impact" href={base + '/wirkung?period=all'}
+        ><em>{a.thanks}</em><span
+          >{impact[l].link} · {money(l, data.total)} <Icon name="arrow" size={18} /></span
+        ></a
       >
-      {#if data.gift}<a class="row" href={base + '/geschenke'}>{gifts[l].mine}</a>{/if}
+    {/if}
+    <div class="paper">
+      <h2>{cat ? a.support : labels.start}</h2>
+      {#if cat}<a class="member-link" href={base + '/patenschaften'}
+          ><Icon name="paw" />{t.plans}<Icon name="arrow" size={17} /></a
+        >{/if}
+      {#if !cat && !name}<a class="member-link" href={base + '/konto?profile=1'}
+          ><Icon name="person" />{labels.profile}<Icon name="arrow" size={17} /></a
+        >{/if}
+      <a class="member-link" href={base + '/favoriten'}
+        ><Icon name="heart" />{m.saved} {saved?.total ?? ''}<Icon name="arrow" size={17} /></a
+      >
+      {#if !cat}<a class="member-link" href={data.prefix + '/patenschaft'}
+          ><Icon name="paw" />{t.sponsor}<Icon name="arrow" size={17} /></a
+        >{/if}
+      {#if data.gift}<a class="member-link" href={base + '/geschenke'}
+          ><Icon name="gift" />{gifts[l].mine}<Icon name="arrow" size={17} /></a
+        >{/if}
+      <a class="member-link" href={base + '/zahlungen'}
+        ><Icon name="save" />{t.billing}<Icon name="arrow" size={17} /></a
+      >
     </div>
-    {#if data.total}<a class="row impact" href={base + '/wirkung'}
-        >{impact[l].link} · {money(l, data.total)}</a
-      >{/if}
   </aside>
 </div>
 
 <style>
-  .grid {
-    display: grid;
-    grid-template-columns: minmax(0, 1.75fr) minmax(0, 1fr);
-    gap: 32px;
+  .grace,
+  .reply {
+    margin-bottom: 20px;
   }
-  .feature {
+  .reply {
+    background: var(--kh-surface-private);
+    padding: 14px 20px;
+  }
+  .picker,
+  .actions,
+  .storyhead,
+  .cat,
+  .impact span {
     display: flex;
     align-items: center;
-    background: var(--kh-palette-postcard);
-    border-radius: 24px;
-    overflow: hidden;
-    margin-bottom: 24px;
+    gap: 12px;
   }
-  .feature .action {
-    width: auto;
-    padding-inline: 20px;
+  .picker,
+  .actions {
+    flex-wrap: wrap;
+    font-size: 1rem;
   }
-  .feature > img {
-    width: 47%;
-    height: auto;
-    align-self: stretch;
+  .picker {
+    margin-bottom: 18px;
+  }
+  .cat {
+    padding: 8px 14px;
+    border: 1px solid var(--kh-border-panel);
+    border-radius: 20px;
+    background: white;
+    line-height: 1.28;
+  }
+  .cat[aria-current] {
+    background: var(--kh-surface-selected);
+    border-color: var(--kh-border-selected);
+  }
+  .cat img,
+  .storyhead img {
+    width: 46px;
+    height: 46px;
     object-fit: cover;
-    aspect-ratio: 3/4;
-  }
-  .feature > div {
-    padding: clamp(18px, 2vw, 32px);
-    min-width: 0;
-    width: 100%;
-  }
-  .feature > img + div {
-    width: 53%;
-  }
-  .feature :global(article) {
-    background: transparent;
-    padding: 0;
-    box-shadow: none;
-  }
-  h2,
-  h2 em {
-    font-size: clamp(26px, 2.4vw, 36px);
-  }
-  .paper {
-    padding: 20px;
-  }
-  .row {
-    display: flex;
-    align-items: center;
-    width: 100%;
-    padding: 14px 0;
-    gap: 14px;
-    font-weight: 800;
-    border-bottom: 1px solid var(--kh-palette-sage);
-  }
-  .row:last-child {
-    border: none;
-  }
-  .row span {
-    flex: 1;
-  }
-  .row img {
-    width: 52px;
-    height: 52px;
-    object-fit: cover;
-    border-radius: 14px;
+    border-radius: 50%;
   }
   small {
     display: block;
-    font-weight: 600;
+    color: var(--kh-text-secondary);
+    font-weight: 550;
   }
-  b,
+  .storyhead {
+    gap: 20px;
+    margin-bottom: 18px;
+  }
+  .storyhead img {
+    width: 78px;
+    height: 78px;
+    border: 4px solid white;
+    box-shadow: var(--kh-shadow-print);
+    transform: rotate(-4deg);
+    border-radius: 10px;
+  }
+  h2 {
+    margin: 0;
+  }
+  h2 em,
+  .impact em {
+    font-size: clamp(29px, 3vw, 40px);
+  }
+  .feature :global(article) {
+    padding: 0;
+    box-shadow: none;
+    background: none;
+    border: 0;
+  }
+  .feature :global(article .text p:last-child) {
+    display: -webkit-box;
+    line-clamp: 5;
+    -webkit-line-clamp: 5;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  .feature :global(.metadata strong) {
+    display: none;
+  }
+  .actions {
+    margin-top: 16px;
+    gap: 8px 20px;
+  }
+  .actions a {
+    gap: 8px;
+    color: var(--kh-text-accent);
+  }
+  .actions .action {
+    width: fit-content;
+    padding-inline: 20px;
+    color: white;
+  }
+  aside {
+    display: grid;
+    gap: 18px;
+  }
+  aside .member-link {
+    border-bottom: 1px solid var(--kh-border-divider);
+    border-radius: 0;
+  }
+  aside .member-link:last-child {
+    border: 0;
+  }
   .impact {
-    background: var(--kh-palette-mist);
-    border-radius: 14px;
-    padding: 4px 10px;
-    font-size: 0.875rem;
+    display: grid;
+    gap: 12px;
   }
-  .impact {
-    padding: 20px;
-    margin-top: 18px;
+  .impact span {
+    justify-content: space-between;
+    font-size: 1rem;
   }
-  .detail {
-    margin-left: 12px;
-    color: var(--kh-palette-rose);
-  }
-  @container (max-width:860px) {
-    .grid {
-      grid-template-columns: 100%;
-      gap: 16px;
-    }
-  }
-  @container (max-width:560px) {
-    .feature {
-      display: block;
-    }
-    .feature .action {
-      width: auto;
-      padding-inline: 20px;
-    }
-    .feature > img {
-      width: 100%;
-      height: 170px;
-    }
-    .feature > img + div {
-      width: 100%;
+  @container (max-width:800px) {
+    aside {
+      grid-template-columns: repeat(auto-fit, minmax(min(290px, 100%), 1fr));
+      align-items: start;
     }
   }
 </style>

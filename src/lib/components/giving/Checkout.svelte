@@ -4,18 +4,19 @@
   import DonationTarget from './DonationTarget.svelte'
   import SponsorSteps from './SponsorSteps.svelte'
   import { supportFlow } from '$lib/supportFlow'
-  import { entryCopy } from '$lib/account/entry'
+
   import Monthly from './Monthly.svelte'
   import { routePrefix } from '$lib/routePrefix'
   import SearchHead from '$lib/SearchHead.svelte'
   import { labels } from '$lib/search'
   import { journey, appeal } from '$lib/journey'
+  import SponsorPortrait from './SponsorPortrait.svelte'
   import Postcard from '$lib/Postcard.svelte'
   import Story from '$lib/components/public/Story.svelte'
   import Campaign from './Campaign.svelte'
   import { impact } from '$lib/impact'
   import type { offers } from '$lib/server/payments/giving'
-  import { giving, money } from '$lib/giving'
+  import { giving, price, offerMoney } from '$lib/giving'
   import { messages, gallery, type Locale } from '$lib/i18n'
   import { mediaURL } from '$lib/profile'
   let {
@@ -50,7 +51,7 @@
     method = $state('')
   let target = $derived(campaign ?? data.campaigns.find((c) => c.id === choice))
   const account = $derived(base + '/anmelden?donation=' + (choice || 'verein'))
-  const entry = $derived(entryCopy(data.locale, '', ''))
+
   const needsAccountChoice = $derived(!cat && !campaign && !data.member)
   const missing = $derived(!campaign && !!choice && !target)
   let allowed: string[] = $derived(
@@ -118,9 +119,12 @@
     >← {cat.name ?? messages[data.locale].colony}</a
   >{/if}
 <div class={{ purchase: true, fundraiser: !!campaign, monthly: !!cat, guest: !cat && !campaign }}>
-  <section>
+  <section class={{ journey: cat && (data.selection || data.payment) }}>
     {#if cat}
-      {#if cat.photo}<div class="portrait">
+      {#if data.selection || data.payment}<SponsorPortrait
+          {cat}
+          locale={data.locale}
+        />{:else if cat.photo}<div class="portrait">
           <Postcard
             variant="poster"
             city={cat.location}
@@ -135,7 +139,9 @@
           >{/if}
         <h2>
           {data.payment
-            ? money(data.locale, data.initial, data.currency) + ' ' + directCopy(data.locale).month
+            ? offerMoney(data.locale, data.initial, data.currency) +
+              ' ' +
+              directCopy(data.locale).month
             : priceText(gallery[data.locale].monthly, data.currency)}
         </h2>
         <p>{gallery[data.locale].impact}</p>
@@ -180,8 +186,8 @@
     {:else if needsAccountChoice && !guest}
       <div class="account paper">
         <p>{flow.account}</p>
-        <a class="action" href={account}>{entry.create} →</a>
-        <a href={account + '&login=1'}>{entry.existing}</a>
+        <a class="action" href={account}>{flow.proceed} →</a>
+
         <button class="without" type="button" onclick={() => (guest = true)}>{flow.guest}</button>
       </div>
     {:else if cat && data.selection}
@@ -212,7 +218,7 @@
         }}
       >
         {#if !cat && !campaign}<input type="hidden" name="beneficiary" value={choice} />{/if}
-        {#if needsAccountChoice}<a href={account}>{entry.create} →</a>{/if}
+        {#if needsAccountChoice}<a href={account}>{flow.proceed} →</a>{/if}
         {#if campaign}<strong lang={appeal(campaign, data.locale).lang}>{label}</strong>{/if}
         {#if target}<input type="hidden" name="campaign" value={target.id} />{/if}
         {#if !cat && data.member}<p>{impact[data.locale].saved}</p>{/if}
@@ -268,12 +274,11 @@
         {#if invalid}<p role="alert">{t.invalid}</p>{/if}
         <p>{data.simulation ? (allowed.length ? t.local : t.paused) : j.review}</p>
         {#if !cat && allowed.includes(method) && amount}<p aria-live="polite">
-            <strong>{label}</strong> · {data.currency}
-            {amount} · {method}
+            <strong>{label}</strong> · {price(amount, data.currency)} · {method}
           </p>{/if}
         {#if data.simulation && allowed.length}<button
             >{!cat && reviewed === signature
-              ? label + ' · ' + data.currency + ' ' + amount + ' · ' + method
+              ? label + ' · ' + price(amount, data.currency) + ' · ' + method
               : t.submit} →</button
           >{/if}
       </form>{/if}
@@ -425,6 +430,16 @@
       align-items: center;
       gap: 15px;
       padding: 18px 14px;
+    }
+    .monthly section.journey {
+      display: grid;
+      gap: 12px;
+    }
+    .journey p {
+      margin: 6px 0 0;
+    }
+    .journey h2 {
+      margin: 0;
     }
     .portrait {
       width: 30%;

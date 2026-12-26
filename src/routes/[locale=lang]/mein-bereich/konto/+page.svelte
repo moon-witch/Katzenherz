@@ -1,15 +1,17 @@
 <script lang="ts">
+  import { access } from '$lib/account/access'
+  import { memberCopy } from '$lib/account/member'
   import { locales, messages } from '$lib/i18n'
   import { install } from '$lib/navigation/install'
   import { giving } from '$lib/giving'
-  import { page } from '$app/state'
+  import EmailSettings from '$lib/components/account/EmailSettings.svelte'
+  import { documents } from '$lib/account/documents'
   import { impact } from '$lib/impact'
   import { gifts } from '$lib/donations/gifts'
-  import AreaSplit from '$lib/components/common/AreaSplit.svelte'
-  import PageIntro from '$lib/components/common/PageIntro.svelte'
   import Icon from '$lib/Icon.svelte'
   let { data, form } = $props()
   let locale = $derived(data.locale)
+  let a = $derived(memberCopy[locale])
   let m = $derived(messages[locale])
   let t = $derived(
     locale === 'en'
@@ -18,8 +20,6 @@
           'Signed in as',
           'Display name',
           'Website language',
-          'Missing translations are labelled and shown in German.',
-          'Quick links',
           'Saved',
           'Could not save. Check the name and language and try again.',
         ]
@@ -29,8 +29,6 @@
             'Σύνδεση ως',
             'Εμφανιζόμενο όνομα',
             'Γλώσσα ιστοτόπου',
-            'Αν λείπει η μετάφραση, εμφανίζεται το γερμανικό πρωτότυπο με σχετική ένδειξη.',
-            'Γρήγορη πρόσβαση',
             'Αποθηκεύτηκε',
             'Η αποθήκευση απέτυχε. Ελέγξτε το όνομα και τη γλώσσα και δοκιμάστε ξανά.',
           ]
@@ -39,35 +37,44 @@
             'Angemeldet als',
             'Anzeigename',
             'Sprache der Website',
-            'Fehlende Übersetzungen zeigen wir als gekennzeichnetes deutsches Original.',
-            'Schnellzugriff',
             'Gespeichert',
             'Speichern fehlgeschlagen. Name und Sprache prüfen und erneut versuchen.',
           ],
   )
+  let d = $derived(documents[locale])
+  let changed = $state(false)
+  let base = $derived(data.prefix + '/mein-bereich')
 </script>
 
-{#if !page.url.searchParams.has('profile') && !form && !data.saved}
-  <h1>{t[0]}</h1>
-  <section class="paper index">
-    {#each [['zahlungen', giving[locale].billing], ['wirkung', impact[locale].link], ['geschenke', gifts[locale].mine], ['konto?profile=1', t[2] + ' · ' + t[3]], ['benachrichtigungen', giving[locale].preferences]] as [path, label] (path)}<a
-        href={data.prefix + '/mein-bereich/' + path}
-        ><Icon name="settings" />{label}<Icon name="arrow" /></a
-      >{/each}
-    <form method="POST" action={data.prefix + '/anmelden'}>
-      <button name="logout">{m.logout}</button>
-    </form>
-  </section>
-{:else}
-  <PageIntro {locale} language={locale} fields={[t[0], t[1] + ' ' + data.profile.email]} />
-  <AreaSplit>
-    <form method="POST" class="paper">
+<h1>
+  {#if locale.startsWith('de')}Dein <em>Account</em>{:else}{t[0]}{/if}
+</h1>
+<p class="member-lead">
+  {t[1]} <strong>{data.profile.email}</strong> ·
+  <a href={base + '/konto/email'}>{access[locale].change}</a>
+</p>
+{#if data.emailChanged}<p role="status">{access[locale].changed}</p>{/if}
+<div class="member-columns">
+  <a class="member-link archive-link" href={base + '/bescheinigungen'}
+    ><Icon name="save" /><span
+      >{#if locale.startsWith('de')}Spenden&shy;bescheinigungen{:else}{d.title}{/if}</span
+    ><Icon name="arrow" /></a
+  >
+
+  <form method="POST" class="paper" oninput={() => (changed = true)}>
+    {#if form}<p role="alert">
+        {form.conflict ? d.conflict : t[5]}
+      </p>{:else if data.saved && !changed}<p role="status">
+        <Icon name="check" size={18} />{t[4]}
+      </p>{/if}
+    <h2><Icon name="person" />{d.profile}</h2>
+    <div class="fields">
       <label
         >{t[2]}<input
           name="displayName"
           autocomplete="nickname"
           value={form?.name ?? data.profile.name}
-          required
+          required={!!data.profile.name}
           maxlength="60"
         /></label
       >
@@ -75,61 +82,138 @@
         >{t[3]}<select
           name="language"
           value={form?.language ?? data.profile.websiteLocale ?? locale}
-          >{#each locales as lang (lang)}<option {lang} value={lang}
+        >
+          {#each locales as lang (lang)}<option {lang} value={lang}
               >{{ de: 'Deutsch', 'de-CH': 'Deutsch (Schweiz)', en: 'English', el: 'Ελληνικά' }[
                 lang
               ]}</option
-            >{/each}</select
-        ></label
+            >{/each}
+        </select></label
       >
-      <small>{t[4]}</small>
-      <button>{m.save} <Icon name="arrow" /></button>
-      {#if form}<p role="alert">{t[7]}</p>{:else if data.saved}<p role="status">{t[6]}</p>{/if}
-    </form>
-    <section class="paper">
-      <h2>{t[5]}</h2>
-      {#each [['mein-bereich/benachrichtigungen', giving[locale].preferences], ['mein-bereich/favoriten', m.saved], ['installieren', install[locale].link]] as [path, label] (path)}<a
-          href={data.prefix + '/' + path}>{label} <Icon name="arrow" /></a
-        >{/each}
-      <form method="POST" action={data.prefix + '/anmelden'}>
-        <button name="logout">{m.logout} <Icon name="arrow" /></button>
-      </form>
+    </div>
+    <h2><Icon name="mail" />{d.notifications}</h2>
+    <EmailSettings
+      {locale}
+      settings={form?.settings ?? data.preferences}
+      version={data.preferences.version}
+      language="emailLanguage"
+    />
+    <button>{giving[locale].save}</button>
+  </form>
+  <aside>
+    <section class="paper sage">
+      <h2>{a.support}</h2>
+      <a class="member-link" href={base + '/zahlungen'}
+        ><Icon name="settings" />{giving[locale].billing}<Icon name="arrow" /></a
+      >
+      <a class="member-link" href={base + '/wirkung'}
+        ><Icon name="heart" />{impact[locale].link}<Icon name="arrow" /></a
+      >
+      <a class="member-link" href={base + '/geschenke'}
+        ><Icon name="gift" />{gifts[locale].mine}<Icon name="arrow" /></a
+      >
     </section>
-  </AreaSplit>
-{/if}
+    <a class="member-link" href={data.prefix + '/installieren'}
+      ><Icon name="home" />{install[locale].link}<Icon name="arrow" /></a
+    >
+    <form method="POST" class="logout" action={data.prefix + '/anmelden'}>
+      <input type="hidden" name="signout" value="yes" />
+      <button name="logout"><Icon name="lock" size={18} />{m.logout}</button>
+      <button name="everywhere">{m.everywhere}</button>
+    </form>
+  </aside>
+</div>
 
 <style>
-  .index {
-    max-width: 780px;
-  }
-  .index a {
-    display: flex;
-    align-items: center;
+  .archive-link {
     width: 100%;
-    margin-top: 0;
-    min-height: 56px;
-    padding: 12px 4px;
-    gap: 18px;
-    border-bottom: 1px solid var(--kh-palette-sage);
-    font-weight: 800;
+    background: var(--kh-surface-selected);
   }
-  .index a :global(svg:last-child) {
-    margin-left: auto;
+  .member-columns {
+    row-gap: 16px;
+  }
+  @container (min-width:801px) {
+    .member-columns {
+      grid-template-rows: auto 1fr;
+    }
+    .archive-link {
+      grid-column: 2;
+      grid-row: 1;
+    }
+    form.paper {
+      grid-row: 1/3;
+      grid-column: 1;
+    }
+    aside {
+      grid-row: 2;
+      grid-column: 2;
+    }
   }
 
-  h2 {
-    margin: 0;
+  form.paper {
+    gap: 16px;
+    grid-template-columns: minmax(0, 1fr);
   }
-  section a,
-  section button {
+  .fields {
+    display: grid;
+    gap: 14px;
+    grid-template-columns: repeat(auto-fit, minmax(min(204px, 100%), 1fr));
+  }
+  .fields label {
+    font-size: 1rem;
+    font-weight: 750;
+  }
+  input,
+  select {
+    margin-top: 5px;
+  }
+  h2,
+  [role='status'] {
     display: flex;
     align-items: center;
-    gap: 8px;
-    min-height: 44px;
-    width: fit-content;
-    padding: 0;
-    background: none;
+    gap: 10px;
+    margin: 0;
+  }
+  h2 :global(svg) {
     color: var(--kh-text-accent);
-    margin-top: 18px;
+  }
+  .fields + h2 {
+    margin-top: 6px;
+    border-top: 1px solid var(--kh-border-divider);
+    padding-top: 22px;
+  }
+  aside {
+    display: grid;
+    gap: 12px;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .logout {
+    gap: 0;
+    justify-items: start;
+    border-top: 1px solid var(--kh-border-divider);
+    padding-top: 8px;
+  }
+  .logout button {
+    background: transparent;
+    color: var(--kh-text-accent);
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    width: fit-content;
+    font-size: 1rem;
+    text-align: left;
+  }
+  .logout button:hover {
+    background: var(--kh-surface-selected);
+  }
+  @container (max-width:800px) {
+    .member-columns {
+      display: flex;
+      flex-direction: column;
+    }
+    aside,
+    form.paper {
+      width: 100%;
+    }
   }
 </style>

@@ -186,6 +186,13 @@ test('Kai links a verified direct donor without charging and only switches after
     }
     const records = () => sql`select state from annual_statements where recipient=${email}`
     expect(await records()).toHaveLength(0)
+    const archive = '/de-CH/mein-bereich/bescheinigungen'
+    const pdf = '/api/bescheinigungen/2023'
+    await donor.goto(archive)
+    await expect(donor.locator('.year').filter({ hasText: '2023' })).toContainText(
+      'Noch nicht ausgestellt',
+    )
+    expect((await donor.request.get(pdf)).status()).toBe(404)
     await review.locator('[name=approve]').check()
     await review.getByRole('button', { name: 'Freigeben und per E-Mail senden' }).click()
     await expect(page.getByText('Für den Versand vorgemerkt.')).toBeVisible()
@@ -194,6 +201,29 @@ test('Kai links a verified direct donor without charging and only switches after
     await page.reload()
     await expect(review).toContainText('Vom Mailserver angenommen')
     await expect(review.locator('[name=approve]')).toHaveCount(0)
+    await donor.reload()
+    const file = donor.locator('[download][href="' + pdf + '"]')
+    await expect(file).toBeVisible()
+    for (const width of [390, 820, 1440]) {
+      await donor.setViewportSize({ width, height: 900 })
+      expect(await donor.evaluate(() => document.documentElement.scrollWidth)).toBe(width)
+    }
+    const response = await donor.request.get(pdf)
+    expect(response.status()).toBe(200)
+    expect(response.headers()['cache-control']).toContain('no-store')
+    expect(response.headers()['content-type']).toBe('application/pdf')
+    expect((await response.body()).subarray(0, 5).toString()).toBe('%PDF-')
+    const download = donor.waitForEvent('download')
+    await file.click()
+    expect((await download).suggestedFilename()).toBe('KatzenHerz-Spendenbescheinigung-2023.pdf')
+    expect((await page.request.get(pdf)).status()).toBe(404)
+    const unrelated = await browser.newPage()
+    expect((await unrelated.request.get(pdf)).status()).toBe(404)
+    await unrelated.goto('/de/anmelden')
+    await login(unrelated, crypto.randomUUID() + '@example.test')
+    await expect(unrelated).toHaveURL(/mein-bereich$/)
+    expect((await unrelated.request.get(pdf)).status()).toBe(404)
+    await unrelated.close()
   } finally {
     await sql.end()
     await donor.close()

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import '$lib/motion/fold.css'
   import { appeal, journey } from '$lib/journey'
   import { supportFlow } from '$lib/supportFlow'
   import { messages, type Locale } from '$lib/i18n'
@@ -12,17 +13,44 @@
   }: { locale: Locale; campaigns: Campaign[]; choice: string } = $props()
   const t = $derived(supportFlow[locale])
   const selected = $derived(campaigns.find((c) => c.id === choice))
+  let previous = $state('')
+  const preview = $derived(selected ?? campaigns.find((c) => c.id === previous) ?? campaigns[0])
+  function general() {
+    if (selected) previous = selected.id
+    choice = ''
+  }
 </script>
 
 <div class="causes">
-  <div aria-live="polite">
-    {#if selected}
-      {#key selected.id}
-        <div class="summary"><Summary campaign={selected} {locale} summaryOnly /></div>
-      {/key}
-    {:else if choice}<p role="alert">{journey[locale].failed}</p>
-    {/if}
-  </div>
+  {#if choice && !selected}<p role="alert">{journey[locale].failed}</p>
+  {:else if preview}
+    <div class={{ campaign: true, active: !!selected }}>
+      <button
+        type="button"
+        class="cause"
+        aria-pressed={!!selected}
+        aria-expanded={!!selected}
+        onclick={() => {
+          if (!selected) choice = preview.id
+        }}
+      >
+        <Icon name="heart" size={22} />
+        {#if selected}<span>{t.selected}</span>{:else}<span lang={appeal(preview, locale).lang}
+            >{appeal(preview, locale).title}</span
+          >{/if}
+        <i aria-hidden="true">{selected ? '✓' : ''}</i>
+      </button>
+      <div class={{ fold: true, expanded: !!selected }} inert={!selected}>
+        <div>
+          {#key preview.id}
+            <div class="summary" aria-live="polite">
+              <Summary campaign={preview} {locale} summaryOnly />
+            </div>
+          {/key}
+        </div>
+      </div>
+    </div>
+  {/if}
   {#if campaigns.length > 1}
     <label
       >{t.others}
@@ -37,17 +65,8 @@
         {/each}
       </select>
     </label>
-  {:else if campaigns.length === 1 && !selected}
-    <button type="button" class="cause" onclick={() => (choice = campaigns[0].id)}
-      ><Icon name="heart" size={22} />{appeal(campaigns[0], locale).title}</button
-    >
   {/if}
-  <button
-    type="button"
-    class="cause general"
-    aria-pressed={choice === ''}
-    onclick={() => (choice = '')}
-  >
+  <button type="button" class="cause general" aria-pressed={choice === ''} onclick={general}>
     <Icon name="bowl" size={25} /><span><b>{t.general}</b><small>{t.flexible}</small></span><i
       aria-hidden="true">{choice ? '' : '✓'}</i
     ></button
@@ -61,13 +80,29 @@
     min-width: 0;
     margin-bottom: 1.35rem;
   }
-  .causes > div:empty {
-    display: none;
+  .campaign {
+    border: 2px solid #48564245;
+    border-radius: 20px;
+    background: var(--kh-palette-print);
+    min-width: 0;
+  }
+  .campaign.active {
+    border-color: var(--kh-text-accent);
+    background: var(--kh-palette-cream);
+  }
+  .campaign button.cause {
+    border: none;
+    background: transparent;
+  }
+  .campaign.active button.cause {
+    color: var(--kh-text-accent);
+  }
+  button[aria-pressed='true'] i {
+    background: var(--kh-text-accent);
+    color: white;
   }
   .summary {
-    background: var(--kh-palette-cream);
-    border-radius: 24px;
-    padding: clamp(16px, 4vw, 28px);
+    padding: 0 18px 18px;
     overflow-wrap: anywhere;
     display: flow-root;
   }

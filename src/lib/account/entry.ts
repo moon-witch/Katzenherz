@@ -2,14 +2,8 @@ import type { Locale } from '../i18n'
 export function entryCopy(l: Locale, name: string, place: string) {
   if (l === 'en')
     return {
-      create: 'Create a free account',
-      login: 'Sign in',
-      existing: 'Already have an account? Sign in',
       back: 'Back',
-      correct: 'Change email address',
       resend: 'Send another code',
-      send: 'Email sign-in code',
-      join: 'Email registration code',
       expired: 'The code is invalid or expired. Try again or request a new one.',
       wait: 'Please wait a minute before trying again.',
       offline: 'Offline. Reconnect to continue.',
@@ -23,19 +17,12 @@ export function entryCopy(l: Locale, name: string, place: string) {
       account: 'Welcome to KatzenHerz',
       area: 'Find your sponsorships, private updates and donations here.',
       updates: 'As a sponsor, you’ll find private updates in your members’ area.',
-      gift: 'Design your card and manage your gift in your account.',
       free: 'Your account is free.',
     }
   if (l === 'el')
     return {
-      create: 'Δωρεάν δημιουργία λογαριασμού',
-      login: 'Σύνδεση',
-      existing: 'Έχεις λογαριασμό; Σύνδεση',
       back: 'Πίσω',
-      correct: 'Αλλαγή email',
       resend: 'Νέος κωδικός',
-      send: 'Αποστολή κωδικού σύνδεσης',
-      join: 'Αποστολή κωδικού εγγραφής',
       expired: 'Ο κωδικός είναι άκυρος ή έληξε. Δοκίμασε ξανά ή ζήτησε νέο κωδικό.',
       wait: 'Περίμενε ένα λεπτό και δοκίμασε ξανά.',
       offline: 'Εκτός σύνδεσης. Συνδέσου για να συνεχίσεις.',
@@ -49,18 +36,11 @@ export function entryCopy(l: Locale, name: string, place: string) {
       account: 'Καλώς ήρθες στο KatzenHerz',
       area: 'Εδώ θα βρεις τις αναδοχές, τις προσωπικές ενημερώσεις και τις δωρεές σου.',
       updates: 'Ως ανάδοχος λαμβάνεις προσωπικές ενημερώσεις στον χώρο μελών.',
-      gift: 'Σχεδίασε την κάρτα σου και διαχειρίσου το δώρο σου.',
       free: 'Ο λογαριασμός είναι δωρεάν.',
     }
   return {
-    create: 'Kostenlosen Account erstellen',
-    login: 'Anmelden',
-    existing: 'Schon einen Account? Anmelden',
     back: 'Zurück',
-    correct: 'E-Mail-Adresse ändern',
     resend: 'Neuen Code anfordern',
-    send: 'Anmeldecode anfordern',
-    join: 'Code zur Registrierung anfordern',
     expired:
       'Der Code ist ungültig oder abgelaufen. Versuche es erneut oder fordere einen neuen Code an.',
     wait: 'Bitte warte eine Minute und versuche es erneut.',
@@ -76,7 +56,6 @@ export function entryCopy(l: Locale, name: string, place: string) {
     account: 'Willkommen bei KatzenHerz',
     area: 'Hier findest du deine Patenschaften, persönlichen Updates und Spenden.',
     updates: 'Als Patin oder Pate bekommst du persönliche Nachrichten im Mitgliederbereich.',
-    gift: 'Gestalte deine Karte und verwalte dein Geschenk im Mitgliederbereich.',
     free: 'Dein Account ist kostenlos.',
   }
 }

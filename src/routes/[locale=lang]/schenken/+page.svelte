@@ -1,14 +1,16 @@
 <script lang="ts">
+  import { helpCopy } from '$lib/helpCopy'
   import { giftPrice } from '$lib/donations/gifts'
   import { journey } from '$lib/journey'
   import { gifts } from '$lib/donations/gifts'
   import GiftCard from '$lib/components/giving/GiftCard.svelte'
-  import { giving, money } from '$lib/giving'
+  import { giving, price, offerMoney } from '$lib/giving'
   import { messages } from '$lib/i18n'
   import { untrack } from 'svelte'
   let { data, form } = $props()
   let t = $derived(gifts[data.locale]),
     g = $derived(giving[data.locale])
+  const gift = $derived(helpCopy[data.locale].benefits[2])
   let animal = $state(untrack(() => data.selected ?? data.cats[0]?.id)),
     start = $state(untrack(() => data.today)),
     months = $state(untrack(() => data.months)),
@@ -24,12 +26,14 @@
 <h1>
   {#if data.locale.startsWith('de')}Ein Geschenk mit <em>Herz</em>{:else}{t.title}{/if}
 </h1>
-<p>{t.once} · {data.simulation ? g.local : journey[data.locale].review}</p>
+<p style="max-width: 62ch">{gift.impact}</p>
 {#if form?.invalid}<p role="alert">{g.invalid}</p>{/if}
 {#if cat}
   <div class="split">
     <div>
+      <p>{gift.experience}</p>
       <GiftCard card={{ ...cat, months, start, sender, recipient, message }} locale={data.locale} />
+      <p>{gift.more}</p>
     </div>
     <form method="POST" class="paper">
       <input type="hidden" name="currency" value={data.currency} /><input
@@ -47,7 +51,7 @@
       <label
         >{t.term}<select name="months" bind:value={months}
           >{#each [3, 6, 12] as n (n)}<option value={n}
-              >{n} {t.months} · {data.currency} {giftPrice(n) / 100}</option
+              >{n} {t.months} · {price(giftPrice(n) / 100, data.currency)}</option
             >{/each}</select
         ></label
       >
@@ -82,12 +86,13 @@
       >
       <input type="hidden" name="rappen" value={giftPrice(months)} />
       <label class="choice"
-        ><input name="consent" type="checkbox" required />{t.once} · {money(
+        ><input name="consent" type="checkbox" required />{t.once} · {offerMoney(
           data.locale,
           giftPrice(months),
           data.currency,
         )}</label
       >
+      <small>{data.simulation ? g.local : journey[data.locale].review}</small>
       {#if data.simulation && !data.methods.length}<p>
           {g.paused}
         </p>{:else if data.simulation}<button>{g.submit} →</button>{:else}<strong

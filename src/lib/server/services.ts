@@ -1,3 +1,4 @@
+import { access, codeMinutes } from '../account/access'
 import { assertRevision } from './release'
 import { loginMail } from './auth/login-mail'
 import { storage } from './media/storage'
@@ -32,12 +33,23 @@ export function services(env: NodeJS.ProcessEnv) {
     advanced: { database: { generateId: 'uuid' } },
     plugins: [
       emailOTP({
-        expiresIn: 300,
+        expiresIn: codeMinutes * 60,
         allowedAttempts: 3,
         storeOTP: 'hashed',
-        async sendVerificationOTP({ email, otp }) {
+        changeEmail: { enabled: true, verifyCurrentEmail: true },
+        async sendVerificationOTP({ email, otp, type }) {
           const locale = getRequestEvent().locals.locale
-          const subject = messages[locale].code
+          const text = access[locale]
+          const subject = type === 'sign-in' ? messages[locale].code : text.change
+          // Keep account existence private to the recipient of the code.
+          const greeting =
+            type === 'sign-in'
+              ? (await db.$client`select 1 from users where email=${email} limit 1`).length
+                ? text.returning
+                : text.newcomer
+              : type === 'change-email'
+                ? text.next
+                : text.current
           const { transport, from, to } = loginMail(env, email)
           try {
             await createTransport({
@@ -45,7 +57,18 @@ export function services(env: NodeJS.ProcessEnv) {
               connectionTimeout: 5000,
               greetingTimeout: 5000,
               socketTimeout: 10000,
-            }).sendMail({ from, to, subject, text: subject + ' ' + otp })
+            }).sendMail({
+              from,
+              to,
+              subject,
+              text: [
+                greeting,
+                messages[locale].code + ' ' + otp,
+                access[locale].validity,
+                access[locale].safe,
+                'KatzenHerz',
+              ].join('\n\n'),
+            })
           } catch {
             // Provider errors can contain private envelope and account details.
             throw Error('Login email delivery failed')

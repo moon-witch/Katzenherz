@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { contributionsCopy } from '$lib/contribution'
+  import { supportFlow } from '$lib/supportFlow'
   import SearchHead from '$lib/SearchHead.svelte'
   import { mediaURL } from '$lib/profile'
   import { page } from '$app/state'
@@ -24,7 +24,7 @@
 
 {#if data.names.length}
   <section class="thanks">
-    <h2>{contributionsCopy[data.locale].thanks}</h2>
+    <h2>{supportFlow[data.locale].thanks(data.cat.name || messages[data.locale].colony)}</h2>
     <ul>
       {#each data.names as name, i (i)}<li>{name}</li>{/each}
     </ul>

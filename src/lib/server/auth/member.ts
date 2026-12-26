@@ -5,6 +5,7 @@ export function destination(value?: string | null) {
   if (
     [
       'konto',
+      'bescheinigungen',
       'zahlungen',
       'wirkung',
       'benachrichtigungen',
