@@ -58,7 +58,8 @@ export function resultsNavigation({ type, from, to }: OnNavigate) {
     return
   disableScrollHandling()
   const y = scrollY
-  const start = performance.now()
+  let previous = performance.now()
+  let elapsed = 0
   const duration = Math.min(340, 160 + Math.sqrt(y) * 4)
   return new Promise<void>((resolve) => {
     const stop = new AbortController()
@@ -69,7 +70,10 @@ export function resultsNavigation({ type, from, to }: OnNavigate) {
       resolve()
     }
     function step(now: number) {
-      const progress = Math.min(1, Math.max(0, (now - start) / duration))
+      // Do not skip the entire transition when a render blocks the main thread.
+      elapsed += Math.max(0, Math.min(50, now - previous))
+      previous = now
+      const progress = Math.min(1, elapsed / duration)
       window.scrollTo({ top: y * (1 - progress) ** 3, behavior: 'instant' })
       if (progress === 1) finish()
       else frame = requestAnimationFrame(step)

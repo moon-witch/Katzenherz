@@ -128,6 +128,7 @@ test('Catalogue uses one stable result set for direct and legacy links, facets a
       await screen.close()
     }
     await page.setViewportSize({ width: 1440, height: 960 })
+    await page.bringToFront()
     await page.goto('/de/aktuelles?page=999')
     await expect(page).toHaveURL(/\/de\/aktuelles$/)
     await page.goto('/de/katzen?order=old&page=999')
@@ -135,14 +136,18 @@ test('Catalogue uses one stable result set for direct and legacy links, facets a
     await page.goto('/de/katzen')
     const search = page.locator('[name=q]')
     await page.locator('html[data-hydrated=true]').waitFor()
+    await expect.poll(() => page.evaluate(() => document.visibilityState)).toBe('visible')
+    // WebKit can reposition a focused sticky input. Focus first, then measure
+    // only the return triggered by applying a new query.
+    await search.click()
+    await page.evaluate(() => window.scrollTo(0, 400))
+    await expect(page.locator('.filters')).toHaveClass(/pinned/)
+    await expect.poll(() => page.evaluate(() => scrollY)).toBe(400)
     await page.evaluate(() => {
-      window.scrollTo(0, 400)
       document.addEventListener('scroll', () => {
         if (scrollY > 5 && scrollY < 380) document.body.dataset.returning = 'yes'
       })
     })
-    await expect(page.locator('.filters')).toHaveClass(/pinned/)
-    await search.click()
     await search.fill('Probe')
     await expect(page.locator('.count')).toContainText('27')
     await expect(search).toBeFocused()

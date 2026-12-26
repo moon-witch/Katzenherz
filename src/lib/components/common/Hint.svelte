@@ -112,8 +112,8 @@
     display: inline-grid;
     place-items: center;
     vertical-align: middle;
-    min-width: 30px;
-    min-height: 28px;
+    min-width: 32px;
+    min-height: 32px;
     width: auto;
     height: auto;
     border: 0;

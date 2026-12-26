@@ -458,6 +458,8 @@ async function mixed(
     const row = page.locator('[data-contract="' + month + '"]')
     await page.emulateMedia({ reducedMotion: 'reduce' })
     await page.goto('/el/mein-bereich/zahlungen')
+    await page.bringToFront()
+    await page.locator('html[data-hydrated=true]').waitFor()
     const summary = row.getByText('Ανάκληση εξουσιοδότησης χρέωσης', { exact: true })
     await summary.focus()
     await expect(summary).toBeFocused()
