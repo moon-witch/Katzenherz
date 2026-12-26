@@ -32,7 +32,7 @@ test('Kai links a verified direct donor without charging and only switches after
     await card.getByText('Weiter zur Unterstützung').click()
     await card.getByText('+ Patenschaft hinzufügen').click()
     await card.locator('[name=animal]').selectOption(cat)
-    await card.locator('[name=amount]').fill('32,50')
+    await card.locator('[name=amount]').fill('52,50')
     await card.locator('[name=starts]').fill('2023-01-15')
     await card.getByText('+ Frühere Spende hinzufügen').click()
     await card.locator('[name=date]').fill('2023-12-01')
@@ -75,6 +75,14 @@ test('Kai links a verified direct donor without charging and only switches after
     const [user] = await sql`select id from users where email=${email}`
     const access = async () =>
       (await sql`select direct_access(${user.id},${cat},null,now()) ok`)[0].ok
+    const snapshot = async () => {
+      const [row] = await sql`select s.amount, s.starts::text as starts, s.relationship,
+      (select count(*)::int from sponsor_names where person=${user.id}) as recognition
+      from direct_sponsorships s join direct_donors d on d.id=s.donor where d.email=${email} and s.animal=${cat}`
+      return row
+    }
+    const before = await snapshot()
+    expect(before).toMatchObject({ amount: 5250, starts: '2023-01-15', recognition: 0 })
     expect(await access()).toBe(false)
     const token = await donor.locator('.direct [name=version]').inputValue()
     const claim = async (viewer = donor) =>
@@ -108,6 +116,7 @@ test('Kai links a verified direct donor without charging and only switches after
     await connect.click()
     await expect(donor.locator('.direct a').first()).toBeVisible()
     expect(await access()).toBe(true)
+    expect(await snapshot()).toEqual(before)
     expect(await sql`select from payment_orders where payer=${user.id}`).toHaveLength(0)
     expect(
       await sql`select from supporters where animal=${cat} and person=${user.id}`,
@@ -118,7 +127,7 @@ test('Kai links a verified direct donor without charging and only switches after
     await donor.goto('/de-CH/mein-bereich/patenschaften')
     await expect(donor.locator('.direct')).toContainText('Futteraktion')
     await donor.getByText(/Auf monatliche Onlinezahlung/).click()
-    await expect(donor.locator('[name=monthly]')).toHaveValue('32.50')
+    await expect(donor.locator('[name=monthly]')).toHaveValue('52.50')
     await donor.locator('[name=consent]').check()
     await donor.getByLabel('PayPal').check()
     const origin = new URL(donor.url()).origin
@@ -126,7 +135,7 @@ test('Kai links a verified direct donor without charging and only switches after
       (
         await donor.request.post(donor.url(), {
           headers: { Origin: origin, Accept: 'text/html' },
-          form: { method: 'PayPal', key: crypto.randomUUID(), monthly: '32.50', consent: 'yes' },
+          form: { method: 'PayPal', key: crypto.randomUUID(), monthly: '52.50', consent: 'yes' },
         })
       ).status(),
     ).toBe(400)
@@ -134,12 +143,13 @@ test('Kai links a verified direct donor without charging and only switches after
     await donor.getByText('Weiter →').click()
     const order = await donor.locator('code').innerText()
     expect(await access()).toBe(true)
+    expect(await snapshot()).toEqual(before)
     const duplicate = await donor.request.post('/de-CH/patenschaft/' + cat, {
       headers: { Origin: origin, Accept: 'text/html' },
       form: {
         method: 'PayPal',
         key: crypto.randomUUID(),
-        monthly: '32.50',
+        monthly: '52.50',
         consent: 'yes',
         transfer: 'yes',
       },
@@ -149,6 +159,7 @@ test('Kai links a verified direct donor without charging and only switches after
     expect(await sql`select id from payment_orders where payer=${user.id}`).toHaveLength(1)
     execFileSync('pnpm', ['provider', order, 'paid'], { stdio: 'pipe' })
     expect(await access()).toBe(false)
+    expect(await snapshot()).toEqual(before)
     expect((await sql`select has_access(${user.id},${cat},null,now()) ok`)[0].ok).toBe(true)
     await donor.goto('/de-CH/mein-bereich/patenschaften')
     await expect(donor.locator('.direct')).toContainText('Auf Onlinezahlung umgestellt')
