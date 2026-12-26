@@ -1,0 +1,46 @@
+import { test, expect, afterAll } from 'vitest'
+import { drizzle } from 'drizzle-orm/postgres-js'
+import { local } from '../../ops/local/config'
+import { browseIndex, catalogue } from '../../src/lib/server/catalogue'
+import { offers } from '../../src/lib/server/payments/giving'
+if (!/\/kh_test_[a-f0-9]{32}$/.test(local.DATABASE_URL)) throw Error('Use pnpm integration')
+const db = drizzle(local.DATABASE_URL)
+const sql = db.$client
+afterAll(() => sql.end())
+const locals = {
+  db,
+  fixtures: true,
+  locale: 'de',
+  member: crypto.randomUUID(),
+} as unknown as App.Locals
+test('real catalogue query matches index across birthday boundaries, ties, facets and checkout visibility', async () => {
+  const ids = Array.from({ length: 28 }, () => crypto.randomUUID()).sort()
+  for (const [i, id] of ids.entries()) {
+    await sql`insert into animals(id,name,sex,needs,birth,"locationId",listed,available)
+ select ${id},'Mélia test','w','{care}',case when ${i}::int=27 then null else ((now() at time zone 'Europe/Zurich')::date-interval '6 years')::date+case when ${i}::int=26 then 0 else 1 end end,id,true,true from locations where name='Athen'`
+    await sql`insert into profiles("animalId",author,story,"publishedAt",current)select ${id},"userId",'Test',now(),true from staff where active`
+  }
+  for (const order of ['old', 'young', 'az', 'za']) {
+    const filters = { q: 'Mélia test', order }
+    const index = await browseIndex(locals, filters)
+    const rows = [
+      ...(await catalogue(locals, { filters, limit: 24 })),
+      ...(await catalogue(locals, { filters, offset: 24, limit: 24 })),
+    ]
+    expect(rows.map((r) => r.id)).toEqual(index.map((r) => r.id))
+    expect(rows.map((r) => r.id)).toEqual(
+      order === 'old' ? [ids[26], ...ids.slice(0, 26), ids[27]] : ids,
+    )
+  }
+  const filters = { q: 'mélia', sex: 'w', need: 'care', age: 'young', location: 'ATHEN' }
+  expect(await catalogue(locals, { filters })).toHaveLength(26)
+  expect(
+    await catalogue(locals, { filters: { ...filters, age: 'unknown', sex: 'm' } }),
+  ).toHaveLength(0)
+  const lookup = (animalId: string) => offers({ locals, params: { animalId } })
+  expect((await lookup(ids[0])).cat?.id).toBe(ids[0])
+  await sql`update animals set listed=false where id=${ids[0]}`
+  await sql`update animals set available=false where id=${ids[1]}`
+  for (const id of [ids[0], ids[1], 'invalid'])
+    await expect(lookup(id)).rejects.toMatchObject({ status: 404 })
+})

@@ -16,10 +16,11 @@ import { limit } from '../auth/editor'
 
 export async function offers({ locals, params }: Pick<RequestEvent, 'locals' | 'params'>) {
   const { animalId, slug } = params
+  if (animalId !== undefined && !z.uuid().safeParse(animalId).success) error(404)
   if (animalId && !locals.member)
     redirect(303, locals.prefix + '/anmelden?sponsor=' + encodeURIComponent(animalId))
   const cat = animalId
-    ? (await catalogue(locals)).find((c) => c.id === animalId && c.available)
+    ? (await catalogue(locals, { id: animalId, availableOnly: true, limit: 1 }))[0]
     : null
   if (animalId && !cat) error(404)
   const campaigns = animalId ? [] : await results(locals.db.$client).catch(() => null)

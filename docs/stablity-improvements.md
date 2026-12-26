@@ -878,3 +878,7 @@ Verified 101 tied-date payments, 40 same-day transfers and out-of-scope cursors.
 The search selects 25 orders by immutable creation time and UUID. It shows a matching reference when supplied and otherwise prefers an open issue within each order. Open the order for its event history. Search parameters survive continuation and a new search clears the cursor. The case review and settlement panels remain separate.
 
 Tested 27 matching orders and 110 newer events on one order. The oldest match was reachable, each order appeared once and a specific earlier reference remained searchable. Passed 86 integration tests, 58 unit tests, type and lint.
+
+### P2 13a · S3 and T10
+
+Checkout validates the UUID and requests one visible, available profile by ID. Removed the independent in-memory filter and its unit test after moving the cases onto the production database query. The 28-profile fixture covers the sixth birthday in Zurich, an unknown age, accented duplicate names, combined facets, both directions, ties and index parity across two batches. Hidden, unavailable and malformed IDs fail closed. Passed 87 integration tests, the remaining 57 unit tests, type and lint.
