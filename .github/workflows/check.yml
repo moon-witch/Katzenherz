@@ -12,6 +12,17 @@ jobs:
           cache: pnpm
       - run: node docs/design/build-design.mjs --check
       - run: pnpm install --frozen-lockfile
+      - name: Record runtime and dependency inventory
+        run: |
+          mkdir -p .local/inventory
+          node ops/checks/runtime.mjs > .local/inventory/runtime.json
+          pnpm list --depth Infinity --json > .local/inventory/dependencies.json
+          docker buildx imagetools inspect "node:$(cat .node-version)-bookworm-slim" > .local/inventory/base.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dependency-inventory-${{ github.sha }}
+          path: .local/inventory/
+          retention-days: 30
       - run: pnpm check && pnpm lint && pnpm test && pnpm build
       - run: cp .env.example .env && sh ops/local.sh
       - run: pnpm migrate && pnpm seed && pnpm migrate && pnpm seed

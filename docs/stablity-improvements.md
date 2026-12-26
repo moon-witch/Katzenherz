@@ -834,3 +834,9 @@ The end-to-end web adapter rejected an array passed through the database driver'
 ### P1 10d · Interruptible Instagram import
 
 Migration 0053 introduces expiring ownership and per-source staging. The worker performs network requests outside database locks, verifies original checksums before reuse and commits private posts individually. Cursor advancement requires the same claim after the page completes. A later failure leaves the cursor for replay. A seven-day sweep handles abandoned assets after checking references. Editorial approval stays separate. Recorded responses proved that a failed second download resumed without reprocessing the first, the account row remained lockable, and cleanup skipped a referenced asset. A second account also exposed an unscoped test cursor assertion which now selects the intended handle. Passed 81 integration and 57 unit checks, type, lint and populated recovery. No live Instagram calls.
+
+### P1 11a · Runtime and update review
+
+The technical maintainer owns monthly dependency reviews. The release owner covers absence and escalates urgent vendor notices the same day. Record affected versions, decision, test evidence, rollback and a review deadline no later than the next monthly review for each exception. Include PostgreSQL, storage, FFmpeg and system packages alongside JavaScript, Node, authentication and CI. Dependabot proposes changes monthly. No automatic merging. Keep one independently reversible update per review.
+
+CI captures the dependency tree, lock hash, tool versions, actions and resolved Node base tag for 30 days. Save the actual deployed image digest and inventory with each release. Run node ops/checks/runtime.mjs locally. Verified Node 22.21.1 and pnpm 10.34.10, deliberate mismatches, frozen lock validation, dependency listing, production build smoke, type, lint and 58 unit tests. Verify the first hosted inventory and first dependency update in CI before relying on alerts.
