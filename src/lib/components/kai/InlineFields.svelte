@@ -55,7 +55,8 @@
       (key === 'location' && fields.some((x) => x.name === 'byline'))
     )
       return 1
-    if (['name', 'location', 'sex', 'birth', 'colony', 'care', 'caregiver'].includes(key)) return 2
+    if (['name', 'location', 'sex', 'coat', 'birth', 'colony', 'care', 'caregiver'].includes(key))
+      return 2
     return 0
   }
   function priority(f: Entry) {

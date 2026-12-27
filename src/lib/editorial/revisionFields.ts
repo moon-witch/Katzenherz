@@ -12,6 +12,8 @@ export const revisionFields: Record<string, string> = {
   location: 'Standort',
   birth: 'Geburtstag',
   sex: 'Geschlecht',
+  coat: 'Fellfarbe',
+  detectedCoat: 'Farbvorschlag',
   colony: 'Mitfutter-Katze',
   care: 'Pflege',
   personality: 'Persönlichkeit',

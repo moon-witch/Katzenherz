@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { coatLabels } from '$lib/coat'
   import { priceText } from '$lib/giving'
   import { page } from '$app/state'
   import RefreshResults from '$lib/components/public/RefreshResults.svelte'
@@ -51,6 +52,11 @@
   let choices = $derived([
     { name: 'sex', label: f[0], items: { w: f[1], m: f[2] } },
     { name: 'age', label: f[3], items: { young: f[4], adult: f[5], senior: f[6], unknown: f[7] } },
+    {
+      name: 'color',
+      label: l === 'en' ? 'Coat colour' : l === 'el' ? 'Χρώμα τριχώματος' : 'Fellfarbe',
+      items: coatLabels[l],
+    },
     { name: 'need', label: f[8], items: { care: f[9], colony: t.colony } },
     {
       name: 'location',
@@ -195,6 +201,7 @@
       (c) =>
         (!values.sex || values.sex === c.sex) &&
         (!values.age || values.age === c.age) &&
+        (!values.color || values.color === c.color) &&
         (!values.need || c.need.includes(values.need)) &&
         (!values.location || values.location.toLowerCase() === c.location.toLowerCase()),
     )
@@ -243,7 +250,7 @@
   function close(focus = false) {
     if (open) panel?.close()
     open = false
-    draft = { sex: '', age: '', need: '', location: '', ...v }
+    draft = { sex: '', age: '', need: '', location: '', color: '', ...v }
     if (focus) {
       trigger.focus({ preventScroll: true })
       const position = start
@@ -340,7 +347,7 @@
           onclick={() => {
             if (open) close()
             else {
-              draft = { sex: '', age: '', need: '', location: '', ...v }
+              draft = { sex: '', age: '', need: '', location: '', color: '', ...v }
               start = scrollY
               open = true
               if (matchMedia('(max-width:760px)').matches) panel.showModal()
@@ -640,6 +647,16 @@
   .cancel {
     background: var(--kh-surface-private);
     color: var(--kh-text-primary);
+  }
+  #facets[open] {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  #facets > :is(.sheet-title, button, label:nth-of-type(n + 3)) {
+    grid-column: 1/-1;
+  }
+  #facets select {
+    min-width: 0;
+    width: 100%;
   }
   #facets {
     position: absolute;

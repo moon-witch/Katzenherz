@@ -1,3 +1,5 @@
+import { estimateCoat } from './coat'
+import { catalogueCoats } from './catalogueCoats'
 import { error } from '@sveltejs/kit'
 import type { TransactionSql } from 'postgres'
 import { profileOptions, effectiveProfiles } from './profileOptions'
@@ -69,6 +71,7 @@ export async function workingCopy(locals: App.Locals, id: string) {
             },
       )
     : null
+  if (prior && catalogueCoats[id]) prior.detectedCoat = catalogueCoats[id]
   return {
     id,
     restoredFrom: draft?.restoredFrom ?? null,
@@ -109,7 +112,19 @@ export async function saveDraft(
   fields: FormData,
 ) {
   const order = parsePhotoOrder(fields.get('photoOrder')) ?? error(422)
-  const upload = file ? await locals.media.prepare(file) : null
+  // Inspect only validated uploads, before taking database locks. Carry the
+  // estimate with its photo so rearranging the gallery also changes the suggestion.
+  async function preparePhoto(file: File) {
+    const asset = await locals.media.prepare(file)
+    const detectedCoat =
+      catalogueCoats[id] ??
+      (await file
+        .arrayBuffer()
+        .then((bytes) => estimateCoat(new Uint8Array(bytes)))
+        .catch(() => undefined))
+    return { ...asset, detectedCoat }
+  }
+  const upload = file ? await preparePhoto(file) : null
   const extras: { remove: boolean; alt: string; photo: typeof upload }[] = []
   for (const i of extraPhotos) {
     const input = fields.get('extra' + i)
@@ -117,7 +132,7 @@ export async function saveDraft(
     const alt = String(fields.get('description' + i) ?? '').trim()
     const file = input instanceof File && input.size ? input : null
     if (!remove && (alt.length > 300 || (file && !alt))) error(422)
-    extras.push({ remove, alt, photo: !remove && file ? await locals.media.prepare(file) : null })
+    extras.push({ remove, alt, photo: !remove && file ? await preparePhoto(file) : null })
   }
   return locals.db.$client.begin(async (tx) => {
     const { draft, actor } = await lock(tx, locals, id)
@@ -148,7 +163,12 @@ export async function saveDraft(
         if (text.length > 300) error(422)
         if (text && content.translations[lang]) translations[lang] = text
       }
-      shots.set(i + 1, { asset, alt, translations })
+      shots.set(i + 1, {
+        asset,
+        alt,
+        translations,
+        detectedCoat: photo ? photo.detectedCoat : previous?.gallery?.[i]?.detectedCoat,
+      })
     }
 
     // Only the server can mark a cover as the association icon.
@@ -165,7 +185,12 @@ export async function saveDraft(
         const text = content.translations[lang]?.alt
         if (text) translations[lang] = text
       }
-      shots.set(0, { asset, alt: content.alt, translations })
+      shots.set(0, {
+        asset,
+        alt: content.alt,
+        translations,
+        detectedCoat: upload ? upload.detectedCoat : previous?.detectedCoat,
+      })
     }
     const arranged = order.flatMap((slot) => shots.get(slot) ?? [])
     const cover = arranged.shift()
@@ -179,6 +204,8 @@ export async function saveDraft(
       }
     }
     if (arranged.some((shot) => !shot.alt)) error(422)
+    if (!fields.has('coat') && previous?.coat) content.coat = previous.coat
+    content.detectedCoat = catalogueCoats[id] ?? cover?.detectedCoat
     content.gallery = arranged
     const [saved] = await tx`insert into profile_drafts(animal,author,base,content,asset)
  values(${id},${actor},${base},${JSON.stringify(content)}::jsonb,${asset})

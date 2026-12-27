@@ -1,3 +1,4 @@
+import { catalogueCoats } from './animals/catalogueCoats'
 import { effectiveProfiles } from './animals/profileOptions'
 import type { Locale } from '../i18n'
 import { searchSuffix, searchValues } from '../navigation/browse'
@@ -24,6 +25,10 @@ type Query = {
   savedOnly?: boolean
   availableOnly?: boolean
 }
+// Imported profiles predate colour metadata. Use their reviewed coat until an editor overrides it.
+const coat = sql<
+  string | null
+>`coalesce(${r.content}->>'coat', ${JSON.stringify(catalogueCoats)}::jsonb ->> ${a.id}::text, ${r.content}->>'detectedCoat')`
 const age = sql`extract(year from age((now() at time zone 'Europe/Zurich')::date,${a.birth}))`
 const ageBand = sql`case when ${a.birth} is null then 'unknown' when ${age}<=5 then 'young' when ${age}<=9 then 'adult' else 'senior' end`
 function published(fixtures: boolean) {
@@ -51,11 +56,13 @@ export function browseIndex({ db, fixtures, member }: App.Locals, v: Record<stri
       age: ageBand.mapWith(String),
       sex: a.sex,
       location: l.name,
+      color: coat,
       need: a.needs,
       saved: sql<boolean>`${f.userId} is not null`,
     })
     .from(a)
     .innerJoin(p, eq(a.id, p.animalId))
+    .leftJoin(r, eq(r.revision, p.id))
     .innerJoin(l, eq(a.locationId, l.id))
     .leftJoin(
       f,
@@ -74,6 +81,7 @@ function facets(v: Record<string, string>) {
     v.q ? sql`strpos(lower(coalesce(${a.name},'')),lower(${v.q}))>0` : undefined,
     v.sex ? eq(a.sex, v.sex) : undefined,
     v.location ? sql`lower(${l.name})=lower(${v.location})` : undefined,
+    v.color ? sql`${coat}=${v.color}` : undefined,
     v.need ? sql`${v.need}=any(${a.needs})` : undefined,
     v.age ? sql`${ageBand}=${v.age}` : undefined,
   )
@@ -96,6 +104,7 @@ export function albumKeys(
       })
       .from(a)
       .innerJoin(p, eq(a.id, p.animalId))
+      .leftJoin(r, eq(r.revision, p.id))
       .innerJoin(l, eq(a.locationId, l.id))
       .where(and(published(fixtures), facets(v))),
   )

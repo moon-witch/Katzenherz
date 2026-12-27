@@ -116,6 +116,8 @@ export const actions = {
     const id = uuid(params.animal === 'neu' ? data.get('id') : params.animal)
     const parsed = profile.safeParse({
       ...Object.fromEntries(data),
+      coat: data.get('coat') || undefined,
+      detectedCoat: undefined,
       gallery: undefined,
       available: sponsorshipAvailable(data.has('listed'), data.has('available')),
       translations: translationsFrom(data),

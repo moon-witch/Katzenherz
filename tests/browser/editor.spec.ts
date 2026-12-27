@@ -526,6 +526,8 @@ test('W1 D2 V4 D8 D3 D7 S1 S3 profile → favourite → sponsorship → private 
   await page.locator('[name=rights]').check()
   await page.getByText('Entwurf speichern und prüfen').click()
   await expect(page.locator('.taskcard')).toHaveAttribute('data-path', /step=review/)
+  if (process.env.KH_VISUAL !== '1' && !process.env.KH_CAT_CAPTURE)
+    await expect(page.getByText('Fellfarbe · Rot / Creme (Vorschlag bitte prüfen)')).toBeVisible()
   const edit = (await current(page)).split('?')[0]
   const animal = edit.split('/').pop()!
   const live = '/de/katzen/' + animal

@@ -125,7 +125,7 @@
           {#each paragraphs as text, i (i)}
             <p>{priceText(text, page.data.currency)}</p>
           {/each}
-          {#if key === 'transfer'}<a href={base + '/kontakt'}
+          {#if key === 'transfer' || key === 'adoption'}<a href={base + '/kontakt'}
               >{t.write} <Icon name="arrow" size={18} /></a
             >{/if}
         </div>

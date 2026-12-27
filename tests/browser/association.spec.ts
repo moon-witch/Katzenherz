@@ -138,7 +138,7 @@ test('W1 public screens fit the dock and help routes stay separate', async ({ pa
     '/el/aktionen/winter',
   )
   await expect(page.locator('.tabby')).toHaveCount(0)
-  await expect(page.locator('.questions summary')).toHaveCount(10)
+  await expect(page.locator('.questions summary')).toHaveCount(11)
   await expect(page.locator('#aktionen [role=progressbar]').first()).toBeVisible()
   await expect(page.locator('#ergebnisse .action')).toHaveCount(0)
   const links = page.locator('main .tiles a')
@@ -146,7 +146,10 @@ test('W1 public screens fit the dock and help routes stay separate', async ({ pa
   for (const [i, key] of ['patenschaft', 'spenden', 'schenken'].entries())
     await expect(links.nth(i)).toHaveAttribute('href', '/el/' + key)
   await page.locator('main details:not(.archive) summary').last().press('Enter')
-  await expect(page.locator('main details:not(.archive) a')).toHaveAttribute('href', '/el/kontakt')
+  await expect(page.locator('main details:not(.archive)[open] a')).toHaveAttribute(
+    'href',
+    '/el/kontakt',
+  )
   expect((await page.request.get('/el/arbeit/other')).status()).toBe(404)
 })
 test('W1 contact preserves input, binds confirmation and delivers once to Mailpit', async ({
@@ -353,11 +356,15 @@ test('Helfen opens one answer at a time with pointer and keyboard', async ({ pag
   await page.locator('html[data-hydrated=true]').waitFor()
   const answers = page.locator('.questions details')
   const summaries = answers.locator('summary')
-  await expect(answers).toHaveCount(10)
+  await expect(answers).toHaveCount(11)
   await expect(answers.nth(7)).toContainText('CHF 50')
   await expect(answers.nth(8)).toContainText('sieben Tage')
   await expect(answers.nth(8)).toContainText('14 Tage')
-  await expect(answers.nth(9)).toContainText('Dauerauftrag')
+  await expect(answers.last()).toContainText('Dauerauftrag')
+  const adoption = answers.filter({ hasText: 'Kann ich eine Katze adoptieren?' })
+  await adoption.locator('summary').click()
+  await expect(adoption).toContainText('Menschen in Griechenland')
+  await expect(adoption.getByRole('link')).toHaveAttribute('href', '/de/kontakt')
   await summaries.first().click()
   await expect(answers.first()).toHaveAttribute('open', '')
   await summaries.nth(1).press('Enter')

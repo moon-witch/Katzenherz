@@ -1,3 +1,4 @@
+import { coats } from './coat'
 import { z } from 'zod'
 import type { Locale } from './i18n'
 export const alternatives = ['de-CH', 'en', 'el'] as const
@@ -37,11 +38,14 @@ export function parsePhotoOrder(value: FormDataEntryValue | null) {
 }
 export const placeholderIcon = '/icons/app-512.png'
 export const profile = z.object({
+  coat: z.enum(coats).optional(),
+  detectedCoat: z.enum(coats).optional(),
   placeholder: z.boolean().optional(),
   gallery: z
     .array(
       z.object({
         asset: z.uuid(),
+        detectedCoat: z.enum(coats).optional(),
         translations: z
           .partialRecord(z.enum(alternatives), z.string().trim().min(1).max(300))
           .optional(),

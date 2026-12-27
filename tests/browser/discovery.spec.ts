@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test'
+import { catalogueCoats as reviewed } from '../../src/lib/server/animals/catalogueCoats'
 import postgres from 'postgres'
 // Ensure Playwright can intercept the simulated failed batch in both engines.
 test.use({ serviceWorkers: 'block' })
@@ -8,12 +9,18 @@ test('Catalogue uses one stable result set for direct and legacy links, facets a
   const url = process.env.DATABASE_URL!
   if (!/\/kh_test_[a-f0-9]{32}$/.test(url)) throw Error('Use pnpm e2e')
   const sql = postgres(url)
-  const ids = Array.from({ length: 53 }, () => crypto.randomUUID())
+  const ids: string[] = Array.from({ length: 53 }, () => crypto.randomUUID())
+  const black = Object.keys(reviewed).filter((id) => reviewed[id] === 'black')
+  const existing = await sql`select id from animals where id in ${sql(black)}`
+  ids[0] = black.find((id) => !existing.some((row) => row.id === id))!
   try {
     for (const [i, id] of ids.entries()) {
       await sql`insert into animals(id,name,sex,"locationId",listed,available) select ${id},${(i < 27 ? 'Probe ' : 'Other ') + String(i).padStart(2, '0')},'w',id,true,true from locations where name='Patras'`
       await sql`insert into profiles("animalId",author,story,"publishedAt",current) select ${id},"userId",'Test',now(),true from staff where active`
     }
+    await page.goto('/de/patenschaft?q=Probe&color=black')
+    await expect(page.locator('.grid article')).toHaveCount(1)
+    await expect(page.locator('.grid h2')).toContainText('Probe 00')
     await page.goto('/de/patenschaft?q=Probe')
     await page.locator('html[data-hydrated=true]').waitFor()
     await expect(page.locator('.grid article')).toHaveCount(24)
@@ -95,6 +102,8 @@ test('Catalogue uses one stable result set for direct and legacy links, facets a
       const trigger = await screen.locator('[aria-controls=facets]').boundingBox()
       if (!trigger) throw Error('Missing filter')
       await screen.mouse.click(trigger.x + trigger.width / 2, trigger.y + trigger.height / 2)
+      await screen.selectOption('[name=color]', 'black')
+      await expect(screen.locator('.apply')).toContainText('Eine Katze')
       await screen.selectOption('[name=age]', 'adult')
       await screen.locator('.cancel').click()
       await expect(screen.locator('[aria-controls=facets]')).toBeFocused()
@@ -172,6 +181,13 @@ test('Catalogue uses one stable result set for direct and legacy links, facets a
     await page.selectOption('[name=age]', 'adult')
     await page.locator('.cancel').click()
     await expect(button).toBeFocused()
+    await button.click()
+    await page.selectOption('[name=color]', 'black')
+    await page.locator('.apply').click()
+    await expect(page.locator('.chips')).toContainText('Schwarz')
+    await expect(page.locator('.grid article')).toHaveCount(1)
+    await page.locator('.chips a').click()
+    await expect(page).toHaveURL(/katzen\?q=Probe&order=za$/)
     await button.click()
     await page.selectOption('[name=location]', 'Patras')
     await expect(page.locator('.apply')).toContainText('27 Katzen')

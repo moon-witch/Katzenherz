@@ -61,6 +61,10 @@ function german(swiss: boolean) {
       'Nach einer fehlgeschlagenen Abbuchung kannst du noch sieben Tage lang neue Beiträge lesen. Danach bleiben deine persönlichen Nachrichten und Beiträge aus bezahlten Zeiträumen sichtbar.',
       giving.de.overdue,
     ],
+    adoption: [
+      'Kann ich eine Katze adoptieren?',
+      'Der Verein KatzenHerz vermittelt selbst keine Katzen zur Adoption. Möchtest du einer Katze ein Zuhause schenken? Schreib uns gerne. Wir bringen dich mit Menschen in Griechenland in Kontakt, die Katzen vermitteln.',
+    ],
     transfer: [
       'Ich überweise bereits. Wie bekomme ich Zugang zum Mitgliederbereich?',
       'Danke, dass du die Katzen schon unterstützt! Schreib Pascale, wie du bisher hilfst. Sie erfasst deine Überweisungen und lädt dich per E-Mail ein. Melde dich mit dieser Adresse an und bestätige die Verknüpfung im Mitgliederbereich. Du brauchst keine zweite Patenschaft.',
@@ -114,6 +118,10 @@ export const helpFaq: Record<Locale, ReturnType<typeof german>> = {
       'You can still read new posts for seven days after a failed payment. After that, you keep your personal messages and posts from paid periods.',
       giving.en.overdue,
     ],
+    adoption: [
+      'Can I adopt a cat?',
+      'KatzenHerz does not arrange adoptions. If you’d like to give a cat a home, please get in touch. We’re happy to connect you with people in Greece who arrange adoptions.',
+    ],
     transfer: [
       'I already pay by bank transfer. How do I get access?',
       'Thank you for supporting the cats! Contact Pascale so she can record your transfers and email you an invitation. Sign in with the invited address and confirm the link in your members’ area. You don’t need a second sponsorship.',
@@ -161,6 +169,10 @@ export const helpFaq: Record<Locale, ReturnType<typeof german>> = {
       'Τι γίνεται αν καθυστερήσει η μηνιαία πληρωμή;',
       'Μετά από αποτυχημένη πληρωμή έχεις πρόσβαση σε νέες αναρτήσεις για επτά ημέρες. Έπειτα διατηρείς τα προσωπικά μηνύματα και τις αναρτήσεις των πληρωμένων περιόδων.',
       giving.el.overdue,
+    ],
+    adoption: [
+      'Μπορώ να υιοθετήσω μια γάτα;',
+      'Ο σύλλογος KatzenHerz δεν αναλαμβάνει υιοθεσίες. Αν θέλεις να προσφέρεις ένα σπίτι σε μια γάτα, γράψε μας. Θα χαρούμε να σε φέρουμε σε επαφή με ανθρώπους στην Ελλάδα που αναλαμβάνουν υιοθεσίες.',
     ],
     transfer: [
       'Κάνω ήδη τραπεζικές μεταφορές. Πώς αποκτώ πρόσβαση;',

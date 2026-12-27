@@ -85,3 +85,25 @@ test('curated cards follow the animal across a rename and new cover, with langua
     photo: cover,
   })
 })
+
+test('published manual coat overrides the automatic suggestion in the index and album', async () => {
+  const q = 'Coat-' + crypto.randomUUID()
+  const ids = [crypto.randomUUID(), crypto.randomUUID()]
+  for (const [i, id] of ids.entries()) {
+    const asset = crypto.randomUUID()
+    const content = i ? { detectedCoat: 'black', coat: 'tabby' } : { detectedCoat: 'black' }
+    await sql`insert into animals(id,name,sex,"locationId",listed,available) select ${id},${q},'w',id,true,true from locations where name='Athen'`
+    const [row] =
+      await sql`insert into profiles("animalId",author,story,"publishedAt",current) select ${id},"userId",'Test',now(),true from staff where active returning id,author`
+    await sql`insert into profile_assets(id,author,animal,checksum)values(${asset},${row.author},${id},${asset})`
+    await sql`insert into profile_publications(operation,revision,asset,content,review,request)values(gen_random_uuid(),${row.id},${asset},${JSON.stringify(content)}::jsonb,'{}',gen_random_uuid())`
+  }
+  const { albumBatch } = await import('../../src/lib/server/album')
+  for (const [i, color] of ['black', 'tabby'].entries()) {
+    const index = await browseIndex(locals, { q })
+    expect(index.filter((c) => c.color === color).map((c) => c.id)).toEqual([ids[i]])
+    const batch = await albumBatch(locals, { q, color }, 0, 1)
+    expect(batch.cats.map((c) => c.id)).toEqual([ids[i]])
+    expect(batch.total).toBe(1)
+  }
+})

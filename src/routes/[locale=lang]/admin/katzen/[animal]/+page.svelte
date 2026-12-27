@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { coatLabels } from '$lib/coat'
   import FormSection from '$lib/components/common/FormSection.svelte'
   import { sponsorshipAvailable } from '$lib/profile'
   function syncVisibility(event: Event) {
@@ -158,6 +159,18 @@
                 value="m">Kater</option
               ></select
             ></label
+          >
+          <label
+            >Fellfarbe<select name="coat" value={p.coat ?? ''}>
+              <option value=""
+                >Automatisch{p.detectedCoat
+                  ? ' · ' + coatLabels['de-CH'][p.detectedCoat]
+                  : ''}</option
+              >
+              {#each Object.entries(coatLabels['de-CH']) as [value, label] (value)}<option {value}
+                  >{label}</option
+                >{/each}
+            </select></label
           >
           <label>Geburtstag, falls bekannt<input name="birth" type="date" value={p.birth} /></label>
           <label><input name="colony" type="checkbox" checked={p.colony} /> Mitfutter-Katze</label>
@@ -359,6 +372,12 @@
           {p.listed ? 'Öffentlich sichtbar' : 'Profil ausblenden'} · {p.available
             ? 'Patenschaft möglich'
             : 'Patenschaft geschlossen'}
+        </p>
+        <p>
+          Fellfarbe · {#if p.coat}{coatLabels['de-CH'][p.coat]}{:else if p.detectedCoat}{coatLabels[
+              'de-CH'
+            ][p.detectedCoat]} (Vorschlag bitte prüfen){:else}Nicht erkannt. Du kannst sie im Profil
+            auswählen.{/if}
         </p>
         <div class="shots">
           <img
