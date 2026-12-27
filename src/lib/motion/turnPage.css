@@ -1,0 +1,63 @@
+/* The old sheet and its folded back meet on the diagonal x + y = travel.
+   Both reach the far corner at exactly the same time on any aspect ratio. */
+@property --kh-travel {
+  syntax: '<length>';
+  inherits: true;
+  initial-value: 0px;
+}
+.turning-page::view-transition {
+  animation: turn-sheet 950ms cubic-bezier(0.36, 0.1, 0.24, 1) both;
+}
+.turning-page .paper-back {
+  position: fixed;
+  inset: 0 auto auto 0;
+  width: 1px;
+  height: 1px;
+  view-transition-name: page-fold;
+}
+.turning-page::view-transition-group(root),
+.turning-page::view-transition-new(root) {
+  animation: none;
+}
+.turning-page::view-transition-old(root) {
+  z-index: 1;
+  mix-blend-mode: normal;
+  animation: none;
+  clip-path: polygon(var(--kh-travel) 0, 200vmax 0, 200vmax 200vmax, 0 200vmax, 0 var(--kh-travel));
+}
+.turning-page::view-transition-new(root) {
+  mix-blend-mode: normal;
+}
+.turning-page::view-transition-group(page-fold) {
+  width: var(--kh-travel);
+  height: var(--kh-travel);
+  transform: none;
+  animation: none;
+  filter: drop-shadow(6px 9px 16px #56311e42);
+}
+.turning-page::view-transition-old(page-fold) {
+  animation: none;
+  opacity: 0;
+}
+.turning-page::view-transition-image-pair(page-fold) {
+  position: absolute;
+  inset: 0;
+  clip-path: polygon(0 100%, 100% 0, 100% 100%);
+  background: linear-gradient(
+    135deg,
+    #d3aea1 50%,
+    #f5dfcf 51%,
+    #fffaf1 54%,
+    #fff9ef 62%,
+    #eed6c6 89%,
+    #fffaf2
+  );
+}
+@keyframes turn-sheet {
+  from {
+    --kh-travel: 0px;
+  }
+  to {
+    --kh-travel: calc(100vw + 100vh);
+  }
+}

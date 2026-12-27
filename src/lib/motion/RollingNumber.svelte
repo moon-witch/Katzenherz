@@ -63,6 +63,9 @@
       animation-duration: 1.25s;
       animation-fill-mode: both;
     }
+    :global(html.turning-page) .number:global(.ready) .wheel {
+      animation-play-state: paused;
+    }
     @keyframes roll {
       from {
         transform: translateY(0);

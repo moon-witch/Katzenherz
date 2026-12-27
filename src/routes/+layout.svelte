@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { turnPage } from '$lib/motion/turnPage'
+  import ReviewCorner from '$lib/components/public/ReviewCorner.svelte'
   import { indexPolicy } from '$lib/search'
   import { confirmAction } from '$lib/navigation/confirmAction'
   import '../../docs/design/design-tokens.css'
@@ -46,6 +48,7 @@
     if (data.editor && dirty) void confirmLeave(event, t.discardForm)
   }
   let area = $derived(data.path.split('/')[1] ?? '')
+  let corner = $derived(!area && page.data.showReview)
   let office = $derived(data.editor && area === 'admin')
   let mast: HTMLElement
   let resetHeader: ((restore: boolean) => void) | undefined
@@ -126,6 +129,7 @@
   // Let the router distinguish Back/Forward from hash and focus events.
   onNavigate(sectionNavigation)
   onNavigate(sponsorJourney)
+  onNavigate(turnPage)
   beforeNavigate(({ type }) => {
     if (type === 'popstate' && data.stamp)
       document.documentElement.classList.add('session-traversal')
@@ -141,7 +145,7 @@
         (performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined)
           ?.type === 'back_forward')
     // The flight already reveals the page. A second entrance would offset its landing by 10px.
-    if (from && to && !document.querySelector('dialog.sponsor-flight[open]'))
+    if (from && to && !document.querySelector('dialog.sponsor-flight[open], html.turning-page'))
       revealPage(from.url, to.url, restored)
     resetHeader?.(restored)
     edited = false
@@ -203,7 +207,8 @@
   {:else}<meta name="robots" content="max-image-preview:large" />{/if}
 </svelte:head>
 <a class="skip" href="#main">{t.skip}</a>
-<header bind:this={mast} class={{ moving, office }}>
+{#if corner}<ReviewCorner locale={data.locale} {base} />{/if}
+<header bind:this={mast} class={{ moving, office, corner }}>
   <a class="brand" aria-current={!primary ? 'page' : undefined} href={base || '/'}
     ><img width="185" src="/logo.png" alt="KatzenHerz" /></a
   >
@@ -748,6 +753,30 @@
       background: none;
       font-size: 11px;
       line-height: 1.15;
+    }
+  }
+
+  header.corner .brand {
+    margin-left: max(0px, 112px - (100vw - 100%) / 2);
+  }
+  @media (max-width: 1150px) {
+    header.corner .trial {
+      left: max(40%, 210px);
+    }
+  }
+  @media (max-width: 540px) {
+    header.corner {
+      min-height: 88px;
+    }
+    header.corner .brand {
+      margin-left: 84px;
+    }
+    header.corner:has(.trial) {
+      padding-bottom: 24px;
+    }
+    header.corner .trial {
+      inset: auto 0 0 52px;
+      min-height: 24px;
     }
   }
 </style>

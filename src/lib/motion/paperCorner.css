@@ -1,0 +1,24 @@
+@keyframes paper-curl {
+  0%,
+  82%,
+  100% {
+    transform: scale(1);
+  }
+  89% {
+    transform: scale(0.92);
+  }
+  95% {
+    transform: scale(0.985);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .paper-corner {
+    transform-origin: top left;
+    animation: paper-curl 8s ease-in-out infinite;
+    transition: filter 0.25s ease;
+  }
+  .year-note:is(:hover, :focus-visible) .paper-corner {
+    animation-play-state: paused;
+    filter: brightness(1.12);
+  }
+}

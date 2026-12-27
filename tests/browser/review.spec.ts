@@ -8,13 +8,22 @@ test('Crete review keeps its measurements as the figures roll and links to help'
     await page.setViewportSize({ width, height: 900 })
     await page.goto('/de')
     const note = page.locator('.year-note')
-    if (await note.count()) {
+    if (Date.now() < Date.parse('2027-02-01T00:00:00+01:00')) {
+      await page.locator('html[data-hydrated=true]').waitFor()
+      expect(await note.boundingBox()).toMatchObject({ x: 0, y: 0 })
+      await expect(note.locator('.paper-corner')).toHaveCSS('animation-name', 'paper-curl')
+      await expect(note).toHaveAccessibleName('Jahresrückblick 2026')
+      await expect(page.locator('.brand')).toBeInViewport()
       await expect(note).toBeInViewport()
       if (process.env.KH_RESPONSIVE)
         await page.screenshot({ path: test.info().outputPath('note' + width + '.png') })
-      await note.click()
+      await note.click({ position: { x: 34, y: 34 } })
       await expect(page).toHaveURL('/de' + path)
-    } else await page.goto('/de' + path)
+      await expect(page.locator('html.turning-page')).toHaveCount(0)
+    } else {
+      await expect(note).toHaveCount(0)
+      await page.goto('/de' + path)
+    }
     await page.locator('html[data-hydrated=true]').waitFor()
     await page.evaluate(() => document.fonts.ready)
     const numbers = page.locator('article .number')
@@ -64,4 +73,24 @@ test('Crete review keeps its measurements as the figures roll and links to help'
     await page.emulateMedia({ reducedMotion: 'no-preference' })
   }
   expect((await page.request.get(path)).status()).toBe(200)
+})
+
+test('The whole desktop review fits above the fold in every language', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  for (const lang of ['de', 'de-CH', 'en', 'el']) {
+    await page.goto('/' + lang + '/jahresrueckblick-2026')
+    await page.evaluate(() => document.fonts.ready)
+    for (const [width, height] of [
+      [1152, 720],
+      [1280, 720],
+      [1366, 768],
+      [1440, 900],
+      [1920, 1080],
+    ]) {
+      await page.setViewportSize({ width, height })
+      await expect(page.locator('article.review')).toBeInViewport({ ratio: 1 })
+      await expect(page.locator('article .action')).toBeInViewport({ ratio: 1 })
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width)
+    }
+  }
 })

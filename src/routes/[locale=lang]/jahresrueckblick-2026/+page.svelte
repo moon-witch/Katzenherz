@@ -15,8 +15,8 @@
 {#snippet stat(prefix: string, value: number, label: string)}
   <p>{prefix} <strong><RollingNumber {value} /></strong> {label}</p>
 {/snippet}
-<article {@attach pressFeedback}>
-  <header>
+<article class="review" {@attach pressFeedback}>
+  <div class="intro">
     <div>
       <span class="ink">{t.title}</span>
       <h1>{t.heading}</h1>
@@ -26,7 +26,7 @@
       <img src={photo} {alt} />
       <figcaption class="ink">{t.place} <Icon name="heart" size={22} /></figcaption>
     </figure>
-  </header>
+  </div>
   <div class="numbers">
     <div class="lead">{@render stat(t.around, 200, t.cats)}</div>
     {@render stat(t.around, 80, t.operations)}
@@ -55,7 +55,7 @@
     text-align: center;
     text-wrap: balance;
   }
-  header {
+  .intro {
     display: grid;
     grid-template-columns: 1.55fr 1fr;
     gap: 6%;
@@ -82,7 +82,7 @@
   p {
     margin: 0;
   }
-  header p {
+  .intro p {
     line-height: 1.6;
     text-wrap: pretty;
   }
@@ -175,7 +175,7 @@
     margin: 14px 0 28px;
   }
   @media (max-width: 640px) {
-    header {
+    .intro {
       grid-template-columns: 1fr;
       gap: 24px;
       padding: 24px;
@@ -197,6 +197,129 @@
     .numbers,
     .food {
       grid-template-columns: 1fr;
+    }
+  }
+
+  @media (min-width: 1000px) {
+    :global(main:has(> .review)) {
+      padding-block: clamp(6px, 1vh, 16px);
+      margin-block: auto;
+    }
+    article {
+      display: grid;
+      max-width: 1200px;
+      padding: clamp(10px, 1.5vh, 20px);
+      grid-template-columns: 39% 1fr;
+      gap: clamp(12px, 2vh, 24px) 2%;
+    }
+    .intro {
+      display: flex;
+      flex-direction: column-reverse;
+      justify-content: center;
+      gap: clamp(16px, 2vh, 24px);
+      padding: clamp(16px, 2.4vh, 30px) 6%;
+      text-align: center;
+    }
+    figure {
+      width: clamp(148px, 21vh, 260px);
+      padding: 7px;
+    }
+    figcaption.ink {
+      font-size: 18px;
+      padding: 4px 0 0;
+    }
+    figcaption :global(svg) {
+      width: 16px;
+      height: 16px;
+    }
+    .ink {
+      font-size: clamp(24px, 3.3vh, 36px);
+    }
+    h1 {
+      font-size: clamp(30px, min(3vw, 4.4vh), 48px);
+      margin: 6px 0 12px;
+    }
+    .intro p {
+      font-size: clamp(16px, 2vh, 19px);
+      line-height: 1.4;
+      text-wrap: balance;
+    }
+    .numbers {
+      margin: 0;
+      align-items: center;
+      gap: 0 12px;
+      grid-template-rows: 1fr 1fr auto;
+    }
+    .lead,
+    .wide {
+      grid-column: auto;
+    }
+    .wide {
+      grid-row: 2;
+      grid-column: 2;
+    }
+    .numbers > p {
+      border: 0;
+    }
+    .numbers p {
+      font-size: clamp(16px, 2vh, 21px);
+      line-height: 1.2;
+      padding: 8px 6px;
+    }
+    .numbers strong {
+      font-size: clamp(48px, 7.6vh, 88px);
+    }
+    .food {
+      grid-row: 3;
+      padding: 4px 0 12px;
+      gap: 0;
+    }
+    small {
+      font-size: 14px;
+    }
+    footer {
+      grid-column: 1/-1;
+      display: grid;
+      grid-template-columns: 1fr auto;
+      align-items: center;
+      text-align: left;
+      gap: 3px 14px;
+      padding: clamp(12px, 2vh, 24px) 3%;
+    }
+    footer p {
+      font-size: clamp(22px, 3vh, 32px);
+    }
+    footer .ink {
+      margin: 0;
+    }
+    footer .action {
+      grid-area: 1/2/3/3;
+    }
+  }
+  @media (min-width: 1000px) and (max-height: 870px) {
+    .intro {
+      gap: 12px;
+      padding: 12px 4%;
+    }
+    figure {
+      width: clamp(138px, 19.5vh, 170px);
+    }
+    .numbers p {
+      padding: 5px;
+    }
+    .numbers strong {
+      font-size: clamp(44px, 6.6vh, 54px);
+    }
+    .intro p {
+      font-size: 16px;
+      line-height: 1.3;
+    }
+    h1 {
+      font-size: 30px;
+      margin: 4px 0 8px;
+    }
+    footer {
+      padding-block: 10px;
     }
   }
 </style>
