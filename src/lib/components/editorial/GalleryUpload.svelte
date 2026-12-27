@@ -63,10 +63,11 @@
   let missing = $state(false)
   $effect(() => {
     function refresh() {
-      photos = snapshot()
+      const next = snapshot()
+      photos = next
       consent = rights.dataset.needsConsent === 'true'
       confirmed = rights.checked
-      missing = photos.some((p, i) => p.exists && !input(description(i))?.value.trim())
+      missing = next.some((p, i) => p.exists && !input(description(i))?.value.trim())
     }
     refresh()
     form.addEventListener('change', refresh)
