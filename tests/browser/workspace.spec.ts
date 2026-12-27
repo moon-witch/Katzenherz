@@ -1161,7 +1161,7 @@ test('workspace', async ({ page, browserName }) => {
   const captureGalleryError = (error: Error) => galleryErrors.push(error)
   page.on('pageerror', captureGalleryError)
   await inline.getByRole('button', { name: 'Fotogalerie bearbeiten' }).click()
-  await expect(inline.getByRole('region', { name: 'Fotogalerie' })).toBeVisible()
+  await expect(panel.getByRole('region', { name: 'Fotogalerie' })).toBeVisible()
   await inline.locator('input[type=file]').first().setInputFiles('static/photos/cali.webp')
   await inline.getByLabel('Alternativtext', { exact: true }).fill('Testbild einer Katze')
   page.off('pageerror', captureGalleryError)
