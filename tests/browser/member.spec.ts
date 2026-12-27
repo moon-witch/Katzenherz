@@ -108,7 +108,9 @@ test('Only members can change their address and must confirm both inboxes', asyn
   }
   await expect(page.locator('.member-lead')).toContainText(next)
   await expect(page.getByRole('status')).toContainText('geändert')
-  await page.context().clearCookies()
+  // Clearing cookies on a protected page races the session guard's redirect.
+  await page.locator('.logout [name=logout]').click()
+  await expect(page).toHaveURL(/\/de$/)
   await page.goto('/de/anmelden')
   await login(page, next, 'Willkommen zurück!')
   await expect(page).toHaveURL(/mein-bereich$/)
