@@ -38,7 +38,9 @@ export function sectionClick(event: MouseEvent) {
 }
 
 export function sectionNavigation({ to, type }: OnNavigate) {
-  cancelScroll?.()
+  // The catalogue's onNavigate can run before this layout hook on direct loads.
+  // Only interrupt an earlier fragment jump, never this navigation's results scroll.
+  if (activeScroll?.kind === 'section') activeScroll.cancel()
   if (type === 'link' && to?.url.hash && !to.url.hash.startsWith('#cat-')) sectionScroll()
   else delete document.documentElement.dataset.sectionScroll
 }
@@ -61,22 +63,23 @@ export function resultsNavigation({ type, from, to }: OnNavigate) {
   disableScrollHandling()
   const y = scrollY
   const duration = Math.min(340, 160 + Math.sqrt(y) * 4)
-  return animateScroll(duration, (progress) => y * (1 - progress) ** 3)
+  return animateScroll('results', duration, (progress) => y * (1 - progress) ** 3)
 }
 
-let cancelScroll: (() => void) | undefined
-function animateScroll(duration: number, position: (progress: number) => number) {
-  cancelScroll?.()
+type ScrollKind = 'section' | 'results'
+let activeScroll: { kind: ScrollKind; cancel: () => void } | undefined
+function animateScroll(kind: ScrollKind, duration: number, position: (progress: number) => number) {
+  activeScroll?.cancel()
   let previous = performance.now()
   let elapsed = 0
   return new Promise<void>((resolve) => {
-    cancelScroll = finish
+    activeScroll = { kind, cancel: finish }
     const stop = new AbortController()
     let frame = 0
     function finish() {
       cancelAnimationFrame(frame)
       stop.abort()
-      cancelScroll = undefined
+      activeScroll = undefined
       resolve()
     }
     function step(now: number) {
@@ -131,5 +134,5 @@ export function jumpToSection(event: MouseEvent & { currentTarget: HTMLAnchorEle
     target.scrollIntoView({ behavior: 'instant', block: 'start' })
     return
   }
-  void animateScroll(640, (t) => start + distance * t * t * (3 - 2 * t))
+  void animateScroll('section', 640, (t) => start + distance * t * t * (3 - 2 * t))
 }
