@@ -1,4 +1,5 @@
 <script lang="ts">
+  import FormSection from '$lib/components/common/FormSection.svelte'
   import MediaRights from '$lib/components/editorial/MediaRights.svelte'
   import { getContext } from 'svelte'
   const step = getContext<(title: string, text: string) => void>('workflowStep')
@@ -85,64 +86,66 @@
         <input type="hidden" name="animal" value={data.animal} />
         <input type="hidden" name="id" value={d?.id ?? data.newId} />
         <input type="hidden" name="version" value={d?.version ?? ''} />
-        <h2>Nachricht und Empfänger</h2>
-        <label
-          >Empfänger{#if d?.correctionOf}<input
-              type="hidden"
-              name="recipient"
-              value={d.recipient ?? 'shared'}
-            />{/if}<select
-            disabled={!!d?.correctionOf}
-            name={d?.correctionOf ? undefined : 'recipient'}
-            value={d?.recipient ?? 'shared'}
-          >
-            <option value="shared"
-              >{timelineOnly
-                ? 'Nur private Timeline · keine E-Mail'
-                : 'Gemeinsame Neuigkeit für Paten'}</option
+        <FormSection title="Nachricht und Empfänger">
+          <label
+            >Empfänger{#if d?.correctionOf}<input
+                type="hidden"
+                name="recipient"
+                value={d.recipient ?? 'shared'}
+              />{/if}<select
+              disabled={!!d?.correctionOf}
+              name={d?.correctionOf ? undefined : 'recipient'}
+              value={d?.recipient ?? 'shared'}
             >
-            {#each data.sponsors as person (person.id)}<option value={person.id}
-                >Nur für {person.email}</option
-              >{/each}
-          </select></label
+              <option value="shared"
+                >{timelineOnly
+                  ? 'Nur private Timeline · keine E-Mail'
+                  : 'Gemeinsame Neuigkeit für Paten'}</option
+              >
+              {#each data.sponsors as person (person.id)}<option value={person.id}
+                  >Nur für {person.email}</option
+                >{/each}
+            </select></label
+          >
+          <label
+            >Deutscher Text<textarea
+              name="story"
+              required
+              rows="6"
+              maxlength="8000"
+              value={p?.story ?? ''}
+            ></textarea></label
+          >
+        </FormSection><FormSection title="Foto und Video"
+          ><MobileAttachments draft={d} /></FormSection
         >
-        <label
-          >Deutscher Text<textarea
-            name="story"
-            required
-            rows="6"
-            maxlength="8000"
-            value={p?.story ?? ''}
-          ></textarea></label
-        >
-        <MobileAttachments draft={d} />
-        <h2>Bildtexte und Untertitel</h2>
-        <label
-          >Videobeschreibung bei zusätzlichem Foto<input
-            name="de-videoAlt"
-            maxlength="300"
-            value={p?.videoAlt?.de ?? ''}
-          /></label
-        >
-        <label
-          >Text zum Video und Untertitel (Deutsch) · Pro Zeile eine Zeitmarke ab 00:00
-          <textarea
-            name="transcript"
-            rows="4"
-            maxlength="8000"
-            placeholder="00:00 Elio sitzt am Fenster."
-            value={p?.transcript ?? ''}
-          ></textarea></label
-        >
-        <label>Alternativtext<input name="alt" value={p?.alt ?? ''} /></label>
-        <label>Bildunterschrift<input name="caption" value={p?.caption ?? ''} /></label>
-        <MediaRights
-          photo={!!d?.image}
-          video={!!d?.video}
-          confirmed={!!p?.rights}
-          recipient={d?.recipient ?? 'shared'}
-        />
-        <FieldTranslations
+        <FormSection title="Bildtexte und Untertitel">
+          <label
+            >Videobeschreibung bei zusätzlichem Foto<input
+              name="de-videoAlt"
+              maxlength="300"
+              value={p?.videoAlt?.de ?? ''}
+            /></label
+          >
+          <label
+            >Text zum Video und Untertitel (Deutsch) · Pro Zeile eine Zeitmarke ab 00:00
+            <textarea
+              name="transcript"
+              rows="4"
+              maxlength="8000"
+              placeholder="00:00 Elio sitzt am Fenster."
+              value={p?.transcript ?? ''}
+            ></textarea></label
+          >
+          <label>Alternativtext<input name="alt" value={p?.alt ?? ''} /></label>
+          <label>Bildunterschrift<input name="caption" value={p?.caption ?? ''} /></label>
+          <MediaRights
+            photo={!!d?.image}
+            video={!!d?.video}
+            confirmed={!!p?.rights}
+            recipient={d?.recipient ?? 'shared'}
+          />
+        </FormSection><FieldTranslations
           >{#snippet fields(lang)}
             <label
               >Untertitel mit Zeitmarken<textarea

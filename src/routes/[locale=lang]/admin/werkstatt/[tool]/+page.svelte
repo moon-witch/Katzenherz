@@ -5,12 +5,20 @@
   import { getContext } from 'svelte'
   import { languages } from '$lib/association'
   import { locales } from '$lib/i18n'
-  import { alternatives } from '$lib/profile'
+  import { alternatives, mediaURL, placeholderIcon } from '$lib/profile'
   import { kinds, tools, editPath, resumePath } from '$lib/kai/kaiWork'
   import ConfirmButton from '$lib/components/common/ConfirmButton.svelte'
   import StoryChanges from '$lib/components/editorial/StoryChanges.svelte'
   import type { PageProps } from './$types'
   let { data, form }: PageProps = $props()
+  const portraits = $derived(
+    new Map(
+      data.roster.map((cat) => [
+        cat.id,
+        cat.photo ? mediaURL(cat.photo, false, 480) : placeholderIcon,
+      ]),
+    ),
+  )
   let limit = $state(3)
   $effect(() => {
     void data.q
@@ -368,44 +376,30 @@
         >{/if}
     {:else if data.tool === 'wochenplan'}
       <p>
-        Hier fehlen gemeinsame Updates im gewählten Zeitraum oder Paten warten seit Beginn ihrer
-        Patenschaft auf erste Neuigkeiten.
-      </p>
-      <p>
-        Wähle eine Katze und schreibe ein Update. Ohne deine Freigabe wird nichts veröffentlicht
-        oder verschickt.
-      </p>
-      <form method="GET">
-        <label
-          >Tage ohne gemeinsames Update<input
-            type="number"
-            min="1"
-            max="365"
-            name="days"
-            required
-            value={data.days}
-          /></label
-        ><button class="chip">Zeitraum anwenden</button>
-      </form>
-      <p role="status">
-        {data.plan.length === 1
-          ? '1 Katze mit offenem Update'
-          : data.plan.length + ' Katzen mit offenen Updates'}
+        Hier warten Patinnen und Paten seit mindestens 30 Tagen auf Neuigkeiten. Die längste
+        Wartezeit steht oben.
       </p>
       {#each data.plan as cat (cat.id)}
-        <article>
-          <strong>{cat.title} <IdHint value={cat.id} label="Katze" /></strong><small
-            >{cat.total === 1 ? '1 Person' : cat.total + ' Personen'} mit Patenschaft · {cat.latest
-              ? 'Letztes gemeinsames Update am ' + date(cat.latest)
-              : 'Noch kein gemeinsames Update'}</small
-          >
-          {#if cat.waiting.length}<details>
-              <summary>Noch kein Update seit Beginn der Patenschaft · {cat.waiting.length}</summary
-              >{#each cat.waiting as email (email)}<p>{email}</p>{/each}
-            </details>{/if}
-          <a href={base + '/entwuerfe/neu?animal=' + cat.id}>Update entwerfen</a>
+        <article class="waiting">
+          <a href={base + '/entwuerfe/neu?animal=' + cat.id}>
+            <img src={portraits.get(cat.id) ?? placeholderIcon} loading="lazy" alt="" />
+            <span
+              ><strong>{cat.title}</strong>
+              <small
+                >Seit {cat.days} Tagen · {cat.total === 1
+                  ? '1 Person wartet'
+                  : cat.waiting.length + ' von ' + cat.total + ' warten'}</small
+              >
+              <b>Paten-Update schreiben →</b>
+            </span>
+          </a>
+          <details>
+            <summary>Wer wartet?</summary>
+            <IdHint value={cat.id} label="Katze" />
+            {#each cat.waiting as email (email)}<p>{email}</p>{/each}
+          </details>
         </article>
-      {:else}<p>Für diesen Zeitraum ist kein Update fällig.</p>{/each}
+      {:else}<p>Im Moment wartet niemand seit 30 Tagen auf ein Paten-Update.</p>{/each}
     {:else if data.tool === 'zahlungen'}
       <p>
         Testbetrieb · Keine Geldbewegung durch Kai. Nur bestätigte Anbieterereignisse können einen
@@ -488,6 +482,50 @@
 </section>
 
 <style>
+  .work .waiting {
+    padding: 0;
+    gap: 0;
+    overflow: hidden;
+  }
+  .work .waiting a {
+    display: grid;
+    grid-template-columns: 58px minmax(0, 1fr);
+    align-items: center;
+    gap: 12px;
+    padding: 14px;
+    color: inherit;
+    text-decoration: none;
+    transition: background-color 0.2s;
+  }
+  .work .waiting a:is(:hover, :focus-visible) {
+    background: var(--kh-surface-selected);
+  }
+  .waiting img {
+    width: 58px;
+    height: 64px;
+    object-fit: cover;
+    border-radius: 12px;
+  }
+  .waiting span {
+    display: grid;
+    gap: 4px;
+  }
+  .waiting small {
+    font-weight: 550;
+  }
+  .waiting b {
+    color: var(--kh-text-accent);
+    font-size: 0.95rem;
+  }
+  .waiting details {
+    border-top: 1px solid var(--kh-border-divider);
+    padding: 0 14px;
+    font-size: 0.92rem;
+  }
+  .waiting details[open] {
+    padding-bottom: 12px;
+  }
+
   .spinner {
     display: inline-block;
     width: 16px;

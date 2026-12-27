@@ -1,7 +1,10 @@
 <script lang="ts">
+  import FormSection from '$lib/components/common/FormSection.svelte'
+  import { tick } from 'svelte'
   import { languages } from '$lib/association'
   import { money } from '$lib/giving'
-  import type { Donor } from '$lib/direct'
+  import AccountSearch from './AccountSearch.svelte'
+  import type { Donor, InvitationAccount } from '$lib/direct'
   import type { PageProps } from './$types'
   let { data, form }: PageProps = $props()
   const path = $derived(data.prefix + '/admin/uebernahme')
@@ -25,78 +28,122 @@
     ),
   )
   let editing = $state(false)
-  let step = $state(1)
-  let rows = $state<{ animal: string; starts: string; ends: string; amount: string }[]>([])
-  let past = $state<{ date: string; amount: string; purpose: string }[]>([])
-  let editor = $state<HTMLFormElement>(null!)
+  let mode = $state<'existing' | 'new' | null>(null)
+  let account = $state<InvitationAccount | null>(null)
+  let rows = $state<
+    { animal: string; starts: string; ends: string; amount: string; added?: boolean }[]
+  >([])
+  let past = $state<{ date: string; amount: string; purpose: string; added?: boolean }[]>([])
+
+  function sponsorship(animal: string) {
+    const cat = data.roster.find((item) => item.id === animal)
+    return cat ? cat.name + ' · ' + cat.location : 'Patenschaft'
+  }
+
+  let assignments = $state<HTMLFieldSetElement>()
+  async function add(field: 'animal' | 'date') {
+    if (field === 'animal')
+      rows.push({ added: true, animal: '', amount: '15', starts: '', ends: '' })
+    else past.push({ added: true, date: '', amount: '', purpose: '' })
+    await tick()
+    if (!assignments) return
+    const inputs = assignments.querySelectorAll<HTMLElement>(`[name="${field}"]`)
+    const input = inputs[inputs.length - 1]
+    input.focus({ preventScroll: true })
+    input.closest('.form-section')?.scrollIntoView({ block: 'nearest' })
+  }
   let target: HTMLElement
   function begin() {
     rows =
       d?.terms.map((t) => ({ ...t, ends: t.ends ?? '', amount: (t.amount / 100).toFixed(2) })) ?? []
     past = d?.history.map((t) => ({ ...t, amount: (t.amount / 100).toFixed(2) })) ?? []
     editing = true
-    move(1)
-  }
-  function move(next: number) {
-    step = next
     target.scrollIntoView({ block: 'start' })
     target.focus({ preventScroll: true })
   }
   $effect(() => {
     void data.selected
     editing = false
-    step = 1
+    mode = null
+    account = null
+    rows = []
+    past = []
   })
 </script>
 
 <div class="migration">
-  <h2 bind:this={target} tabindex="-1">Bestehende Spender einladen</h2>
+  <h2 bind:this={target} tabindex="-1">
+    {data.management ? 'Einladungen verwalten' : 'Bestehende Spender einladen'}
+  </h2>
   {#if form?.problem}<p role="alert">{form.problem}</p>{/if}
   {#if !data.live}<p class="hint">
       Testbetrieb · Einladungen gehen nur ins interne Testpostfach.
     </p>{/if}
-  {#if editing}
-    <small>Schritt {step} von 3</small>
-    <form
-      bind:this={editor}
-      method="post"
-      action="?/prepare"
-      autocomplete="off"
-      onsubmit={(e) => {
-        if (step === 1) {
-          e.preventDefault()
-          if (editor.reportValidity()) move(2)
-        }
-      }}
-    >
+  {#if !d && !data.management}
+    <div class="pair choices" role="group" aria-label="Account der Person">
+      <button type="button" aria-pressed={mode === 'existing'} onclick={() => (mode = 'existing')}
+        >Hat einen Account</button
+      >
+      <button type="button" aria-pressed={mode === 'new'} onclick={() => (mode = 'new')}
+        >Braucht einen Account</button
+      >
+    </div>
+    {#if mode === 'existing' && !account}
+      <AccountSearch {path} choose={(item) => (account = item)} />
+    {:else if mode === 'new'}
+      <p>
+        Die Person erstellt ihren Account mit der Einladung und bestätigt die Verknüpfung selbst.
+      </p>
+    {/if}
+  {/if}
+  {#if editing || (!data.management && !d && (mode === 'new' || (mode === 'existing' && account)))}
+    <form method="post" action="?/prepare" autocomplete="off">
+      {#if data.management}<input type="hidden" name="management" value="yes" />{/if}
       {#if d}<input type="hidden" name="version" value={d.version} />{/if}
-      <fieldset hidden={step !== 1}>
-        <legend>Wen möchtest du einladen?</legend>
-        <p>Verwende die persönliche E-Mail-Adresse der Person. Sie bestätigt damit ihren Zugang.</p>
-        <label
-          >Vor- und Nachname<input
-            name="donorName"
-            required
-            maxlength="120"
-            value={d?.name ?? ''}
-          /></label
-        >
-        <label
-          >E-Mail-Adresse<input
-            type="email"
-            name="email"
-            required
-            maxlength="254"
-            value={d?.email ?? ''}
-          /></label
-        >
-        <label
-          >Sprache der Einladung<select name="language" value={d?.language ?? 'de-CH'}
-            >{#each Object.entries(languages) as [key, label] (key)}<option value={key}
-                >{label}</option
-              >{/each}</select
-          ></label
-        >
+      {#if !d && mode === 'existing' && account}
+        <input type="hidden" name="account" value={account.id} />
+        <input type="hidden" name="email" value={account.email} />
+        <div class="identity">
+          <div><strong>{account.name || 'Account'}</strong><br />{account.email}</div>
+          <button type="button" class="quiet" onclick={() => (account = null)}>Ändern</button>
+        </div>
+        {#if account.name.trim()}
+          <input type="hidden" name="donorName" value={account.name} />
+        {:else}
+          <label>Vor- und Nachname<input name="donorName" required maxlength="120" /></label>
+        {/if}
+      {:else}
+        {#if !d}<input type="hidden" name="account" value="new" />{/if}
+        <div class="pair">
+          <label
+            >Vor- und Nachname<input
+              name="donorName"
+              required
+              maxlength="120"
+              value={d?.name ?? ''}
+            /></label
+          >
+          <label
+            >E-Mail-Adresse<input
+              type="email"
+              name="email"
+              required
+              maxlength="254"
+              value={d?.email ?? ''}
+            /></label
+          >
+        </div>
+      {/if}
+      <label
+        >Sprache der Einladung<select
+          name="language"
+          value={d?.language ?? (mode === 'existing' ? account?.language : null) ?? 'de-CH'}
+          >{#each Object.entries(languages) as [key, label] (key)}<option value={key}
+              >{label}</option
+            >{/each}</select
+        ></label
+      >
+      <FormSection title="Telefon und Adresse · optional">
         <label
           >Telefon · optional<input
             type="tel"
@@ -113,107 +160,129 @@
             value={d?.address ?? ''}
           ></textarea></label
         >
-        <button
-          type="button"
-          class="action"
-          onclick={() => {
-            if (editor.reportValidity()) move(2)
-          }}>Weiter zur Unterstützung →</button
-        >
-      </fieldset>
-      <fieldset hidden={step !== 2} disabled={step !== 2}>
-        <legend>Wie hilft die Person bisher?</legend>
+      </FormSection>
+      <fieldset bind:this={assignments}>
+        <legend>Bisherige Unterstützung</legend>
         <p>
-          Erfasse die vereinbarten Monatsbeträge und bereits erhaltene Spenden getrennt. Bitte keine
-          Bankdaten eintragen. Beim Wechsel zur Onlinezahlung schlagen wir den bisherigen
-          Monatsbetrag vor, mindestens CHF 15. Nur die Person selbst kann ihren Namen öffentlich
-          freigeben.
+          Erfasse vereinbarte Monatsbeiträge und bereits erhaltene Spenden. Bitte keine Bankdaten
+          eintragen.
         </p>
         {#each rows as row, i (row)}
-          <div class="entry">
-            <label
-              >Katze · Ort<select required name="animal" bind:value={row.animal}
-                ><option value="">Bitte auswählen</option>
-                {#each data.roster as cat (cat.id)}<option value={cat.id}
-                    >{cat.name} · {cat.location} · {cat.id.slice(-6)}</option
-                  >{/each}</select
-              ></label
-            >
-            <label
-              >CHF pro Monat<input
-                name="amount"
-                required
-                inputmode="decimal"
-                bind:value={row.amount}
-              /></label
-            >
-            <label
-              >Beginn<input
-                name="starts"
-                type="date"
-                max={data.today}
-                required
-                bind:value={row.starts}
-              /></label
-            >
-            <label
-              >Letzter Tag · optional<input
-                name="ends"
-                type="date"
-                min={row.starts}
-                bind:value={row.ends}
-              /></label
-            >
-            <button type="button" onclick={() => rows.splice(i, 1)}>Patenschaft entfernen</button>
-          </div>
+          <FormSection
+            open={!editing || !!row.added}
+            title={sponsorship(row.animal) + (row.amount ? ' · CHF ' + row.amount : '')}
+            ><div class="pair">
+              <label class="wide"
+                >Katze · Ort<select required name="animal" bind:value={row.animal}
+                  ><option value="">Bitte auswählen</option>
+                  {#each data.roster as cat (cat.id)}<option value={cat.id}
+                      >{cat.name} · {cat.location} · {cat.id.slice(-6)}</option
+                    >{/each}</select
+                ></label
+              >
+              <label
+                >CHF pro Monat<input
+                  name="amount"
+                  required
+                  inputmode="decimal"
+                  bind:value={row.amount}
+                /></label
+              >
+              <label
+                >Beginn<input
+                  name="starts"
+                  type="date"
+                  max={data.today}
+                  required
+                  bind:value={row.starts}
+                /></label
+              >
+              <label
+                >Ende · optional<input
+                  name="ends"
+                  type="date"
+                  min={row.starts}
+                  bind:value={row.ends}
+                /></label
+              >
+              <button
+                class="quiet"
+                type="button"
+                aria-label={'Patenschaft ' + (i + 1) + ' entfernen'}
+                onclick={() => rows.splice(i, 1)}>Entfernen</button
+              >
+            </div></FormSection
+          >
         {/each}
-        <button
-          type="button"
-          onclick={() => rows.push({ animal: '', amount: '15', starts: '', ends: '' })}
-          >+ Patenschaft hinzufügen</button
-        >
         {#each past as row, i (row)}
-          <div class="entry">
-            <label
-              >Spendendatum<input
-                required
-                type="date"
-                name="date"
-                max={data.today}
-                bind:value={row.date}
-              /></label
-            >
-            <label
-              >Spende in CHF<input
-                required
-                name="amountPast"
-                inputmode="decimal"
-                bind:value={row.amount}
-              /></label
-            >
-            <label
-              >Zweck · optional, für die Person sichtbar<input
-                name="purpose"
-                maxlength="150"
-                bind:value={row.purpose}
-              /></label
-            >
-            <button type="button" onclick={() => past.splice(i, 1)}>Spende entfernen</button>
-          </div>
+          <FormSection
+            open={!editing || !!row.added}
+            title={'Spende' +
+              (row.amount ? ' · CHF ' + row.amount : '') +
+              (row.date ? ' · ' + row.date.split('-').reverse().join('.') : '')}
+            ><div class="pair">
+              <label
+                >Spendendatum<input
+                  required
+                  type="date"
+                  name="date"
+                  max={data.today}
+                  bind:value={row.date}
+                /></label
+              >
+              <label
+                >Spende in CHF<input
+                  required
+                  name="amountPast"
+                  inputmode="decimal"
+                  bind:value={row.amount}
+                /></label
+              >
+              <label class="wide"
+                >Zweck · optional, für die Person sichtbar<input
+                  name="purpose"
+                  maxlength="150"
+                  bind:value={row.purpose}
+                /></label
+              >
+              <button
+                class="quiet"
+                type="button"
+                aria-label={'Spende ' + (i + 1) + ' entfernen'}
+                onclick={() => past.splice(i, 1)}>Entfernen</button
+              >
+            </div></FormSection
+          >
         {/each}
-        <button type="button" onclick={() => past.push({ date: '', amount: '', purpose: '' })}
-          >+ Frühere Spende hinzufügen</button
-        >
-        <button type="button" onclick={() => move(1)}>← Kontakt ändern</button>
-        <button class="action" disabled={!rows.length && !past.length}
-          >Entwurf speichern und prüfen</button
-        >
+        <div class="pair additions">
+          <button type="button" onclick={() => add('animal')}>+ Patenschaft</button>
+          <button type="button" onclick={() => add('date')}>+ Spende</button>
+        </div>
       </fieldset>
-      <button type="button" onclick={() => (editing = false)}>Abbrechen</button>
+      {#if rows.length || past.length}
+        <small
+          >Keine Abbuchung. Onlinezahlungen und öffentliche Namensnennung bleiben freiwillig.</small
+        >
+        <button class="action">Entwurf speichern und prüfen</button>
+      {/if}
+      {#if editing}<button type="button" class="quiet" onclick={() => (editing = false)}
+          >Abbrechen</button
+        >{/if}
     </form>
+  {:else if d && !data.management && (d.delivery === 'sent' || d.delivery === 'accepted' || d.delivery === 'sending')}
+    <div class="entry" role="status">
+      <strong>{status(d)} · {d.name}</strong>
+      {d.email}
+      <p>
+        {d.delivery === 'sent' && !d.expired
+          ? 'Die Einladung ist 14 Tage gültig.'
+          : 'Den aktuellen Stand findest du unter „Einladungen verwalten“.'}
+      </p>
+    </div>
+    <a class="action" href={path}>Weitere Person einladen</a>
   {:else if d}
-    <a href={path}>← Alle Personen</a>
-    <small>{d.delivery === 'draft' ? 'Schritt 3 von 3 · ' : ''}{status(d)}</small>
+    {#if data.management}<a href={path + '?verwaltung=1'}>← Alle Einladungen</a>{/if}
+    <small>{d.delivery === 'draft' ? 'Einladung prüfen · ' : ''}{status(d)}</small>
     <h3>{d.name}</h3>
     <div>{d.email} · {languages[d.language]}<br />{d.phone} {d.address}</div>
     {#if d.delivery === 'accepted'}
@@ -341,6 +410,13 @@
           {@render change(d, 'confirmDelivery', 'Geprüften Versand bestätigen')}
         {:else}<p>Der Versand läuft. Bitte lade die Seite nach zwei Minuten erneut.</p>{/if}
       {/if}
+      {#if d.delivery === 'sent' || d.delivery === 'sending'}
+        <details>
+          <summary>Einladung zurückziehen</summary>
+          <p>Die Einladung wird sofort ungültig. Die Angaben bleiben als Entwurf erhalten.</p>
+          {@render change(d, 'withdraw', 'Einladung zurückziehen und als Entwurf behalten')}
+        </details>
+      {/if}
       {#if data.preview && d.delivery !== 'sending'}
         <div class="letter">
           {#if data.check}<p>
@@ -352,24 +428,23 @@
                 Versand gesperrt. Bitte Lebensstatus und frühere Versandversuche prüfen.
               </p>{/if}
           {/if}
-          <strong>{data.preview.subject}</strong>
-          <p>{data.preview.text}</p>
+          {#if d.delivery === 'sent'}
+            <details>
+              <summary>Vorschau der Einladung</summary><strong>{data.preview.subject}</strong>
+              <p>{data.preview.text}</p>
+            </details>
+          {:else}
+            <strong>{data.preview.subject}</strong>
+            <p>{data.preview.text}</p>
+          {/if}
         </div>
         {@render change(
           d,
           'invite',
-          d.delivery === 'sent' ? 'Erneut einladen' : 'Einladung senden',
+          d.delivery === 'sent' ? 'Einladung erneut senden' : 'Einladung senden',
         )}
       {/if}
-      {#if d.delivery === 'sent' || d.delivery === 'sending'}
-        <details>
-          <summary>Einladung zurückziehen</summary>{@render change(
-            d,
-            'withdraw',
-            'Zurückziehen und bearbeiten',
-          )}
-        </details>
-      {:else}
+      {#if data.management && (d.delivery === 'draft' || d.delivery === 'failed')}
         <details>
           <summary>Entwurf löschen</summary>{@render change(d, 'remove', 'Endgültig löschen')}
         </details>
@@ -377,21 +452,19 @@
     {:else}<p>
         Die Person hat die Verknüpfung bestätigt. Ein Wechsel zur Onlinezahlung ist freiwillig.
       </p>{/if}
-  {:else}
-    <p>
-      Ich begleite dich vom ersten Eintrag bis zur Einladung. Du kannst heute schon Entwürfe
-      vorbereiten und die E-Mails später einzeln senden.
-    </p>
-    <button class="action" onclick={begin}>Person erfassen</button>
-    <h3>Übersicht · {data.donors.length}</h3>
-    <label>Name oder E-Mail suchen<input type="search" bind:value={search} /></label>
-    <label
-      >Status<select bind:value={category}
-        ><option value="">Alle</option
-        >{#each [...Object.values(labels), 'Abgelaufen'] as label (label)}<option>{label}</option
-          >{/each}</select
-      ></label
-    >
+  {/if}
+  {#if !d && data.management}
+    <div class="pair">
+      <label>Name oder E-Mail suchen<input type="search" bind:value={search} /></label>
+      <label
+        >Status<select bind:value={category}
+          ><option value="">Alle</option
+          >{#each [...Object.values(labels), 'Abgelaufen'] as label (label)}<option>{label}</option
+            >{/each}</select
+        ></label
+      >
+    </div>
+    <small role="status">{shown.length} von {data.donors.length} Einträgen</small>
     {#each shown as row (row.id)}<a class="entry" href={path + '?id=' + row.id}
         ><strong>{row.name}</strong>{row.email}<small>{status(row)} →</small></a
       >
@@ -441,6 +514,7 @@
   <form method="post" action="?/change">
     <input type="hidden" name="version" value={person.version} />
     <input type="hidden" name="op" value={op} />
+    {#if data.management}<input type="hidden" name="management" value="yes" />{/if}
     {#if op === 'invite'}
       <input type="hidden" name="proof" value={data.proof} />
       {#if data.assistant}<input type="hidden" name="kai" value="yes" />{/if}
@@ -461,7 +535,7 @@
   }
   .migration,
   form,
-  fieldset:not([hidden]),
+  fieldset,
   .entry,
   label {
     display: grid;
@@ -486,9 +560,7 @@
     border: 0;
     padding: 0;
   }
-  fieldset[hidden] {
-    display: none;
-  }
+
   legend,
   h3 {
     font-size: 1.22rem;
@@ -550,9 +622,104 @@
     min-height: 44px;
     cursor: pointer;
   }
-  button:not(.action) {
-    border-radius: 16px;
-    background: var(--kh-palette-petal);
-    padding: 10px;
+  .migration {
+    container-type: inline-size;
+    width: 100%;
+    gap: 10px;
+  }
+  form,
+  fieldset {
+    gap: 10px;
+  }
+  .pair {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    align-items: end;
+  }
+  .wide {
+    grid-column: 1/-1;
+  }
+  .entry,
+  .hint {
+    padding: 10px 12px;
+  }
+  .hint,
+  fieldset p {
+    font-size: 0.92rem;
+  }
+  .identity {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    background: var(--kh-palette-mist);
+    padding: 8px 12px;
+    border-radius: 14px;
+  }
+  .choices,
+  .additions {
+    align-items: stretch;
+  }
+  .migration button {
+    min-height: 44px;
+    padding: 9px 10px;
+    line-height: 1.25;
+    transition:
+      background-color 0.18s,
+      color 0.18s;
+  }
+  .choices button {
+    background: white;
+    color: var(--kh-text-accent);
+    border: 1px solid currentColor;
+  }
+  .choices button[aria-pressed='true'],
+  .additions button {
+    background: var(--kh-palette-pine);
+    color: white;
+    border-color: transparent;
+  }
+  .migration button.quiet {
+    color: var(--kh-text-accent);
+    background: transparent;
+    width: auto;
+    padding-inline: 6px;
+    justify-self: start;
+  }
+  .identity button {
+    flex-shrink: 0;
+  }
+  summary {
+    display: list-item;
+    color: var(--kh-text-accent);
+    font-weight: 700;
+    padding: 10px 0;
+  }
+  details > :not(summary) {
+    margin-top: 8px;
+  }
+  @media (hover: hover) {
+    .migration button:hover {
+      background: var(--kh-palette-berry);
+      color: white;
+    }
+    .migration button.quiet:hover {
+      background: var(--kh-palette-petal);
+      color: var(--kh-text-accent);
+    }
+  }
+  @container (max-width: 315px) {
+    .pair:not(.choices, .additions) {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+  @container (max-width: 370px) {
+    .choices button,
+    .additions button {
+      padding-inline: 4px;
+      font-size: 0.92rem;
+      border-radius: 17px;
+    }
   }
 </style>

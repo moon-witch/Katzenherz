@@ -1,11 +1,21 @@
-// Start feedback on contact so even quick taps get a full release animation.
 export function pressFeedback() {
   const reduced = matchMedia('(prefers-reduced-motion: reduce)')
   const active = new WeakMap<Element, Animation>()
 
-  function press(event: PointerEvent | MouseEvent) {
+  // Touch starts can become scrolls. Wait for the browser to confirm a tap
+  // with a click, including on WebKit where click can be a MouseEvent.
+  let touch = false
+  function start(event: PointerEvent) {
+    touch = event.pointerType === 'touch'
+    if (!touch) press(event)
+  }
+  function activate(event: MouseEvent) {
+    if (touch || event.detail === 0) press(event)
+    touch = false
+  }
+
+  function press(event: MouseEvent) {
     if (reduced.matches || event.button !== 0 || !(event.target instanceof Element)) return
-    if (event.type === 'click' && event.detail !== 0) return
     const control = event.target.closest(
       'button:enabled, a.action, a.catalogue, a.give, .social a, #menu a, #languages a, .people summary, .album .quick a, .album .chips a, .album .albumCard h2 a, .diary a, .help a, .help summary',
     )
@@ -24,10 +34,10 @@ export function pressFeedback() {
     active.set(target, animation)
   }
 
-  document.addEventListener('pointerdown', press, { passive: true })
-  document.addEventListener('click', press)
+  document.addEventListener('pointerdown', start, { passive: true })
+  document.addEventListener('click', activate)
   return () => {
-    document.removeEventListener('pointerdown', press)
-    document.removeEventListener('click', press)
+    document.removeEventListener('pointerdown', start)
+    document.removeEventListener('click', activate)
   }
 }

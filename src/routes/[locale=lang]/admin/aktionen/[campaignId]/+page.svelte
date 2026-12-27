@@ -1,4 +1,5 @@
 <script lang="ts">
+  import FormSection from '$lib/components/common/FormSection.svelte'
   import MediaRights from '$lib/components/editorial/MediaRights.svelte'
   import ConfirmButton from '$lib/components/common/ConfirmButton.svelte'
   import CampaignDetails from './CampaignDetails.svelte'
@@ -113,9 +114,8 @@
     <form method="POST" action="?/save" enctype="multipart/form-data">
       <input type="hidden" name="id" value={data.id} />
       <input type="hidden" name="version" value={d?.version ?? ''} />
-      <div class="split">
-        <section class="paper">
-          <h2>Ziel und Laufzeit</h2>
+      <div class="paper edit-sections">
+        <FormSection title="Ziel und Laufzeit">
           <label class="choice"
             ><input name="featured" type="checkbox" checked={p?.featured} />Bei automatischer
             Auswahl bevorzugen</label
@@ -145,7 +145,7 @@
             /></label
           >
           <p>Status · {live ? 'Offen' : 'Entwurf'} · Erst nach Freigabe öffentlich</p>
-          <h2>Spendenzweck</h2>
+        </FormSection><FormSection title="Spendenzweck">
           <label
             >Beschreibung auf Deutsch<textarea
               name="purpose"
@@ -168,9 +168,7 @@
               value={p?.source ?? ''}
             /></label
           >
-        </section>
-        <section>
-          <h2>Foto</h2>
+        </FormSection><FormSection title="Foto">
           {#if d?.photo}<img
               src={'/api/campaigns/' + d.version + '?preview=1'}
               alt={p?.alt ?? ''}
@@ -186,31 +184,30 @@
           >
           <label>Alternativtext<input name="alt" maxlength="300" value={p?.alt ?? ''} /></label>
           <MediaRights mandatory />
-          <FieldTranslations
-            >{#snippet fields(lang)}
-              <label
-                >Titel<input
-                  name={lang + '-title'}
-                  value={p?.translations[lang]?.title ?? ''}
-                /></label
-              >
-              <label
-                >Zweck<textarea
-                  name={lang + '-purpose'}
-                  rows="4"
-                  value={p?.translations[lang]?.purpose ?? ''}
-                ></textarea></label
-              >
-              <label
-                >Alternativtext<input
-                  name={lang + '-alt'}
-                  value={p?.translations[lang]?.alt ?? ''}
-                /></label
-              >
-            {/snippet}</FieldTranslations
-          >
-          <button disabled={offline}>Entwurf speichern und prüfen</button>
-        </section>
+        </FormSection><FieldTranslations
+          >{#snippet fields(lang)}
+            <label
+              >Titel<input
+                name={lang + '-title'}
+                value={p?.translations[lang]?.title ?? ''}
+              /></label
+            >
+            <label
+              >Zweck<textarea
+                name={lang + '-purpose'}
+                rows="4"
+                value={p?.translations[lang]?.purpose ?? ''}
+              ></textarea></label
+            >
+            <label
+              >Alternativtext<input
+                name={lang + '-alt'}
+                value={p?.translations[lang]?.alt ?? ''}
+              /></label
+            >
+          {/snippet}</FieldTranslations
+        >
+        <button disabled={offline}>Entwurf speichern und prüfen</button>
       </div>
     </form>
   {:else if data.step !== 'closed' && d && p && preview}
@@ -321,10 +318,6 @@
 {/if}
 
 <style>
-  section {
-    min-width: 0;
-    width: 100%;
-  }
   .paper,
   form,
   details,

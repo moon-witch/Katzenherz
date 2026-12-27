@@ -1,4 +1,6 @@
 <script lang="ts">
+  import FormSection from '$lib/components/common/FormSection.svelte'
+  import { page } from '$app/state'
   import { access } from '$lib/account/access'
   import { memberCopy } from '$lib/account/member'
   import { locales, messages } from '$lib/i18n'
@@ -67,38 +69,38 @@
       </p>{:else if data.saved && !changed}<p role="status">
         <Icon name="check" size={18} />{t[4]}
       </p>{/if}
-    <h2><Icon name="person" />{d.profile}</h2>
-    <div class="fields">
-      <label
-        >{t[2]}<input
-          name="displayName"
-          autocomplete="nickname"
-          value={form?.name ?? data.profile.name}
-          required={!!data.profile.name}
-          maxlength="60"
-        /></label
-      >
-      <label
-        >{t[3]}<select
-          name="language"
-          value={form?.language ?? data.profile.websiteLocale ?? locale}
+    <FormSection title={d.profile} open={!!form || page.url.searchParams.get('profile') === '1'}>
+      <div class="fields">
+        <label
+          >{t[2]}<input
+            name="displayName"
+            autocomplete="nickname"
+            value={form?.name ?? data.profile.name}
+            required={!!data.profile.name}
+            maxlength="60"
+          /></label
         >
-          {#each locales as lang (lang)}<option {lang} value={lang}
-              >{{ de: 'Deutsch', 'de-CH': 'Deutsch (Schweiz)', en: 'English', el: 'Ελληνικά' }[
-                lang
-              ]}</option
-            >{/each}
-        </select></label
-      >
-    </div>
-    <h2><Icon name="mail" />{d.notifications}</h2>
-    <EmailSettings
-      {locale}
-      settings={form?.settings ?? data.preferences}
-      version={data.preferences.version}
-      language="emailLanguage"
-    />
-    <button>{giving[locale].save}</button>
+        <label
+          >{t[3]}<select
+            name="language"
+            value={form?.language ?? data.profile.websiteLocale ?? locale}
+          >
+            {#each locales as lang (lang)}<option {lang} value={lang}
+                >{{ de: 'Deutsch', 'de-CH': 'Deutsch (Schweiz)', en: 'English', el: 'Ελληνικά' }[
+                  lang
+                ]}</option
+              >{/each}
+          </select></label
+        >
+      </div>
+    </FormSection><FormSection title={d.notifications} open={!!form}>
+      <EmailSettings
+        {locale}
+        settings={form?.settings ?? data.preferences}
+        version={data.preferences.version}
+        language="emailLanguage"
+      />
+    </FormSection><button>{giving[locale].save}</button>
   </form>
   <aside>
     <section class="paper sage">
@@ -151,7 +153,8 @@
   }
 
   form.paper {
-    gap: 16px;
+    align-self: start;
+    gap: 12px;
     grid-template-columns: minmax(0, 1fr);
   }
   .fields {
@@ -173,14 +176,6 @@
     align-items: center;
     gap: 10px;
     margin: 0;
-  }
-  h2 :global(svg) {
-    color: var(--kh-text-accent);
-  }
-  .fields + h2 {
-    margin-top: 6px;
-    border-top: 1px solid var(--kh-border-divider);
-    padding-top: 22px;
   }
   aside {
     display: grid;

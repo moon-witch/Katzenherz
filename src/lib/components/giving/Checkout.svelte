@@ -16,7 +16,7 @@
   import Campaign from './Campaign.svelte'
   import { impact } from '$lib/impact'
   import type { offers } from '$lib/server/payments/giving'
-  import { giving, price, offerMoney } from '$lib/giving'
+  import { giving, price, money } from '$lib/giving'
   import { messages, gallery, type Locale } from '$lib/i18n'
   import { mediaURL } from '$lib/profile'
   let {
@@ -139,9 +139,7 @@
           >{/if}
         <h2>
           {data.payment
-            ? offerMoney(data.locale, data.initial, data.currency) +
-              ' ' +
-              directCopy(data.locale).month
+            ? money(data.locale, data.initial, data.currency) + ' ' + directCopy(data.locale).month
             : priceText(gallery[data.locale].monthly, data.currency)}
         </h2>
         <p>{gallery[data.locale].impact}</p>
@@ -203,7 +201,7 @@
     {:else if !campaign || campaign.open}
       <form
         method="POST"
-        class={{ paper: !cat }}
+        class={{ paper: !cat, 'workflow-enter': needsAccountChoice && guest }}
         oninput={() => (reviewed = '')}
         action={cat || campaign
           ? undefined

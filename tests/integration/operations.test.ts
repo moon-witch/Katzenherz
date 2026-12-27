@@ -43,7 +43,9 @@ test('Kai discovery, bounded manual parity, active direct sponsors and session r
   )
   const input = { region: 'crete', below: 3, offset: 0 } as const
   const { schedule } = await import('../../src/lib/server/kai/kaiWork')
-  const planned = async () => (await schedule(sql, 30)).find((row) => row.id === cat)
+  const planned = async () => (await schedule(sql)).find((row) => row.id === cat)
+  expect(await planned()).toBeUndefined()
+  await sql`update direct_sponsorships set starts=current_date-45 where donor=${donor}`
   expect(await planned()).toMatchObject({ total: 1 })
   const { sponsors, sponsorship, getCat, farewell } =
     await import('../../src/lib/server/kai/relationshipTools')

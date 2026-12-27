@@ -39,6 +39,7 @@
   select {
     font-size: 16px;
     min-height: 44px;
+    padding: 8px;
     background-color: white;
     font-weight: 700;
   }

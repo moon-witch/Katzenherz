@@ -87,27 +87,48 @@ export async function withdraw(
  select animal,author,recipient,jsonb_build_object('story',content->>'story','alt','','caption','','transcript','','rights',false,'translations','{}'::jsonb),id from supporter_updates where id=${post.id} returning id`
   return '/entwuerfe/' + draft.id
 }
-export async function schedule(sql: Sql, days: number) {
+// Consecutive renewals and changes of payment method form one waiting period.
+// A gap resets it. A personal post only resets the recipient's clock.
+export async function schedule(sql: Sql) {
   return Array.from(
-    await sql<
-      { id: string; title: string; latest: string | null; waiting: string[]; total: number }[]
-    >`
- with terms as (
- select o.animal,o.payer person,min(c.starts) since from payment_orders o join coverage c on c.contract=o.id group by o.animal,o.payer
- union all select o.animal,g.beneficiary,greatest(g.claimed,g."startDay"::timestamp at time zone 'Europe/Zurich') from gifts g join payment_orders o on o.id=g.contract where g.beneficiary is not null and o.status='paid'
- union all select animal,person,starts::timestamp at time zone 'Europe/Zurich' from direct_terms
- where starts<=(now() at time zone 'Europe/Zurich')::date
- ),active as (select s.person,s.animal,u.email,min(s.since) since from terms s join users u on u.id=s.person where has_access(s.person,s.animal,null,now()) group by s.person,s.animal,u.email),
- people as (select s.*,not exists(select from supporter_updates p where p.animal=s.animal and p.published>=s.since and may_read_update(s.person,p)) waiting
- from active s)
- select a.id,coalesce(a.name,'Mitfutter-Katze')||' · '||l.name title,n.latest,
- coalesce(array_agg(s.email order by s.email) filter(where s.waiting),'{}') waiting,count(*)::int total
- from people s join animals a on a.id=s.animal join locations l on l.id=a."locationId"
- left join lateral (select max(p.published) latest from supporter_updates p where p.animal=a.id and p.recipient is null and p.published<=now()
- and not exists(select from kai_withdrawals w where w.version=p.version)) n on true
- where not a.memorial group by a.id,l.name,n.latest
- having bool_or(s.waiting) or n.latest is null or n.latest<now()-make_interval(days=>${days})
- order by n.latest nulls first,title,a.id`,
+    await sql<{ id: string; title: string; days: number; waiting: string[]; total: number }[]>`
+    with terms as (
+      select o.animal, o.payer person, c.starts, c.ends
+      from payment_orders o join coverage c on c.contract=o.id
+      join mandates m on m.contract=o.id
+      union all
+      select o.animal,o.payer,m.failure,m.failure + interval '168 hours'
+      from mandates m join payment_orders o on o.id=m.contract
+      where m.failure is not null and m.state='active'
+      union all
+      select o.animal,g.beneficiary,greatest(g.claimed,g."startDay"::timestamp at time zone 'Europe/Zurich'),
+        g."endDay"::timestamp at time zone 'Europe/Zurich'
+      from gifts g join payment_orders o on o.id=g.contract
+      where g.beneficiary is not null and o.status='paid'
+      union all
+      select animal,person,starts::timestamp at time zone 'Europe/Zurich',
+        least(switched,(ends+1)::timestamp at time zone 'Europe/Zurich') from direct_terms
+    ), periods as (
+      select animal,person,unnest(range_agg(tstzrange(starts,ends))) span
+      from terms where starts<=now() and (ends is null or ends>starts)
+      group by animal,person
+    ), active as (
+      select s.animal,s.person,coalesce((
+        select max(p.published) from supporter_updates p
+        where p.animal=s.animal and p.published>=lower(s.span)
+          and (p.recipient is null or p.recipient=s.person) and may_read_update(s.person,p)
+      ),lower(s.span)) since
+      from periods s where s.span @> now() and has_access(s.person,s.animal,null,now())
+    ), ranked as (
+      select *,count(*) over(partition by animal)::int total from active
+    )
+    select a.id,coalesce(a.name,'Mitfutter-Katze')||' · '||l.name title,
+      floor(extract(epoch from now()-min(s.since))/86400)::int days,
+      array_agg(u.email order by s.since,u.email) waiting,s.total
+    from ranked s join users u on u.id=s.person
+    join animals a on a.id=s.animal join locations l on l.id=a."locationId"
+    where not a.memorial and s.since<=now()-interval '720 hours'
+    group by a.id,l.name,s.total order by min(s.since),title,a.id`,
   )
 }
 

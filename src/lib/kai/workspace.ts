@@ -67,6 +67,10 @@ export const tasks = {
     ...tool('uebernahme', 'Bestehende Spender einladen', 'prepare', 'change'),
     path: '/uebernahme',
   },
+  invitations: {
+    ...tool('invitations', 'Einladungen verwalten', 'prepare', 'change'),
+    path: '/uebernahme?verwaltung=1',
+  },
   exceptions: tool('zahlungen', 'Zahlungsfälle klären', 'handoff', 'settle'),
   eraseProfile: {
     label: 'Profil endgültig löschen',
@@ -271,7 +275,7 @@ export const taskTopics = [
   {
     title: 'Spenden & Zahlungen',
     icon: 'heart',
-    items: ['campaign', 'campaigns', 'payment', 'migration', 'exceptions'],
+    items: ['campaign', 'campaigns', 'payment', 'migration', 'invitations', 'exceptions'],
   },
   {
     title: 'Entwürfe & Freigaben',
@@ -370,6 +374,14 @@ export function removalTarget(input: string, previous = '') {
 }
 export function classify(input: string): Intent | 'queue' | null {
   const text = input.trim().toLocaleLowerCase('de')
+  if (
+    /einladung|einlad.*(erneut|nochmal|noch einmal)|(?:erneut|nochmal|noch einmal).*einlad/.test(
+      text,
+    ) &&
+    !/neue? einladung|einladung (erstellen|vorbereiten)/.test(text)
+  )
+    return 'invitations'
+  if (/neue? einladung|einladung (erstellen|vorbereiten)/.test(text)) return 'migration'
   const removal = removalTarget(text)
   if (removal) return removal === 'clarify' ? null : removal
   if (

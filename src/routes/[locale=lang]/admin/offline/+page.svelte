@@ -357,7 +357,12 @@
             >{/if}
         {/if}
       {/if}
-      {#key selected?.id}<form onsubmit={save} autocomplete="off" method="POST">
+      {#key selected?.id}<form
+          class="workflow-enter"
+          onsubmit={save}
+          autocomplete="off"
+          method="POST"
+        >
           <label
             >Notiz<textarea
               rows="3"

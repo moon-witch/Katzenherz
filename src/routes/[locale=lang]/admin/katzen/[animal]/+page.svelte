@@ -1,4 +1,5 @@
 <script lang="ts">
+  import FormSection from '$lib/components/common/FormSection.svelte'
   import { sponsorshipAvailable } from '$lib/profile'
   function syncVisibility(event: Event) {
     const box = event.target as HTMLInputElement
@@ -123,9 +124,14 @@
       <input type="hidden" name="id" value={data.id} />
       <input type="hidden" name="version" value={data.version ?? ''} />
       <input type="hidden" name="base" value={data.base ?? ''} />
-      <div class="columns">
-        <section class="paper">
-          <h2>Steckbrief</h2>
+      <div class="paper edit-sections">
+        {#if similar.length}<aside role="status">
+            Bitte Identität prüfen. Diesen Namen gibt es bereits.
+            {#each similar as c (c.id)}<div>
+                {c.name} · {c.location}<IdHint value={c.id} label="Katze" />
+              </div>{/each}
+          </aside>{/if}
+        <FormSection title="Steckbrief">
           <label
             >Name<input
               name="name"
@@ -134,12 +140,6 @@
               oninput={(e) => (name = e.currentTarget.value)}
             /></label
           >
-          {#if similar.length}<aside role="status">
-              Bitte Identität prüfen. Diesen Namen gibt es bereits.
-              {#each similar as c (c.id)}<div>
-                  {c.name} · {c.location}<IdHint value={c.id} label="Katze" />
-                </div>{/each}
-            </aside>{/if}
           <label hidden
             >Standort<input
               hidden
@@ -162,7 +162,7 @@
           <label>Geburtstag, falls bekannt<input name="birth" type="date" value={p.birth} /></label>
           <label><input name="colony" type="checkbox" checked={p.colony} /> Mitfutter-Katze</label>
           <label><input name="care" type="checkbox" checked={p.care} /> Besondere Pflege</label>
-          <h2>Profiltext</h2>
+        </FormSection><FormSection title="Profiltext">
           <label
             >Überschrift vor dem Namen<input
               name="headline"
@@ -198,9 +198,7 @@
             version={data.version ?? ''}
             enabled={data.canSuggest}
           />
-        </section>
-        <section class="paper">
-          <h2>Fotos und Bildtexte</h2>
+        </FormSection><FormSection title="Fotos und Bildtexte">
           <input type="hidden" name="photoOrder" value={photoSlots.join(',')} />
           <img
             src={data.asset ? mediaURL(data.asset, true) : placeholderIcon}
@@ -250,7 +248,7 @@
               maxlength="180"
             /></label
           >
-          <h2>Sichtbarkeit und Freigabe</h2>
+        </FormSection><FormSection title="Sichtbarkeit und Freigabe">
           <label
             >Startseite und Galerie · Reihenfolge<input
               type="number"
@@ -280,67 +278,66 @@
               checked={p.available}
             /> Patenschaft möglich</label
           >
-          <FieldTranslations
-            >{#snippet fields(lang)}
-              <label
-                >Kurzzeile<input
-                  {lang}
-                  name={lang + '-headline'}
-                  maxlength="55"
-                  value={p.translations?.[lang]?.headline ?? ''}
-                /></label
-              >
+        </FormSection><FieldTranslations
+          >{#snippet fields(lang)}
+            <label
+              >Kurzzeile<input
+                {lang}
+                name={lang + '-headline'}
+                maxlength="55"
+                value={p.translations?.[lang]?.headline ?? ''}
+              /></label
+            >
 
-              <label
-                >Geschichte<textarea
-                  {lang}
-                  rows="4"
-                  name={lang + '-story'}
-                  maxlength="8000"
-                  value={p.translations?.[lang]?.story ?? ''}
-                ></textarea></label
-              >
-              <label
-                >Alternativtext<input
-                  {lang}
-                  name={lang + '-alt'}
-                  maxlength="300"
-                  value={p.translations?.[lang]?.alt ?? ''}
-                /></label
-              >
-              <label
-                >Persönlichkeit<input
-                  {lang}
-                  name={lang + '-personality'}
-                  maxlength="200"
-                  value={p.translations?.[lang]?.personality ?? ''}
-                /></label
-              >
-              <label
-                >Bildunterschrift<input
-                  {lang}
-                  name={lang + '-caption'}
-                  maxlength="180"
-                  value={p.translations?.[lang]?.caption ?? ''}
-                /></label
-              >
-              <details>
-                <summary>Bildtexte für weitere Fotos</summary>{#each extraPhotos as i (i)}
-                  <label
-                    >Alternativtext · Foto {i + 2}<input
-                      {lang}
-                      name={lang + '-description' + i}
-                      maxlength="300"
-                      value={p.gallery?.[i]?.translations?.[lang] ?? ''}
-                    /></label
-                  >
-                {/each}
-              </details>{/snippet}</FieldTranslations
-          >
-          <button disabled={busy || offline}
-            >{busy ? 'Wird gespeichert …' : 'Entwurf speichern und prüfen'}</button
-          >
-        </section>
+            <label
+              >Geschichte<textarea
+                {lang}
+                rows="4"
+                name={lang + '-story'}
+                maxlength="8000"
+                value={p.translations?.[lang]?.story ?? ''}
+              ></textarea></label
+            >
+            <label
+              >Alternativtext<input
+                {lang}
+                name={lang + '-alt'}
+                maxlength="300"
+                value={p.translations?.[lang]?.alt ?? ''}
+              /></label
+            >
+            <label
+              >Persönlichkeit<input
+                {lang}
+                name={lang + '-personality'}
+                maxlength="200"
+                value={p.translations?.[lang]?.personality ?? ''}
+              /></label
+            >
+            <label
+              >Bildunterschrift<input
+                {lang}
+                name={lang + '-caption'}
+                maxlength="180"
+                value={p.translations?.[lang]?.caption ?? ''}
+              /></label
+            >
+            <details>
+              <summary>Bildtexte für weitere Fotos</summary>{#each extraPhotos as i (i)}
+                <label
+                  >Alternativtext · Foto {i + 2}<input
+                    {lang}
+                    name={lang + '-description' + i}
+                    maxlength="300"
+                    value={p.gallery?.[i]?.translations?.[lang] ?? ''}
+                  /></label
+                >
+              {/each}
+            </details>{/snippet}</FieldTranslations
+        >
+        <button disabled={busy || offline}
+          >{busy ? 'Wird gespeichert …' : 'Entwurf speichern und prüfen'}</button
+        >
       </div>
     </form>
     <div class="languages">
@@ -483,12 +480,6 @@
     font-weight: 750;
     margin-top: 3px;
   }
-  .columns {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 2rem;
-    align-items: start;
-  }
   section {
     display: grid;
     gap: 1rem;
@@ -542,9 +533,6 @@
     margin-block: 1rem;
   }
   @media (max-width: 760px) {
-    .columns {
-      display: block;
-    }
     section {
       grid-template-columns: minmax(0, 1fr);
     }

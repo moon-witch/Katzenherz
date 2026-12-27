@@ -11,7 +11,7 @@ test('each registered server action has a receipt or a dedicated widget', () => 
     for (const command of task.commands) {
       // These callbacks build their own receipts with changed fields or on-device status.
       if (['note', 'revise', 'save', 'propose', 'transfer'].includes(command)) continue
-      const area = task === tasks.memorial ? 'gedenken' : task.path.split('/')[1]
+      const area = task === tasks.memorial ? 'gedenken' : task.path.split('?')[0].split('/')[1]
       const message = confirmed(area, command, body)
       expect(message, task.label + ' ' + command).toMatchObject({
         role: 'assistant',

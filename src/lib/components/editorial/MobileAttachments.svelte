@@ -50,8 +50,7 @@
   }
 </script>
 
-<fieldset>
-  <legend>Foto und Video</legend>
+<fieldset aria-label="Foto und Video">
   <small
     >Je eine Datei bis 8 MiB. Fotos als JPEG, PNG oder WebP. Videos bis 60 Sekunden als MP4, MOV
     oder WebM.</small
@@ -118,9 +117,7 @@
     padding: 0;
     border: 0;
   }
-  legend {
-    font-weight: 900;
-  }
+
   .pickers {
     display: flex;
     flex-wrap: wrap;

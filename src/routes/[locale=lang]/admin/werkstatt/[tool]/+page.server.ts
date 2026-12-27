@@ -22,7 +22,6 @@ export const load: PageServerLoad = async ({ locals, params, url }) => {
   const kind = query.get('kind') || ''
   const entity = z.uuid().safeParse(query.get('entity')).data ?? null
   const lang = z.enum(alternatives).safeParse(query.get('lang')).data ?? 'en'
-  const days = z.coerce.number().int().min(1).max(365).safeParse(query.get('days')).data ?? 30
   const work =
     tool === 'suche' || tool === 'entwuerfe'
       ? await sql<
@@ -126,7 +125,6 @@ export const load: PageServerLoad = async ({ locals, params, url }) => {
     kind,
     q,
     entity,
-    days,
     lang,
     work: Array.from(work),
     chats: Array.from(chats),
@@ -135,7 +133,7 @@ export const load: PageServerLoad = async ({ locals, params, url }) => {
     releases: Array.from(releases),
     readers: Array.from(readers),
     cases: Array.from(cases),
-    plan: tool === 'wochenplan' ? await schedule(sql, days) : [],
+    plan: tool === 'wochenplan' ? await schedule(sql) : [],
   }
 }
 function toolsKeys() {

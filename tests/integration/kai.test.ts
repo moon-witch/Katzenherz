@@ -39,8 +39,10 @@ async function event(order: string, kind: string) {
   return { ref, key }
 }
 test('first news planner, withdrawal, no replay of media, notices or recipient changes', async () => {
-  const { user } = await paid()
-  const waiting = async () => (await schedule(sql, 30)).find((r) => r.id === animal)?.waiting ?? []
+  const { user, order } = await paid()
+  const waiting = async () => (await schedule(sql)).find((r) => r.id === animal)?.waiting ?? []
+  expect(await waiting()).not.toContain(user + '@example.test')
+  await sql`update coverage set starts=now()-interval '35 days' where contract=${order}`
   expect(await waiting()).toContain(user + '@example.test')
   const [post] =
     await sql`insert into supporter_updates(author,animal,recipient,content,photo,published) values(${actor},${animal},${user},'{"story":"Test"}',gen_random_uuid(),now()) returning id,version`
@@ -235,4 +237,51 @@ test('publication metadata survives revised URLs and production requires reviewe
   } finally {
     await prod.end()
   }
+})
+
+test('planner ranks cats once by longest active wait and respects personal audiences', async () => {
+  const oldest = uuid(),
+    next = uuid(),
+    recent = uuid()
+  for (const id of [oldest, next, recent]) {
+    await sql`insert into animals(id,name,sex,"locationId",listed)
+      select ${id},'Mia','w',"locationId",true from animals where id=${animal}`
+  }
+  const sponsor = async (cat: string, days: number) => {
+    const id = uuid()
+    const email = id + '@example.test'
+    await sql`insert into users(id,name,email) values(${id},'Test',${email})`
+    await sql`insert into direct_donors(id,email,name,language,address,phone,history,member,accepted,delivery)
+      values(${id},${email},'Test','de','','','[]',${id},now(),'accepted')`
+    await sql`insert into direct_sponsorships(donor,animal,amount,starts)
+      values(${id},${cat},1500,current_date-${days}::int)`
+    return id
+  }
+  const first = await sponsor(oldest, 90)
+  const second = await sponsor(oldest, 40)
+  await sponsor(next, 70)
+  const returning = await sponsor(recent, 12)
+  const ids = new Set<string>([oldest, next, recent])
+  const plan = async () => (await schedule(sql)).filter((row) => ids.has(row.id))
+  const post = async (cat: string, days: number, person: string | null = null) =>
+    sql`insert into supporter_updates(author,animal,recipient,content,published)
+      values(${actor},${cat},${person},'{"story":"Test"}',now()-${days}::int*interval '24 hours')`
+  await post(next, 50)
+  expect((await plan()).map((row) => row.id)).toEqual([oldest, next])
+  await post(oldest, 1, first)
+  expect(await plan()).toMatchObject([
+    { id: next, days: 50 },
+    { id: oldest, total: 2, waiting: [second + '@example.test'] },
+  ])
+  await post(oldest, 2)
+  await post(next, 30)
+  expect(await plan()).toMatchObject([{ id: next, days: 30 }])
+  await post(next, 29)
+  expect(await plan()).toEqual([])
+  // A gap restarts the wait. Adjacent periods preserve the original start.
+  await sql`insert into direct_past_terms(donor,animal,relationship,starts,ends,amount,actor)
+    values(${returning},${recent},gen_random_uuid(),current_date-60,current_date-20,1500,${actor})`
+  expect(await plan()).toEqual([])
+  await sql`update direct_sponsorships set starts=current_date-19 where donor=${returning}`
+  expect(await plan()).toMatchObject([{ id: recent, total: 1 }])
 })

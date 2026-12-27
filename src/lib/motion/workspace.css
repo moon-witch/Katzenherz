@@ -1,0 +1,6 @@
+/* Keep the right edge anchored while the active widget reflows. */
+@media (min-width: 1000px) and (prefers-reduced-motion: no-preference) {
+  .expandable-workspace[open] {
+    transition: width 320ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+}

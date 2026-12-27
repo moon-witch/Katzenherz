@@ -3,6 +3,7 @@
   import { confirmAction } from '$lib/navigation/confirmAction'
   import '../../docs/design/design-tokens.css'
   import './app.css'
+  import '$lib/motion/workflow.css'
   import { smoothImages } from '$lib/motion/images'
   import { revealPage, tabStrip } from '$lib/navigation/tabMotion'
   import { association, languages } from '$lib/association'

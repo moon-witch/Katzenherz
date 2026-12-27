@@ -109,3 +109,11 @@ export function invitation(l: Locale, origin: string) {
     ].join('\n\n'),
   }
 }
+
+export type InvitationAccount = {
+  id: string
+  name: string
+  email: string
+  language: Locale | null
+  donor: string | null
+}

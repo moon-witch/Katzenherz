@@ -13,7 +13,7 @@ The same website serves visitors, members and editors in the browser and as an i
 
 ## Currency and reporting
 
-Use CHF for Switzerland and EUR elsewhere, including an unknown location. Respect the visitor’s manual choice. Euro offers show the corresponding CHF price in parentheses. Keep the original currency on existing agreements and transactions. PayPal supports both checkout currencies in the simulation. Offer TWINT for CHF only. Verify each live route before opening it.
+Use CHF for Switzerland and EUR elsewhere, including an unknown location. Respect the visitor’s manual choice. Fixed offers show only the selected currency. For converted campaign estimates, show the original CHF amount in parentheses only when the rounded EUR figure includes nonzero cents. Keep the original currency on existing agreements and transactions. PayPal supports both checkout currencies in the simulation. Offer TWINT for CHF only. Verify each live route before opening it.
 
 Report net amounts in CHF using the [settlement rate policy](../ops/checkout.md#currency-and-reporting). Annual certificates are separate from receipts. Include eligible donations, buyer-paid gifts, sponsorship payments and documented transfers, net of refunds, by Zurich payment year. Flag cross-year refunds for review. Pascale approves closed-year certificates before delivery. Members can download issued PDFs from their account. Verify ownership before associating guest records.
 

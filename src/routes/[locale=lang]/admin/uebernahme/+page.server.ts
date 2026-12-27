@@ -26,9 +26,13 @@ export const load: PageServerLoad = async ({ locals, url }) => {
   if (id && !z.uuid().safeParse(id).success) error(404)
   const selected = id ? await record(sql, id) : null
   if (id && !selected) error(404)
-  const donors = await sql<
-    Pick<Donor, 'id' | 'name' | 'email' | 'delivery' | 'expired'>[]
-  >`select id,name,email,delivery,coalesce(sent<now()-interval '14 days' and member is null,false) expired from direct_donors order by "updatedAt" desc`
+  const management = url.searchParams.has('verwaltung') || (!!id && !url.searchParams.has('neu'))
+  const donors =
+    management && !id
+      ? await sql<
+          Pick<Donor, 'id' | 'name' | 'email' | 'delivery' | 'expired'>[]
+        >`select id,name,email,delivery,coalesce(sent<now()-interval '14 days' and member is null,false) expired from direct_donors order by "updatedAt" desc`
+      : []
   const check =
     selected && url.searchParams.has('_card') && selected.delivery !== 'accepted'
       ? await withKai(locals, (c) =>
@@ -36,6 +40,7 @@ export const load: PageServerLoad = async ({ locals, url }) => {
         ).catch(() => null)
       : null
   return {
+    management,
     donors: Array.from(donors),
     selected,
     prior:
@@ -121,7 +126,8 @@ export const actions = {
           problem:
             'Einladung erneut prüfen. Bei unklarem Versand bitte zuerst den Verlauf prüfen. Maximal drei Einladungen pro Stunde.',
         })
-      redirect(303, locals.prefix + '/admin/uebernahme?id=' + result.donor)
+      const view = data.has('management') ? '' : '&neu=1'
+      redirect(303, locals.prefix + '/admin/uebernahme?id=' + result.donor + view)
     }
     const sql = locals.db.$client
     const result = await sql.begin(async (tx) => {
@@ -160,6 +166,9 @@ export const actions = {
           'Eintrag geändert, Profil nicht verfügbar oder Versandlimit erreicht. Bitte prüfe die Übersicht. Maximal drei Einladungen pro Stunde.',
       })
     const { row } = result
-    redirect(303, locals.prefix + '/admin/uebernahme' + (op === 'remove' ? '' : '?id=' + row.id))
+    redirect(
+      303,
+      locals.prefix + '/admin/uebernahme' + (op === 'remove' ? '?verwaltung=1' : '?id=' + row.id),
+    )
   },
 } satisfies Actions

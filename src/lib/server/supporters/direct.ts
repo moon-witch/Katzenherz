@@ -102,6 +102,9 @@ export async function prepareDonor({ locals, request }: RequestEvent) {
   const version = z.uuid().safeParse(data.get('version')).data
   if (data.has('version') && !version)
     return fail(400, { problem: 'Bitte öffne den Entwurf erneut.' })
+  const account = data.get('account')
+  if (!version && account !== 'new' && !z.uuid().safeParse(account).success)
+    return fail(400, { problem: 'Bitte wähle zuerst einen Account aus.' })
   const id = await sql.begin(async (tx) => {
     const actor = await requireEditor(tx, locals)
     if (
@@ -118,6 +121,13 @@ export async function prepareDonor({ locals, request }: RequestEvent) {
     )
       return
     await tx`select pg_advisory_xact_lock(hashtextextended(${v.email},24))`
+    if (!version) {
+      const [user] =
+        await tx`select id from users where lower(email)=${v.email} and "emailVerified" for share`
+      if (account === 'new' && user) return 'registered'
+      if (account !== 'new' && user?.id !== account) return 'changed'
+      if (user && (await tx`select from direct_donors where member=${user.id}`).length) return
+    }
     const [existing] =
       await tx`select id,version from direct_donors where email=${v.email} for update`
     if (existing && existing.version !== version) return
@@ -138,12 +148,20 @@ export async function prepareDonor({ locals, request }: RequestEvent) {
     await log(tx, actor, row.id, 'draft', locals.requestId)
     return String(row.id)
   })
+  if (id === 'registered')
+    return fail(409, {
+      problem:
+        'Diese Adresse hat bereits einen Account. Wähle „Hat einen Account“ und suche nach der Adresse.',
+    })
+  if (id === 'changed')
+    return fail(409, { problem: 'Der Account hat sich geändert. Bitte suche ihn erneut.' })
   if (!id)
     return fail(409, {
       problem:
-        'Adresse bereits erfasst, Profil nicht verfügbar oder Eintrag geändert. Bitte prüfe die Übersicht.',
+        'Adresse bereits erfasst, Profil nicht verfügbar oder Eintrag geändert. Bitte prüfe „Einladungen verwalten“.',
     })
-  redirect(303, locals.prefix + '/admin/uebernahme?id=' + id)
+  const view = data.has('management') ? '' : '&neu=1'
+  redirect(303, locals.prefix + '/admin/uebernahme?id=' + id + view)
 }
 
 export async function memberRecord(

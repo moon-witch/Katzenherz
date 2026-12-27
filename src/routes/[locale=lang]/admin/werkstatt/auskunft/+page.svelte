@@ -27,4 +27,4 @@
 <p><a href={root + 'katzen/paten'}>Patenschaften nach Region</a></p>
 <p><a href={root + 'beitraege'}>Zahlungen und Abweichungen</a></p>
 <p><a href={root + 'beitraege/jahresabschluss'}>Spendenbescheinigungen</a></p>
-<p><a href={root + 'uebernahme'}>Einladungen prüfen</a></p>
+<p><a href={root + 'uebernahme?verwaltung=1'}>Einladungen prüfen</a></p>

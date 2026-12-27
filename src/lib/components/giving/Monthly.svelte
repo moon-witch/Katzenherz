@@ -7,7 +7,7 @@
     minimum,
     recognition,
   } from '$lib/contribution'
-  import { giving, price, offerMoney } from '$lib/giving'
+  import { giving, price, money } from '$lib/giving'
   import { directCopy } from '$lib/direct'
   import type { Locale } from '$lib/i18n'
   import PublicName from './PublicName.svelte'
@@ -30,7 +30,7 @@
   let choice = $derived(levels.includes(initial) ? initial : 0)
   let custom = $derived(levels.includes(initial) ? '' : (initial / 100).toFixed(2))
   const amount = $derived(choice || donationAmount(custom) || 0)
-  const formatted = $derived(offerMoney(locale, amount, currency))
+  const formatted = $derived(money(locale, amount, currency))
 </script>
 
 <fieldset class="monthly-options">
@@ -52,7 +52,7 @@
       ></label
     >
     {#if choice === 0}
-      <label class="custom"
+      <label class="custom workflow-enter"
         >{priceText(t.minimum, currency)}<input
           required
           inputmode="decimal"

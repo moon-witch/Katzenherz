@@ -20,8 +20,8 @@ export function disclosure(details: HTMLDetailsElement) {
     details.open = true
     const animation = panel.animate(
       [
-        { height: '0px', opacity: 0 },
-        { height: panel.scrollHeight + 'px', opacity: 1 },
+        { height: '0px', opacity: 0, overflow: 'clip' },
+        { height: panel.scrollHeight + 'px', opacity: 1, overflow: 'clip' },
       ],
       { duration: 300, fill: 'both', easing: 'ease', id: 'disclosure' },
     )
@@ -38,8 +38,16 @@ export function disclosure(details: HTMLDetailsElement) {
     }
   }
 
+  function cancelClosing() {
+    if (motion && motion.playbackRate < 0) {
+      motion.cancel()
+      motion = undefined
+    }
+  }
+  details.addEventListener('invalid', cancelClosing, true)
   summary.addEventListener('click', toggle)
   return () => {
+    details.removeEventListener('invalid', cancelClosing, true)
     summary.removeEventListener('click', toggle)
     motion?.cancel()
   }

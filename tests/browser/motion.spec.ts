@@ -82,16 +82,47 @@ test('Section links glide to their target and respect reduced motion', async ({ 
     await page.locator('html[data-hydrated=true]').waitFor()
     await page.evaluate(async () => {
       await document.fonts.ready
-      document.addEventListener('scroll', () => {
-        if (scrollY > 5 && scrollY < 250) document.body.dataset.moving = 'yes'
-      })
+      document.querySelector('.jump')!.addEventListener(
+        'click',
+        () => {
+          const start = performance.now()
+          let previous = scrollY
+          let largest = 0
+          document.addEventListener('scroll', () => {
+            largest = Math.max(largest, Math.abs(scrollY - previous))
+            previous = scrollY
+            document.body.dataset.largest = String(largest)
+            document.body.dataset.elapsed = String(performance.now() - start)
+          })
+        },
+        { capture: true },
+      )
     })
     await page.locator('.jump').click()
     await expect(page).toHaveURL(/#hilfe$/)
-    await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(350)
-    expect(await page.locator('body').getAttribute('data-moving')).toBe(
-      reducedMotion === 'reduce' ? null : 'yes',
-    )
+    const target = page.locator('#hilfe')
+    await expect(target).toBeFocused()
+    await expect
+      .poll(() =>
+        target.evaluate((el) =>
+          Math.abs(
+            el.getBoundingClientRect().top -
+              parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) -
+              parseFloat(getComputedStyle(el).scrollMarginTop),
+          ),
+        ),
+      )
+      .toBeLessThan(2)
+    await expect(page.locator('body')).toHaveAttribute('data-largest', /.+/)
+    const motion = await page.evaluate(() => ({
+      elapsed: Number(document.body.dataset.elapsed),
+      biggestStep: Number(document.body.dataset.largest) / scrollY,
+    }))
+    if (reducedMotion === 'reduce') expect(motion.biggestStep).toBe(1)
+    else {
+      expect(motion.elapsed).toBeGreaterThan(480)
+      expect(motion.biggestStep).toBeLessThan(0.3)
+    }
     await page.goto('about:blank')
   }
 })

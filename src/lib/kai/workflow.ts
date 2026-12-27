@@ -54,8 +54,16 @@ export function confirmed(area: string, action: string, data: FormData): Message
   if (area === 'uebernahme') {
     if (action === 'prepare')
       return receipt('Entwurf gespeichert', 'Prüfe die Angaben und die Einladung vor dem Versand.')
+    if (action === 'change' && data.get('op') === 'withdraw')
+      return receipt(
+        'Einladung zurückgezogen',
+        'Die Einladung ist ungültig. Die Angaben bleiben als Entwurf erhalten.',
+      )
     if (action === 'change')
-      return receipt('Eintrag aktualisiert', 'Den aktuellen Stand findest du in der Übersicht.')
+      return receipt(
+        'Eintrag aktualisiert',
+        'Den aktuellen Stand findest du unter „Einladungen verwalten“.',
+      )
   }
   switch (action) {
     case 'erase':

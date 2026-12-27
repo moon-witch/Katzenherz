@@ -2,7 +2,7 @@
   import HistoryLinks from './HistoryLinks.svelte'
   import { directCopy } from '$lib/direct'
   import { minimum } from '$lib/contribution'
-  import { money, offerMoney } from '$lib/giving'
+  import { money } from '$lib/giving'
   import { routePrefix } from '$lib/routePrefix'
   import type { Locale } from '$lib/i18n'
   import type { memberRecord } from '$lib/server/supporters/direct'
@@ -57,7 +57,7 @@
               {:else if term.available}
                 <p>{t.unchanged}</p>
                 {#if data.simulation}<a href={base + '/patenschaft/' + term.animal}
-                    >{t.switch} · {offerMoney(
+                    >{t.switch} · {money(
                       data.locale,
                       Math.max(minimum, term.amount),
                       data.currency,

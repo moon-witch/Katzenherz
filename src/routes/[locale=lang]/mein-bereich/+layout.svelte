@@ -25,7 +25,7 @@
   const paths = ['', '/patenschaften', '/fragen', '/konto']
   const icons = ['home', 'heart', 'chat', 'person'] as const
   let current = $derived(
-    !section || section === 'favoriten'
+    !section
       ? 0
       : ['patenschaften', 'katzen', 'medien'].includes(section)
         ? 1
@@ -75,21 +75,26 @@
   {#if !page.error}<title>{tabTitle} · KatzenHerz</title>{/if}
 </svelte:head>
 <div class="member">
-  <nav
-    class="member-tabs"
-    aria-label={messages[locale].login}
-    data-tabs="pill"
-    data-sveltekit-keepfocus
-    {@attach tabStrip}
-  >
-    {#each paths as path, i (path)}
-      <a
-        href={data.prefix + '/mein-bereich' + path}
-        aria-current={current === i ? (section === path.slice(1) ? 'page' : 'location') : undefined}
-        ><Icon name={icons[i]} size={18} />{tabs[i]}</a
-      >
-    {/each}
-  </nav>
+  {#if section !== 'favoriten'}
+    <nav
+      class="member-tabs"
+      aria-label={messages[locale].login}
+      data-tabs="pill"
+      data-sveltekit-keepfocus
+      {@attach tabStrip}
+    >
+      {#each paths as path, i (path)}
+        <a
+          href={data.prefix + '/mein-bereich' + path}
+          aria-current={current === i
+            ? section === path.slice(1)
+              ? 'page'
+              : 'location'
+            : undefined}><Icon name={icons[i]} size={18} />{tabs[i]}</a
+        >
+      {/each}
+    </nav>
+  {/if}
   <div
     data-tab-content
     {@attach (node) => {

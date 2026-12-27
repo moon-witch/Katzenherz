@@ -1,4 +1,5 @@
 <script lang="ts">
+  import FormSection from '$lib/components/common/FormSection.svelte'
   import { deserialize } from '$app/forms'
   import { invalidateAll } from '$app/navigation'
   import { fromAction } from 'svelte/attachments'
@@ -157,20 +158,28 @@
         {@render identity()}
         <button type="button" class="close" onclick={() => toggle(false)}>Schliessen ×</button>
         <h2>Entwurf · {task.name ?? 'Mitfutter-Katze'}</h2>
-        <label
-          >Nachricht<textarea name="story" rows="4" required maxlength="8000" value={task.story}
-          ></textarea></label
-        >
-        <WritingHelp
-          section="update"
-          language="de"
-          version={task.version}
-          task={task.id}
-          enabled={writing}
-        />
-        <MobileAttachments
-          draft={{ id: task.id, image: task.image, video: task.video, content: { alt: task.alt } }}
-        />
+        <FormSection title="Nachricht"
+          ><label
+            >Nachricht<textarea name="story" rows="4" required maxlength="8000" value={task.story}
+            ></textarea></label
+          >
+          <WritingHelp
+            section="update"
+            language="de"
+            version={task.version}
+            task={task.id}
+            enabled={writing}
+          />
+        </FormSection><FormSection title="Foto und Video"
+          ><MobileAttachments
+            draft={{
+              id: task.id,
+              image: task.image,
+              video: task.video,
+              content: { alt: task.alt },
+            }}
+          />
+        </FormSection>
         <p>
           Speichern setzt die Freigabe zurück. Bei Medienwechsel Bildtexte und Rechte neu prüfen.
           Übersetzungen vor Veröffentlichung abgleichen.

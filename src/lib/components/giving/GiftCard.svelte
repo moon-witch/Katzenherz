@@ -86,6 +86,7 @@
 
 <style>
   .giftcard {
+    overflow-wrap: anywhere;
     text-align: center;
     background: var(--kh-surface-gift);
     border-radius: 12px;

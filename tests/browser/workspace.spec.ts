@@ -1,3 +1,4 @@
+import { expandSections } from './journeys/sections'
 import { inspectLayout, inspectRoutes } from './journeys/responsive'
 import { test, expect, type Page, webkit } from '@playwright/test'
 import { execFileSync } from 'node:child_process'
@@ -251,6 +252,7 @@ test('workspace', async ({ page, browserName }) => {
   await expect(account).toBeFocused()
   await expectMotion(page, true)
   await expectEntry(page, 'panel')
+  await page.locator('.form-section > summary').first().click()
   await expect(page.locator('[name=displayName]')).toBeEditable()
   await page.locator('.archive-link').click()
   await expect(page).toHaveURL(/mein-bereich\/bescheinigungen$/)
@@ -505,6 +507,7 @@ test('workspace', async ({ page, browserName }) => {
     await expect(detailForm.getByRole('heading', { name: 'Profiltext' })).toBeInViewport({
       ratio: 1,
     })
+    await detailForm.locator('.form-section > summary').filter({ hasText: 'Steckbrief' }).click()
     await mobile.locator('#assistant [name=name]').fill('Testprofil')
     const card = mobile.locator('#assistant')
     await card.getByText('KI-Hilfe für Titel und Text', { exact: false }).click()
@@ -660,6 +663,10 @@ test('workspace', async ({ page, browserName }) => {
   await capture('summary')
   await panel.locator('.summary button').filter({ hasText: 'Testquelle' }).click()
   const inline = panel.locator('.inlineEditor')
+  const section = (name: string) =>
+    inline.locator('summary').filter({ hasText: new RegExp('^' + name + '$') })
+  await expect(inline.getByLabel('Öffentliche Quelle')).toBeFocused()
+  await section('Foto und Bildtexte').click()
   await expect(inline.getByRole('checkbox')).toHaveCount(0)
   const attachment = inline.locator('input[type=file]')
   await attachment.setInputFiles('static/photos/cali.webp')
@@ -709,6 +716,7 @@ test('workspace', async ({ page, browserName }) => {
   )
   await panel.getByRole('button', { name: /Luna · Patras/ }).click()
   const story = 'Luna geniesst heute die Sonne auf der Terrasse.'
+  await section('Inhalt').click()
   await expect(inline.getByLabel('Empfänger')).toHaveValue('shared')
   await expect(inline.getByText('Alternativtext', { exact: true })).toHaveCount(0)
   await inline.getByLabel('Deutscher Text').fill(story)
@@ -717,6 +725,7 @@ test('workspace', async ({ page, browserName }) => {
   await panel.locator('.chip').filter({ hasText: 'Instagram prüfen' }).click()
   await panel.getByText('Bei dieser Aufgabe bleiben').click()
   await expect(panel.locator('[name=story]')).toHaveValue(story)
+  await expandSections(page)
   await panel.locator('[name=photo]').setInputFiles('static/photos/cali.webp')
   await panel.locator('[name=alt]').fill('Testbild einer Katze im Garten')
   await panel.locator('[name=rights]').check()
@@ -983,6 +992,7 @@ test('workspace', async ({ page, browserName }) => {
   await ask.fill('Update für Luna')
   await ask.press('Enter')
   await panel.getByRole('button', { name: /Luna · Athen.*Keine aktiven Paten/ }).click()
+  await section('Inhalt').click()
   await expect(inline.getByLabel('Empfänger')).toHaveValue('shared')
   await expect(inline.getByLabel('Empfänger').locator('option')).toHaveCount(1)
   await expect(panel.locator('.intro').first()).toContainText('keine E-Mail')
@@ -1036,9 +1046,16 @@ test('workspace', async ({ page, browserName }) => {
   await expect(panel.locator('.note').last()).toContainText('Du hast Nino')
   if (process.env.KH_BUBBLE_CAPTURE)
     await panel.screenshot({ path: '.local/profileWidget.png', animations: 'disabled' })
+  await expect(inline.locator('.form-section[open]')).toHaveCount(0)
+  await section('Inhalt').click()
   await inline
     .getByLabel('Geschichte auf Deutsch')
     .fill('Synthetisches Testprofil 4. Am Abend schläft Nino im Hof.')
+  await section('Inhalt').click()
+  await expect(inline.getByLabel('Geschichte auf Deutsch')).toBeHidden()
+  await section('Inhalt').click()
+  await expect(inline.getByLabel('Geschichte auf Deutsch')).toHaveValue(/Am Abend schläft Nino/)
+  await section('Profil').click()
   const choose = (label: string) => inline.getByRole('button', { name: label, exact: true })
   for (const [label, value] of [
     ['Persönlichkeit', 'Testneugierig'],
@@ -1063,6 +1080,8 @@ test('workspace', async ({ page, browserName }) => {
   await choose('Patras').click()
   await expect(panel.locator('.sync')).toHaveText('Chat gespeichert')
   await page.reload()
+  await section('Inhalt').click()
+  await section('Profil').click()
   for (const [label, value] of [
     ['Persönlichkeit', 'Testneugierig'],
     ['Standort', 'Testinsel'],
@@ -1075,8 +1094,10 @@ test('workspace', async ({ page, browserName }) => {
   await choose('Persönlichkeit').click()
   await choose('Neugierig').click()
   await inline.getByLabel('Sprache der Fassung').selectOption('en')
+  await section('Inhalt').click()
   await inline.getByLabel('Geschichte').fill('Nino sleeps in the courtyard.')
   await inline.getByLabel('Sprache der Fassung').selectOption('de')
+  await section('Inhalt').click()
   await expect(choose('Persönlichkeit')).toContainText('Neugierig')
   await expect(panel.locator('.inlineEditor').getByLabel('Geschichte auf Deutsch')).toBeVisible()
   await expect(panel.getByText('Aktuellen Wortlaut an OpenAI mitsenden')).toHaveCount(0)
@@ -1119,6 +1140,7 @@ test('workspace', async ({ page, browserName }) => {
   await expect(panel.locator('[name=story]')).toHaveValue(combined)
   await expect(panel.locator('.summary')).toContainText('Nino liebt Fisch.')
   await panel.locator('.summary button').filter({ hasText: 'Nino liebt Fisch.' }).click()
+  await section('Foto und Bildtexte').click()
   await inline.locator('input[type=file]').first().setInputFiles('static/photos/cali.webp')
   await inline.getByLabel('Alternativtext', { exact: true }).fill('Testbild einer Katze')
   await inline.getByLabel('Ich darf die ausgewählten Fotos oder Videos verwenden.').check()

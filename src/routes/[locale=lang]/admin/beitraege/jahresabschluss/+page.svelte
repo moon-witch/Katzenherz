@@ -17,7 +17,7 @@
     {data.summary.total} Einträge · {data.summary.review} gesondert prüfen · {data.summary
       .crossYear} mit Rückzahlung über den Jahreswechsel
   </p>{/if}
-<form method="get">
+<form class="workflow-actions" method="get">
   <label
     >Zahlungsjahr (Zürich) <input
       name="year"

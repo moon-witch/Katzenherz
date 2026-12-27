@@ -38,6 +38,7 @@ export function sectionClick(event: MouseEvent) {
 }
 
 export function sectionNavigation({ to, type }: OnNavigate) {
+  cancelScroll?.()
   if (type === 'link' && to?.url.hash && !to.url.hash.startsWith('#cat-')) sectionScroll()
   else delete document.documentElement.dataset.sectionScroll
 }
@@ -59,15 +60,23 @@ export function resultsNavigation({ type, from, to }: OnNavigate) {
     return
   disableScrollHandling()
   const y = scrollY
+  const duration = Math.min(340, 160 + Math.sqrt(y) * 4)
+  return animateScroll(duration, (progress) => y * (1 - progress) ** 3)
+}
+
+let cancelScroll: (() => void) | undefined
+function animateScroll(duration: number, position: (progress: number) => number) {
+  cancelScroll?.()
   let previous = performance.now()
   let elapsed = 0
-  const duration = Math.min(340, 160 + Math.sqrt(y) * 4)
   return new Promise<void>((resolve) => {
+    cancelScroll = finish
     const stop = new AbortController()
     let frame = 0
     function finish() {
       cancelAnimationFrame(frame)
       stop.abort()
+      cancelScroll = undefined
       resolve()
     }
     function step(now: number) {
@@ -75,7 +84,7 @@ export function resultsNavigation({ type, from, to }: OnNavigate) {
       elapsed += Math.max(0, Math.min(50, now - previous))
       previous = now
       const progress = Math.min(1, elapsed / duration)
-      window.scrollTo({ top: y * (1 - progress) ** 3, behavior: 'instant' })
+      window.scrollTo({ top: position(progress), behavior: 'instant' })
       if (progress === 1) finish()
       else frame = requestAnimationFrame(step)
     }
@@ -112,5 +121,15 @@ export function jumpToSection(event: MouseEvent & { currentTarget: HTMLAnchorEle
     pushState(hash, page.state)
   }
   target.focus({ preventScroll: true })
-  target.scrollIntoView({ behavior: reduced() ? 'instant' : 'smooth', block: 'start' })
+  // Native smooth scrolling can traverse most of this short jump in a few frames.
+  const start = scrollY
+  const root = document.documentElement
+  const padding = parseFloat(getComputedStyle(root).scrollPaddingTop) || 0
+  const margin = parseFloat(getComputedStyle(target).scrollMarginTop) || 0
+  const distance = target.getBoundingClientRect().top - padding - margin
+  if (reduced() || Math.abs(distance) < 2) {
+    target.scrollIntoView({ behavior: 'instant', block: 'start' })
+    return
+  }
+  void animateScroll(640, (t) => start + distance * t * t * (3 - 2 * t))
 }

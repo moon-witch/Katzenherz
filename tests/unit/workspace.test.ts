@@ -84,5 +84,15 @@ test('existing donor invitations stay inside the protected editor workflow', () 
   ]) {
     expect(classify(phrase)).toBe('migration')
   }
+  for (const phrase of [
+    'Einladungen verwalten',
+    'Einladung zurückziehen',
+    'Spender erneut einladen',
+    'Status der Einladung',
+  ]) {
+    expect(classify(phrase)).toBe('invitations')
+  }
+  expect(tasks.invitations.model).toBe('none')
+  expect(tasks.invitations.path).not.toBe(tasks.migration.path)
   expect(tasks.migration.model).toBe('none')
 })

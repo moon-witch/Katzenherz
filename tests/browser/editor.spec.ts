@@ -1,3 +1,4 @@
+import { expandSections } from './journeys/sections'
 import { inspectLayout } from './journeys/responsive'
 import { test, expect, type Page, type TestInfo } from '@playwright/test'
 import { execFileSync } from 'node:child_process'
@@ -474,6 +475,14 @@ test('W1 D2 V4 D8 D3 D7 S1 S3 profile → favourite → sponsorship → private 
   await expect(page.getByText('Neue Katze anlegen →')).toBeVisible()
   await capture('animals')
   await page.getByText('Neue Katze anlegen →').click()
+  const profileSections = page.locator('.edit-sections .form-section')
+  await expect(profileSections).toHaveCount(5)
+  await expect(page.locator('.edit-sections .form-section[open]')).toHaveCount(0)
+  await page.getByRole('button', { name: 'Entwurf speichern und prüfen', exact: true }).click()
+  await expect(page.getByRole('button', { name: 'Standort', exact: true })).toBeFocused()
+  await expect(page.getByText('Bitte wähle einen Standort.')).toBeVisible()
+  await expect(page.locator('.edit-sections .form-section[open]')).toHaveCount(1)
+  await expandSections(page)
   await page.locator('[name=name]').fill('Elio')
   await page.getByRole('button', { name: 'Standort', exact: true }).click()
   await page.getByRole('button', { name: 'Patras', exact: true }).click()
@@ -571,6 +580,7 @@ test('W1 D2 V4 D8 D3 D7 S1 S3 profile → favourite → sponsorship → private 
   const stale = await page.context().newPage()
   await preferDetailedFields(stale)
   await openTask(stale, edit)
+  await expandSections(stale)
   await stale.locator('[name=story]').fill('Elio spielt am Fenster.')
   await stale.locator('.taskcard .versions summary').filter({ hasText: 'English' }).click()
   await stale.locator('[name=en-story]').fill('Elio plays by the window.')
@@ -702,6 +712,7 @@ test('W1 D2 V4 D8 D3 D7 S1 S3 profile → favourite → sponsorship → private 
   const edits = [edit]
   for (const [rank, name] of ['Milo', 'Nora'].entries()) {
     await page.goto('/de/admin/katzen/neu')
+    await expandSections(page)
     await page.locator('[name=name]').fill(name)
     await page.getByRole('button', { name: 'Standort', exact: true }).click()
     await page.getByRole('button', { name: 'Athen', exact: true }).click()
@@ -759,6 +770,7 @@ test('W1 D2 V4 D8 D3 D7 S1 S3 profile → favourite → sponsorship → private 
     farewell(page, other, visitor, animal, capture))
   for (const path of edits.slice(1)) {
     await openTask(page, path)
+    await expandSections(page)
     await page.locator('[name=listed]').evaluate((el) => {
       const label = el.closest('label')!
       label.lastChild!.textContent = 'Profil anzeigen'
@@ -849,6 +861,7 @@ async function journey(
   async function publish(story: string, personal: boolean) {
     if (!personal) {
       await editor.goto('/de/admin/entwuerfe/neu?animal=' + animal)
+      await expandSections(editor)
       await editor.locator('[name=recipient]').selectOption({ label: 'Nur für ' + email })
       await editor.locator('[name=story]').fill('Zweiter Entwurf zum selben Tier')
       await expect(editor.locator('[name=rights]')).toBeHidden()
@@ -856,6 +869,7 @@ async function journey(
       await expect(editor.locator('.taskcard')).toHaveAttribute('data-path', /step=review/)
     }
     await editor.goto('/de/admin/entwuerfe/neu?animal=' + animal)
+    await expandSections(editor)
     if (personal)
       await editor.locator('[name=recipient]').selectOption({ label: 'Nur für ' + email })
     await editor.locator('[name=story]').fill(story)
@@ -939,6 +953,7 @@ async function journey(
       await expect(editor.getByText(note)).toBeVisible()
       await editor.getByRole('button', { name: 'Text, Foto oder Video bearbeiten' }).click()
       const dialog = editor.getByRole('region', { name: 'Entwurf bearbeiten' })
+      await dialog.locator('.form-section > summary').filter({ hasText: 'Nachricht' }).click()
       await dialog.getByText('KI-Hilfe für die Nachricht', { exact: false }).click()
       await dialog.getByLabel('Notizen für OpenAI').fill('Tierschutz')
       await dialog.getByText('Notizen an OpenAI senden').click()
@@ -1176,6 +1191,7 @@ async function farewell(
   const memorial = '/de/erinnerung/' + animal
   const headers = { Origin: new URL(editor.url()).origin, Accept: 'text/html' }
   await sponsor.goto('/de/schenken')
+  await expandSections(sponsor)
   await sponsor.locator('[name=animal]').selectOption(animal)
   await sponsor.locator('[name=sender]').fill('Test')
   await sponsor.locator('[name=recipient]').fill('Lea')
@@ -1310,6 +1326,7 @@ async function farewell(
   const image = '/api/gedenken/' + animal
   expect((await visitor.request.get(image + '?preview=1')).status()).toBe(404)
   expect((await sponsor.request.get(draft)).status()).toBe(403)
+  await expandSections(editor)
   await editor
     .locator('[name=story]')
     .fill('Sein Lieblingsplatz am Fenster bleibt uns in Erinnerung.')
@@ -1505,6 +1522,7 @@ async function videoJourney(
   await editor.goto('/de/admin/entwuerfe/neu?animal=' + animal)
   for (const personal of [false, true]) {
     if (personal) await editor.goto('/de/admin/entwuerfe/neu?animal=' + animal)
+    await expandSections(editor)
     const field = editor.locator('[name=story]')
     await field.fill('Entwurf')
     await editor.setViewportSize({ width: 320, height: 350 })
@@ -1544,6 +1562,7 @@ async function videoJourney(
       await expect(editor.getByText(/konnte nicht verarbeitet/)).toBeVisible()
       await editor.getByText('Bearbeiten', { exact: true }).click()
     }
+    await expandSections(editor)
     await upload(buffer)
     await expect(editor.getByText('Zur Vorschau', { exact: true })).toBeEnabled()
     const post = (await current(editor)).split('?')[0].split('/').pop()!
@@ -1687,6 +1706,7 @@ async function storyJourney(
   await editor.goto('/de/admin')
   await openTask(editor, '/de/admin/inhalte')
   await editor.getByText('Neue Geschichte →').click()
+  await expandSections(editor)
   await editor.locator('[name=campaign]').selectOption({ label: 'Warme Plätze für kalte Nächte' })
   const title = 'Ein Winter in Chania'
   const entry = await editor.locator('[name=entry]').inputValue()
@@ -1730,6 +1750,7 @@ async function storyJourney(
   for (const suffix of ['', '?preview=1'])
     expect((await visitor.request.get('/api/stories/' + stale.version + suffix)).status()).toBe(404)
   await editor.getByText('Bearbeiten', { exact: true }).click()
+  await expandSections(editor)
   await editor.locator('[name=story]').fill('Unser Team besucht die Kolonie.')
   await expect(editor.locator('[name=rights]')).toBeHidden()
   await editor.getByText('Entwurf speichern und prüfen').click()
@@ -1763,6 +1784,7 @@ async function storyJourney(
   await capture('campaign')
   await expect(payer).toHaveURL(new RegExp(story + '$'))
   await openTask(editor, path)
+  await expandSections(editor)
   await editor.locator('[name=story]').fill('Unveröffentlichte Änderung')
   await editor.locator('[name=source]').fill('Feldbericht')
   await expect(editor.locator('[name=rights]')).toBeHidden()
@@ -1820,6 +1842,7 @@ async function storyJourney(
   await openTask(editor, '/de/admin/verlauf?revision=' + ready.version)
   await editor.getByText('Als Entwurf öffnen →').click()
   await expect(editor.locator('.taskcard')).toHaveAttribute('data-path', new RegExp(path + '$'))
+  await expandSections(editor)
   await expect(editor.locator('[name=story]')).toHaveValue('Unser Team besucht die Kolonie.')
   await visitor.reload()
   await expect(visitor.getByText('Unveröffentlichte Änderung')).toBeVisible()
@@ -1870,6 +1893,7 @@ async function campaignJourney(
     alt: 'Häuser',
     rights: 'yes',
   }
+  await expandSections(editor)
   await expect(editor.locator('[name=rights]')).toBeHidden()
   const textOnly = crypto.randomUUID()
   const noPhoto = await post(editor, '/de/admin/aktionen/neu?/save', {
@@ -1942,6 +1966,7 @@ async function campaignJourney(
     404,
   )
   await openTask(editor, path)
+  await expandSections(editor)
   await editor.locator('[name=source]').fill(terms.source)
   await editor.locator('[name=title]').fill('Schlafhäuser in Chania')
   await editor.locator('[name=featured]').check()
@@ -1985,6 +2010,7 @@ async function campaignJourney(
   }
   const previous = await donate('TWINT')
   await openTask(editor, path)
+  await expandSections(editor)
   await editor.locator('[name=target]').fill('3100,25')
   await editor.locator('[name=purpose]').fill('Schlafhäuser für Katzen in Chania')
   await save()
@@ -2155,6 +2181,7 @@ async function restoreJourney(
     return editor.locator('[name=approval]').inputValue()
   }
   await openTask(editor, edit)
+  await expandSections(editor)
   const revision = await editor.locator('[name=base]').inputValue()
   await editor.locator('[name=story]').fill('Milo spielt im Garten.')
   const approval = await save()
@@ -2181,6 +2208,7 @@ async function restoreJourney(
   await editor.getByText('Als Entwurf öffnen →').click()
   await expect(editor.locator('.taskcard')).toHaveAttribute('data-path', edit)
   expect((await post(editor, restore, fields)).status()).toBe(409)
+  await expandSections(editor)
   await expect(editor.locator('[name=story]')).toHaveValue('Milo liebt die Sonne.')
   await expect(editor.locator('[name=rights]')).not.toBeChecked()
   const version = await editor.locator('[name=version]').inputValue()

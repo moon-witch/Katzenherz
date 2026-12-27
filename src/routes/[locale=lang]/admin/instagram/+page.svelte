@@ -135,17 +135,17 @@
                   '.'
                 : 'Kein eindeutiger Name.'} Bitte vergleiche das Foto mit dem Profil.
           </p>
-          {#if cat}<div class="candidate">
-              {#if cat.photo}<img
-                  src={mediaURL(cat.photo, false, 480)}
-                  alt={'Profil ' + cat.name}
-                />{:else}<Icon name="paw" />{/if}
-              <div>
-                <strong>{cat.name}<IdHint value={cat.id} label="Katze" /></strong><small
-                  >{cat.location}</small
-                >
-              </div>
-            </div>{/if}
+          {#if cat}{#key cat.id}<div class="candidate workflow-enter">
+                {#if cat.photo}<img
+                    src={mediaURL(cat.photo, false, 480)}
+                    alt={'Profil ' + cat.name}
+                  />{:else}<Icon name="paw" />{/if}
+                <div>
+                  <strong>{cat.name}<IdHint value={cat.id} label="Katze" /></strong><small
+                    >{cat.location}</small
+                  >
+                </div>
+              </div>{/key}{/if}
           {#if post.media.length > 1}<label
               >Bild auswählen<select
                 name="position"

@@ -4,7 +4,7 @@
   import { priceText } from '$lib/giving'
   import SponsorSteps from '$lib/components/giving/SponsorSteps.svelte'
   import { directCopy } from '$lib/direct'
-  import { giving, price, offerMoney } from '$lib/giving'
+  import { giving, price, money } from '$lib/giving'
   import { giftPrice } from '$lib/donations/gifts'
   import { confirmAction } from '$lib/navigation/confirmAction'
   import { journey } from '$lib/journey'
@@ -125,9 +125,7 @@
     {#if cat && !cat.photo}<strong>{name} · {cat.location}</strong>{/if}
     {#if data.intent === 'sponsor'}<p>
         {data.monthly
-          ? offerMoney(data.locale, data.monthly, data.currency) +
-            ' ' +
-            directCopy(data.locale).month
+          ? money(data.locale, data.monthly, data.currency) + ' ' + directCopy(data.locale).month
           : priceText(gallery[data.locale].monthly, data.currency)}. {copy.updates}
         {j.free}
       </p>{:else if data.intent === 'gift'}<p>

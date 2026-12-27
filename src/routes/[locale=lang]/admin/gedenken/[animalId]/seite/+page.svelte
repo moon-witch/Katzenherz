@@ -1,4 +1,5 @@
 <script lang="ts">
+  import FormSection from '$lib/components/common/FormSection.svelte'
   import MediaRights from '$lib/components/editorial/MediaRights.svelte'
   import EditorialReview from '$lib/components/editorial/EditorialReview.svelte'
   import { page } from '$app/state'
@@ -45,31 +46,32 @@
   {#if data.step === 'edit'}
     <form class="paper" method="POST" action="?/save">
       <input type="hidden" name="version" value={d?.version ?? ''} />
-      <label
-        >Öffentlicher Gedenktext · de<textarea
-          required
-          name="story"
-          rows="6"
-          maxlength="8000"
-          value={p?.story ?? ''}
-        ></textarea></label
-      >
-      <p>Keine privaten Beiträge, Namen von Paten oder Gesprächsnotizen übernehmen.</p>
-      {#if data.cat.asset}
-        <img src={'/api/gedenken/' + data.id + '?preview=1'} alt={data.cat.alt ?? ''} />
-        <label class="choice"
-          ><input name="photo" type="checkbox" checked={!!d?.photo} />Profilfoto für die Gedenkseite
-          übernehmen</label
+      <FormSection title="Gedenktext"
+        ><label
+          >Öffentlicher Gedenktext · de<textarea
+            required
+            name="story"
+            rows="6"
+            maxlength="8000"
+            value={p?.story ?? ''}
+          ></textarea></label
         >
-        <label
-          >Alternativtext<input
-            name="alt"
-            maxlength="300"
-            value={p?.alt ?? data.cat.alt ?? ''}
-          /></label
-        >
-        <MediaRights mandatory memorial confirmed={!!d?.photo && !!p?.rights} />
-      {/if}
+        <p>Keine privaten Beiträge, Namen von Paten oder Gesprächsnotizen übernehmen.</p>
+      </FormSection>{#if data.cat.asset}<FormSection title="Foto und Freigabe">
+          <img src={'/api/gedenken/' + data.id + '?preview=1'} alt={data.cat.alt ?? ''} />
+          <label class="choice"
+            ><input name="photo" type="checkbox" checked={!!d?.photo} />Profilfoto für die
+            Gedenkseite übernehmen</label
+          >
+          <label
+            >Alternativtext<input
+              name="alt"
+              maxlength="300"
+              value={p?.alt ?? data.cat.alt ?? ''}
+            /></label
+          >
+          <MediaRights mandatory memorial confirmed={!!d?.photo && !!p?.rights} />
+        </FormSection>{/if}
       <FieldTranslations
         >{#snippet fields(lang)}
           <label

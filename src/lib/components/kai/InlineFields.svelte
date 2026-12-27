@@ -1,4 +1,6 @@
 <script lang="ts">
+  import FormSection from '$lib/components/common/FormSection.svelte'
+
   import PhotoOrder from '$lib/components/editorial/PhotoOrder.svelte'
   import ProfilePicker from '$lib/components/editorial/ProfilePicker.svelte'
   import { fieldHelp, assign, label, valueOf, type Entry } from '$lib/kai/guide'
@@ -99,14 +101,26 @@
       .filter((f) => !targeted.length || targeted.includes(f.name.replace(/^(de-CH|en|el)-/, '')))
       .sort((a, b) => priority(a) - priority(b)),
   )
+  const secondary = (f: Entry) =>
+    /^(extra|description|remove)\d+$/.test(f.name.replace(/^(en|el|de-CH)-/, ''))
   const groups = $derived(
     groupNames.map((heading, n) => ({
       heading,
       members: visible.filter((f) => !secondary(f) && group(f) === n),
     })),
   )
-  const secondary = (f: Entry) =>
-    /^(extra|description|remove)\d+$/.test(f.name.replace(/^(en|el|de-CH)-/, ''))
+  const collapsible = $derived(
+    groups.filter((g) => g.members.length).length + Number(visible.some(secondary)) > 1,
+  )
+  let editor: HTMLElement
+  export function revealField(field: Entry) {
+    const control = editor.querySelector<HTMLElement>(`[data-entry="${CSS.escape(field.name)}"]`)
+    const group = control?.closest('details')
+    if (group) group.open = true
+    const input = control?.querySelector<HTMLElement>('input, textarea, select, button')
+    input?.focus({ preventScroll: true })
+    input?.scrollIntoView({ block: 'nearest' })
+  }
   function source(f: Entry) {
     const key = f.name.replace(/^(de-CH|en|el)-/, '')
     return key.startsWith('field')
@@ -129,7 +143,12 @@
   }
 </script>
 
-<section class="inlineEditor kaiWidget" aria-label="Angaben bearbeiten" {@attach revealTab}>
+<section
+  bind:this={editor}
+  class="inlineEditor kaiWidget"
+  aria-label="Angaben bearbeiten"
+  {@attach revealTab}
+>
   <strong
     >{fields.some((f) => f.name === 'recipient')
       ? 'Update für Paten'
@@ -145,8 +164,10 @@
     <fieldset disabled={busy} {@attach revealTab}>
       {#snippet control(f: Entry)}
         {#if targeted.length}<p lang="de"><b>Original</b> · {source(f)}</p>{/if}
-        {#if f.hasAttribute('data-choice')}<ProfilePicker field={f} />
-        {:else}<label class={{ check: f.type === 'checkbox' }}>
+        {#if f.hasAttribute('data-choice')}<div data-entry={f.name}>
+            <ProfilePicker field={f} />
+          </div>
+        {:else}<label data-entry={f.name} class={{ check: f.type === 'checkbox' }}>
             {#if f instanceof HTMLInputElement && f.type === 'checkbox'}
               <input
                 {...accessible(f)}
@@ -208,22 +229,27 @@
             {/if}
           </label>{/if}
       {/snippet}
+      {#snippet contents(members: Entry[])}
+        <section class="fields">
+          {#each members.filter((f) => f.name === 'photo' && (addPhoto || f.hasAttribute('data-cover'))) as cover (cover.name)}
+            {#if cover.form}<PhotoOrder form={cover.form} {busy} />{/if}
+          {/each}
+          {#each members as field (field.name)}{@render control(field)}{/each}
+        </section>
+      {/snippet}
       {#each groups as { heading, members } (heading)}
         {#if members.length}
-          <section class="group">
-            <h4>{heading}</h4>
-            {#each members.filter((f) => f.name === 'photo' && (addPhoto || f.hasAttribute('data-cover'))) as cover (cover.name)}
-              {#if cover.form}<PhotoOrder form={cover.form} {busy} />{/if}
-            {/each}
-            {#each members as field (field.name)}{@render control(field)}{/each}
-          </section>
+          {#if collapsible}
+            <FormSection title={heading}>{@render contents(members)}</FormSection>
+          {:else}
+            {@render contents(members)}
+          {/if}
         {/if}
       {/each}
       {#if visible.some(secondary)}
-        <details>
-          <summary>Weitere Fotos und Bildtexte</summary>
-          {#each visible.filter(secondary) as field (field.name)}{@render control(field)}{/each}
-        </details>
+        <FormSection title="Weitere Fotos und Bildtexte"
+          >{@render contents(visible.filter(secondary))}</FormSection
+        >
       {/if}
       {#if targeted.length}
         {#each fields.filter((f) => f.name === 'rights' && show(f) && f instanceof HTMLInputElement) as right (right.name)}
@@ -243,16 +269,6 @@
 </section>
 
 <style>
-  .group {
-    gap: 9px;
-  }
-  h4 {
-    margin: 0;
-    font: 800 15px/1.35 var(--kh-family-body, sans-serif);
-    color: var(--kh-palette-fern);
-    border-bottom: 1px solid var(--kh-border-divider);
-    padding-bottom: 5px;
-  }
   .help {
     display: block;
     font: 500 13px/1.4 var(--kh-family-body, sans-serif);
@@ -268,14 +284,6 @@
     padding-block: 8px;
     line-height: 1.4;
   }
-  summary {
-    cursor: pointer;
-    font-weight: 750;
-    padding: 10px 0;
-  }
-  details label {
-    margin: 12px 0;
-  }
   section {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
@@ -287,7 +295,7 @@
     border: 0;
     display: grid;
     min-width: 0;
-    gap: 14px;
+    gap: 8px;
     grid-template-columns: minmax(0, 1fr);
   }
   label {

@@ -661,10 +661,17 @@
       order: 4;
     }
     .topics {
-      padding: 5px 3px;
+      flex-wrap: wrap;
+      padding: 0;
+      gap: 4px;
     }
     .topics a {
-      padding: 8px 12px;
+      display: inline-flex;
+      align-items: center;
+      min-height: 44px;
+      padding: 6px 10px;
+      white-space: normal;
+      overflow-wrap: anywhere;
     }
     .words {
       padding: 16px 8px 10px;

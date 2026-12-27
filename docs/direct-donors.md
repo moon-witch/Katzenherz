@@ -2,14 +2,21 @@
 
 ## Für Pascale
 
-1. Öffne **Kai → Spenden & Zahlungen → Bestehende Spender einladen** oder wähle den gleichnamigen Link unter **Beiträge**. Suche zuerst nach der E-Mail-Adresse, damit du niemanden doppelt erfasst.
-2. Wähle **Person erfassen**. Trage Name, persönliche E-Mail-Adresse und Sprache ein. Telefon und Postadresse sind freiwillig. Nutze das geschützte Formular für persönliche Daten und lass Bankdaten weg.
-3. Erfasse jede Patenschaft mit Katze, Ort, Monatsbetrag in CHF und Beginn. Vergleiche bei gleichen Namen auch die letzten Zeichen der Profil-ID. Lass das Enddatum offen, solange die Patenschaft weiterläuft.
-4. Erfasse frühere Spenden einzeln mit Datum und Betrag. Die Person sieht später auch den eingetragenen Zweck. Der Monatsbetrag einer Patenschaft erzeugt keine rückwirkenden Zahlungen.
-5. Wähle **Entwurf speichern und prüfen**. Prüfe vor allem die Adresse und die Zuordnung der Katzen. Du kannst einen Entwurf später über die Übersicht öffnen und ändern.
+1. Öffne **Kai → Spenden & Zahlungen → Bestehende Spender einladen** oder wähle den gleichnamigen Link unter **Beiträge**.
+2. Wähle **Hat einen Account** und suche nach Name oder E-Mail-Adresse. Prüfe die Adresse vor der Auswahl. Wähle **Braucht einen Account**, wenn du Name und persönliche E-Mail-Adresse neu erfasst. Die Person erstellt ihren Account später selbst. Prüfe die Sprache der Einladung. Telefon und Postadresse sind freiwillig. Nutze das geschützte Formular für persönliche Daten und lass Bankdaten weg.
+3. Erfasse über **+ Patenschaft** jede Patenschaft mit Katze, Ort, Monatsbetrag in CHF und Beginn. Vergleiche bei gleichen Namen auch die letzten Zeichen der Profil-ID. Lass das Enddatum offen, solange die Patenschaft weiterläuft.
+4. Erfasse über **+ Spende** frühere Spenden einzeln mit Datum und Betrag. Die Person sieht später auch den eingetragenen Zweck. Der Monatsbetrag einer Patenschaft erzeugt keine rückwirkenden Zahlungen.
+5. Wähle **Entwurf speichern und prüfen**. Prüfe vor allem die Adresse und die Zuordnung der Katzen. Du kannst einen Entwurf später über **Einladungen verwalten** öffnen und ändern.
 6. Lies die Vorschau, bestätige die Angaben und wähle **Einladung senden**. **Eingeladen** bedeutet, dass der Mailserver die Nachricht angenommen hat. **Verbunden** bedeutet, dass die Person die Verknüpfung bestätigt hat.
 
-Einladungen gelten 14 Tage. Du kannst sie zurückziehen, korrigieren oder erneut senden. Eine bereits zugestellte E-Mail bleibt im Postfach. Der Zugang hängt von der aktuellen Freigabe und der bestätigten E-Mail-Adresse ab. Bei einem Versandfehler prüfe zuerst die Adresse. Pro Adresse sind drei Versandversuche pro Stunde möglich.
+## Einladungen verwalten
+
+1. Öffne **Kai → Spenden & Zahlungen → Einladungen verwalten**. Suche nach Name oder E-Mail und wähle für aktive Einladungen den Status **Eingeladen**. Öffne den passenden Eintrag.
+2. Prüfe Adresse, Versanddatum und Unterstützung. Zum erneuten Versand bestätigst du die Angaben und wählst **Einladung erneut senden**. Die Person hat wieder 14 Tage Zeit.
+3. Um den Zugang vor der Verknüpfung zu sperren, öffne **Einladung zurückziehen** und bestätige den Schritt. Die Einladung wird ungültig. Die Angaben bleiben als Entwurf erhalten.
+4. Bei **Versand prüfen** klärst du zuerst, ob der Mailserver die E-Mail angenommen hat. Bei **Verbunden** ist die Einladung abgeschlossen.
+
+Einladungen gelten 14 Tage. Eine bereits zugestellte E-Mail bleibt im Postfach. Der Zugang hängt von der aktuellen Freigabe und der bestätigten E-Mail-Adresse ab. Bei einem Versandfehler prüfe zuerst die Adresse. Pro Adresse sind drei Versandversuche pro Stunde möglich.
 
 ## Für die eingeladene Person
 

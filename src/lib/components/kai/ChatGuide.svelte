@@ -20,7 +20,7 @@
   import ChatLine from './ChatLine.svelte'
   import { fieldLanguage } from '$lib/editorial/editorial'
   import StoryChanges from '$lib/components/editorial/StoryChanges.svelte'
-  import { onDestroy, onMount, untrack } from 'svelte'
+  import { onDestroy, onMount, tick, untrack } from 'svelte'
   import type { Progress } from '$lib/kai/chatRecord'
   import Thinking from './Thinking.svelte'
   import { enter, contextOf, followChat, type Message } from '$lib/kai/chat'
@@ -147,9 +147,6 @@
     return steps(fields, kind, hasPhoto)
   })
   let aiHere = $derived(ai && kind !== 'clarify')
-  export function usesAI() {
-    return aiHere
-  }
   let editLanguage = $state(untrack(() => resume?.language ?? language))
   let previous = $state(false)
   const story = field('story')
@@ -514,6 +511,13 @@
       dirty()
     }
   }
+  let editor = $state<InlineFields>()
+  async function editField(item: Entry) {
+    editLanguage = fieldLanguage(item.name)
+    list = true
+    await tick()
+    editor?.revealField(item)
+  }
   function save() {
     if (waiting || busy || !navigator.onLine) {
       problem = 'Zum Speichern brauchst du eine Verbindung.'
@@ -522,7 +526,7 @@
     const missing = fields.find((f) => !f.checkValidity())
     if (missing) {
       if (list) {
-        editLanguage = fieldLanguage(missing.name)
+        void editField(missing)
       } else select(missing)
       problem = label(missing) + ' · ' + missing.validationMessage
       return
@@ -649,7 +653,7 @@
             : path.startsWith('/posteingang')
               ? 'Deine Antwort bleibt privat. Prüfe vor dem Senden den Empfänger.'
               : kind === 'clarify'
-                ? 'Ich begleite dich Schritt für Schritt. Diese Aufgabe bleibt ohne KI.'
+                ? 'Ich begleite dich Schritt für Schritt.'
                 : 'Erst Vorschau, dann deine Freigabe.'}
       </p>
     </div>
@@ -820,6 +824,7 @@
         </details>
       {/if}
       <InlineFields
+        bind:this={editor}
         addPhoto={supportsGallery
           ? () => {
               gallery = true
@@ -852,11 +857,7 @@
           {/if}
         </div>
         {#each choices.filter((item) => item.type !== 'file' || valueOf(item)) as item (item.name)}
-          <button
-            onclick={() => {
-              editLanguage = fieldLanguage(item.name)
-              list = true
-            }}
+          <button onclick={() => editField(item)}
             ><span
               ><b>{label(item)}</b><span data-copy={item.name}
                 >{valueOf(item) || 'Ohne Angabe'}</span
@@ -911,7 +912,6 @@
         >
       </form>
     {/if}
-    {#if !aiHere}<small>Manuelle Eingabe · ohne KI</small>{/if}
     <button class="plain" disabled={waiting} onclick={details}>Felder im Detail</button>
   </div>
 </div>
@@ -1090,7 +1090,11 @@
     color: var(--kh-palette-pine);
     border: 1px solid var(--kh-border-divider);
     box-shadow: none;
-    padding: 9px 13px;
+    min-height: 44px;
+    max-width: calc(100% - 4px);
+    line-height: 1.35;
+    overflow-wrap: anywhere;
+    padding: 8px 13px;
     width: auto;
     margin: 4px 2px;
   }

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import FormSection from '$lib/components/common/FormSection.svelte'
   import MediaRights from '$lib/components/editorial/MediaRights.svelte'
   import { assistantName } from '$lib/kai/workspace'
   import StoryDetails from './StoryDetails.svelte'
@@ -45,9 +46,8 @@
     <form method="POST" action="?/save" enctype="multipart/form-data">
       <input name="entry" type="hidden" value={data.entry} />
       <input name="version" type="hidden" value={d?.version ?? ''} />
-      <div class="split">
-        <section class="paper">
-          <h2>Beitrag</h2>
+      <div class="paper edit-sections">
+        <FormSection title="Beitrag">
           <label
             >Aktionsbericht<small
               >Verknüpft die Geschichte mit einer Spendenaktion und zeigt sie dort als Bericht.
@@ -75,7 +75,7 @@
             version={d?.version ?? ''}
             enabled={data.canSuggest}
           />
-          <h2>Herkunft</h2>
+        </FormSection><FormSection title="Herkunft">
           <label>Ort<input name="location" required value={p?.location ?? ''} /></label>
           <label
             >Öffentlicher Autorenname<input name="byline" required value={p?.byline ?? ''} /></label
@@ -87,9 +87,7 @@
               value={p?.source ?? ''}
             /></label
           >
-        </section>
-        <section class="paper">
-          <h2>Foto</h2>
+        </FormSection><FormSection title="Foto">
           {#if d?.image}<img
               src={'/api/stories/' + d.version + '?preview=1'}
               alt={p?.alt ?? ''}
@@ -106,37 +104,36 @@
           <label>Alternativtext<input name="alt" value={p?.alt ?? ''} /></label>
           <label>Bildunterschrift<input name="caption" value={p?.caption ?? ''} /></label>
           <MediaRights mandatory photo={!!d?.image} confirmed={!d?.importedPhoto} />
-          <FieldTranslations
-            >{#snippet fields(lang)}
-              <label
-                >Titel<input
-                  name={lang + '-title'}
-                  value={p?.translations[lang]?.title ?? ''}
-                /></label
-              >
-              <label
-                >Geschichte<textarea
-                  name={lang + '-story'}
-                  rows="5"
-                  value={p?.translations[lang]?.story ?? ''}
-                ></textarea></label
-              >
-              <label
-                >Alternativtext<input
-                  name={lang + '-alt'}
-                  value={p?.translations[lang]?.alt ?? ''}
-                /></label
-              >
-              <label
-                >Bildunterschrift<input
-                  name={lang + '-caption'}
-                  value={p?.translations[lang]?.caption ?? ''}
-                /></label
-              >
-            {/snippet}</FieldTranslations
-          >
-          <button disabled={offline}>Entwurf speichern und prüfen</button>
-        </section>
+        </FormSection><FieldTranslations
+          >{#snippet fields(lang)}
+            <label
+              >Titel<input
+                name={lang + '-title'}
+                value={p?.translations[lang]?.title ?? ''}
+              /></label
+            >
+            <label
+              >Geschichte<textarea
+                name={lang + '-story'}
+                rows="5"
+                value={p?.translations[lang]?.story ?? ''}
+              ></textarea></label
+            >
+            <label
+              >Alternativtext<input
+                name={lang + '-alt'}
+                value={p?.translations[lang]?.alt ?? ''}
+              /></label
+            >
+            <label
+              >Bildunterschrift<input
+                name={lang + '-caption'}
+                value={p?.translations[lang]?.caption ?? ''}
+              /></label
+            >
+          {/snippet}</FieldTranslations
+        >
+        <button disabled={offline}>Entwurf speichern und prüfen</button>
       </div>
     </form>
   {:else if d && p}
@@ -177,14 +174,6 @@
 {/if}
 
 <style>
-  .split {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 24px;
-  }
-  section {
-    min-width: 0;
-    width: 100%;
-  }
   textarea {
     width: 100%;
     display: block;

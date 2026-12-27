@@ -8,7 +8,7 @@
   import { planTranslation } from '$lib/editorial/translation'
   import Thinking from './Thinking.svelte'
   import ChatLine from './ChatLine.svelte'
-  import { inputs, assign, label as fieldLabel, valueOf } from '$lib/kai/guide'
+  import { inputs, assign, label as fieldLabel, valueOf, scopeFor } from '$lib/kai/guide'
   import type { ChatRecord, Progress } from '$lib/kai/chatRecord'
   import { recover } from '$lib/kai/chatStorage'
   import DetailNav from './DetailNav.svelte'
@@ -228,7 +228,20 @@
     return region?.querySelector<HTMLFormElement>('form[action^="?/save"],form[action="?/propose"]')
   }
   export function usesAI() {
-    return assistant?.usesAI() ?? false
+    if (!card) return busy ? undefined : false
+    if (!card.data.canSuggest) return false
+    const section = card.url.pathname.slice(base.length)
+    if (section === queuePath) return true
+    if (!guide) return false
+    if (section.startsWith('/entwuerfe/')) {
+      // The recipient can change without loading a new task.
+      void inputVersion
+      return (
+        guide.querySelector<HTMLInputElement | HTMLSelectElement>('[name=recipient]')?.value ===
+        'shared'
+      )
+    }
+    return scopeFor(section) !== 'clarify' || section.endsWith('/seite')
   }
   export function canSave() {
     return !!draftForm() && !busy
@@ -961,6 +974,7 @@
     box-shadow: none;
   }
   .taskcard {
+    container-type: inline-size;
     overflow: auto;
     overscroll-behavior: contain;
     padding: 16px;
@@ -1007,11 +1021,29 @@
   .activeStep.manual {
     padding: 12px;
   }
+  .manual:has(.tools :global(select)) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+  }
+  .manual:has(.tools :global(select)) .tools {
+    display: contents;
+  }
+  .manual:has(.tools :global(select)) :is(.next, .auto, .original) {
+    grid-column: 1/-1;
+  }
+  @container (min-width: 356px) {
+    .manual:has(.tools :global(select)) {
+      grid-template-columns: auto minmax(0, 1fr);
+      align-items: center;
+    }
+  }
   .manual .backchat {
     width: auto;
     padding: 4px 0;
     text-align: left;
-    margin-bottom: 6px;
+    margin: 0;
+    font-size: 0.94rem;
   }
   .manual .backchat:focus:not(:focus-visible) {
     outline: none;
@@ -1073,7 +1105,7 @@
     border: 0;
     box-shadow: none;
   }
-  .manual .original :global(form h2),
+  .manual .original :global(form h2:not(summary > h2)),
   .manual .original :global(form legend) {
     font: 850 18px/1.35 var(--kh-family-body, sans-serif);
     letter-spacing: normal;
@@ -1133,7 +1165,7 @@
     padding: 7px;
     border-radius: 8px;
   }
-  .manual .original :global(details:not([hidden])) {
+  .manual .original :global(details:not([hidden], .form-section)) {
     position: static;
     border: 1px solid var(--kh-border-divider);
     border-radius: 14px;
@@ -1141,7 +1173,7 @@
     padding: 0 12px;
     background: white;
   }
-  .manual .original :global(details summary) {
+  .manual .original :global(details:not(.form-section) > summary) {
     display: list-item;
     font-size: 16px;
     font-weight: 800;

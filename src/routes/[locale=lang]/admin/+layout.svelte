@@ -1,4 +1,5 @@
 <script lang="ts">
+  import '$lib/motion/workspace.css'
   import { operationPath } from '$lib/kai/operations'
   import IdHint from '$lib/components/common/IdHint.svelte'
   import { liveSearch } from '$lib/navigation/liveSearch'
@@ -76,6 +77,9 @@
                   ? 'Offline-Uploads'
                   : heading,
   )
+  const inviteTitle = $derived(
+    page.data.management ? tasks.invitations.label : tasks.migration.label,
+  )
   const trail = $derived.by(() => {
     const d = page.data as {
       draft?: { content?: { title?: string } }
@@ -126,7 +130,7 @@
         case 'posteingang':
           return ['Posteingang', name]
         case 'uebernahme':
-          return ['Beiträge', 'Bestehende Spender einladen']
+          return ['Beiträge', inviteTitle]
         case 'beitraege':
           return [
             'Beiträge',
@@ -164,7 +168,7 @@
       if (segment === 'inhalte' && item === 'neu') return 'Neue Geschichte'
       return null
     }
-    if (segment === 'uebernahme') return tasks.migration.label
+    if (segment === 'uebernahme') return inviteTitle
     if (segment === 'werkstatt') return tools[item as keyof typeof tools] ?? 'Kai'
     if (segment === 'inhalte') return 'Geschichten'
     if (segment === 'entwuerfe') return item ? 'Paten-Update' : 'Paten-Entwürfe'
@@ -258,17 +262,14 @@
           .includes(query.trim().toLowerCase()),
     ),
   )
-  let translationList = $derived(actual.startsWith('/werkstatt/sprachen'))
-  let protectedMode = $derived(
-    /^\/(posteingang|uebernahme|beitraege|gedenken|offline|werkstatt)|^\?device/.test(actual),
-  )
+
   let starters = $derived<Intent[]>(
     cat
       ? ['update', 'profile', 'capture']
       : category === 'posteingang'
         ? ['reply']
         : category === 'beitraege'
-          ? ['payment', 'migration']
+          ? ['payment', 'migration', 'invitations']
           : category === 'inhalte'
             ? ['story', 'campaign', 'page', 'instagram']
             : category === 'verlauf'
@@ -278,7 +279,7 @@
   let activeCard = $state<TaskCard>()
   let showHelp = $derived(
     mode === 'work'
-      ? !protectedMode && activeCard?.usesAI()
+      ? !offline && activeCard?.usesAI()
       : data.canSuggest && !['select', 'pages', 'history'].includes(mode),
   )
   let help = $state<'hover' | 'open' | null>(null)
@@ -550,7 +551,8 @@
     if (!answer) {
       const turn: Message = {
         role: 'user',
-        text: id === 'migration' ? tasks[id].label : input || tasks[id].label,
+        text:
+          id === 'migration' || id === 'invitations' ? tasks[id].label : input || tasks[id].label,
         local: tasks[id].model === 'none' || id === 'update' || sensitive(input),
       }
       lines = mode === 'clarify' ? [...lines, turn] : [turn]
@@ -926,7 +928,7 @@
 >
 <dialog
   id="assistant"
-  class={{ wide }}
+  class={{ wide, 'expandable-workspace': true }}
   bind:this={panel}
   aria-label={assistantLabel}
   oncancel={(e) => {
@@ -965,17 +967,19 @@
           Kai verbindet KatzenHerz und AI. Das japanische Zeichen <span lang="ja">介</span> (Kai) steht
           für Hilfe, Unterstützung und Vermittlung.
         </span>
-      </span><small
-        >{translationList && mode === 'work'
-          ? 'Übersetzungen · OpenAI'
-          : protectedMode && mode === 'work'
-            ? 'Geschützt · ohne KI'
-            : mode === 'work' && subject
-              ? subject + ' / ' + heading
-              : cat && mode !== 'work'
-                ? cat.name + ' · ' + cat.location
-                : heading}</small
-      >
+      </span>
+      <small aria-live="polite">
+        {#if mode === 'work'}
+          {#if showHelp === undefined}
+            Aufgabe wird geladen …
+          {:else}
+            <span class="ai-mode">{showHelp ? 'KI-gestützt' : 'Ohne KI'}</span>{#if subject}
+              · {subject}{/if}
+          {/if}
+        {:else}
+          {cat ? cat.name + ' · ' + cat.location : heading}
+        {/if}
+      </small>
     </div>
     {#if showHelp}
       <span
@@ -1008,7 +1012,11 @@
         >
       </span>
     {/if}
-    {#if !narrow}<button aria-label="Breite ändern" onclick={() => (wide = !wide)}>↔</button>{/if}
+    {#if !narrow}<button
+        aria-label="Breite ändern"
+        aria-pressed={wide}
+        onclick={() => (wide = !wide)}>↔</button
+      >{/if}
     <button aria-label="Minimieren" onclick={minimise}>×</button>
   </div>
   <div class="tabs" inert={stopping} data-tabs="pill" {@attach tabStrip}>
@@ -1272,9 +1280,7 @@
         bind:value={text}
       ></textarea><button aria-label="Senden" disabled={thinking}><Icon name="up" /></button>
     </form>
-  {:else if protectedMode && !translationList}<small
-      >Geschützte Aufgabe · keine Weitergabe an KI</small
-    >{/if}
+  {/if}
   {#if pendingPath && mode === 'work'}
     <div class="switching" inert={stopping} role="group" aria-label="Aufgabe wechseln">
       <strong>Wie möchtest du mit diesem Chat fortfahren?</strong>
@@ -1523,7 +1529,18 @@
   @media (prefers-reduced-motion: no-preference) {
     dialog
       :global(
-        :is(.bubble, .me, .summary, .userline, .prompt, .next, .journal ul, [role='status'])
+        :is(
+          .bubble,
+          .me,
+          .summary,
+          .userline,
+          .prompt,
+          .next,
+          .journal ul,
+          .choiceWidget,
+          .switching,
+          [role='status']
+        )
       ) {
       animation: appear 0.24s cubic-bezier(0.16, 1, 0.3, 1);
     }
@@ -1989,6 +2006,11 @@
     background: var(--kh-palette-mist);
   }
   .chip {
+    min-height: 44px;
+    max-width: calc(100% - 6px);
+    padding: 8px 13px;
+    line-height: 1.35;
+    overflow-wrap: anywhere;
     background: white;
     border: 1px solid var(--kh-border-divider);
     margin: 4px 3px;
@@ -2015,10 +2037,8 @@
     min-width: 0;
     min-height: 44px;
   }
-  @media (min-width: 1000px) {
-    dialog.wide {
-      width: 60vw;
-    }
+  dialog.wide {
+    width: 60vw;
   }
   @media (max-width: 999px) {
     .workspace {
@@ -2046,7 +2066,8 @@
       display: none;
     }
     dialog {
-      width: 100%;
+      /* Clamp the panel without changing the animated width at the breakpoint. */
+      min-width: 100%;
       height: var(--visible, 100dvh);
       top: var(--top, 0px);
     }

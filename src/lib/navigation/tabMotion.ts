@@ -34,9 +34,22 @@ export function revealPage(from: URL, to: URL, restoring: boolean) {
     ['page', 'step', 'profile', 'event', 'revision', 'entity'].some(
       (key) => from.searchParams.get(key) !== to.searchParams.get(key),
     )
-  const tabChanged = ['view', 'kind', 'lang', 'post'].some(
-    (key) => from.searchParams.get(key) !== to.searchParams.get(key),
-  )
+  const tabChanged = [
+    'view',
+    'kind',
+    'lang',
+    'post',
+    'manage',
+    'verwaltung',
+    'neu',
+    'id',
+    'animal',
+    'year',
+    'homePreview',
+    'gift',
+    'answer',
+    'saved',
+  ].some((key) => from.searchParams.get(key) !== to.searchParams.get(key))
   if (!pageChanged && !tabChanged) return
   const main = document.getElementById('main')
   const panel = main?.querySelector<HTMLElement>('[data-tab-content]') ?? main

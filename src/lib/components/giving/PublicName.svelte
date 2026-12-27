@@ -26,7 +26,7 @@
     />{t.consent}</label
   >
   {#if opted}
-    <label
+    <label class="workflow-enter"
       >{t.display}<input
         type="text"
         name="display"
@@ -39,7 +39,9 @@
       /></label
     >
     {#if validName(name)}
-      <div class="preview"><small>{t.preview}</small><span>{t.thanks}, {name.trim()}!</span></div>
+      <div class="preview workflow-enter">
+        <small>{t.preview}</small><span>{t.thanks}, {name.trim()}!</span>
+      </div>
     {:else if name}<small role="alert">{t.invalid}</small>{/if}
   {/if}
 </div>

@@ -26,15 +26,122 @@ test('Kai links a verified direct donor without charging and only switches after
     await field.fill('Bestehende Spender einladen')
     await field.press('Enter')
     const card = page.locator('#assistant .migration')
-    await card.getByText('Person erfassen').click()
+    await expect(page.locator('#assistant .cap .ai-mode')).toHaveText('Ohne KI')
+    await expect(page.locator('#assistant')).not.toContainText('keine Weitergabe an KI')
+    const memberEmail = crypto.randomUUID() + '@example.test'
+    const member = await browser.newPage()
+    try {
+      await member.goto('/de/anmelden')
+      await login(member, memberEmail)
+      await expect(member).toHaveURL(/mein-bereich/)
+      const lookup = '/de/admin/uebernahme/suche'
+      expect((await member.request.post(lookup, { form: { query: memberEmail } })).status()).toBe(
+        403,
+      )
+      await sql`update users set name='Mira Muster', "websiteLocale"='en' where email=${memberEmail}`
+      await page.setViewportSize({ width: 390, height: 844 })
+      await card.getByText('Hat einen Account').click()
+      const search = card.getByLabel('Account suchen')
+      await search.fill('editor@example.test')
+      await expect(card).toContainText('Kein bestätigter Account')
+      await search.fill('Mira Muster')
+      await expect(card.getByText(memberEmail)).toBeVisible()
+      await search.fill(memberEmail)
+      await card.getByRole('button', { name: /Mira Muster/ }).click()
+      await expect(card.locator('[name=language]')).toHaveValue('en')
+      await card.getByText('+ Patenschaft').click()
+      await expect(card.locator('[name=animal]')).toBeFocused()
+      await card.getByText('+ Spende').click()
+      await expect(card.locator('[name=date]')).toBeFocused()
+      await card.locator('[name=animal]').selectOption(cat)
+      await card.locator('[name=starts]').fill('2025-03-05')
+      await card.locator('[name=date]').fill('2025-03-06')
+      await card.locator('[name=amountPast]').fill('35')
+      const donation = card
+        .locator('.form-section')
+        .filter({ has: page.locator('[name=amountPast]') })
+      await expect(donation.locator('summary')).toContainText('CHF 35')
+      await donation.locator('summary').click()
+      await expect(card.locator('[name=amountPast]')).toBeHidden()
+      await donation.locator('summary').press('Enter')
+      await expect(card.locator('[name=amountPast]')).toBeVisible()
+      for (const width of [390, 820, 1440]) {
+        await page.setViewportSize({ width, height: 844 })
+        await expect(page.locator('#assistant')).toHaveCSS(
+          'width',
+          width < 1000 ? width + 'px' : '440px',
+        )
+        expect(await card.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThan(3)
+        await card.screenshot({ path: info.outputPath('assign-' + width + '.png') })
+      }
+      const panel = page.locator('#assistant')
+      const toggle = panel.getByLabel('Breite ändern')
+      for (const [wide, width] of [
+        [true, 864],
+        [false, 440],
+      ] as const) {
+        const intermediate = await toggle.evaluate(async (button) => {
+          const dialog = button.closest('dialog')!
+          if (!(button instanceof HTMLButtonElement)) throw Error('Missing resize button')
+          button.click()
+          await Promise.resolve()
+          const animation = dialog
+            .getAnimations()
+            .find((a) => a instanceof CSSTransition && a.transitionProperty === 'width')
+          if (!animation) throw Error('Missing workspace transition')
+          animation.currentTime =
+            (animation.effect!.getComputedTiming().activeDuration as number) / 2
+          return dialog.getBoundingClientRect().width
+        })
+        expect(intermediate).toBeGreaterThan(440)
+        expect(intermediate).toBeLessThan(864)
+        await expect(toggle).toHaveAttribute('aria-pressed', String(wide))
+        await expect(panel).toHaveCSS('width', width + 'px')
+        await expect(card.locator('[name=amountPast]')).toHaveValue('35')
+        await expect(card.locator('[name=amountPast]')).toBeInViewport()
+      }
+      await page.emulateMedia({ reducedMotion: 'reduce' })
+      await toggle.click()
+      await expect(panel).toHaveCSS('transition-duration', '0s')
+      await expect(panel).toHaveCSS('width', '864px')
+      await toggle.click()
+      await page.emulateMedia({ reducedMotion: 'no-preference' })
+      await card.getByText('Entwurf speichern und prüfen').click()
+      await expect(card.locator('.letter')).toBeVisible()
+      await expect(card).toContainText(memberEmail)
+      const [draft] =
+        await sql`select d.member,d.delivery,s.amount,d.history from direct_donors d join direct_sponsorships s on d.id=s.donor where d.email=${memberEmail}`
+      expect(draft).toMatchObject({
+        member: null,
+        delivery: 'draft',
+        amount: 1500,
+        history: [{ amount: 3500 }],
+      })
+      await card.locator('[name=confirm]').first().check()
+      await card.getByText('Einladung senden', { exact: true }).click()
+      await expect(card).toContainText('Eingeladen')
+      await member.goto('/de/mein-bereich')
+      await member.getByText('Mit meinem Account verbinden').click()
+      await expect(member.locator('.direct a').first()).toBeVisible()
+      expect(
+        await sql`select d.id from direct_donors d join users u on u.id=d.member where u.email=${memberEmail} and d.delivery='accepted'`,
+      ).toHaveLength(1)
+      expect(
+        await sql`select from payment_orders o join users u on u.id=o.payer where u.email=${memberEmail}`,
+      ).toHaveLength(0)
+      await expect(card.getByText('Einladung zurückziehen')).toHaveCount(0)
+      await card.getByText('Weitere Person einladen').click()
+    } finally {
+      await member.close()
+    }
+    await card.getByText('Braucht einen Account').click()
     await card.locator('[name=donorName]').fill('Test Patin')
     await card.locator('[name=email]').fill(email)
-    await card.getByText('Weiter zur Unterstützung').click()
-    await card.getByText('+ Patenschaft hinzufügen').click()
+    await card.getByText('+ Patenschaft').click()
     await card.locator('[name=animal]').selectOption(cat)
     await card.locator('[name=amount]').fill('52,50')
     await card.locator('[name=starts]').fill('2023-01-15')
-    await card.getByText('+ Frühere Spende hinzufügen').click()
+    await card.getByText('+ Spende').click()
     await card.locator('[name=date]').fill('2023-12-01')
     await card.locator('[name=amountPast]').fill('44,50')
     await card.locator('[name=purpose]').fill('Futteraktion')
@@ -85,10 +192,10 @@ test('Kai links a verified direct donor without charging and only switches after
     expect(before).toMatchObject({ amount: 5250, starts: '2023-01-15', recognition: 0 })
     expect(await access()).toBe(false)
     const token = await donor.locator('.direct [name=version]').inputValue()
-    const claim = async (viewer = donor) =>
+    const claim = async (viewer = donor, current = token) =>
       viewer.request.post('/de-CH/mein-bereich?/connect', {
         headers: { Origin: new URL(donor.url()).origin, Accept: 'text/html' },
-        form: { version: token },
+        form: { version: current },
       })
     const other = await browser.newPage()
     try {
@@ -101,13 +208,43 @@ test('Kai links a verified direct donor without charging and only switches after
     } finally {
       await other.close()
     }
+    await expect(card.getByLabel('Name oder E-Mail suchen')).toHaveCount(0)
+    await page.locator('#assistant').getByRole('button', { name: 'Start', exact: true }).click()
+    await field.fill('Einladungen verwalten')
+    await field.press('Enter')
+    await expect(card.getByText('Braucht einen Account')).toHaveCount(0)
+    await card.getByLabel('Name oder E-Mail suchen').fill(email)
+    await card.getByRole('combobox', { name: 'Status' }).selectOption({ label: 'Eingeladen' })
+    await expect(card.locator('a.entry')).toHaveCount(1)
+    for (const width of [390, 820, 1440]) {
+      await page.setViewportSize({ width, height: 844 })
+      expect(await card.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThan(3)
+    }
+    await card.locator('a.entry').click()
+    await expect(card).toContainText('Zuletzt verschickt')
+    const version = card.locator('[name=version]').first()
+    const previous = await version.inputValue()
+    await card.locator('[name=confirm]:visible').check()
+    await card.getByText('Einladung erneut senden', { exact: true }).click()
+    await expect(version).not.toHaveValue(previous)
+    expect((await claim()).status()).toBe(409)
+    await donor.reload()
+    const renewed = await donor.locator('.direct [name=version]').inputValue()
     await sql`update direct_donors set sent=now()-interval '15 days' where email=${email}`
     expect((await claim()).status()).toBe(409)
-    await card.getByText('Einladung zurückziehen').click()
+    expect((await claim(donor, renewed)).status()).toBe(409)
+    await sql`update direct_donors set sent=now() where email=${email}`
+    await donor.reload()
+    await expect(donor.locator('.direct [name=version]')).toHaveValue(renewed)
+    await card.getByText('Einladung zurückziehen', { exact: true }).click()
     await card.locator('details[open] [name=confirm]').check()
-    await card.getByText('Zurückziehen und bearbeiten').click()
-    await expect(card).toContainText('Schritt 3')
-    expect((await claim()).status()).toBe(409)
+    await card.getByText('Einladung zurückziehen und als Entwurf behalten').click()
+    await expect(card).toContainText('Einladung prüfen')
+    await expect(card).toContainText('Futteraktion')
+    expect(await snapshot()).toEqual(before)
+    expect((await claim(donor, renewed)).status()).toBe(409)
+    await donor.reload()
+    await expect(connect).toHaveCount(0)
     await card.locator('[name=confirm]').first().check()
     await card.getByText('Einladung senden', { exact: true }).click()
     await expect(card).toContainText('Eingeladen')

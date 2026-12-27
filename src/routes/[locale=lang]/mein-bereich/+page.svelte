@@ -60,7 +60,13 @@
   )
 </script>
 
-<h1>{name ? hello[0] : hello[1]} <em>{name ? name + '!' : hello[2]}</em></h1>
+<div class="welcome">
+  <h1>{name ? hello[0] : hello[1]} <em>{name ? name + '!' : hello[2]}</em></h1>
+  <a class="favourites" href={base + '/favoriten'}>
+    <Icon name="heart" size={19} />{m.saved}
+    {#if saved}<span>{saved.total}</span>{/if}
+  </a>
+</div>
 <Direct {data} overview problem={form?.directError} />
 {#if data.grace}<a class="action grace" href={base + '/zahlungen'}>{t.billing} · {t.refresh}</a
   >{/if}
@@ -160,9 +166,6 @@
       {#if !cat && !name}<a class="member-link" href={base + '/konto?profile=1'}
           ><Icon name="person" />{labels.profile}<Icon name="arrow" size={17} /></a
         >{/if}
-      <a class="member-link" href={base + '/favoriten'}
-        ><Icon name="heart" />{m.saved} {saved?.total ?? ''}<Icon name="arrow" size={17} /></a
-      >
       {#if !cat}<a class="member-link" href={data.prefix + '/patenschaft'}
           ><Icon name="paw" />{t.sponsor}<Icon name="arrow" size={17} /></a
         >{/if}
@@ -177,6 +180,45 @@
 </div>
 
 <style>
+  .welcome {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px 20px;
+    margin-bottom: 20px;
+  }
+  .welcome h1 {
+    margin: 0;
+    overflow-wrap: anywhere;
+    min-width: 0;
+  }
+  .favourites {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 44px;
+    padding: 8px 16px;
+    border-radius: 28px;
+    background: var(--kh-surface-selected);
+    color: var(--kh-text-accent);
+    font-size: 1rem;
+    font-weight: 800;
+    text-decoration: none;
+    transition:
+      background-color 0.2s,
+      color 0.2s;
+  }
+  .favourites span {
+    background: var(--kh-surface-raised);
+    color: var(--kh-text-accent);
+    padding: 1px 7px;
+    border-radius: 20px;
+  }
+  .favourites:is(:hover, :focus-visible) {
+    background: var(--kh-palette-berry);
+    color: white;
+  }
   .grace,
   .reply {
     margin-bottom: 20px;

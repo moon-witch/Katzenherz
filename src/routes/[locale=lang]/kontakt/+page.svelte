@@ -29,7 +29,7 @@
     <Postcard scene="onkel" />
   </div>
   {#key form}
-    <form method="POST" class="paper">
+    <form method="POST" class={['paper', { 'workflow-enter': !!form }]}>
       {#if form?.state === 'sent'}<p role="status">{data.testInbox ? t.testSent : labels[12]}</p>
       {:else if form?.state === 'preview' && values}
         <h2>{labels[8]}</h2>
@@ -41,8 +41,10 @@
             {value}
           />{/each}
         <input type="hidden" name="token" value={form.token} />
-        <button name="step" value="edit">{labels[9]}</button>
-        <button name="step" value="send">{labels[10]}</button>
+        <div class="workflow-actions">
+          <button class="secondary" name="step" value="edit">{labels[9]}</button>
+          <button name="step" value="send">{labels[10]}</button>
+        </div>
       {:else}
         {#if form && form.state !== 'edit'}<p role="alert">
             {labels[form.state === 'failed' ? 13 : 11]}
@@ -109,6 +111,8 @@
   }
   form p {
     white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    line-height: 1.55;
     margin: 0;
   }
   label {

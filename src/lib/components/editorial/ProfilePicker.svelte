@@ -30,9 +30,19 @@
   $effect(() => {
     const input = field
     const sync = () => (value = input.value)
+    function invalid(event: Event) {
+      if (!trigger?.getClientRects().length || input.closest('[hidden].original')) return
+      event.preventDefault()
+      trigger.focus()
+      problem = 'Bitte wähle einen Standort.'
+    }
     sync()
     input.addEventListener('input', sync)
-    return () => input.removeEventListener('input', sync)
+    input.addEventListener('invalid', invalid)
+    return () => {
+      input.removeEventListener('input', sync)
+      input.removeEventListener('invalid', invalid)
+    }
   })
   function close(focus = false) {
     if (busy) return
@@ -158,9 +168,9 @@
         >
         <button type="button" disabled={busy} onclick={() => (adding = false)}>Zurück</button>
       {/if}
-      {#if problem}<p role="alert">{problem}</p>{/if}
     </div>
   {/if}
+  {#if problem}<p role="alert">{problem}</p>{/if}
 </div>
 
 <style>
