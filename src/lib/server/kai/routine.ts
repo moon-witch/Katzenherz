@@ -1,6 +1,7 @@
 import type { Sql, TransactionSql } from 'postgres'
 import { error } from '@sveltejs/kit'
 import { z } from 'zod'
+import { gallerySlots, storySlots } from '../../kai/kaiWork'
 import type { Story } from '../../editorial/story'
 import {
   cleanOption,
@@ -16,6 +17,11 @@ const pick = z.uuid().nullable()
 export const selection = z.object({
   campaign: pick.optional(),
   story: pick,
+  story2: pick.optional(),
+  story3: pick.optional(),
+  gallery1: pick.optional(),
+  gallery2: pick.optional(),
+  gallery3: pick.optional(),
   chania: pick,
   peristeri: pick,
 })
@@ -27,13 +33,43 @@ export async function publishedSelection(sql: Sql | TransactionSql) {
   >`select id,selection from kai_compositions where published is not null order by published desc limit 1`
   return head
 }
-export async function composition(sql: Sql | TransactionSql, chosen?: Selection) {
+type Database = Sql | TransactionSql
+function eligibleGallery(sql: Database, fixtures: boolean) {
+  return sql`from kai_photos k join animals a on a.id=k.entity
+      join profiles p on p.id=k.version join profile_publications r on r.revision=k.version
+      where k.kind='profile' and k.slot=0 and a.available and p.photo is not null
+      and not coalesce((r.content->>'placeholder')::boolean,false)
+      and public_animal('profile',k.entity,k.version,${fixtures})`
+}
+export async function composition(sql: Database, chosen?: Selection, fixtures = false) {
   const head = await publishedSelection(sql)
   const choice: Selection = chosen ??
     head?.selection ?? { story: null, chania: null, peristeri: null }
-  const [story] = choice.story
-    ? await sql<Story[]>`select * from published_stories where version=${choice.story}`
+  const storyIds = storySlots.flatMap((key) => choice[key] ?? [])
+  const stories = storyIds.length
+    ? Array.from(
+        await sql<Story[]>`select * from published_stories where version in ${sql(storyIds)}
+        order by array_position(${storyIds}::uuid[],version)`,
+      )
     : []
+  const ids = gallerySlots.flatMap((key) => choice[key] ?? [])
+  // A published card follows the cat through approved edits. A draft must still
+  // match the exact cover revision the editor reviewed when releasing it.
+  const legacy = choice.gallery1 === undefined
+  const gallery =
+    legacy || ids.length
+      ? Array.from(
+          await sql<Highlight[]>`
+    select k.entity id,k.version,a.name,k.alt ${eligibleGallery(sql, fixtures)}
+    ${
+      legacy
+        ? sql`and (r.content->>'featured')::int>0 order by (r.content->>'featured')::int,k.entity limit 3`
+        : sql`and k.entity in (select "animalId" from profiles where id in ${sql(ids)})
+        order by (select array_position(${ids}::uuid[],old.id) from profiles old
+          where old."animalId"=k.entity and old.id in ${sql(ids)} limit 1)`
+    }`,
+        )
+      : []
   const photos = await sql<
     (Highlight & { location: string })[]
   >`select entity id,version,split_part(title,' · ',1) name,alt,lower(location) location from kai_photos where kind='profile' and slot=0 and version in (${choice.chania},${choice.peristeri})`
@@ -47,37 +83,52 @@ export async function composition(sql: Sql | TransactionSql, chosen?: Selection)
     : []
   const valid =
     (!choice.campaign || !!campaign) &&
-    (!choice.story || !!story) &&
+    stories.length === storyIds.length &&
+    (legacy ||
+      (gallery.length === ids.length && gallery.every((cat, i) => cat.version === ids[i]))) &&
     (!choice.chania || !!highlights.chania) &&
     (!choice.peristeri || !!highlights.peristeri)
   return {
     base: head?.id ?? null,
     choice,
     campaign: campaign ?? null,
-    story: story ?? null,
+    stories,
+    gallery,
     highlights,
     valid,
   }
 }
-export async function prepareHome(tx: TransactionSql, actor: string, fields: FormData) {
+export async function prepareHome(
+  tx: TransactionSql,
+  actor: string,
+  fields: FormData,
+  fixtures = false,
+) {
+  function slots(keys: readonly string[]) {
+    const values = keys.map((key) => fields.get(key)).filter(Boolean)
+    if (new Set(values).size !== values.length) error(422)
+    return Object.fromEntries(keys.map((key, i) => [key, values[i] ?? null]))
+  }
   const choice =
-    selection.safeParse(
-      Object.fromEntries(
-        ['campaign', 'story', 'chania', 'peristeri'].map((key) => [key, fields.get(key) || null]),
-      ),
-    ).data ?? error(422)
-  const state = await composition(tx, choice)
+    selection.safeParse({
+      campaign: fields.get('campaign') || null,
+      chania: fields.get('chania') || null,
+      peristeri: fields.get('peristeri') || null,
+      ...slots(storySlots),
+      ...slots(gallerySlots),
+    }).data ?? error(422)
+  const state = await composition(tx, choice, fixtures)
   if (!state.valid || fields.get('base') !== (state.base ?? '')) error(409)
   const [row] =
     await tx`insert into kai_compositions(actor,previous,selection)values(${actor},${state.base},${JSON.stringify(choice)}::text::jsonb) returning id`
   return row.id as string
 }
-export async function releaseHome(tx: TransactionSql, actor: string, id: string) {
+export async function releaseHome(tx: TransactionSql, actor: string, id: string, fixtures = false) {
   await tx`select pg_advisory_xact_lock(hashtextextended('kai-home',9))`
   const [row] =
     await tx`select previous,selection from kai_compositions where id=${id} and actor=${actor} and published is null for update`
   if (!row) error(409)
-  const state = await composition(tx, row.selection)
+  const state = await composition(tx, row.selection, fixtures)
   if (!state.valid || state.base !== row.previous) error(409)
   await tx`update kai_compositions set published=clock_timestamp() where id=${id}`
 }
@@ -273,12 +324,12 @@ type Change = {
   affected: Awaited<ReturnType<typeof affected>>
   created: string
 }
-export async function preview(sql: Sql, actor: string, id: string) {
+export async function preview(sql: Sql, actor: string, id: string, fixtures = false) {
   const [row] = await sql<
     { selection: Selection; previous: string | null; published: string | null }[]
   >`select selection,previous,published from kai_compositions where id=${id} and actor=${actor}`
   if (!row) error(404)
-  const home = await composition(sql, row.selection)
+  const home = await composition(sql, row.selection, fixtures)
   return { ...home, published: row.published, valid: home.valid && home.base === row.previous }
 }
 type PickerEntry = {
@@ -295,15 +346,17 @@ export async function routine(
   actor: string,
   entity: string | null,
   query: URLSearchParams,
+  fixtures = false,
 ) {
   if (tool === 'startseite') {
     const home = entity
-      ? await preview(sql, actor, entity)
-      : { ...(await composition(sql)), published: null }
+      ? await preview(sql, actor, entity, fixtures)
+      : { ...(await composition(sql, undefined, fixtures)), published: null }
     const choices = await sql<
       PickerEntry[]
     >`select version,content->>'title' title,'story' kind,published,left(concat_ws(' · ',nullif(content->>'location',''),content->>'story'),105) excerpt,image from published_stories
  union all select id,title || ' · ' || slug,'campaign',released,null,false from campaigns where released is not null and open and closes>now()
+ union all select k.version,k.title,'gallery',k.published,left(k.alt,105),true ${eligibleGallery(sql, fixtures)}
  union all select version,title,lower(location),published,left(alt,105),true from kai_photos where kind='profile' and slot=0 and lower(location) in ('chania','peristeri') order by published desc,title,version`
     return { tool, home, choices: Array.from(choices) } as const
   }
@@ -328,9 +381,10 @@ export async function routine(
         >`select title,version,kind,published,left(coalesce(content->>'story',content->>'purpose'),105) excerpt,
  exists(select from kai_photos p where p.version=w.version and p.slot=0) image from kai_work w where kind in ('story','campaign','profile') and published is not null and eligible and (kind<>'campaign' or id<>version::text) order by title,id`
       : []
-    const live = await composition(sql)
+    const live = await composition(sql, undefined, fixtures)
     const front = [
-      live.story?.version,
+      ...live.stories.map((s) => s.version),
+      ...live.gallery.map((c) => c.version),
       live.highlights.chania?.version,
       live.highlights.peristeri?.version,
     ]

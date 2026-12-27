@@ -1,4 +1,6 @@
 <script lang="ts">
+  import CoatSuggestion from '$lib/components/kai/CoatSuggestion.svelte'
+  let inspecting = $state(false)
   import { coatLabels } from '$lib/coat'
   import FormSection from '$lib/components/common/FormSection.svelte'
   import { sponsorshipAvailable } from '$lib/profile'
@@ -164,7 +166,7 @@
             >Fellfarbe<select name="coat" value={p.coat ?? ''}>
               <option value=""
                 >Automatisch{p.detectedCoat
-                  ? ' · ' + coatLabels['de-CH'][p.detectedCoat]
+                  ? ' (' + coatLabels['de-CH'][p.detectedCoat] + ')'
                   : ''}</option
               >
               {#each Object.entries(coatLabels['de-CH']) as [value, label] (value)}<option {value}
@@ -262,19 +264,6 @@
             /></label
           >
         </FormSection><FormSection title="Sichtbarkeit und Freigabe">
-          <label
-            >Startseite und Galerie · Reihenfolge<input
-              type="number"
-              min="0"
-              max="99"
-              name="featured"
-              value={p.featured ?? 0}
-            /></label
-          >
-          <small
-            >0 für keine Auswahl. Die ersten drei offenen Profile erscheinen nach aufsteigender
-            Nummer.</small
-          >
           <MediaRights
             photo={(!!data.asset && !p.placeholder) || !!p.gallery?.length}
             confirmed={p.rights}
@@ -373,12 +362,12 @@
             ? 'Patenschaft möglich'
             : 'Patenschaft geschlossen'}
         </p>
-        <p>
-          Fellfarbe · {#if p.coat}{coatLabels['de-CH'][p.coat]}{:else if p.detectedCoat}{coatLabels[
-              'de-CH'
-            ][p.detectedCoat]} (Vorschlag bitte prüfen){:else}Nicht erkannt. Du kannst sie im Profil
-            auswählen.{/if}
-        </p>
+        {#if !data.offerCoat || !ready(p)}<p>
+            Fellfarbe · {#if p.coat}{coatLabels['de-CH'][
+                p.coat
+              ]}{:else if p.detectedCoat}{coatLabels['de-CH'][p.detectedCoat]} (Vorschlag bitte prüfen){:else}Nicht
+              erkannt. Du kannst sie im Profil auswählen.{/if}
+          </p>{/if}
         <div class="shots">
           <img
             src={data.asset ? mediaURL(data.asset, true) : placeholderIcon}
@@ -409,6 +398,16 @@
         {#if ready(p)}
           <form method="POST" action="?/review" {@attach fromAction(enhance, () => submit)}>
             <input type="hidden" name="version" value={data.version} />
+            {#if data.offerCoat && data.version}
+              {#key data.version}<CoatSuggestion
+                  version={data.version}
+                  count={1 + (p.gallery?.length ?? 0)}
+                  local={p.detectedCoat}
+                  initial={data.review?.coat}
+                  approved={!!data.approval}
+                  bind:pending={inspecting}
+                />{/key}
+            {/if}
             <EditorialReview
               kind="profile"
               media={!p.placeholder || !!p.gallery?.length}
@@ -416,18 +415,23 @@
               prior={data.prior}
               audience={p.listed ? 'public' : 'withdrawn'}
             />
-            <button disabled={busy || offline}>Zur Freigabe</button>
+            <button disabled={busy || offline || inspecting}>Zur Freigabe</button>
           </form>
         {:else}
           <EditorialReview kind="profile" content={p} prior={data.prior} readonly />
         {/if}
       {:else}
         <a href={path + '?step=review'}>Zurück zur Prüfung</a>
+        {#if data.review?.coat}<p>
+            Fellfarbe · {data.review.coat === 'unclassified'
+              ? 'Ohne Farbzuordnung'
+              : coatLabels['de-CH'][data.review.coat]}
+          </p>{/if}
         <FinalReview
           heading="Profil freigeben?"
           subject={(p.name || 'Mitfutter-Katze') + ' · ' + p.location}
           placement={p.listed
-            ? 'Öffentlich · Profil und Galerie' + (p.featured && p.available ? ' · Startseite' : '')
+            ? 'Öffentlich · Profil und Galerie'
             : 'Profil ausblenden · Bestehende Patenschaften bleiben erhalten'}
           ><form method="POST" action="?/publish" {@attach fromAction(enhance, () => submit)}>
             <input type="hidden" name="version" value={data.version} />

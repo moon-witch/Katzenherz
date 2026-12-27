@@ -3,7 +3,7 @@
 
   import PhotoOrder from '$lib/components/editorial/PhotoOrder.svelte'
   import ProfilePicker from '$lib/components/editorial/ProfilePicker.svelte'
-  import { fieldHelp, assign, label, valueOf, type Entry } from '$lib/kai/guide'
+  import { galleryField, fieldHelp, assign, label, valueOf, type Entry } from '$lib/kai/guide'
   import { fieldLanguage } from '$lib/editorial/editorial'
   import { revealTab } from '$lib/navigation/tabMotion'
   import LanguagePicker from '$lib/components/common/LanguagePicker.svelte'
@@ -98,6 +98,7 @@
   let visible = $derived(
     fields
       .filter(show)
+      .filter((f) => !addPhoto || !galleryField(f.name))
       .filter((f) => !translated || fieldLanguage(f.name) === language)
       .filter((f) => !targeted.length || targeted.includes(f.name.replace(/^(de-CH|en|el)-/, '')))
       .sort((a, b) => priority(a) - priority(b)),
@@ -232,7 +233,7 @@
       {/snippet}
       {#snippet contents(members: Entry[])}
         <section class="fields">
-          {#each members.filter((f) => f.name === 'photo' && (addPhoto || f.hasAttribute('data-cover'))) as cover (cover.name)}
+          {#each members.filter((f) => f.name === 'photo' && f.hasAttribute('data-cover')) as cover (cover.name)}
             {#if cover.form}<PhotoOrder form={cover.form} {busy} />{/if}
           {/each}
           {#each members as field (field.name)}{@render control(field)}{/each}

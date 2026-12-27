@@ -11,6 +11,9 @@ export const kinds = {
   reply: 'Antwort',
 }
 export type Kind = keyof typeof kinds
+// Keep the first story key compatible with the news lead and previous approvals.
+export const storySlots = ['story', 'story2', 'story3'] as const
+export const gallerySlots = ['gallery1', 'gallery2', 'gallery3'] as const
 export const tools = {
   startseite: 'Startseite gestalten',
   auswahl: 'Profiloptionen pflegen',

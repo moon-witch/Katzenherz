@@ -92,7 +92,16 @@ test('home preview cannot silently replace a later approval or pin unpublished s
   f.set('story', crypto.randomUUID())
   const draft = () => sql.begin((tx) => prepareHome(tx, actor, f))
   await expect(draft()).rejects.toMatchObject({ status: 409 })
+  f.set('story2', f.get('story')!)
+  await expect(draft()).rejects.toMatchObject({ status: 422 })
+  f.delete('story2')
   f.delete('story')
+  f.set('gallery1', crypto.randomUUID())
+  await expect(draft()).rejects.toMatchObject({ status: 409 })
+  f.set('gallery2', f.get('gallery1')!)
+  await expect(draft()).rejects.toMatchObject({ status: 422 })
+  f.delete('gallery1')
+  f.delete('gallery2')
   const first = await draft(),
     stale = await draft()
   await sql.begin((tx) => releaseHome(tx, actor, first))
@@ -303,4 +312,48 @@ test('abandoned staging cleanup leaves post references intact', async () => {
     },
   })
   expect(erased).toEqual(['asset:' + orphan])
+})
+test('homepage keeps approved order, follows current profiles and rejects stale previews', async () => {
+  const cat = crypto.randomUUID()
+  await sql`insert into animals(id,name,sex,"locationId",listed,available) select ${cat},'Gallery Test','w',id,true,true from locations where name='Chania'`
+  const publish = async () => {
+    const version = crypto.randomUUID(),
+      asset = crypto.randomUUID()
+    await sql`update profiles set current=false where "animalId"=${cat} and current`
+    await sql`insert into profiles(id,"animalId",author,story,"publishedAt",current,rights,photo,alt) values(${version},${cat},${actor},'Live',now(),true,true,${version},'Foto')`
+    await sql`insert into profile_assets(id,author,animal,checksum)values(${asset},${actor},${cat},${asset})`
+    await sql`insert into profile_publications(operation,revision,asset,content,review,request)values(gen_random_uuid(),${version},${asset},${sql.json({ ...blank, featured: 1 })},'{}',gen_random_uuid())`
+    return version
+  }
+  const cover = await publish()
+  const legacy = await composition(sql, { story: null, chania: null, peristeri: null })
+  expect(legacy.gallery.map((c) => c.id)).toContain(cat)
+  const form = new FormData()
+  form.set('base', legacy.base ?? '')
+  form.set('gallery2', cover)
+  const stories =
+    await sql`insert into story_revisions(entry,author,content,approval,review,published)
+    select gen_random_uuid(),${actor},jsonb_build_object('title','Gallery '||i),gen_random_uuid(),'{}',now() from generate_series(1,3) i returning version`
+  const order = [stories[2].version, stories[0].version, stories[1].version]
+  for (const [i, key] of ['story', 'story2', 'story3'].entries()) form.set(key, order[i])
+  const draft = () => sql.begin((tx) => prepareHome(tx, actor, form))
+  const id = await draft()
+  await sql.begin((tx) => releaseHome(tx, actor, id))
+  const live = await composition(sql)
+  expect(live.stories.map((s) => s.version)).toEqual(order)
+  expect(live.gallery.map((c) => c.version)).toEqual([cover])
+  form.set('base', id)
+  const stale = await draft()
+  const next = await publish()
+  await expect(sql.begin((tx) => releaseHome(tx, actor, stale))).rejects.toMatchObject({
+    status: 409,
+  })
+  expect((await composition(sql)).gallery.map((c) => c.version)).toEqual([next])
+  await sql`update animals set available=false where id=${cat}`
+  expect((await composition(sql)).gallery).toEqual([])
+  await sql`update animals set available=true where id=${cat}`
+  form.delete('gallery2')
+  const clear = await draft()
+  await sql.begin((tx) => releaseHome(tx, actor, clear))
+  expect((await composition(sql)).gallery).toEqual([])
 })

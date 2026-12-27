@@ -493,7 +493,7 @@ test('W1 D2 V4 D8 D3 D7 S1 S3 profile → favourite → sponsorship → private 
   await page.locator('[name=alt]').fill('Synthetische Farbfläche')
   await expect(page.locator('[name=rights]')).toBeHidden()
   await page.locator('[name=available]').check()
-  await page.locator('[name=featured]').fill('1')
+  await expect(page.locator('[name=featured]')).toHaveCount(0)
   await capture('edit')
   const upload = page.locator('[name=photo]')
   await upload.setInputFiles({
@@ -527,11 +527,35 @@ test('W1 D2 V4 D8 D3 D7 S1 S3 profile → favourite → sponsorship → private 
   await page.getByText('Entwurf speichern und prüfen').click()
   await expect(page.locator('.taskcard')).toHaveAttribute('data-path', /step=review/)
   if (process.env.KH_VISUAL !== '1' && !process.env.KH_CAT_CAPTURE)
-    await expect(page.getByText('Fellfarbe · Rot / Creme (Vorschlag bitte prüfen)')).toBeVisible()
+    await expect(page.locator('[name=reviewCoat] option:checked')).toContainText('Rot / Creme')
+  const coatChoice = page.locator('[name=reviewCoat]')
+  const inspect = page.getByRole('button', { name: 'Zustimmen und mit Kai prüfen' })
+  const versionBefore = await page.locator('form[action="?/review"] [name=version]').inputValue()
+  const sendCoat = (data: unknown) =>
+    page.request.post('/api/admin/coat', { data, headers: { Origin: new URL(page.url()).origin } })
+  expect((await sendCoat({ version: versionBefore, consent: false })).status()).toBe(400)
+  expect(
+    (
+      await sendCoat({ version: versionBefore, consent: true, asset: crypto.randomUUID() })
+    ).status(),
+  ).toBe(400)
+  const firstCoat = page.waitForResponse((r) => r.url().endsWith('/api/admin/coat'))
+  await inspect.click()
+  expect(await (await firstCoat).json()).toEqual({ coat: 'tabby', count: 3, cached: false })
+  await expect(coatChoice).toHaveValue('tabby')
+  await coatChoice.selectOption('grey')
   const edit = (await current(page)).split('?')[0]
   const animal = edit.split('/').pop()!
   const live = '/de/katzen/' + animal
   const visitor = await browser.newPage()
+  expect(
+    (
+      await visitor.request.post('/api/admin/coat', {
+        data: { version: versionBefore, consent: true },
+        headers: { Origin: new URL(page.url()).origin },
+      })
+    ).status(),
+  ).toBe(403)
   const previewImage = await page
     .locator('.taskcard .shots img[src*="preview=1"]')
     .first()
@@ -578,6 +602,7 @@ test('W1 D2 V4 D8 D3 D7 S1 S3 profile → favourite → sponsorship → private 
   await expect(greekPreview.locator('article')).toContainText('Στα γερμανικά')
   await greekPreview.close()
   await review(page)
+  await expect(page.getByText('Fellfarbe · Grau')).toBeVisible()
   await capture('preview')
   const stale = await page.context().newPage()
   await preferDetailedFields(stale)
@@ -605,6 +630,13 @@ test('W1 D2 V4 D8 D3 D7 S1 S3 profile → favourite → sponsorship → private 
     .click()
   await expect(publicPreview.locator('article')).toContainText('Elio plays by the window.')
   await publicPreview.close()
+  expect((await sendCoat({ version: versionBefore, consent: true })).status()).toBe(409)
+  await coatChoice.selectOption('ginger')
+  const repeatCoat = page.waitForResponse((r) => r.url().endsWith('/api/admin/coat'))
+  await inspect.click()
+  expect(await (await repeatCoat).json()).toEqual({ coat: 'tabby', count: 3, cached: true })
+  await expect(coatChoice).toHaveValue('ginger')
+  await expect(page.locator('.coat-suggestion')).toContainText('Gespeicherte Auswertung')
   await review(page)
   const version = await page.locator('[name=version]').inputValue()
   const approval = await page.locator('[name=approval]').inputValue()
@@ -612,6 +644,8 @@ test('W1 D2 V4 D8 D3 D7 S1 S3 profile → favourite → sponsorship → private 
   await outcome(page)
   await expect(page).toHaveURL(new RegExp(live + '$'))
   await expect(page.locator('article')).toContainText('Elio spielt am Fenster.')
+  await visitor.goto('/de/katzen?q=Elio&color=ginger')
+  await expect(visitor.locator('#cat-' + animal)).toBeVisible()
   await capture('profile')
   await page.goto('/de/admin/katzen')
   await page.locator('.animal').filter({ hasText: 'Elio' }).click()
@@ -708,7 +742,21 @@ test('W1 D2 V4 D8 D3 D7 S1 S3 profile → favourite → sponsorship → private 
     storyJourney(page, visitor, outsider, photo, capture))
   await test.step('D6 campaign review, checkout, closure and refunds', () =>
     campaignJourney(page, visitor, photo, capture))
-  await page.goto('/de')
+  const addCard = async (slot: number, name: string) => {
+    await openTask(page, '/de/admin/werkstatt/startseite')
+    const work = page.locator('.taskcard')
+    await work.locator('summary').filter({ hasText: 'Galerie' }).first().click()
+    const picker = work.locator('[data-choice-name=gallery' + slot + ']')
+    await picker.getByRole('button').first().click()
+    await picker.getByRole('searchbox').fill(name)
+    await picker.locator('button[aria-pressed]').filter({ hasText: name }).first().click()
+    await work.getByText('Vorschau erstellen').click()
+    await work.getByText('Startseite freigeben').click()
+    await page.locator('dialog.decision button').last().click()
+    await expect(work.getByText('Freigegebene Auswahl')).toBeVisible()
+    await page.goto('/de')
+  }
+  await addCard(1, 'Elio')
   await expect(page.locator('.front')).toContainText('Elio')
   await expect(page.locator('.arrow')).toHaveCount(0)
   const edits = [edit]
@@ -722,7 +770,6 @@ test('W1 D2 V4 D8 D3 D7 S1 S3 profile → favourite → sponsorship → private 
     await page.locator('[name=alt]').fill('Testbild ' + name)
     await expect(page.locator('[name=rights]')).toBeHidden()
     await page.locator('[name=available]').check()
-    await page.locator('[name=featured]').fill(String(rank + 2))
     const portrait =
       process.env.KH_VISUAL === '1'
         ? await sharp('static/photos/' + (rank ? 'chania' : 'onkel') + '.webp')
@@ -738,7 +785,7 @@ test('W1 D2 V4 D8 D3 D7 S1 S3 profile → favourite → sponsorship → private 
     await outcome(page)
     await expect(page).toHaveURL(/\/de\/katzen\/[a-f0-9-]+$/)
     await expect(page.locator('article h1')).toContainText(name)
-    await page.goto('/de')
+    await addCard(rank + 2, name)
     await expect(page.locator('.post')).toHaveCount(rank + 2)
   }
   await test.step('V4 restore an earlier profile with fresh approval', () =>

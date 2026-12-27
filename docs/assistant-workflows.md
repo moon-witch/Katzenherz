@@ -37,7 +37,7 @@ The [MCP server](../src/lib/server/kai/operations.ts) lives inside each request.
 | Ausgeblendete Katzen anzeigen | Ask „Welche Katzen sind ausgeblendet?“ to see hidden profiles and open their details. | Read-only list. New drafts and memorials are excluded. |
 | Katze anlegen | Check similar names, enter identity, location, personality, care and availability, add photos, write and translate the profile, preview and approve. | The chat saves progress independently of the editorial draft. A cat without a cover photo uses the KatzenHerz icon. Uploaded photos require rights and alternative text. Editors can add permanent location and personality choices. Verify identity before creating a duplicate profile. |
 | Profil bearbeiten | Select by name and location, revise several fields, integrate an instruction into the current story, manage up to five photos, descriptions, rights and listing settings. | Inspect highlighted changes and the preview. Use Lebensstatus for a death. |
-| Fotogalerie bearbeiten | Ask “Galerie von Miau sortieren” or open **Fotogalerie bearbeiten** in the profile editor. Choose **Als Titelbild** or use the arrows. For a new photo, add a description and confirm image rights. | The first image is the cover. Changing the order keeps translated descriptions with each photo. Check the profile caption and preview before publication. **Alle Profilfelder** also lets you replace photos. Stories and campaigns each support a single replaceable cover. |
+| Fotogalerie bearbeiten | Ask “Galerie von Miau sortieren” or open **Fotogalerie bearbeiten** in the profile editor. Choose **Als Titelbild** or use the arrows. For a new photo, add a description and confirm image rights. | The first image is the cover. Changing the order keeps translated descriptions with each photo. Check the profile caption and preview before publication. Use **Bearbeiten** on a photo to replace it or edit its descriptions. Additional profile photos can be removed and restored before saving. Stories use the same editor with one replaceable or removable cover. Campaigns keep their own cover field. |
 | Update für Paten | Choose a cat and eligible audience, prepare shared news or an individual update, add photos or video with descriptions and rights, check recipients and publish. | Check the recipient list again before release. Private notes and individual messages stay outside hosted writing assistance. |
 | Lebensstatus prüfen | Verify the profile location, identifier and date, record a death privately, stop affected subscriptions, handle retries, review gifts and record personal outreach. Prepare a memorial separately. | Reporting a death never publishes a memorial by itself. |
 
@@ -93,6 +93,14 @@ When adding a workflow, use the [shared task card](../src/lib/components/kai/Tas
 
 **Example · publishing a story.** Choose **Blogeintrag schreiben**, supply the facts and attribution, then refine the wording. Select **Entwurf speichern und prüfen**. Check each language, confirm the review and select **Zur Vorschau**. Only **Geschichte veröffentlichen** makes the article public.
 
+### Checking a cat’s coat
+
+Save the draft with one to five photos and confirm the image rights. In **Prüfung**, check **Fellfarbe**. You can select a colour yourself, keep the local estimate or choose **Ohne Farbzuordnung**. A colour already chosen in the profile takes priority. The 140 reviewed catalogue profiles keep their original assignments unless you edit them.
+
+For a new cat, **Zustimmen und mit Kai prüfen** authorises sending the saved photo set to OpenAI. Only use it for cleared photos without identifiable people. Kai uses smaller copies with embedded metadata removed. Anything visible in the image itself, including signs and lettering, remains visible. An upload or a text edit alone never sends photos. You can continue reviewing while the suggestion loads.
+
+Check the result against the photos, especially for cats with large white areas or several colours. Choose **Dreifarbig / Schildpatt** yourself when appropriate. Kai leaves uncertain results open. Your manual choice wins even if you make it while Kai is working. Confirm the review and check the final selection before publishing.
+
 ### Search and sharing in existing workflows
 
 Kai derives the preview from the public wording in profiles, stories, campaigns and standalone pages. Open **Vorschau für Suche & Teilen** to check the result. **Klareren Einstieg vorschlagen** offers a first-sentence edit for review. The [search and sharing guide](search-and-sharing.md) describes the language fallback, MCP input boundaries and publication checks.
@@ -118,9 +126,17 @@ Open the following widgets in **Kai → Start → Alle Aufgabenbereiche**. The p
 | Kai entry | What to do | Result and limits |
 | --- | --- | --- |
 | Instagram prüfen | With a configured account, connect or reconnect after the operator replaces an expired token. Use **Manuell hochladen** for a photo or clip up to 8 MiB and supply a description and source. | New items enter a private review queue. Check identity, rights, destination and preview before approval. Unsupported files need manual capture. Live Instagram access remains disabled on staging. |
-| Startseite gestalten | Choose the lead donation campaign from all active appeals or use automatic ordering. For “Im Mittelpunkt”, choose a published story and photographed profiles from Chania and Peristeri. Create the preview, open the full homepage, then explicitly confirm publication. | The lead campaign takes precedence over automatic ranking on mobile and desktop until it closes or expires. Empty slots remove highlights. If an item changes or is withdrawn, its pinned version stops appearing. Review the new version before featuring it again. |
+| Startseite gestalten | Edit the gallery, lead campaign, featured stories and regional profiles together. Search and order up to three available cats with approved covers and three published stories. Choose one profile each from Chania and Peristeri. Preview the full homepage, then confirm one release. | Gallery cards follow the latest approved profile and disappear when unavailable. An empty gallery shows the general cover. Stories and regional highlights are pinned to reviewed versions. The first story can lead Aktuelles. An expired campaign falls back to automatic ordering. |
 | Profiloptionen pflegen | Add a permanent location or personality, or select an existing one to correct, merge or retire. Return to the affected profiles from each edit. Open the history to review each affected profile. | One confirmation applies a location or personality correction or merge to all matching profiles. Existing drafts retain their review status and stay private. Historical publications stay unchanged. Retiring a choice only removes it from the picker. |
 | Fotos wiederverwenden | Search approved public images, inspect uses of the selected and outgoing photos, choose a record and placement, and confirm the new description and rights. | Reuses the published image sizes for a single draft. The library covers current public profiles, galleries, stories and campaigns. Private files, static design assets and original uploads are excluded. Review translations before release. |
+
+## Finding Kai’s functions
+
+Ask **Welche Funktionen sind verfügbar?** or **Was kann ich dich fragen?** at any point in a conversation. Kai opens the same searchable six topics as **Alle Aufgabenbereiche** without sending the question to OpenAI. A workflow button starts the task. An example copies the question into the composer for editing before sending. Replace Luna with a cat’s name. Ask **Welche Katzen auf Kreta haben keine Paten?** or **Welche Katzen in Athen haben keine Paten?** for regional lists of public profiles without active sponsorships.
+
+## Editor history
+
+**Zuletzt passiert** shows the editor’s five most recent completed tasks. Open **Zum Verlauf** for **Meine Aktivitäten**, which also includes saved drafts, previews, sign-ins, Kai lookups and pending or failed attempts. **Freigaben** lists published versions across the team. Unsaved conversations remain in Kai’s chat history.
 
 ## Task and action matrix
 

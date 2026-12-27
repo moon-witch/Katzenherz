@@ -61,6 +61,8 @@ export async function changeStory(
   step: 'save' | 'review' | 'publish',
 ) {
   const file = fields.get('photo')
+  const remove = step === 'save' && fields.has('removePhoto')
+  if (remove && file instanceof File && file.size) error(422)
   const upload =
     step === 'save' && file instanceof File && file.size ? await locals.media.prepare(file) : null
   return locals.db.$client.begin(async (tx) => {
@@ -86,11 +88,17 @@ export async function changeStory(
     const snapshot = target ? JSON.stringify([campaign, target.title, target.slug]) : null
     let version = current?.version
     if (step === 'save') {
-      const asset = upload?.id ?? current?.photo ?? null
-      const content = parse(fields, !!asset, !!upload || !!current?.importedPhoto)
+      const asset = remove ? null : (upload?.id ?? current?.photo ?? null)
+      if (remove) {
+        for (const prefix of ['', ...alternatives.map((lang) => lang + '-')]) {
+          fields.set(prefix + 'caption', '')
+          fields.set(prefix + 'alt', '')
+        }
+      }
+      const content = parse(fields, !!asset, !!upload || (!remove && !!current?.importedPhoto))
       const [saved] =
         await tx`insert into story_revisions(entry,previous,author,photo,checksum,content,campaign,created,"restoredFrom")
- values(${entry},${version ?? null},${actor},${asset},${upload?.checksum ?? current?.checksum ?? null},${JSON.stringify(content)}::jsonb,${campaign},clock_timestamp(),${current?.published ? null : (current?.restoredFrom ?? null)}) returning version`
+ values(${entry},${version ?? null},${actor},${asset},${remove ? null : (upload?.checksum ?? current?.checksum ?? null)},${JSON.stringify(content)}::jsonb,${campaign},clock_timestamp(),${current?.published ? null : (current?.restoredFrom ?? null)}) returning version`
       version = saved.version
     } else {
       if (!current) error(409)

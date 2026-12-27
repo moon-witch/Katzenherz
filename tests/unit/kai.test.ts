@@ -1,4 +1,6 @@
 import { test, expect } from 'vitest'
+import { asksForHelp, examples, findCapabilities } from '../../src/lib/kai/capabilities'
+import { operationPath } from '../../src/lib/kai/operations'
 import { pending } from '../../src/lib/kai/kaiWork'
 import {
   profileRemoval,
@@ -22,6 +24,10 @@ test('unsupported requests and hiding profiles stay distinct from field edits', 
 })
 test('campaign follow-ups never default to donations', () => {
   expect(classify('Spendenaktion auf der Startseite ändern')).toBe('homepage')
+  expect(classify('Galerie der Startseite bearbeiten')).toBe('homepage')
+  expect(classify('Geschichte von der Startseite entfernen')).toBe('homepage')
+  expect(removalTarget('Beitrag von der Startseite entfernen')).toBeUndefined()
+  expect(classify('Neue Fotos für die Homepage Galerie')).toBe('homepage')
   expect(classify('Hauptaktion wechseln')).toBe('homepage')
   expect(classify('Bitte lösche die Aktion Winter')).toBe('campaigns')
   expect(classify('Kampagne abschliessen')).toBe('campaigns')
@@ -86,4 +92,44 @@ test('flag only missing and unchanged translations affected by German edits', ()
   expect(pending('page', { de: ['Neu'], en: ['Old'] }, { de: ['Alt'], en: ['Old'] }, 'en')).toEqual(
     [{ name: 'field0', reason: 'Original geändert' }],
   )
+})
+
+test('Kai recognises capability questions without capturing operational requests', () => {
+  for (const prompt of [
+    'welche funktionen sind verfügbar?',
+    'Kai, was kannst du alles?',
+    'Was kann ich dich fragen?',
+    'Welche Fragen kann ich dir stellen?',
+    'Zeig mir alle Funktionen',
+    'Hilfe!',
+  ])
+    expect(asksForHelp(prompt), prompt).toBe(true)
+  for (const prompt of [
+    'Welche Aufgaben sind offen?',
+    'Welche Katzen sind ausgeblendet?',
+    'Schreibe eine Geschichte über Hilfe',
+    'Wo braucht Luna Hilfe?',
+    'Welche Funktionen hat die Startseite?',
+  ])
+    expect(asksForHelp(prompt), prompt).toBe(false)
+  expect(
+    findCapabilities('')
+      .flatMap((group) => group.items)
+      .sort(),
+  ).toEqual([...intents].sort())
+  expect(findCapabilities('Galerie').flatMap((group) => group.items)).toEqual(
+    expect.arrayContaining(['profile', 'homepage']),
+  )
+  expect(findCapabilities('unbekanntesstichwort')).toEqual([])
+})
+test('Kai examples have working routes and regional searches for cats without sponsors use a threshold of one', () => {
+  for (const question of Object.values(examples).flat())
+    expect(operationPath(question) ?? classify(question), question).toBeTruthy()
+  expect(operationPath('Welche Katzen auf Kreta haben keine Paten?')).toBe(
+    '/katzen/paten?kai=1&region=crete&below=1',
+  )
+  expect(operationPath('Zeige mir Katzen in Athen ohne aktive Patenschaften')).toBe(
+    '/katzen/paten?kai=1&region=athens&below=1',
+  )
+  expect(operationPath('Zeige mir die ersten drei Katzen ohne Paten')).toBeUndefined()
 })

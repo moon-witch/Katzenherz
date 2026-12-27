@@ -205,14 +205,6 @@
             <dd>{p.rights ? 'Bestätigt' : 'Nicht bestätigt'}</dd>
           </div>
           <div>
-            <dt>Hervorhebung</dt>
-            <dd>
-              {p.featured
-                ? 'Rang ' + p.featured + (!p.available || !p.listed ? ' · inaktiv' : '')
-                : 'Keine'}
-            </dd>
-          </div>
-          <div>
             <dt>Sprachfassungen</dt>
             <dd>
               {locales

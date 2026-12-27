@@ -21,7 +21,6 @@ type Query = {
   id?: string
   ids?: string[]
   excerpts?: boolean
-  featured?: boolean
   savedOnly?: boolean
   availableOnly?: boolean
 }
@@ -130,7 +129,6 @@ export function catalogue(
   options: Query = {},
 ) {
   const v = options.filters ?? {}
-  const rank = sql`coalesce((${r.content}->>'featured')::int,0)`
 
   const translation = sql`case when ${p.languages}->>${locale}::text='approved' then ${r.content}->'translations'->${locale}::text end`
   const language = sql<Locale>`case when (${translation}) is null then 'de' else ${locale}::text end`
@@ -146,7 +144,6 @@ export function catalogue(
         string | null
       >`case when (${translation}) is null then ${r.content}->>'headline' else (${translation})->>'headline' end`,
       caregiver: sql<string | null>`${r.content}->>'caregiver'`,
-      featured: sql<number>`coalesce((${r.content}->>'featured')::int,0)`,
       name: a.name,
       location: l.name,
       sex: a.sex,
@@ -186,7 +183,6 @@ export function catalogue(
         options.savedOnly ? isNotNull(f.userId) : undefined,
         options.availableOnly ? eq(a.available, true) : undefined,
         options.id ? eq(a.id, options.id) : undefined,
-        options.featured ? sql`${rank}>0 and ${a.available} and ${p.photo} is not null` : undefined,
         options.places
           ? sql`${a.available} and lower(${l.name}) in ${options.places.map((place) => place.toLowerCase())}`
           : undefined,
@@ -195,7 +191,7 @@ export function catalogue(
         published(fixtures),
       ),
     )
-    .orderBy(options.featured ? rank : options.filters || options.places ? sortBy(v) : a.id, a.id)
+    .orderBy(options.filters || options.places ? sortBy(v) : a.id, a.id)
     .limit(options.limit ?? 2147483647)
     .offset(options.offset ?? 0)
 }
@@ -221,9 +217,3 @@ export async function toggle({ locals, request, url }: RequestEvent) {
 }
 
 export type Cat = Awaited<ReturnType<typeof catalogue>>[number]
-export function featured(cats: Cat[]) {
-  return cats
-    .filter((cat) => cat.featured > 0 && cat.photo && cat.available)
-    .sort((a, b) => a.featured - b.featured || a.id.localeCompare(b.id))
-    .slice(0, 3)
-}

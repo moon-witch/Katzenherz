@@ -2,36 +2,62 @@
   import { slide } from 'svelte/transition'
   import { prefersReducedMotion } from 'svelte/motion'
   import Icon from '$lib/Icon.svelte'
-  import { taskTopics, tasks, type Intent } from '$lib/kai/workspace'
-  let { choose }: { choose: (id: Intent) => void } = $props()
+  import { findCapabilities, examples } from '$lib/kai/capabilities'
+  import { tasks, type Intent } from '$lib/kai/workspace'
+  let {
+    choose,
+    tryExample,
+  }: { choose: (id: Intent) => void; tryExample: (question: string) => void } = $props()
+  let query = $state('')
+  let topics = $derived(findCapabilities(query))
+  let searching = $derived(!!query.trim())
   let open = $state<string>()
+  let collapsed = $state<string[]>([])
+  function toggle(title: string) {
+    if (searching)
+      collapsed = collapsed.includes(title)
+        ? collapsed.filter((t) => t !== title)
+        : [...collapsed, title]
+    else open = open === title ? undefined : title
+  }
+  const expanded = (title: string) => (searching ? !collapsed.includes(title) : open === title)
   const prefix = $props.id()
 </script>
 
-<section aria-label="Alle Aufgabenbereiche">
+<section class="capabilities" aria-label="Alle Aufgabenbereiche">
   <h3>Alle Aufgabenbereiche</h3>
-  {#each taskTopics as topic, i (topic.title)}
-    <div class={['topic', { expanded: open === topic.title }]}>
+  <p>
+    Wähle eine Aufgabe oder tippe auf ein Beispiel. Du kannst die Frage vor dem Senden anpassen.
+  </p>
+  <input
+    type="search"
+    aria-label="Funktionen und Beispiele durchsuchen"
+    placeholder="Suchen, z. B. Galerie oder Paten"
+    bind:value={query}
+    oninput={() => (collapsed = [])}
+  />
+  {#each topics as topic, i (topic.title)}
+    <div class={['topic', { expanded: expanded(topic.title) }]}>
       <button
         class="toggle"
-        aria-expanded={open === topic.title}
+        aria-expanded={expanded(topic.title)}
         aria-controls={prefix + '-topic-' + i}
-        onclick={() => (open = open === topic.title ? undefined : topic.title)}
+        onclick={() => toggle(topic.title)}
       >
         <span class="icon"><Icon name={topic.icon} size={19} /></span>
         <span>{topic.title}</span>
-        <small aria-hidden="true">{topic.items.length}</small>
+        <small aria-hidden="true">{topic.items.length + topic.questions.length}</small>
         <span class="chevron" aria-hidden="true"></span>
       </button>
-      <div id={prefix + '-topic-' + i} inert={open !== topic.title}>
-        {#if open === topic.title}
+      <div id={prefix + '-topic-' + i} inert={!expanded(topic.title)}>
+        {#if expanded(topic.title)}
           <div
             class="items"
             transition:slide={{ duration: prefersReducedMotion.current ? 0 : 180 }}
             onintroend={(e) => {
-              if (open === topic.title)
+              if (!searching && expanded(topic.title))
                 e.currentTarget.closest('.topic')?.scrollIntoView({
-                  block: 'nearest',
+                  block: 'start',
                   behavior: prefersReducedMotion.current ? 'instant' : 'smooth',
                 })
             }}
@@ -41,14 +67,72 @@
                 >{tasks[id].label}<Icon name="arrow" size={16} /></button
               >
             {/each}
+            {#if topic.questions.length}
+              <div class="examples">
+                <strong>Frag mich zum Beispiel</strong>
+                {#each topic.questions as question (question)}
+                  <button onclick={() => tryExample(question)}
+                    >{question}<Icon name="chat" size={16} /></button
+                  >
+                {/each}
+              </div>
+            {/if}
           </div>
         {/if}
       </div>
     </div>
+  {:else}
+    <p role="status">Keine Treffer. Versuche ein anderes Stichwort.</p>
+    <button onclick={() => (query = '')}>Alle Funktionen anzeigen</button>
   {/each}
+  {#if !searching && !open}
+    <div class="examples">
+      <strong>Das kannst du mich fragen</strong>
+      {#each [examples['Katzen & Profile'][0], examples['Patenschaften & Nachrichten'][0], examples['Entwürfe & Freigaben'][0]] as question (question)}
+        <button onclick={() => tryExample(question)}
+          >{question}<Icon name="chat" size={16} /></button
+        >
+      {/each}
+    </div>
+  {/if}
 </section>
 
 <style>
+  p {
+    margin: 0 0 4px;
+    line-height: 1.45;
+    font-size: 15px;
+  }
+  input {
+    min-width: 0;
+    width: 100%;
+    font-size: 16px;
+    margin: 0 0 4px;
+    padding: 10px 12px;
+  }
+  .examples {
+    display: grid;
+    gap: 4px;
+    padding: 12px;
+    border-radius: 12px;
+    background: var(--kh-palette-mist);
+    color: var(--kh-palette-fern);
+  }
+  .examples strong {
+    font-size: 14px;
+  }
+  .examples button {
+    padding: 7px 8px;
+    font-weight: 600;
+    background: white;
+    color: var(--kh-text-accent);
+  }
+  button {
+    width: 100%;
+  }
+  button :global(svg) {
+    flex: none;
+  }
   section {
     display: grid;
     gap: 8px;

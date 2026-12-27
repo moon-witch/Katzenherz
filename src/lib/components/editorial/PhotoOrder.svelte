@@ -1,7 +1,13 @@
 <script lang="ts">
   import { assign } from '$lib/kai/guide'
   import { parsePhotoOrder, photoSlots } from '$lib/profile'
-  let { form, busy }: { form: HTMLFormElement; busy: boolean } = $props()
+  let {
+    form,
+    busy,
+    edit,
+    active,
+  }: { form: HTMLFormElement; busy: boolean; edit?: (slot: number) => void; active?: number } =
+    $props()
   const input = (key: string) => form.elements.namedItem(key) as HTMLInputElement | null
   let photos = $state<{ slot: number; src: string; alt: string }[]>([])
   let message = $state('')
@@ -16,7 +22,7 @@
       const order = parsePhotoOrder(input('photoOrder')?.value ?? null) ?? photoSlots
       photos = order.flatMap((slot) => {
         const node = input(slot ? 'extra' + (slot - 1) : 'photo')
-        if (!node || (slot && input('remove' + (slot - 1))?.checked)) return []
+        if (!node || input(slot ? 'remove' + (slot - 1) : 'removePhoto')?.checked) return []
         const file = node.files?.[0]
         const src = file ? URL.createObjectURL(file) : node.dataset.src
         if (!src) return []
@@ -58,6 +64,15 @@
         <img src={shot.src} alt={shot.alt} />
         <div>
           <strong>{i === 0 ? 'Titelbild' : 'Position ' + (i + 1)}</strong>
+          {#if edit}<div class="actions">
+              <button
+                type="button"
+                disabled={busy}
+                aria-pressed={active === shot.slot}
+                aria-label={'Foto ' + (shot.slot + 1) + ' bearbeiten'}
+                onclick={() => edit?.(shot.slot)}>Bearbeiten</button
+              >
+            </div>{/if}
           {#if photos.length > 1}
             <small> · {shot.alt}</small>
             <div class="actions">
@@ -134,6 +149,9 @@
     flex-wrap: wrap;
     gap: 4px;
     margin-top: 3px;
+  }
+  .actions button[aria-pressed='true'] {
+    box-shadow: inset 0 0 0 2px currentColor;
   }
   .actions button {
     font-size: 16px;

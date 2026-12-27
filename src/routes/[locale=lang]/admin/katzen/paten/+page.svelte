@@ -17,8 +17,9 @@
 
 <h1>Patenschaften · {data.region === 'crete' ? 'Kreta' : 'Athen'}</h1>
 <p>
-  Öffentliche Profile mit weniger als {data.below} aktiven Patinnen und Paten. Jede Person zählt pro Katze
-  einmal.
+  {#if data.below === 1}Öffentliche Profile ohne aktive Patenschaft.
+  {:else}Öffentliche Profile mit weniger als {data.below} aktiven Patinnen und Paten. Jede Person zählt
+    pro Katze einmal.{/if}
 </p>
 <p><a href={link('crete')}>Kreta</a> · <a href={link('athens')}>Athen</a></p>
 <div class="paper">

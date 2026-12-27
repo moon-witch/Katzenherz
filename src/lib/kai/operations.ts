@@ -32,8 +32,12 @@ export function operationPath(input: string) {
   if (draft) return '/katzen/paten/nachricht?' + new URLSearchParams({ kai: '1', name: draft[1] })
   const place = input.match(/\b(Kreta|Athen)\b/i)
   const threshold = input.match(/weniger als (ein(?:en)?|zwei|drei|vier|fünf|\d+) Pat(?:en|innen)/i)
-  if (!place || !threshold) return
-  const n = threshold[1].toLowerCase()
+  const without =
+    /^(?:welche katzen |(?:zeig(?:e)?|liste) (?:mir )?(?:alle )?katzen )(?:auf kreta|in athen) (?:haben (?:noch )?keine|ohne) (?:aktiven? )?(?:paten|patinnen|patenschaften)[?.!]?$/iu.test(
+      input,
+    )
+  if (!place || (!threshold && !without)) return
+  const n = threshold?.[1].toLowerCase() ?? '1'
   const below =
     Number(n) || ['', 'einen', 'zwei', 'drei', 'vier', 'fünf'].indexOf(n === 'ein' ? 'einen' : n)
   if (below < 1 || below > 1000) return

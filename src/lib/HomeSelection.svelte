@@ -11,7 +11,7 @@
     home,
     locale,
   }: {
-    home: { story: Story | null; highlights: Record<'chania' | 'peristeri', Highlight | null> }
+    home: { stories: Story[]; highlights: Record<'chania' | 'peristeri', Highlight | null> }
     locale: Locale
   } = $props()
   const headings = {
@@ -24,28 +24,31 @@
   const picks = $derived(
     regions.map((region) => ({ region, cat: home.highlights[region] })).filter(({ cat }) => cat),
   )
-  const copy = $derived(home.story && localStory(home.story, locale))
+  const reports = $derived(
+    home.stories.map((story) => ({ story, copy: localStory(story, locale) })),
+  )
+  const count = $derived(home.stories.length + picks.length)
 </script>
 
-{#if home.story || picks.length}
+{#if count}
   <section class="highlights" aria-labelledby="spotlight-title">
     <h2 id="spotlight-title"><span><Icon name="heart" size={24} />{headings[locale]}</span></h2>
-    <div class={['picks', { trio: home.story && picks.length === 2 }]}>
-      {#if home.story && copy}
-        <a class="report" href={routePrefix() + '/aktuelles/' + home.story.entry}>
-          {#if home.story.image}
+    <div class={['picks', { trio: count === 3, many: count > 3 }]}>
+      {#each reports as { story, copy } (story.version)}
+        <a class="report" href={routePrefix() + '/aktuelles/' + story.entry}>
+          {#if story.image}
             <Postcard
               language={copy.language}
               alt={copy.alt}
-              caption={copy.caption || home.story.content.location}
+              caption={copy.caption || story.content.location}
               city=""
-              src={'/api/stories/' + home.story.version + '?w=480'}
+              src={'/api/stories/' + story.version + '?w=480'}
             />
           {/if}
           {#if copy.language !== locale}<small>{messages[locale].fallback}</small>{/if}
           <h3 lang={copy.language}><Icon name="arrow" />{copy.title}</h3>
         </a>
-      {/if}
+      {/each}
       {#each picks as { region, cat } (region)}
         {#if cat}
           <a class="cat" href={routePrefix() + '/katzen/' + cat.id}>
@@ -135,6 +138,15 @@
   a:hover h3,
   a:focus-visible h3 {
     text-decoration: underline;
+  }
+  @container (width > 640px) {
+    .many {
+      grid-auto-flow: row;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .many:has(a:nth-child(5)) {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
   }
   @container (640px < width < 1000px) {
     .trio :global(figcaption) {

@@ -1,3 +1,4 @@
+import { coatLabels, type Coat } from '../coat'
 import { locales, type Locale } from '../i18n'
 import { revisionFields } from './revisionFields'
 export const fieldNames: Record<string, string> = {
@@ -39,6 +40,10 @@ export function versions(content: unknown, page = false): Versions {
         fields[key] = value ? 'Ja' : 'Nein'
       if (typeof value === 'number') fields[key] = String(value)
     }
+    // The local estimate and Kai's selection are already shown in the coat control.
+    delete fields.detectedCoat
+    if (typeof source.featured === 'number') delete fields.featured
+    if (fields.coat) fields.coat = coatLabels['de-CH'][fields.coat as Coat] ?? fields.coat
     if (fields.sex)
       fields.sex = fields.sex === 'w' ? 'Katze' : fields.sex === 'm' ? 'Kater' : 'Unbekannt'
     if (p.videoAlt?.[lang]) fields.videoAlt = p.videoAlt[lang]

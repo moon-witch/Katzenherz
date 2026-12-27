@@ -8,6 +8,8 @@
   import SearchPreview from '$lib/components/editorial/SearchPreview.svelte'
   import { leadInput, leadResult, splitLead } from '$lib/searchCopy'
   import { messages } from '$lib/i18n'
+  import { asksForHelp } from '$lib/kai/capabilities'
+  const showCapabilities = getContext<(input: string) => void>('showKaiCapabilities')
   import GalleryUpload from '$lib/components/editorial/GalleryUpload.svelte'
   import {
     galleryRequest,
@@ -36,6 +38,7 @@
   } from '$lib/kai/dialog'
   import {
     inputs,
+    galleryField,
     label,
     valueOf,
     question,
@@ -90,7 +93,12 @@
   const kind = untrack(() => scopeFor(path))
   const fields = untrack(() => inputs(form))
   const field = (name: string) => fields.find((f) => f.name === name)
-  const supportsGallery = untrack(() => kind === 'profile' && !targeted.length && !!field('extra0'))
+  const supportsGallery = untrack(
+    () =>
+      !targeted.length &&
+      !!field('photo') &&
+      (((kind === 'profile' || kind === 'newCat') && !!field('extra0')) || kind === 'story'),
+  )
   const visibility = untrack(
     () => kind === 'profile' && !targeted.length && field('listed') && field('available'),
   )
@@ -512,9 +520,18 @@
     }
   }
   let editor = $state<InlineFields>()
+  let galleryFieldName = $state('')
+  function openGallery(name = '') {
+    galleryFieldName = name
+    gallery = true
+    current = undefined
+    dirty()
+  }
   async function editField(item: Entry) {
     editLanguage = fieldLanguage(item.name)
     list = true
+    if (supportsGallery && galleryField(item.name)) return openGallery(item.name)
+    gallery = false
     await tick()
     editor?.revealField(item)
   }
@@ -525,7 +542,7 @@
     }
     const missing = fields.find((f) => !f.checkValidity())
     if (missing) {
-      if (list) {
+      if (list || gallery) {
         void editField(missing)
       } else select(missing)
       problem = label(missing) + ' · ' + missing.validationMessage
@@ -540,6 +557,11 @@
   function submitAnswer(retry = false) {
     if (!answer.trim() || waiting || busy) return
     const input = answer.trim()
+    if (asksForHelp(input)) {
+      answer = ''
+      showCapabilities(input)
+      return
+    }
     if (unsupportedRequest(input)) {
       lines.push(
         { role: 'user', text: input, local: true },
@@ -661,7 +683,11 @@
     {#each lines as line, i (i)}
       <ChatLine {line} />
     {/each}
-    {#if media && !gallery}{#if video}<video src={media} muted controls playsinline
+    {#if media && !gallery && !(list && supportsGallery)}{#if video}<video
+          src={media}
+          muted
+          controls
+          playsinline
         ></video>{:else}<img src={media} alt="Ausgewähltes Foto" />{/if}{/if}
     {#if duplicates.length}<p role="status">
         Bitte Identität prüfen. Gleicher Name im Bestand · {#each duplicates as c (c.id)}{c.location}<IdHint
@@ -798,6 +824,8 @@
       {/key}
     {:else if gallery}
       <GalleryUpload
+        bind:language={editLanguage}
+        focusField={galleryFieldName}
         {form}
         {busy}
         submit={save}
@@ -809,10 +837,10 @@
         }}
       />
     {:else if list}
-      {#if manage.length || supportsGallery}
+      {#if manage.length || visibility}
         <details class="manage">
           <summary>Eintrag verwalten</summary>
-          {#if supportsGallery && field('listed') instanceof HTMLInputElement && (field('listed') as HTMLInputElement).checked}
+          {#if visibility && field('listed') instanceof HTMLInputElement && (field('listed') as HTMLInputElement).checked}
             <button type="button" class="pill" onclick={() => (hiding = true)}
               >Profil ausblenden</button
             >
@@ -825,12 +853,7 @@
       {/if}
       <InlineFields
         bind:this={editor}
-        addPhoto={supportsGallery
-          ? () => {
-              gallery = true
-              dirty()
-            }
-          : undefined}
+        addPhoto={supportsGallery ? () => openGallery() : undefined}
         {preview}
         {fields}
         {targeted}

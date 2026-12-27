@@ -6,6 +6,32 @@ globalThis.fetch = async (input, init) => {
   const url = new URL(input instanceof Request ? input.url : input)
   if (url.hostname !== 'api.openai.com') return network(input, init)
   const body = JSON.parse(String(init.body))
+  if (body.text?.format?.name === 'cat_coat') {
+    const images = body.input[0].content
+    if (
+      body.store !== false ||
+      images.length !== 3 ||
+      !images.every(
+        (i) => i.type === 'input_image' && i.image_url.startsWith('data:image/webp;base64,'),
+      )
+    )
+      return Response.json({}, { status: 400 })
+    return Response.json({
+      object: 'response',
+      model: body.model,
+      status: 'completed',
+      output: [
+        {
+          type: 'message',
+          role: 'assistant',
+          content: [
+            { type: 'output_text', text: JSON.stringify({ evidence: 'clear', coat: 'tabby' }) },
+          ],
+        },
+      ],
+      usage: { input_tokens: 300, output_tokens: 8 },
+    })
+  }
   if (body.text?.format?.name === 'proofread') {
     const { text } = JSON.parse(body.input)
     const fixes =

@@ -296,7 +296,7 @@ export function editsCat(input: string) {
 // Manual commands stay local. Only explicitly selected public writing requests use the model.
 export function galleryRequest(input: string) {
   if (
-    !/aktion|geschichte|kampagne|artikel|blog|startseite|paten|gedenk|löschen|entfernen/i.test(
+    !/aktion|geschichte|kampagne|artikel|blog|startseite|homepage|paten|gedenk|löschen|entfernen/i.test(
       input,
     ) &&
     /titelbild|hauptfoto|profilbild|cover|galerie|fotos|bilder/i.test(input) &&
@@ -307,7 +307,7 @@ export function galleryRequest(input: string) {
     return true
   const text = input.toLowerCase()
   if (
-    /paten|patin|neuigkeit|zahlung|rechnung|kampagne|spende|private|posteingang|nachricht|privat|update\b|geschichte|artikel|aktion|instagram|mediathek|startseite|gedenk|video|antwort|profilbild|titelbild|hauptfoto|ersetzen|löschen|entfernen/.test(
+    /paten|patin|neuigkeit|zahlung|rechnung|kampagne|spende|private|posteingang|nachricht|privat|update\b|geschichte|artikel|aktion|instagram|mediathek|startseite|homepage|gedenk|video|antwort|profilbild|titelbild|hauptfoto|ersetzen|löschen|entfernen/.test(
       text,
     )
   )
@@ -334,7 +334,7 @@ export const hideProfile = 'Profil ausblenden'
 export function profileRemoval(input: string, previous = '') {
   const subject = /\b(?:(?:katzen)?profil(?:s|e)?|katze|kater)\b/i
   const part =
-    /foto|bild|galerie|geschichte|text|absatz|wort|information|angabe|detail|entwurf|eintrag|aktion|kampagne|update|beitrag|konto|passkey|standort|persönlichkeit|name|überschrift|titel|beschreibung|video|startseite|profiloption/i
+    /foto|bild|galerie|geschichte|text|absatz|wort|information|angabe|detail|entwurf|eintrag|aktion|kampagne|update|beitrag|konto|passkey|standort|persönlichkeit|name|überschrift|titel|beschreibung|video|startseite|homepage|profiloption/i
   if (
     part.test(input) ||
     /\b(?:nicht|kein\w*)\s+(?:mehr\s+)?(?:lösch|entfern|ausblend)/i.test(input)
@@ -350,7 +350,15 @@ export function profileRemoval(input: string, previous = '') {
   if (hide) return 'hide'
   if (remove || (prior && whole)) return 'delete'
 }
+function homePlacement(input: string) {
+  return (
+    /startgalerie|featured stories/i.test(input) ||
+    (/startseite|homepage/i.test(input) &&
+      /galerie|geschichte|kartenstapel|story|stories|beitrag|beiträge|aktion|katze/i.test(input))
+  )
+}
 export function removalTarget(input: string, previous = '') {
+  if (homePlacement(input)) return
   if (moneyTopic.test(input) || /instagram|privat|passkey|konto/i.test(input)) return
   const post = /\b(?:beitrags?|beiträge)\b/i.test(input)
   if (/\b(?:foto|bild|absatz|satz|wort|überschrift|titel|beschreibung|video)\b/i.test(input)) return
@@ -382,6 +390,7 @@ export function classify(input: string): Intent | 'queue' | null {
   )
     return 'invitations'
   if (/neue? einladung|einladung (erstellen|vorbereiten)/.test(text)) return 'migration'
+  if (homePlacement(text)) return 'homepage'
   const removal = removalTarget(text)
   if (removal) return removal === 'clarify' ? null : removal
   if (

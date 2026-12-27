@@ -102,7 +102,10 @@
               {/if}{when(data.locale, item.at)}</small
             ></span
           ><Icon name="arrow" size={18} />
-        </a>{:else}<a href={base + '/verlauf'}>Verlauf ansehen</a>{/each}
+        </a>{:else}<p>Noch keine abgeschlossenen Aufgaben.</p>{/each}
+      <a class="history-link" href={base + '/verlauf?view=activity'}
+        >Zum Verlauf <Icon name="arrow" size={16} /></a
+      >
     </section>
   </div>
 {/if}
@@ -115,8 +118,13 @@
   .recent:focus-visible {
     color: var(--kh-palette-rose);
   }
-  .recent:last-child {
-    border-bottom: 0;
+  .history-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 44px;
+    margin-top: 8px;
+    font-weight: 700;
   }
   .brief,
   .line {

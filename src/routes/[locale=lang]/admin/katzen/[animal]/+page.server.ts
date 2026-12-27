@@ -1,3 +1,6 @@
+import { env } from '$env/dynamic/private'
+import { coatEnabled } from '$lib/server/kai/coatVision'
+import { catalogueCoats } from '$lib/server/animals/catalogueCoats'
 import { kaiProfile } from '$lib/server/kai/editorialTools'
 import { publication } from '$lib/server/kai/reviewTools'
 import { withKai } from '$lib/server/kai/operations'
@@ -66,6 +69,13 @@ export const load: PageServerLoad = async ({ locals, params, url }) => {
     (now() at time zone 'Europe/Zurich')::date::text today`
   return {
     ...model,
+    offerCoat:
+      coatEnabled(env) &&
+      !catalogueCoats[model.id] &&
+      !model.content.coat &&
+      !!model.asset &&
+      !model.content.placeholder &&
+      model.content.rights,
     changes:
       model.version && step !== 'edit' && url.searchParams.has('_card')
         ? await withKai(locals, (c) => publication.call(c, { version: model.version! })).catch(
@@ -116,6 +126,7 @@ export const actions = {
     const id = uuid(params.animal === 'neu' ? data.get('id') : params.animal)
     const parsed = profile.safeParse({
       ...Object.fromEntries(data),
+      featured: 0,
       coat: data.get('coat') || undefined,
       detectedCoat: undefined,
       gallery: undefined,
@@ -150,6 +161,7 @@ export const actions = {
     const fields = Object.fromEntries(data)
     if (fields.confirm !== 'correct') return fail(400, { message: 'Bitte die Prüfung bestätigen.' })
     const decision = reviewSchema.safeParse({
+      coat: fields.reviewCoat || undefined,
       target: 'confirmed',
       source: 'manual',
       changes: 'checked',

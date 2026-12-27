@@ -1,10 +1,12 @@
 <script lang="ts">
   import { routePrefix } from '$lib/routePrefix'
   import { liveSearch } from '$lib/navigation/liveSearch'
+  import FormSection from '$lib/components/common/FormSection.svelte'
+  import HomePicks from '$lib/components/kai/HomePicks.svelte'
   import EntryPicker from '$lib/components/kai/EntryPicker.svelte'
   import ConfirmButton from '$lib/components/common/ConfirmButton.svelte'
   import HomeSelection from '$lib/HomeSelection.svelte'
-  import { kinds } from '$lib/kai/kaiWork'
+  import { kinds, gallerySlots, storySlots } from '$lib/kai/kaiWork'
   import type { PageData } from './$types'
   import type { Locale } from '$lib/i18n'
   let {
@@ -28,7 +30,6 @@
   const names = {
     location: 'Standort',
     personality: 'Persönlichkeit',
-    story: 'Geschichte',
     chania: 'Chania',
     peristeri: 'Peristeri',
   }
@@ -50,7 +51,16 @@
   let placements = $derived(photos.filter((p) => p.version === target))
   let home = $derived(info.tool === 'startseite' ? info.home : undefined)
   let selected = $derived(info.tool === 'medien' ? info.selected : undefined)
-  const fields = ['story', 'chania', 'peristeri'] as const
+  const fields = ['chania', 'peristeri'] as const
+  let campaign = $derived(home?.campaign?.id ?? '')
+  let regions = $derived({
+    chania: home?.highlights.chania?.version ?? '',
+    peristeri: home?.highlights.peristeri?.version ?? '',
+  })
+  let choices = $derived(info.tool === 'startseite' ? info.choices : [])
+  function titleFor(id: string) {
+    return choices.find((c) => c.version === id)?.title.split(' · ')[0]
+  }
 </script>
 
 {#snippet uses(p: Photo)}
@@ -72,8 +82,15 @@
   </article>
 {/snippet}
 {#if info.tool === 'startseite' && home}
-  {#if entity}
+  {#if entity && reviewing}
     <h3>{home.published ? 'Freigegebene Auswahl' : 'Vorschau'}</h3>
+    {#if home.gallery.length}
+      <ol aria-label="Startseiten-Galerie">
+        {#each home.gallery as cat (cat.id)}
+          <li><img src={'/api/media/' + cat.version + '?w=480'} alt={cat.alt} />{cat.name}</li>
+        {/each}
+      </ol>
+    {:else}<p>Die Startseite zeigt das allgemeine Titelbild.</p>{/if}
     <p>
       <strong>Hauptaktion</strong> · {home.campaign
         ? home.campaign.title + ' · ' + home.campaign.slug
@@ -82,18 +99,25 @@
           : 'Automatische Auswahl'}
     </p>
     <HomeSelection {home} {locale} />
-    {#if !home.story && !home.highlights.chania && !home.highlights.peristeri}<p>
+    {#if !home.stories.length && !home.highlights.chania && !home.highlights.peristeri}<p>
         Keine zusätzlichen Beiträge im Mittelpunkt.
       </p>{/if}
     <a
       href={(routePrefix() || '/') +
         '?homePreview=' +
         entity +
-        (home.campaign ? '#hauptaktion' : '#arbeit')}
+        (home.gallery.length
+          ? '#deck'
+          : home.campaign
+            ? '#hauptaktion'
+            : home.stories.length
+              ? '#spotlight-title'
+              : '#arbeit')}
       target="_blank"
       rel="noopener">Ganze Startseite ansehen ↗</a
     >
     {#if !home.published && home.valid}
+      <button class="chip" type="button" onclick={() => (reviewing = false)}>Auswahl ändern</button>
       <form method="POST" action="?/releaseHome">
         <input type="hidden" name="version" value={entity} />
         <ConfirmButton
@@ -103,39 +127,63 @@
         />
       </form>
     {:else if !home.published}<p>Die Auswahl hat sich geändert. Bitte neu zusammenstellen.</p>{/if}
+    {#if home.published || !home.valid}<a href={path}>Startseite bearbeiten</a>{/if}
   {:else}
     <form method="POST" action="?/compose">
       <input type="hidden" name="base" value={home.base ?? ''} />
-      <h3>Hauptaktion</h3>
-      {#if info.choices.some((c) => c.kind === 'campaign')}
-        <label
-          >Spendenaktion auf der Startseite
-          <select name="campaign" value={home.campaign?.id ?? ''}>
-            <option value="">Automatisch auswählen</option>
-            {#each info.choices.filter((c) => c.kind === 'campaign') as c (c.version)}
-              <option value={c.version}>{c.title}</option>
-            {/each}
-          </select>
-        </label>
-        <small
-          >Deine Auswahl steht auf dem Handy und am Computer an erster Stelle. Nach Aktionsende
-          übernimmt automatisch die nächste aktive Aktion.</small
-        >
-      {:else}
-        <p>Derzeit ist keine Spendenaktion aktiv.</p>
-      {/if}
-      <h3>Im Mittelpunkt</h3>
-      <p>
-        Wähle eine Geschichte und bis zu zwei Katzen. Leere Felder entfernen den jeweiligen Beitrag.
-      </p>
-      {#each fields as key (key)}
-        <EntryPicker
-          label={names[key]}
-          name={key}
-          initial={home.choice[key] ?? ''}
-          choices={info.choices.filter((c) => c.kind === key)}
-        />
-      {/each}
+      <HomePicks
+        title="Galerie"
+        label="Katze"
+        slots={gallerySlots}
+        initial={home.gallery.map((c) => c.version)}
+        choices={info.choices.filter((c) => c.kind === 'gallery')}
+        hint="Bis zu drei Katzen mit offener Patenschaft. Die erste Karte liegt oben. Ohne Auswahl erscheint das allgemeine Titelbild."
+      />
+      <FormSection title="Hauptaktion" detail={titleFor(campaign) ?? 'Automatische Auswahl'}>
+        {#if info.choices.some((c) => c.kind === 'campaign')}
+          <label
+            >Spendenaktion auf der Startseite
+            <select name="campaign" bind:value={campaign}>
+              <option value="">Automatisch auswählen</option>
+              {#each info.choices.filter((c) => c.kind === 'campaign') as c (c.version)}
+                <option value={c.version}>{c.title}</option>
+              {/each}
+            </select>
+          </label>
+          <small
+            >Deine Auswahl steht auf dem Handy und am Computer an erster Stelle. Nach Aktionsende
+            übernimmt automatisch die nächste aktive Aktion.</small
+          >
+        {:else}
+          <p>Derzeit ist keine Spendenaktion aktiv.</p>
+        {/if}
+      </FormSection>
+      <HomePicks
+        title="Geschichten im Mittelpunkt"
+        label="Geschichte"
+        slots={storySlots}
+        initial={home.stories.map((s) => s.version)}
+        choices={info.choices.filter((c) => c.kind === 'story')}
+        hint="Wähle bis zu drei veröffentlichte Geschichten. Hat die erste Geschichte ein Foto, steht sie auch auf „Aktuelles“ ganz oben."
+      />
+      <FormSection
+        title="Katzen im Mittelpunkt"
+        detail={fields
+          .map((key) => titleFor(regions[key]))
+          .filter(Boolean)
+          .join(' · ') || 'Keine Auswahl'}
+      >
+        <p>Zeige neben den Geschichten je eine Katze aus Chania und Peristeri.</p>
+        {#each fields as key (key)}
+          <EntryPicker
+            label={names[key]}
+            name={key}
+            initial={regions[key]}
+            onchoose={(value) => (regions = { ...regions, [key]: value })}
+            choices={info.choices.filter((c) => c.kind === key)}
+          />
+        {/each}
+      </FormSection>
       <button name="confirm" value="compose">Vorschau erstellen</button>
     </form>
   {/if}
@@ -338,6 +386,21 @@
 {/if}
 
 <style>
+  ol {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+    list-style: none;
+    padding: 0;
+  }
+  li {
+    overflow-wrap: anywhere;
+    font-weight: 700;
+  }
+  li img {
+    aspect-ratio: 1;
+    object-fit: cover;
+  }
   article,
   form,
   label {

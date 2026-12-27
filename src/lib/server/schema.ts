@@ -548,6 +548,8 @@ export const pageRevisions = pgTable('page_revisions', {
 })
 
 export const editorialSuggestions = pgTable('editorial_suggestions', {
+  photoSet: text().unique(),
+  coat: text(),
   id: id(),
   actor: owner(),
   target: text().notNull(),

@@ -326,7 +326,11 @@ test('workspace', async ({ page, browserName }) => {
     await mobile.getByRole('link', { name: 'Mein Bereich, angemeldet' }).click()
     await expect(mobile).toHaveURL(/\/de\/admin$/)
     await expect(mobile).toHaveTitle('Heute · KatzenHerz Redaktion')
-    await mobile.locator('.recent').first().click()
+    await expect(mobile.locator('.recent').filter({ hasText: 'Anmeldung bestätigt' })).toHaveCount(
+      0,
+    )
+    await mobile.getByRole('link', { name: 'Zum Verlauf', exact: true }).click()
+    await mobile.locator('.activity').filter({ hasText: 'Anmeldung bestätigt' }).first().click()
     await expect(mobile).toHaveTitle('Verlauf · KatzenHerz Redaktion')
     await expect(mobile.locator('.highlight')).toContainText('Anmeldung bestätigt')
     await mobile.getByText('Alle Aktivitäten', { exact: true }).click()
@@ -666,7 +670,7 @@ test('workspace', async ({ page, browserName }) => {
   const section = (name: string) =>
     inline.locator('summary').filter({ hasText: new RegExp('^' + name + '$') })
   await expect(inline.getByLabel('Öffentliche Quelle')).toBeFocused()
-  await section('Foto und Bildtexte').click()
+  await inline.getByRole('button', { name: 'Fotogalerie bearbeiten' }).click()
   await expect(inline.getByRole('checkbox')).toHaveCount(0)
   const attachment = inline.locator('input[type=file]')
   await attachment.setInputFiles('static/photos/cali.webp')
@@ -675,6 +679,8 @@ test('workspace', async ({ page, browserName }) => {
   await expect(inline.getByRole('checkbox')).not.toBeChecked()
   await attachment.setInputFiles([])
   await expect(inline.getByRole('checkbox')).toHaveCount(0)
+  await inline.getByText('Zurück zur Geschichte').click()
+  await section('Angaben zum Beitrag').click()
   await inline.getByLabel('Öffentliche Quelle').fill('Testquelle korrigiert')
   await inline.getByLabel('Öffentlicher Autorenname').fill('Testredaktion zwei')
   await expect(inline.getByLabel('Öffentliche Quelle')).toHaveValue('Testquelle korrigiert')
@@ -841,7 +847,15 @@ test('workspace', async ({ page, browserName }) => {
       a.querySelector('span')!.firstChild!.textContent!.trim(),
     ]),
   )
-  expect(events.length).toBeGreaterThanOrEqual(5)
+  expect(events.length).toBeGreaterThanOrEqual(2)
+  expect(events.length).toBeLessThanOrEqual(5)
+  expect(events.map(([, label]) => label)).toContain('Private Frage beantwortet')
+  expect(events.map(([, label]) => label)).toContain('Update veröffentlicht')
+  await expect(
+    recent.filter({
+      hasText: /Entwurf gespeichert|Anmeldung bestätigt|Redaktionelle Aktivität|abgerufen|Vorschau/,
+    }),
+  ).toHaveCount(0)
   await capture('recent')
   await watchTabs(page)
   for (const [path, label] of events) {
@@ -867,7 +881,10 @@ test('workspace', async ({ page, browserName }) => {
   await page.goto('/de/admin/verlauf?view=activity')
   await capture('activity')
   await watchTabs(page)
-  await expect(page.locator('.activity').first()).toHaveAttribute('href', events[0][0])
+  await expect(
+    page.locator('.activity').filter({ hasText: 'Redaktionelle Aktivität' }),
+  ).toHaveCount(0)
+  await expect(page.locator('.activity[href="' + events[0][0] + '"]')).toBeVisible()
   await page.locator('.views').getByText('Freigaben', { exact: true }).click()
   await expectMotion(page)
   await capture('releases')
@@ -1094,7 +1111,7 @@ test('workspace', async ({ page, browserName }) => {
   await choose('Persönlichkeit').click()
   await choose('Neugierig').click()
   await inline.getByLabel('Sprache der Fassung').selectOption('en')
-  await section('Inhalt').click()
+  await expect(section('Inhalt')).toHaveCount(0)
   await inline.getByLabel('Geschichte').fill('Nino sleeps in the courtyard.')
   await inline.getByLabel('Sprache der Fassung').selectOption('de')
   await section('Inhalt').click()
@@ -1140,10 +1157,10 @@ test('workspace', async ({ page, browserName }) => {
   await expect(panel.locator('[name=story]')).toHaveValue(combined)
   await expect(panel.locator('.summary')).toContainText('Nino liebt Fisch.')
   await panel.locator('.summary button').filter({ hasText: 'Nino liebt Fisch.' }).click()
-  await section('Foto und Bildtexte').click()
+  await inline.getByRole('button', { name: 'Fotogalerie bearbeiten' }).click()
   await inline.locator('input[type=file]').first().setInputFiles('static/photos/cali.webp')
   await inline.getByLabel('Alternativtext', { exact: true }).fill('Testbild einer Katze')
-  await inline.getByLabel('Ich darf die ausgewählten Fotos oder Videos verwenden.').check()
+  await inline.getByRole('checkbox').check()
   await inline.getByRole('button', { name: 'Entwurf speichern und prüfen' }).click()
   await expect(draftLink).toBeVisible()
   await expect(review.locator('ins').filter({ hasText: 'Nino liebt Fisch.' })).toBeVisible()

@@ -101,6 +101,9 @@
               accept="image/jpeg,image/png,image/webp"
             /></label
           >
+          {#if d?.image}<label
+              ><input type="checkbox" name="removePhoto" /> Titelbild entfernen</label
+            >{/if}
           <label>Alternativtext<input name="alt" value={p?.alt ?? ''} /></label>
           <label>Bildunterschrift<input name="caption" value={p?.caption ?? ''} /></label>
           <MediaRights mandatory photo={!!d?.image} confirmed={!d?.importedPhoto} />

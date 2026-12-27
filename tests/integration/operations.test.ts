@@ -281,3 +281,76 @@ test('MCP translation validates scope before transmission and rejects late respo
   await expect(call(input)).rejects.toThrow()
   expect(sent).toBe(2)
 })
+
+test('removing a story cover clears the draft image and captions without altering the published version', async () => {
+  const { changeStory, workingStory, published } =
+    await import('../../src/lib/server/content/stories')
+  const locals = await editor()
+  const entry = uuid(),
+    photo = uuid()
+  const content = {
+    title: 'Foto',
+    story: 'Test',
+    location: 'Chania',
+    byline: 'Redaktion',
+    source: '',
+    caption: 'Testbild',
+    alt: 'Katze',
+  }
+  const [live] =
+    await sql`insert into story_revisions(entry,author,content,photo,checksum,approval,review,published) values(${entry},${locals.editor!},${JSON.stringify({ ...content, translations: {} })}::jsonb,${photo},${uuid()},gen_random_uuid(),'{}',now()) returning version`
+  const fields = new FormData()
+  for (const [key, value] of Object.entries(content)) fields.set(key, value)
+  fields.set('version', live.version)
+  fields.set('removePhoto', 'on')
+  fields.set('photo', new File(['test'], 'test.jpg'))
+  await expect(changeStory(locals, entry, fields, 'save')).rejects.toMatchObject({ status: 422 })
+  fields.delete('photo')
+  await changeStory(locals, entry, fields, 'save')
+  expect(await workingStory(sql, entry)).toMatchObject({
+    photo: null,
+    checksum: null,
+    content: { alt: '', caption: '', story: 'Test' },
+  })
+  expect(await published(sql, entry)).toMatchObject({ version: live.version, image: true })
+})
+
+test('recent tasks skip previews and lookups before limiting while personal history keeps named steps', async () => {
+  const { readActivity } = await import('../../src/lib/server/kai/activity')
+  const { activity } = await import('../../src/lib/editorial/activity')
+  const locals = await editor()
+  const actor = locals.editor!
+  const secret = uuid()
+  const completed = [
+    'profile-published',
+    'story-publish',
+    'kai-releaseHome',
+    'direct-sent',
+    'question-answered',
+  ]
+  const history = [
+    'profile-draft',
+    'story-review',
+    'kai-compose',
+    'get_cat',
+    'direct-invite',
+    'direct-failed',
+    'editor-verified',
+  ]
+  const actions = [...completed, ...history, 'new-unclassified-operation']
+  const ids: string[] = []
+  for (const [i, action] of actions.entries()) {
+    const [row] =
+      await sql`insert into audit(actor,action,at,target,request,summary) values(${actor},${action},now()+${i + 1} * interval '1 minute',${secret},gen_random_uuid(),${secret}) returning id`
+    ids.push(row.id)
+  }
+  const recent = await readActivity(locals, 5, { completedOnly: true })
+  expect(recent.map((r) => r.action)).toEqual(completed.toReversed())
+  const first = await readActivity(locals, 4)
+  const next = await readActivity(locals, 3, { before: first[3].id })
+  expect([...first, ...next].map((r) => r.action)).toEqual(history.toReversed())
+  expect(JSON.stringify([...first, ...next, ...recent])).not.toContain(secret)
+  expect(activity(next[2].action).label).toBe('Profilentwurf gespeichert')
+  expect((await readActivity(locals, 1, { event: ids[7] }))[0].action).toBe('kai-compose')
+  expect(await readActivity({ ...locals, editor: uuid() }, 1, { event: ids[7] })).toEqual([])
+})

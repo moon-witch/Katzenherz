@@ -1,4 +1,5 @@
 import { error } from '@sveltejs/kit'
+import { completedActions, historyActions } from '../../editorial/activity'
 import type { Section } from '../../association'
 export type Activity = {
   id: string
@@ -16,15 +17,16 @@ export type Activity = {
 export async function readActivity(
   locals: App.Locals,
   limit: number,
-  event: string | null = null,
-  before: string | null = null,
+  options: { completedOnly?: boolean; event?: string | null; before?: string | null } = {},
 ) {
   if (!locals.editor) error(403)
+  const { event = null, before = null, completedOnly = false } = options
+  const actions = completedOnly ? completedActions : historyActions
   return Array.from(
     await locals.db.$client<(Omit<Activity, 'details'> & { details: (string | null)[] })[]>`
       with recent as (
         select id,action,at,actor,target,summary from audit
-        where actor=${locals.editor} and (${event}::uuid is null or id=${event})
+        where actor=${locals.editor} and action=any(${actions}::text[]) and (${event}::uuid is null or id=${event})
           and (${before}::uuid is null or (at,id)<(select at,id from audit where id=${before} and actor=${locals.editor}))
         order by at desc,id desc limit ${limit}
       )
@@ -36,7 +38,7 @@ export async function readActivity(
        option.value,
        case when cat.id is not null then coalesce(cat.name,'Mitfutter-Katze')||' · '||l.name end,
        case when h.id is not null then 'Startseite · '||(select count(*) from jsonb_each_text(h.selection) where value is not null)||' ausgewählte Beiträge' end,
-       d.content->>'name',a.summary) title,p.section,
+       d.content->>'name',case when a.action in ('kai-archive','kai-reuse','kai-withdraw') then a.summary end) title,p.section,
        coalesce(story.published,post.published,p.published,campaign.published) published,
        case when ${event}::uuid is null then array[]::text[] else array[
         case when w.kind='story' then 'Blogeintrag · Öffentlich' when w.kind='update' then case when post.recipient is null then 'Private Timeline · Alle Paten' else 'Private Timeline · Persönliche Nachricht' end end,
@@ -57,7 +59,7 @@ export async function readActivity(
       left join profile_options option on a.action='profile-option-added' and option.id::text=a.target
       left join kai_compositions h on a.action in ('kai-compose','kai-releaseHome') and h.id::text=a.target
       left join campaigns c on a.action='campaign-close' and c.id::text=a.target
-      left join profile_drafts d on a.action in ('profile-restored','kai-adjust') and d.version::text=a.target
+      left join profile_drafts d on a.action in ('profile-draft','profile-restored','kai-adjust') and d.version::text=a.target and d.author=a.actor
       left join questions q on a.action='question-closed' and q.id::text=a.target
       left join memorials m on a.action in ('memorial-save','memorial-review') and m.version::text=a.target
       left join followups f on a.action='followup-completed' and f.actor=a.actor and f.id::text=a.target

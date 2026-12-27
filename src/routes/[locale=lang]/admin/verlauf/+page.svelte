@@ -150,6 +150,7 @@
     <h2>Alle Versionen</h2>
   {/if}
   {#if data.mine && !data.subject}
+    <p>Hier siehst du auch gespeicherte Entwürfe, Vorschauen und Abfragen von Kai.</p>
     {#each data.activities as item, i (item.id)}
       {#if i === 0 || date(item.at) !== date(data.activities[i - 1].at)}<h2 class="day">
           {date(item.at)}

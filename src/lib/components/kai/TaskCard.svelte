@@ -232,6 +232,7 @@
     if (!card.data.canSuggest) return false
     const section = card.url.pathname.slice(base.length)
     if (section === queuePath) return true
+    if (card.data.offerCoat && card.data.step === 'review' && !card.data.approval) return true
     if (!guide) return false
     if (section.startsWith('/entwuerfe/')) {
       // The recipient can change without loading a new task.

@@ -56,7 +56,7 @@ export const load: PageServerLoad = async ({ locals, url }) => {
     stalled: await locals.db.$client<
       { kind: string; interrupted: boolean; total: number }[]
     >`select kind,failure is distinct from 'handler failed' interrupted,count(*)::int total from jobs where done is null and attempts>=5 and (lease is null or due<=now()) group by 1,2 order by 1,2`,
-    recent: await readActivity(locals, 5),
+    recent: await readActivity(locals, 5, { completedOnly: true }),
     total: drafts[0]?.total ?? 0,
     writing: Boolean(env.OPENAI_API_KEY),
     drafts: drafts.map((d) => ({

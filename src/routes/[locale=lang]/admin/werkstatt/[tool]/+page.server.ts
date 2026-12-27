@@ -121,7 +121,7 @@ export const load: PageServerLoad = async ({ locals, params, url }) => {
       : []
   return {
     tool,
-    routine: await routine(sql, tool, actor, entity, query),
+    routine: await routine(sql, tool, actor, entity, query, locals.fixtures),
     kind,
     q,
     entity,
@@ -167,10 +167,10 @@ function command(action: keyof typeof commands): Actions[string] {
         let target = version
         let summary: string | null = null
         if (action === 'compose') {
-          target = await prepareHome(tx, actor, form)
+          target = await prepareHome(tx, actor, form, locals.fixtures)
           next += '?entity=' + target
         } else if (action === 'releaseHome') {
-          await releaseHome(tx, actor, version)
+          await releaseHome(tx, actor, version, locals.fixtures)
           next += '?entity=' + version
         } else if (action === 'addOption') {
           const field = z.enum(['location', 'personality']).parse(form.get('field'))

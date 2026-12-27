@@ -83,7 +83,8 @@ test('Kai release widgets and protected transitions', async ({ page, browserName
         await picker.screenshot({ path: '.local/pick-' + name + '.png' })
       await picker.locator('button[aria-pressed]').filter({ hasText: term }).first().click()
     }
-    await expect(work.locator('[data-choice-name=story]')).toBeVisible()
+    await expect(work.locator('[data-choice-name=story]')).toBeAttached()
+    await expect(work.locator('[data-choice-name=gallery1]')).toBeAttached()
     const [{ id }] = await sql`select id from users where email='editor@example.test'`
     const person = crypto.randomUUID(),
       animal = '00000000-0000-4000-8000-000000000011'
@@ -142,11 +143,28 @@ test('Kai release widgets and protected transitions', async ({ page, browserName
     await expect(resumeEntry).toContainText('Inhalte → Geschichten → Test Kai Sonne')
     await resumeEntry.click()
     await expect(panel.locator('.inlineEditor')).toContainText('Ohne Aktion')
+    const galleryButton = panel.getByRole('button', { name: 'Fotogalerie bearbeiten' })
     await expect(
       panel.locator('.inlineEditor .form-section').filter({ hasText: 'Bildunterschrift' }),
-    ).toContainText('Alternativtext')
+    ).toHaveCount(0)
+    await galleryButton.click()
+    const storyGallery = panel.getByRole('region', { name: 'Fotogalerie' })
+    await expect(storyGallery).toContainText('Titelbild der Geschichte')
+    await storyGallery.locator('input[type=file]').setInputFiles('static/photos/cali.webp')
+    await storyGallery.getByLabel('Alternativtext').fill('Testbild')
+    await storyGallery.getByLabel('Bildunterschrift').fill('Testtext')
+    await storyGallery.getByText('Zurück zur Geschichte').click()
+    await galleryButton.click()
+    await expect(storyGallery.getByLabel('Bildunterschrift')).toHaveValue('Testtext')
+    await storyGallery.getByText('Dateiauswahl aufheben').click()
+    await expect(storyGallery.locator('img')).toHaveCount(0)
+    await storyGallery.getByText('Zurück zur Geschichte').click()
     await panel.getByText('Eintrag verwalten', { exact: true }).click()
     await panel.getByText('Geschichte archivieren').click()
+    await page
+      .getByRole('dialog', { name: 'Ungespeicherte Eingaben verwerfen?' })
+      .getByRole('button', { name: 'Verwerfen' })
+      .click()
     await expect(work.getByLabel('Interner Grund')).toBeVisible()
     await expect(work).toContainText('Test Kai Sonne')
     expect(await sql`select from published_stories where entry=${entry}`).toHaveLength(1)
@@ -397,10 +415,10 @@ test('Kai release widgets and protected transitions', async ({ page, browserName
         new File([readFileSync(`static/photos/${file}.webp`)], 'fixture.webp'),
       )
       await sql`insert into locations(name) values(${place}) on conflict do nothing`
-      await sql`insert into animals(id,name,sex,"locationId",listed) select ${cat},${name},'w',id,true from locations where name=${place}`
+      await sql`insert into animals(id,name,sex,"locationId",listed,available) select ${cat},${name},'w',id,true,true from locations where name=${place}`
       await sql`insert into profiles(id,"animalId",author,story,"publishedAt",current,rights,photo,alt) values(${rev},${cat},${id},'Test',now(),true,true,${rev},'Testbild')`
       await sql`insert into profile_assets(id,author,animal,checksum)values(${asset.id},${id},${cat},${asset.checksum})`
-      await sql`insert into profile_publications(operation,revision,asset,content,review,request)values(gen_random_uuid(),${rev},${asset.id},${sql.json({ ...blank, name, location: place, story: 'Test', alt: 'Testbild', rights: true, sex: 'w' })},'{}',gen_random_uuid())`
+      await sql`insert into profile_publications(operation,revision,asset,content,review,request)values(gen_random_uuid(),${rev},${asset.id},${sql.json({ ...blank, name, location: place, detectedCoat: 'tabby', story: 'Test', alt: 'Testbild', rights: true, sex: 'w' })},'{}',gen_random_uuid())`
       await media.release(asset.id, rev)
     }
     const lead = crypto.randomUUID()
@@ -410,6 +428,12 @@ test('Kai release widgets and protected transitions', async ({ page, browserName
       (gen_random_uuid(),'extra-two','Fixture B','Test',10000,now()+interval '2 months',true,now()),
       (gen_random_uuid(),'expired','Fixture expired','Test',10000,now()-interval '1 day',true,now())`
     await open('startseite')
+    for (const summary of await work.locator('form[action$="compose"] details summary').all())
+      await summary.click()
+    await pick('gallery1', 'Lumi · Peristeri')
+    await pick('gallery2', 'Eros · Chania')
+    await work.getByRole('button', { name: 'Katze 2 nach vorne' }).click()
+    await expect(work.locator('[data-choice-name=gallery1]')).toContainText('Eros')
     await expect(work.locator('select[name=campaign]')).not.toContainText('Fixture expired')
     await work.locator('select[name=campaign]').selectOption(lead)
     await pick('chania', 'Eros · Chania')
@@ -442,6 +466,7 @@ test('Kai release widgets and protected transitions', async ({ page, browserName
     await checkCards()
     const previewPage = await page.context().newPage()
     await previewPage.goto((await work.getByText('Ganze Startseite ansehen').getAttribute('href'))!)
+    await expect(previewPage.locator('.front')).toContainText('Eros')
     await expect(previewPage.locator('.current h2')).toHaveText('Fixture Hauptaktion')
     await previewPage.goto('/de')
     await expect(previewPage.locator('.current h2')).not.toHaveText('Fixture Hauptaktion')
@@ -480,6 +505,19 @@ test('Kai release widgets and protected transitions', async ({ page, browserName
     await open('startseite')
     await expect(work.locator('select[name=campaign]')).toHaveValue('')
     await expect(work.locator('input[name=story]')).toHaveValue(pic.version)
+    await expect(work.locator('summary').filter({ hasText: 'Galerie' })).toContainText(
+      'Eros · Lumi',
+    )
+    await work.locator('summary').filter({ hasText: 'Geschichten im Mittelpunkt' }).click()
+    await pick('story2', 'Fixture Target')
+    await work.getByRole('button', { name: 'Geschichte 2 nach vorne' }).click()
+    await work.getByText('Vorschau erstellen').click()
+    await expect(highlights.locator('.report h3')).toHaveText([
+      'Fixture Target',
+      'Fixture Photo Katzenkinderzimmer',
+    ])
+    await work.getByText('Auswahl ändern').click()
+    await expect(work.locator('input[name=story2]')).toHaveValue(pic.version)
     await page.goto('/de')
     const profilePath = await highlights.locator('.cat').first().getAttribute('href')
     await page.goto('/de/admin?assistant=1')
@@ -489,6 +527,24 @@ test('Kai release widgets and protected transitions', async ({ page, browserName
     await panel.getByRole('button', { name: /Eros · Chania/ }).click()
     const gallery = panel.getByRole('region', { name: 'Fotogalerie' })
     const gallerySave = gallery.getByText('Entwurf speichern und prüfen')
+    await gallery.getByText('Alle Profilfelder').click()
+    await panel
+      .locator('.inlineEditor summary')
+      .filter({ hasText: /^Profil$/ })
+      .click()
+    const coat = panel.locator('.inlineEditor [data-entry=coat] select')
+    await expect(coat.locator('option:checked')).toHaveText('Automatisch (Getigert)')
+    await coat.selectOption('black')
+    await expect(coat.locator('option:checked')).toHaveText('Schwarz')
+    await coat.selectOption('')
+    await expect(coat.locator('option:checked')).toHaveText('Automatisch (Getigert)')
+    await expect(
+      panel.locator('.inlineEditor .form-section').filter({ hasText: 'Bildtexte' }),
+    ).toHaveCount(0)
+    await galleryButton.click()
+    await gallery.getByRole('button', { name: 'Foto 1 bearbeiten' }).click()
+    await expect(gallery.getByLabel('Alternativtext')).toHaveValue('Testbild')
+    await gallery.getByText('Foto hinzufügen').click()
     await gallery.locator('input[type=file]').setInputFiles('static/photos/cali.webp')
     await expect(gallerySave).toBeDisabled()
     await gallery.getByLabel('Alternativtext').fill('Eros im Garten')
@@ -587,6 +643,26 @@ test('Kai release widgets and protected transitions', async ({ page, browserName
     await expect(
       panel.getByText(/Diese Funktion ist leider noch nicht verfügbar.*Joshua/),
     ).toBeVisible()
+    await expect(panel.getByText('Funktionen und Beispiele ansehen')).toBeVisible()
+    let helpCalls = 0
+    page.on('request', (req) => {
+      if (req.url().includes('/api/admin/dialog')) helpCalls++
+    })
+    await askKai('welche funktionen sind verfügbar?')
+    await expect(topics).toBeVisible()
+    await expect(buttons).toHaveCount(6)
+    const search = topics.getByRole('searchbox')
+    await search.fill('Galerie')
+    await expect(topics.getByText('Startseite gestalten')).toBeVisible()
+    await expect(topics.getByText('Profil bearbeiten')).toBeVisible()
+    await search.fill('keine Paten')
+    const exampleQuestion = 'Welche Katzen auf Kreta haben keine Paten?'
+    await topics.getByText(exampleQuestion, { exact: true }).click()
+    await expect(request).toHaveValue(exampleQuestion)
+    await request.press('Enter')
+    await expect(panel.getByText('Öffentliche Profile ohne aktive Patenschaft.')).toBeVisible()
+    expect(helpCalls).toBe(0)
+    await page.goto('/de/admin?assistant=1')
     await askKai('ich möchte das profil von eros löschen')
     await expect(panel.getByText(/Ich prüfe zuerst/)).toBeVisible()
     await askKai('komplett löschen')

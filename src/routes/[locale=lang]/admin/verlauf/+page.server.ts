@@ -41,7 +41,7 @@ export const load: PageServerLoad = async ({ locals, url }) => {
   if ((mine && (entity || revision || kind)) || (event && before)) error(400)
   let events: Activity[] = []
   if (mine) {
-    events = await readActivity(locals, 21, event, before)
+    events = await readActivity(locals, 21, { event, before })
     if ((event || before) && !events.length) error(404)
     revision = event ? events[0].revision : null
   }

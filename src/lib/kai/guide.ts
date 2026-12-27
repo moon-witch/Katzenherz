@@ -80,6 +80,11 @@ export function assign(field: Entry, value: string) {
   field.dispatchEvent(new Event('input', { bubbles: true }))
   field.dispatchEvent(new Event('change', { bubbles: true }))
 }
+export function galleryField(name: string) {
+  return /^(photo|caption|alt|rights|removePhoto|(?:extra|description|remove)\d+)$/.test(
+    name.replace(/^(de-CH|en|el)-/, ''),
+  )
+}
 const media = ['photo', 'alt', 'rights'] as const
 const cat = ['name', 'location', 'story', ...media, 'listed', 'available'] as const
 export const workflows = {

@@ -1,3 +1,5 @@
+import { allowedPhotos } from './allowedPhotos'
+import { coats } from '../../coat'
 import { estimateCoat } from './coat'
 import { catalogueCoats } from './catalogueCoats'
 import { error } from '@sveltejs/kit'
@@ -19,6 +21,7 @@ import {
 import { requireEditor } from '../auth/editor'
 
 export const reviewSchema = z.object({
+  coat: z.enum([...coats, 'unclassified']).optional(),
   target: z.literal('confirmed'),
   source: z.literal('manual'),
   changes: z.literal('checked'),
@@ -142,6 +145,8 @@ export async function saveDraft(
       ? await tx`select r.asset,r.content||jsonb_build_object('location',l.name) content from ${tx.unsafe(effectiveProfiles)} r join animals a on a.id=${id} join locations l on l.id=a."locationId" where revision=${base}`
       : []
     const previous: Profile | undefined = draft?.content ?? prior?.content
+    // Preserve imported gallery order until the first homepage composition replaces it.
+    content.featured = prior?.content.featured ?? 0
     const choices = await profileOptions(tx)
     for (const field of ['location', 'personality'] as const) {
       const value = content[field]
@@ -220,6 +225,7 @@ export async function reviewDraft(locals: App.Locals, id: string, version: strin
     const { draft, actor } = await lock(tx, locals, id)
     check(draft && draft.version === version)
     if (!draft.asset) draft.content.placeholder = true
+    if (review.coat) check(!draft.content.coat && !catalogueCoats[id] && !draft.content.placeholder)
     check(ready(draft.content))
     check(alternatives.every((l) => review.languages[l] === decision(draft.content, l)))
     check(review.audience === (draft.content.listed ? 'public' : 'withdrawn'))
@@ -244,23 +250,21 @@ export async function publish(locals: App.Locals, id: string, version: string, o
     await current(tx, id, draft.base)
     const p = profile.parse(draft.content)
     const review = reviewSchema.parse(draft.review)
+    // Only the editor's approved choice is published. A delayed Kai response
+    // cannot change the approved draft or override a colour set in the form.
+    if (review.coat && !p.coat && !catalogueCoats[id]) {
+      if (review.coat === 'unclassified') delete p.detectedCoat
+      else p.coat = review.coat
+    }
     check(alternatives.every((l) => review.languages[l] === decision(p, l)))
     check(ready(p) && review.audience === (p.listed ? 'public' : 'withdrawn'))
-    // A replacement editor may reuse the reviewed base photos, never another editor's uploads.
     const base = draft.base
-    async function checkAsset(asset: string) {
-      const [allowed] = await tx`select from profile_assets m where m.id=${asset} and m.animal=${id}
-        and (m.author=${actor} or exists(select from profiles p join profile_publications r on r.revision=p.id
-          where p.id=${base} and p."animalId"=m.animal and p.current and p.rights and p."publishedAt" is not null
-          and (r.asset=m.id or r.content->'gallery' @> jsonb_build_array(jsonb_build_object('asset',m.id)))))`
-      check(allowed)
-    }
-    await checkAsset(draft.asset)
+    const photos = [draft.asset, ...(p.gallery ?? []).map((shot) => shot.asset)]
+    check((await allowedPhotos(tx, id, base, actor, photos)).length === photos.length)
     const revision = crypto.randomUUID()
     // Objects stay inaccessible until the SQL publication pointer commits.
     if (p.listed) await locals.media.release(draft.asset, revision)
     for (const [i, shot] of (p.gallery ?? []).entries()) {
-      await checkAsset(shot.asset)
       if (p.listed) await locals.media.release(shot.asset, revision + '/' + (i + 1))
     }
     const [place] =

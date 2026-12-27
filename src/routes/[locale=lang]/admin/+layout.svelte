@@ -6,6 +6,7 @@
   import { activity } from '$lib/editorial/activity'
   import { money } from '$lib/giving'
   import { tools } from '$lib/kai/kaiWork'
+  import { asksForHelp } from '$lib/kai/capabilities'
   import TaskTopics from '$lib/components/kai/TaskTopics.svelte'
   import { confirmAction } from '$lib/navigation/confirmAction'
   import { tabStrip, revealTab } from '$lib/navigation/tabMotion'
@@ -667,11 +668,36 @@
     mode = 'clarify'
     void tick().then(() => panel.querySelector<HTMLTextAreaElement>('.ask textarea')?.focus())
   }
+  function showCapabilities(input: string) {
+    cancel()
+    proposal = undefined
+    message = text = ''
+    const turn: Message = { role: 'user', text: input, local: true }
+    lines = mode === 'clarify' ? [...lines, turn] : [turn]
+    mode = 'all'
+    void tick().then(() => {
+      const body = panel.querySelector<HTMLElement>(':scope > .body')
+      const topics = body?.querySelector<HTMLElement>('.capabilities')
+      if (body && topics)
+        body.scrollTop += topics.getBoundingClientRect().top - body.getBoundingClientRect().top - 10
+    })
+  }
+  setContext('showKaiCapabilities', showCapabilities)
+  function tryExample(question: string) {
+    text = question
+    void tick().then(() => {
+      const input = panel.querySelector<HTMLTextAreaElement>('.ask textarea')
+      input?.focus({ preventScroll: true })
+      const name = question.indexOf('Luna')
+      if (name >= 0) input?.setSelectionRange(name, name + 4)
+    })
+  }
   function send(e: SubmitEvent) {
     e.preventDefault()
     const input = text.trim()
     if (!input || thinking) return
     text = ''
+    if (asksForHelp(input)) return showCapabilities(input)
     const operation = operationPath(input)
     if (operation) {
       lines = [{ role: 'user', text: input, local: true }]
@@ -1142,6 +1168,10 @@
               {line.text}
             </p>{/each}
           {#if thinking}<Thinking /><button class="chip" onclick={cancel}>Antwort stoppen</button>
+          {:else if lines.at(-1)?.text === unavailable}
+            <button class="chip" onclick={() => showCapabilities('Was kannst du?')}
+              >Funktionen und Beispiele ansehen</button
+            >
           {:else if lines.at(-1)?.text === deletionReply || profileRemoval(lastRequest) === 'delete'}
             <button class="chip" onclick={() => chooseProfile(true)}>Löschung prüfen</button>
             <button
@@ -1257,7 +1287,7 @@
             </div>{:else}<p>Keine passende Katze.</p>{/each}
         </section>
       {:else if mode === 'all'}
-        <TaskTopics {choose} />
+        <TaskTopics {choose} {tryExample} />
       {:else if mode !== 'queue' && mode !== 'clarify'}
         <div class="suggestions" role="group" aria-label="Vorschläge">
           {#each starters as id (id)}
