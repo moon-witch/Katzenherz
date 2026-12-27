@@ -31,9 +31,9 @@ test('Crete review keeps its measurements as the figures roll and links to help'
       '200',
       '80',
       '25',
+      '110',
       '3',
       '1',
-      '110',
       '2',
       '365',
     ])
@@ -75,12 +75,17 @@ test('Crete review keeps its measurements as the figures roll and links to help'
   expect((await page.request.get(path)).status()).toBe(200)
 })
 
-test('The whole desktop review fits above the fold in every language', async ({ page }) => {
+test('The review fits above the navigation in every language', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' })
   for (const lang of ['de', 'de-CH', 'en', 'el']) {
     await page.goto('/' + lang + '/jahresrueckblick-2026')
     await page.evaluate(() => document.fonts.ready)
     for (const [width, height] of [
+      [320, 690],
+      [390, 844],
+      [768, 1024],
+      [820, 1180],
+      [1024, 768],
       [1152, 720],
       [1280, 720],
       [1366, 768],
@@ -90,6 +95,15 @@ test('The whole desktop review fits above the fold in every language', async ({ 
       await page.setViewportSize({ width, height })
       await expect(page.locator('article.review')).toBeInViewport({ ratio: 1 })
       await expect(page.locator('article .action')).toBeInViewport({ ratio: 1 })
+      if (width <= 1150) {
+        const bottom = await page
+          .locator('article.review')
+          .evaluate((node) => node.getBoundingClientRect().bottom)
+        const dock = await page
+          .locator('header nav')
+          .evaluate((node) => node.getBoundingClientRect().top)
+        expect(bottom).toBeLessThanOrEqual(dock)
+      }
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width)
     }
   }
