@@ -164,8 +164,13 @@ test('Approved journey · source publication, stack, catalogue, login and benefi
     await expect(page.locator('#donation')).toContainText('Warme Plätze')
     await page.locator('header nav .give').click()
     await expect(page).toHaveURL(/helfen#hilfe$/)
-    await page.goto('/de/aktionen')
+    await expect(page.locator('#hilfe')).toBeInViewport()
+    // Open the legacy link as a fresh entry. Its redirect returns to the same
+    // help document and rewrites the fragment during hydration.
+    await page.goto('about:blank')
+    await page.goto('/de/aktionen', { waitUntil: 'domcontentloaded' })
     await expect(page).toHaveURL(/helfen#aktionen$/)
+    await expect(page.locator('#aktionen')).toBeInViewport()
     await capture('listing')
     await expect(page.locator('#aktionen h2.campaign-heading')).toHaveCSS('font-family', /Caveat/)
     await expect(page.locator('#aktionen h2.campaign-heading')).toHaveCSS(
