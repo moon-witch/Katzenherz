@@ -2,23 +2,34 @@
   0%,
   82%,
   100% {
-    transform: scale(1);
+    transform: none;
   }
-  89% {
-    transform: scale(0.92);
+  90% {
+    transform: skew(-2deg, -2deg) scale(0.96);
   }
-  95% {
-    transform: scale(0.985);
+  96% {
+    transform: skew(0.4deg, 0.4deg);
   }
 }
 @media (prefers-reduced-motion: no-preference) {
   .paper-corner {
     transform-origin: top left;
     animation: paper-curl 8s ease-in-out infinite;
-    transition: filter 0.25s ease;
+    transition:
+      filter 0.3s ease,
+      scale 0.3s ease;
   }
-  .year-note:is(:hover, :focus-visible) .paper-corner {
+  .year-note:focus-visible .paper-corner {
     animation-play-state: paused;
-    filter: brightness(1.12);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .year-note:hover .paper-corner {
+      animation-play-state: paused;
+      scale: 0.95;
+      filter: drop-shadow(4px 5px 4px #64331e38);
+    }
+  }
+  .year-note:active .paper-corner {
+    scale: 0.91;
   }
 }
