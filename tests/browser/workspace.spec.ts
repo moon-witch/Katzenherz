@@ -427,8 +427,11 @@ test('workspace', async ({ page, browserName }) => {
     await mobile.getByRole('button', { name: 'Start', exact: true }).click()
     await mobile.getByRole('button', { name: 'Katze anlegen', exact: true }).click()
     await mobile.getByText('Im Verlauf behalten und wechseln').click()
+    // Switching waits for the previous chat to flush before replacing the reply field.
+    await expect(mobile.getByText('Wie heisst die Katze?')).toBeVisible()
     await reply.fill('Milotto')
     await reply.press('Enter')
+    await expect(mobile.getByText('Welchen Ort soll ich angeben?')).toBeVisible()
     await expect(saved).toHaveText('Chat gespeichert')
     await mobile.getByRole('button', { name: 'Chats', exact: true }).click()
     await expect(mobile.locator('.journal')).toContainText('Milotto')

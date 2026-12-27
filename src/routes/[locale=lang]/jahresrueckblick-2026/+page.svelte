@@ -432,7 +432,14 @@
       width: 95%;
       padding-top: 2px;
     }
+    article {
+      --space: 5px;
+    }
+    .lead {
+      font-size: 17px;
+    }
     .intro {
+      padding-block: 6px;
       grid-template-columns: 1fr 64px;
       column-gap: 5px;
     }
@@ -440,7 +447,12 @@
       text-wrap: pretty;
     }
     figure {
+      transform: none;
       padding: 3px;
+    }
+    img {
+      aspect-ratio: 1.25;
+      object-position: center 35%;
     }
     figcaption.ink,
     figcaption.ink:lang(el) {
