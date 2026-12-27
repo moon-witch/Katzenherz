@@ -1,4 +1,9 @@
 const de = {
+  teaming: [
+    'Mit 1 € im Monat helfen',
+    'Über Teaming legen wir viele kleine Beiträge zusammen. So kommt Monat für Monat Futter in die Näpfe.',
+    'Zur KatzenHerz-Gruppe auf Teaming',
+  ],
   intro:
     'Vor und nach ihrer Schicht versorgt Dora die Katzen in Peristeri. Mit deiner Hilfe bringt sie Futter und Medikamente mit.',
   pick: 'Katze auswählen',
@@ -48,6 +53,11 @@ export const helpCopy = {
   de,
   'de-CH': de,
   en: {
+    teaming: [
+      'Give €1 a month',
+      'Through Teaming, we pool small monthly gifts to keep the cats’ bowls full.',
+      'Join KatzenHerz on Teaming',
+    ],
     intro:
       'Dora checks on the cats in Peristeri before and after each shift. In Crete, Piroska takes cats to the vet by bicycle. Your support helps both women have what they need.',
     pick: 'Choose a cat',
@@ -92,6 +102,11 @@ export const helpCopy = {
     write: 'Write to us',
   },
   el: {
+    teaming: [
+      'Βοήθησε με 1 € τον μήνα',
+      'Στο Teaming οι μικρές μηνιαίες δωρεές μας ενώνονται και γεμίζουν τα μπολάκια των γατών.',
+      'Η ομάδα KatzenHerz στο Teaming',
+    ],
     intro:
       'Πριν και μετά τη βάρδια της, η Δώρα φροντίζει τις γάτες στο Περιστέρι. Στην Κρήτη, η Πιρόσκα πηγαίνει τις γάτες στον κτηνίατρο με το ποδήλατο. Με τη βοήθειά σου έχουν όσα χρειάζονται.',
     pick: 'Διάλεξε γάτα',

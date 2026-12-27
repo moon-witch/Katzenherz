@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 import postgres from 'postgres'
-import { login } from './login'
+import { login, advanceLoginWindow } from './login'
 test('D8 stack → login → saved across devices', async ({ browser, page }) => {
   const email = crypto.randomUUID().slice(0, 8) + '@example.test'
   await page.goto('/de/katzen')
@@ -18,6 +18,12 @@ test('D8 stack → login → saved across devices', async ({ browser, page }) =>
   await expect(page.locator('article')).toHaveCount(1)
   const second = await browser.newPage()
   await second.goto('/de/mein-bereich/favoriten')
+  const blocked = await second.request.post('/de/anmelden', {
+    form: { email },
+    headers: { Origin: new URL(page.url()).origin, Accept: 'application/json' },
+  })
+  expect(await blocked.json()).toMatchObject({ type: 'failure', status: 429 })
+  await advanceLoginWindow(email)
   await login(second, email)
   await expect(second.locator('article')).toContainText('Athen')
   const other = await browser.newPage()

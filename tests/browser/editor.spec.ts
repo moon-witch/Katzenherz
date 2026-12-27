@@ -6,7 +6,7 @@ import { association, sections } from '../../src/lib/association'
 import { importJourney } from './journeys/imports'
 import { offlineJourney } from './journeys/offline'
 import { sharedPhone } from './journeys/shared'
-import { login } from './login'
+import { login, advanceLoginWindow } from './login'
 import postgres from 'postgres'
 import { queueReminder } from './journeys/renewals'
 import sharp from 'sharp'
@@ -16,6 +16,7 @@ function operator(...args: string[]) {
 }
 async function begin(page: Page) {
   await page.goto('/de/anmelden')
+  await advanceLoginWindow('editor@example.test')
   await login(page, 'editor@example.test')
   await page.getByText('Gerät einrichten').click()
   return page.locator('code').innerText()
@@ -728,6 +729,7 @@ test('W1 D2 V4 D8 D3 D7 S1 S3 profile → favourite → sponsorship → private 
   await expect(visitor).toHaveURL(/katzen\/.+saved=1$/)
   const other = await browser.newPage()
   await other.goto('/de/mein-bereich/favoriten')
+  await advanceLoginWindow(email)
   await login(other, email)
   await expect(other.locator('article')).toContainText('Elio')
   const outsider = await browser.newPage()
@@ -1220,6 +1222,7 @@ async function journey(
   expect((await second.request.get(link)).status()).toBe(404)
   await first.goto(link)
   await expect(first).toHaveURL(/\/en\/anmelden\?answer=/)
+  await advanceLoginWindow(email)
   await login(first, email)
   await expect(first).toHaveURL(/#message-/)
   await expect(first.locator('.answer:target')).toBeVisible()

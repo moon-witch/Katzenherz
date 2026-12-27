@@ -1,6 +1,6 @@
 import { test, expect, type Page } from '@playwright/test'
 import postgres from 'postgres'
-import { login } from './login'
+import { login, advanceLoginWindow } from './login'
 async function responsive(page: Page, step: string) {
   await page.evaluate(() => document.fonts.ready)
   for (const width of [320, 390, 820, 1440]) {
@@ -45,7 +45,13 @@ test('Account paths retain intent, cancel safely and handle expired, throttled a
     await page.context().setOffline(false)
     await page.locator('.continue').click()
     await expect(page.locator('[name=otp]')).toBeFocused()
-    await expect(page.locator('#validity')).toContainText('5 Minuten')
+    await expect(page.locator('#validity')).toHaveText('Der Code ist 15 Minuten gültig.')
+    const resend = page.locator('.resend')
+    await expect(resend).toBeDisabled()
+    await expect(resend).toHaveText(/^Neuer Code in (60|5[0-9]) s$/)
+    const [ttl] =
+      await sql`select extract(epoch from ("expiresAt"-"createdAt"))::int seconds from verifications where identifier like ${'%' + email}`
+    expect(ttl.seconds).toBeCloseTo(900, -1)
     await expect(page.locator('.slot')).toHaveCount(6)
     await expect(page.locator('.continue')).toBeHidden()
     await expect(page.locator('.previous')).toHaveText('Andere E-Mail-Adresse eingeben')
@@ -78,8 +84,27 @@ test('Account paths retain intent, cancel safely and handle expired, throttled a
     await expect(page.locator('.slot.filled')).toHaveCount(0)
     expect(attempts).toBe(1)
     await expect(page.getByRole('alert')).toContainText('abgelaufen')
-    await page.locator('.resend').click()
-    await expect(page.getByRole('alert')).toContainText('Minute')
+    await expect(resend).toBeDisabled()
+    await page.locator('.previous').click()
+    await page.locator('.continue').click()
+    await expect(resend).toBeDisabled()
+    expect(attempts).toBe(1)
+    // A fresh tab still gets the remaining cooldown from the server.
+    await page.reload()
+    await page.locator('html[data-hydrated=true]').waitFor()
+    await page.locator('[name=email]').fill(email.toUpperCase())
+    await advanceLoginWindow(email, 3)
+    const limited = page.waitForResponse(
+      (r) => r.request().method() === 'POST' && r.url().endsWith('/anmelden'),
+    )
+    await page.locator('.continue').click()
+    expect(await (await limited).json()).toMatchObject({ type: 'failure', status: 429 })
+    await expect(resend).toHaveText(/^Neuer Code in [123] s$/)
+    await expect(page.getByRole('alert')).toHaveCount(0)
+    await expect(resend).toBeEnabled({ timeout: 6000 })
+    await resend.click()
+    await expect(page.getByRole('status')).toContainText('Ein neuer Code ist unterwegs')
+    await expect(resend).toBeDisabled()
     await expect(page.getByText('E-Mail-Adresse ändern')).toHaveCount(0)
     await page.locator('.previous').click()
     await expect(page.locator('[name=email]')).toBeFocused()

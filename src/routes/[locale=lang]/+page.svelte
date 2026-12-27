@@ -5,6 +5,7 @@
   import { pressFeedback } from '$lib/motion/press'
   import { reveal } from '$lib/motion/reveal'
   import { onMount } from 'svelte'
+  import { review } from '$lib/review2026'
   import { journal } from '$lib/homeJournal'
   import HomeLetter from '$lib/HomeLetter.svelte'
   import HomeCat from '$lib/HomeCat.svelte'
@@ -89,6 +90,11 @@
     '.letter, .current, .mission h2, .points > div, .people figure, .people blockquote, #arbeit h2, .places a, .picks a, .recovery, .closing h2',
   )}
 >
+  {#if data.showReview}
+    <a class="year-note" href={base + '/jahresrueckblick-2026'}
+      ><Icon name="heart" size={16} filled />{review[l].title}<Icon name="arrow" size={17} /></a
+    >
+  {/if}
   {#if companion}<HomeCat locale={l} />{/if}
   {#if active}<Deck
       secondary={donate}
@@ -285,6 +291,30 @@
 </div>
 
 <style>
+  .year-note {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    width: fit-content;
+    margin: 0 0 8px auto;
+    padding: 10px 24px 10px 16px;
+    background:
+      linear-gradient(45deg, var(--kh-palette-blush) 50%, var(--kh-palette-cream) 51%) top right /
+        16px 16px no-repeat,
+      var(--kh-palette-petal);
+    border-radius: 14px 0 14px 14px;
+    color: var(--kh-text-accent);
+    font-weight: 800;
+    text-decoration: none;
+    min-height: 44px;
+    transition:
+      background-color 0.25s ease,
+      color 0.25s ease;
+  }
+  .year-note:hover {
+    background-color: var(--kh-palette-blush);
+  }
+
   .interactive-paper {
     position: relative;
     isolation: isolate;

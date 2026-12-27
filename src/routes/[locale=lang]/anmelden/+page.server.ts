@@ -1,3 +1,4 @@
+import { resendSeconds } from '$lib/account/access'
 import { selectedMonthly } from '$lib/server/payments/quote'
 import { rememberLanguage } from '$lib/server/auth/language'
 import { isLocale } from '$lib/i18n'
@@ -82,14 +83,14 @@ export const actions = {
     const otp = data.get('otp')
     const body = { email: email.data }
     if (data.has('resend') || otp === null) {
-      if (!(await limit(sql, 'send', email.data, 1, 60)).blocked) {
-        try {
-          await locals.auth.api.sendVerificationOTP({ headers, body: { ...body, type: 'sign-in' } })
-        } catch {
-          return fail(503, { invalid: true })
-        }
-      } else return fail(429, { ...body, invalid: true, wait: true })
-      return { ...body }
+      const { blocked, retryMs } = await limit(sql, 'send', email.data, 1, resendSeconds)
+      if (blocked) return fail(429, { ...body, retryMs })
+      try {
+        await locals.auth.api.sendVerificationOTP({ headers, body: { ...body, type: 'sign-in' } })
+      } catch {
+        return fail(503, { ...body, invalid: true, retryMs })
+      }
+      return { ...body, retryMs }
     }
     if ((await limit(sql, 'verify', email.data, 10, 600)).blocked)
       return fail(429, { ...body, wait: true, invalid: true })
@@ -102,8 +103,6 @@ export const actions = {
     } catch {
       return fail(400, { ...body, invalid: true })
     }
-    const { key } = await limit(sql, 'send', email.data, 1, 60)
-    await sql`delete from throttle where key=${key}`
     if (
       await locals.db.query.staff.findFirst({ where: (s, { eq }) => eq(s.userId, result.user.id) })
     )

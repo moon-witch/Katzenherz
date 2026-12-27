@@ -15,6 +15,7 @@ export const load: PageServerLoad = async ({ locals, url }) => {
     if (cat.lead)
       cat.personality = locals.locale === 'de' ? cat.lead.replace('hiess', 'hieß') : cat.lead
   return {
+    showReview: Date.now() < Date.parse('2027-02-01T00:00:00+01:00'),
     canSponsor:
       deck.length > 0 || (await catalogue(locals, { availableOnly: true, limit: 1 })).length > 0,
     home: { campaign, stories, highlights },

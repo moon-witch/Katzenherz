@@ -10,10 +10,13 @@ export async function limit(
   seconds: number,
 ) {
   const key = scope + ':' + createHash('sha256').update(value).digest('hex')
-  const [row] = await sql`insert into throttle values(${key},1,now()+${seconds}*interval '1 second')
+  const [row] = await sql<
+    { hits: number; retryMs: number }[]
+  >`insert into throttle values(${key},1,now()+${seconds}*interval '1 second')
  on conflict(key) do update set hits=case when throttle.expires<=now() then 1 else throttle.hits+1 end,
- expires=case when throttle.expires<=now() then excluded.expires else throttle.expires end returning hits`
-  return { key, blocked: row.hits > max }
+ expires=case when throttle.expires<=now() then excluded.expires else throttle.expires end
+ returning hits, ceil(extract(epoch from (expires-now()))*1000)::float8 as "retryMs"`
+  return { key, blocked: row.hits > max, retryMs: row.retryMs }
 }
 
 export async function verified(sql: Sql | TransactionSql, session: string, user: string) {

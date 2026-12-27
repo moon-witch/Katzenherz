@@ -1,6 +1,7 @@
 import type { Locale } from '../i18n'
 
-export const codeMinutes = 5
+export const codeMinutes = 15
+export const resendSeconds = 60
 const german = {
   welcome: 'Schön, dass du da bist!',
   returning: 'Willkommen zurück!',

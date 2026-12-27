@@ -6,6 +6,7 @@ export const publicPaths = [
   '/katzen',
   '/aktuelles',
   '/helfen',
+  '/jahresrueckblick-2026',
   '/verein',
   '/arbeit/chania',
   '/arbeit/peristeri',

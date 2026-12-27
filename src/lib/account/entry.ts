@@ -4,6 +4,7 @@ export function entryCopy(l: Locale, name: string, place: string) {
     return {
       back: 'Back',
       resend: 'Send another code',
+      countdown: 'Request another code in',
       expired: 'The code is invalid or expired. Try again or request a new one.',
       wait: 'Please wait a minute before trying again.',
       offline: 'Offline. Reconnect to continue.',
@@ -23,6 +24,7 @@ export function entryCopy(l: Locale, name: string, place: string) {
     return {
       back: 'Πίσω',
       resend: 'Νέος κωδικός',
+      countdown: 'Νέος κωδικός σε',
       expired: 'Ο κωδικός είναι άκυρος ή έληξε. Δοκίμασε ξανά ή ζήτησε νέο κωδικό.',
       wait: 'Περίμενε ένα λεπτό και δοκίμασε ξανά.',
       offline: 'Εκτός σύνδεσης. Συνδέσου για να συνεχίσεις.',
@@ -41,6 +43,7 @@ export function entryCopy(l: Locale, name: string, place: string) {
   return {
     back: 'Zurück',
     resend: 'Neuen Code anfordern',
+    countdown: 'Neuer Code in',
     expired:
       'Der Code ist ungültig oder abgelaufen. Versuche es erneut oder fordere einen neuen Code an.',
     wait: 'Bitte warte eine Minute und versuche es erneut.',

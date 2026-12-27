@@ -8,7 +8,7 @@ export const reroute: Reroute = ({ url }) => {
   if (path === '/') return '/de'
   if (isLocale(path.split('/')[1])) return
   if (
-    /^\/(admin|aktionen|aktuelles|anmelden|arbeit|beitrag|einladung|erinnerung|helfen|installieren|katzen|kontakt|mein-bereich|patenschaft|schenken|spenden|verein)(?:\/|$)/.test(
+    /^\/(admin|aktionen|aktuelles|anmelden|arbeit|beitrag|einladung|erinnerung|helfen|installieren|jahresrueckblick-2026|katzen|kontakt|mein-bereich|patenschaft|schenken|spenden|verein)(?:\/|$)/.test(
       path,
     )
   )

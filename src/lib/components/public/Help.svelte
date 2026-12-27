@@ -98,6 +98,15 @@
         </a>
       {/each}
     </div>
+    <div class="teaming">
+      <Icon name="bowl" size={36} />
+      <div>
+        <h3>{t.teaming[0]}</h3>
+        <p>{t.teaming[1]}</p>
+      </div>
+      <a href="https://www.teaming.net/katzenherz">{t.teaming[2]} <Icon name="arrow" size={18} /></a
+      >
+    </div>
   </section>
   <section class="shared">
     <img src="/photos/peristeri.webp" loading="lazy" alt={t.shared.photo} />
@@ -153,6 +162,45 @@
 </div>
 
 <style>
+  .teaming {
+    display: flex;
+    align-items: center;
+    gap: var(--gap);
+    padding: clamp(20px, 3vw, 36px);
+    margin-top: var(--gap);
+    background: var(--kh-palette-postcard);
+    border-radius: var(--round);
+  }
+  .teaming > :global(svg) {
+    flex: none;
+    color: var(--red);
+  }
+  .teaming a {
+    display: inline-flex;
+    align-items: center;
+    font-weight: 800;
+    margin-left: auto;
+    max-width: 22ch;
+    flex-shrink: 0;
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
+  .teaming a :global(svg) {
+    flex: none;
+    transform: rotate(-45deg);
+  }
+  @media (max-width: 760px) {
+    .teaming {
+      flex-direction: column;
+      align-items: start;
+      gap: 12px;
+    }
+    .teaming a {
+      max-width: 100%;
+      margin: 0;
+    }
+  }
+
   .help {
     --gap: clamp(16px, 2.1vw, 30px);
     --round: clamp(20px, 2.4vw, 32px);

@@ -11,7 +11,7 @@
   import { revealAccessStep } from '$lib/motion/access'
   import '$lib/motion/access.css'
 
-  type ResponseData = { email?: string; invalid?: boolean; wait?: boolean }
+  type ResponseData = { email?: string; invalid?: boolean; wait?: boolean; retryMs?: number }
   let {
     locale,
     copy,
@@ -30,15 +30,39 @@
   let busy = $state(false),
     offline = $state(false),
     resent = $state(false)
+  let remaining = $state(0)
+  let cooldownEmail = ''
+  let timer: ReturnType<typeof setInterval> | undefined
+  function cooldown(address: string, ms: number) {
+    clearInterval(timer)
+    cooldownEmail = address
+    const until = Date.now() + ms
+    const refresh = () => {
+      remaining = Math.max(0, Math.ceil((until - Date.now()) / 1000))
+      if (!remaining) clearInterval(timer)
+    }
+    refresh()
+    timer = setInterval(refresh, 1000)
+  }
   let problem = $state(
     untrack(() =>
-      form?.wait ? copy.wait : form?.invalid ? (code ? copy.expired : t.invalid) : '',
+      form?.wait
+        ? copy.wait
+        : form?.invalid
+          ? form.retryMs
+            ? a.retry
+            : code
+              ? copy.expired
+              : t.invalid
+          : '',
     ),
   )
   let field = $state<HTMLInputElement>()
   let panel: HTMLDivElement
   onMount(() => {
     offline = !navigator.onLine
+    if (form?.retryMs) cooldown(email, form.retryMs)
+    return () => clearInterval(timer)
   })
 
   async function focusStep() {
@@ -56,6 +80,15 @@
     offline = !navigator.onLine
     if (busy || offline) return cancel()
     const resend = submitter?.getAttribute('name') === 'resend'
+    if (remaining && (resend || (!code && email.trim().toLowerCase() === cooldownEmail))) {
+      cancel()
+      if (!code) {
+        email = cooldownEmail
+        code = true
+        void focusStep()
+      }
+      return
+    }
     if (resend) formData.delete('otp')
     busy = true
     problem = ''
@@ -73,14 +106,16 @@
         }
         const data = result.data
         if (data?.email) {
+          if (data.retryMs) cooldown(data.email, data.retryMs)
           email = data.email
           code = true
         }
         if (data?.wait) problem = copy.wait
-        else if (result.type === 'failure')
-          problem = result.status === 503 ? a.retry : code ? copy.expired : a.invalid
-        else resent = resend
-        if (code && field?.name === 'otp' && (!resend || !data?.wait)) {
+        else if (result.type === 'failure') {
+          if (result.status === 503) problem = a.retry
+          else if (!data?.retryMs) problem = code ? copy.expired : a.invalid
+        } else resent = resend
+        if (code && field?.name === 'otp' && (!resend || result.type === 'success')) {
           field.value = ''
           field.dispatchEvent(new Event('input', { bubbles: true }))
         }
@@ -144,8 +179,13 @@
   {#if code}
     <div class="help">
       <small>{a.help}</small>
-      <button class="text resend" formnovalidate name="resend" value="1" disabled={busy || offline}
-        >{copy.resend}</button
+      <button
+        class="text resend"
+        formnovalidate
+        name="resend"
+        value="1"
+        disabled={busy || offline || remaining > 0}
+        >{remaining ? copy.countdown + ' ' + remaining + ' s' : copy.resend}</button
       >
     </div>
   {/if}
@@ -261,6 +301,13 @@
   }
   .continue {
     min-height: 54px;
+  }
+  .resend:disabled {
+    font-variant-numeric: tabular-nums;
+    text-decoration: none;
+    color: var(--kh-text-secondary);
+    opacity: 1;
+    cursor: default;
   }
   .help {
     text-align: center;
