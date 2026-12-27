@@ -45,6 +45,7 @@ export function selection(path: string) {
     return receipt('Gerätefreigabe geöffnet', 'Prüfe die Anfrage auf deinem zweiten Gerät.')
   if (sub === 'seite')
     return receipt('Gedenkseite ausgewählt', 'Der Entwurf bleibt bis zur Freigabe privat.')
+  if (area === 'beitraege' && id === 'bescheinigung') return
   if (!areas[area] || !(id || params.has('post') || params.has('event'))) return
   if (id === 'neu') return
   return receipt(areas[area] + ' ausgewählt', 'Du arbeitest jetzt am ausgewählten Eintrag.')
@@ -66,6 +67,15 @@ export function confirmed(area: string, action: string, data: FormData): Message
       )
   }
   switch (action) {
+    case 'selectAccount':
+      return receipt('Account ausgewählt', 'Prüfe die Zuordnung vor dem Hochladen.')
+    case 'uploadCertificate':
+      return receipt(
+        'Spendenbescheinigung bereitgestellt',
+        'Das PDF ist jetzt im Mitgliederbereich verfügbar.',
+      )
+    case 'removeCertificate':
+      return receipt('Upload entfernt', 'Der Download ist nicht mehr verfügbar.')
     case 'erase':
       return receipt('Löschung bestätigt', 'Das Profil ist nicht mehr verfügbar.')
     case 'compose':

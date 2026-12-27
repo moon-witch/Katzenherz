@@ -182,6 +182,16 @@ export const tasks = {
     resume: 'thread',
     outcome: 'reply',
   },
+  certificate: {
+    ...tool(
+      'bescheinigung',
+      'Spendenbescheinigung hochladen',
+      'selectAccount',
+      'uploadCertificate',
+      'removeCertificate',
+    ),
+    path: '/beitraege/bescheinigung',
+  },
   payment: {
     label: 'Zahlung prüfen',
     path: '/beitraege',
@@ -275,7 +285,15 @@ export const taskTopics = [
   {
     title: 'Spenden & Zahlungen',
     icon: 'heart',
-    items: ['campaign', 'campaigns', 'payment', 'migration', 'invitations', 'exceptions'],
+    items: [
+      'campaign',
+      'campaigns',
+      'payment',
+      'certificate',
+      'migration',
+      'invitations',
+      'exceptions',
+    ],
   },
   {
     title: 'Entwürfe & Freigaben',
@@ -390,6 +408,11 @@ export function classify(input: string): Intent | 'queue' | null {
   )
     return 'invitations'
   if (/neue? einladung|einladung (erstellen|vorbereiten)/.test(text)) return 'migration'
+  if (
+    /spenden(?:bescheinigung|quittung)|spendenbestätigung/.test(text) &&
+    /hochlad|hochgeladen|lade.*hoch|upload|hinterleg|zuordn|hinzufüg|bereitstell/.test(text)
+  )
+    return 'certificate'
   if (homePlacement(text)) return 'homepage'
   const removal = removalTarget(text)
   if (removal) return removal === 'clarify' ? null : removal

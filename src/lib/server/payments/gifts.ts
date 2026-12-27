@@ -1,3 +1,4 @@
+import { giftLetter } from '../email/templates'
 import { deliveryMail } from '../supporters/mail'
 import { createHash, createHmac } from 'node:crypto'
 import { createTransport } from 'nodemailer'
@@ -61,18 +62,14 @@ export async function sendInvitation(sql: Sql, key: string) {
   const [, id, generation] = key.split(':')
   const origin = process.env.ORIGIN
   const token = invitation(id, generation)
-  const [gift] = await sql`update gifts g set delivery=case when delivery='sending' then 'uncertain'
+  const [gift] = await sql<
+    (Parameters<typeof giftLetter>[0] & { email: string; delivery: string })[]
+  >`update gifts g set delivery=case when delivery='sending' then 'uncertain'
  when a.memorial or o.status<>'paid' or g.claimed is not null or (now() at time zone 'Europe/Zurich')::date>=g."endDay" then 'suppressed'
  else 'sending' end from payment_orders o,animals a where g.contract=${id} and o.id=g.contract and o.animal=a.id and g.generation=${generation}
  and g.email is not null and g.delivery in ('queued','sending') and (now() at time zone 'Europe/Zurich')::date>=g."startDay"
- returning g.email,o.locale,g.delivery`
+ returning g.email,o.locale,g.delivery,g.sender,g.recipient,a.name,g.months,g."startDay"::text as start,(g."endDay"-1)::text as "end"`
   if (gift?.delivery !== 'sending') return
-  const subject =
-    gift.locale === 'en'
-      ? 'Your gift sponsorship'
-      : gift.locale === 'el'
-        ? 'Η αναδοχή σου'
-        : 'Deine Geschenkpatenschaft'
   let state = 'uncertain'
   try {
     const binding = deliveryMail(process.env, gift.email)
@@ -84,8 +81,7 @@ export async function sendInvitation(sql: Sql, key: string) {
       from: binding.from,
       to: gift.email,
       messageId: '<' + generation + '@example.test>',
-      subject,
-      text: subject + '\n' + origin + '/' + gift.locale + '/einladung/' + id + '#' + token,
+      ...giftLetter(gift, origin + '/' + gift.locale + '/einladung/' + id + '#' + token),
     })
     if (result.accepted.length === 1) state = 'accepted'
   } catch {

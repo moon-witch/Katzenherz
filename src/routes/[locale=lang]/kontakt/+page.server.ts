@@ -1,3 +1,4 @@
+import { letter } from '$lib/server/email/layout'
 import { contactMail } from '$lib/server/supporters/mail'
 import { createHash } from 'node:crypto'
 import { createTransport } from 'nodemailer'
@@ -55,8 +56,19 @@ export const actions = {
       }).sendMail({
         from: binding.from,
         to: binding.to,
-        subject: association[locals.locale].form[Number(values.topic)],
-        text: [values.name, values.email, '', values.message].join('\n'),
+        replyTo: values.email,
+        ...letter({
+          locale: 'de-CH',
+          subject: association[locals.locale].form[Number(values.topic)],
+          intro: 'Neue Nachricht über das Kontaktformular von KatzenHerz.',
+          facts: [
+            ['Name', values.name],
+            ['E-Mail', values.email],
+            ['Sprache der Seite', locals.locale],
+          ],
+          message: values.message,
+          note: 'Die Adresse stammt aus dem Formular. Prüfe sie vor dem Antworten.',
+        }),
       })
       if (sent.accepted.length !== 1) throw Error('Contact not accepted')
     } catch {

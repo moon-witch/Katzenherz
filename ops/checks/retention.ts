@@ -7,6 +7,7 @@ const records = [
   ['notices', 'created', 'true'],
   ['invitation_attempts', 'started', "outcome in ('pending','uncertain')"],
   ['direct_donors', '"createdAt"', 'true'],
+  ['certificate_uploads', 'created', 'true'],
   ['annual_statements', 'created', 'true'],
   ['transfer_evidence', 'recorded', 'true'],
   ['ledger', 'booked', 'true'],

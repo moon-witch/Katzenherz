@@ -1,6 +1,8 @@
 // Dashboard entries must represent a finished task. Keep intermediate steps
 // and read-only Kai operations in the editor's personal history.
 const completed: Record<string, string> = {
+  'certificate-upload': 'Spendenbescheinigung bereitgestellt',
+  'certificate-remove': 'Hochgeladene Spendenbescheinigung entfernt',
   'direct-sent': 'Einladung versendet',
   'direct-confirmDelivery': 'Einladungsversand bestätigt',
   'direct-withdraw': 'Einladung zurückgezogen',

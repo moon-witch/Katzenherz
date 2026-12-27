@@ -14,6 +14,7 @@
   <a href={data.prefix + '/admin/uebernahme'}>Bestehende Spender einladen →</a>
   <a href={data.prefix + '/admin/uebernahme?verwaltung=1'}>Einladungen verwalten →</a>
   <a href={data.prefix + '/admin/beitraege/jahresabschluss'}>Jahresabschluss →</a>
+  <a href={data.prefix + '/admin/beitraege/bescheinigung'}>Spendenbescheinigung hochladen →</a>
   <p>Lokale Simulation · Nur Redaktion</p>
   <details>
     <summary>Stand des Zahlungsabgleichs</summary>

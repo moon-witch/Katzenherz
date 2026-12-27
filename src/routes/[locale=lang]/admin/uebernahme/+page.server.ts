@@ -1,3 +1,4 @@
+import { donorLetter } from '$lib/server/email/templates'
 import { withKai } from '$lib/server/kai/operations'
 import { prepareInvite } from '$lib/server/kai/relationshipTools'
 import { maintain } from '$lib/server/supporters/maintenance'
@@ -113,7 +114,7 @@ export const actions = {
           messageId: `<${reference}@katzenherz.ch>`,
           from: mail.from,
           to: mail.to,
-          ...invitation(row.language, locals.origin),
+          ...donorLetter(row.language, locals.origin),
         })
       }
       const result = await (data.get('kai') === 'yes' ? kaiInvite : executeInvitation)(

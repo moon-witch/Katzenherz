@@ -273,6 +273,12 @@ test('D5 D6 guest campaign settlement and refund', async ({ page, browser }) => 
   ).json()
   expect(receipts.messages).toHaveLength(1)
   expect(receipts.messages[0].Subject).toContain('Zahlung bestätigt')
+  const confirmation = await (
+    await fetch('http://127.0.0.1:58025/api/v1/message/' + receipts.messages[0].ID)
+  ).json()
+  expect(confirmation.HTML).toContain('Spendenbescheinigung')
+  expect(confirmation.HTML).toContain('#' + id.slice(-8))
+  expect(confirmation.HTML).not.toContain('mein-bereich')
   provider(id, 'refund')
   await page.reload()
   await expect(page.getByText('Erstattet')).toBeVisible()

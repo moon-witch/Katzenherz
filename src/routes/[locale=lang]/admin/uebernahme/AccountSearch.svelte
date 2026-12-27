@@ -1,6 +1,14 @@
 <script lang="ts">
   import type { InvitationAccount } from '$lib/direct'
-  let { path, choose }: { path: string; choose: (account: InvitationAccount) => void } = $props()
+  let {
+    path,
+    choose,
+    invitations = true,
+  }: {
+    invitations?: boolean
+    path: string
+    choose: (account: InvitationAccount) => void
+  } = $props()
   let query = $state('')
   let matches = $state<InvitationAccount[]>([])
   let message = $state('')
@@ -28,7 +36,9 @@
             ? 'Die ersten 10 Treffer. Verfeinere bei Bedarf die Suche.'
             : accounts.length
               ? ''
-              : 'Kein bestätigter Account gefunden. Prüfe die Schreibweise oder wähle „Braucht einen Account“.'
+              : !invitations
+                ? 'Kein bestätigter Account gefunden. Prüfe die Schreibweise.'
+                : 'Kein bestätigter Account gefunden. Prüfe die Schreibweise oder wähle „Braucht einen Account“.'
       } catch {
         if (!request.signal.aborted)
           message = 'Suche fehlgeschlagen. Bitte prüfe deine Anmeldung und versuche es erneut.'
@@ -57,7 +67,7 @@
       <strong>{account.name || 'Ohne Namen'}</strong>
       <span>{account.email}</span>
     {/snippet}
-    {#if account.donor}
+    {#if invitations && account.donor}
       <a href={path + '?id=' + account.donor}
         >{@render identity()}<b>Bereits erfasst · Einladung verwalten →</b></a
       >

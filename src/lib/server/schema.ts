@@ -1,5 +1,6 @@
 import {
   pgTable,
+  customType,
   uuid,
   text,
   timestamp,
@@ -741,3 +742,16 @@ export const invitationAttempts = pgTable('invitation_attempts', {
   outcome: text().notNull().default('pending'),
   finished: time(),
 })
+
+export const certificateUploads = pgTable(
+  'certificate_uploads',
+  {
+    id: id(),
+    member: owner(),
+    year: integer().notNull(),
+    pdf: customType<{ data: Buffer }>({ dataType: () => 'bytea' })().notNull(),
+    actor: owner(),
+    created: time().defaultNow().notNull(),
+  },
+  (t) => [uniqueIndex('certificate_member_year').on(t.member, t.year)],
+)

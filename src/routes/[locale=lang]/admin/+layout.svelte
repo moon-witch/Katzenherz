@@ -553,7 +553,9 @@
       const turn: Message = {
         role: 'user',
         text:
-          id === 'migration' || id === 'invitations' ? tasks[id].label : input || tasks[id].label,
+          id === 'migration' || id === 'invitations' || id === 'certificate'
+            ? tasks[id].label
+            : input || tasks[id].label,
         local: tasks[id].model === 'none' || id === 'update' || sensitive(input),
       }
       lines = mode === 'clarify' ? [...lines, turn] : [turn]

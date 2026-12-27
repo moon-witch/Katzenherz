@@ -1,7 +1,8 @@
 import type { Locale } from '../i18n'
 const de = {
   title: 'Spendenbescheinigungen',
-  hint: 'Hier findest du deine jährlichen Bescheinigungen als PDF. Sobald eine Bescheinigung fertig ist, bekommst du sie auch per E-Mail.',
+  additional: 'Weiteres PDF herunterladen',
+  hint: 'Hier findest du deine jährlichen Bescheinigungen als PDF. Beim Jahresabschluss bekommst du deine Bescheinigung auch per E-Mail.',
   current: 'Nach Jahresende',
   pending: 'Noch nicht ausgestellt',
   corrected: 'Korrigiert',
@@ -22,7 +23,8 @@ export const documents: Record<Locale, typeof de> = {
   'de-CH': de,
   en: {
     title: 'Donation certificates',
-    hint: 'Download your annual certificates as PDFs. We’ll also email each certificate when it’s ready.',
+    additional: 'Download additional PDF',
+    hint: 'Download your annual certificates as PDFs. We’ll also email your certificate at year-end.',
     current: 'After year-end',
     pending: 'Not issued yet',
     corrected: 'Corrected',
@@ -39,7 +41,8 @@ export const documents: Record<Locale, typeof de> = {
   },
   el: {
     title: 'Βεβαιώσεις δωρεών',
-    hint: 'Εδώ θα βρεις τις ετήσιες βεβαιώσεις σου σε PDF. Θα σου τις στείλουμε και με email μόλις είναι έτοιμες.',
+    additional: 'Λήψη επιπλέον PDF',
+    hint: 'Εδώ θα βρεις τις ετήσιες βεβαιώσεις σου σε PDF. Στο τέλος του έτους θα λάβεις τη βεβαίωση και με email.',
     current: 'Μετά το τέλος του έτους',
     pending: 'Δεν έχει εκδοθεί ακόμη',
     corrected: 'Διορθωμένη',

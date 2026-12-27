@@ -175,6 +175,9 @@ test('Kai links a verified direct donor without charging and only switches after
     expect(mail.MessageID).toContain(attempt.id)
     expect(mail.Text).toContain('/de-CH/mein-bereich')
     expect(mail.Text).not.toContain('Futteraktion')
+    expect(mail.HTML).toContain('/de-CH/mein-bereich')
+    expect(mail.HTML).toContain('cid:heart@katzenherz.ch')
+    expect(mail.HTML).not.toContain('Futteraktion')
     await donor.goto('/de-CH/mein-bereich')
     await login(donor, email)
     const connect = donor.getByText('Mit meinem Account verbinden')
@@ -335,6 +338,14 @@ test('Kai links a verified direct donor without charging and only switches after
     await expect(page.getByText('Für den Versand vorgemerkt.')).toBeVisible()
     execFileSync('pnpm', ['worker', '--drain'], { stdio: 'pipe' })
     expect(Array.from(await records())).toEqual([{ state: 'accepted' }])
+    const statement = await (
+      await fetch('http://127.0.0.1:58025/api/v1/message/' + (await find()))
+    ).json()
+    expect(statement.HTML).toContain('/mein-bereich/bescheinigungen')
+    expect(statement.HTML).toContain('CHF 44.50')
+    expect(statement.Attachments).toContainEqual(
+      expect.objectContaining({ FileName: 'KatzenHerz-Spendenbescheinigung-2023.pdf' }),
+    )
     await page.reload()
     await expect(review).toContainText('Vom Mailserver angenommen')
     await expect(review.locator('[name=approve]')).toHaveCount(0)
@@ -357,9 +368,79 @@ test('Kai links a verified direct donor without charging and only switches after
     const unrelated = await browser.newPage()
     expect((await unrelated.request.get(pdf)).status()).toBe(404)
     await unrelated.goto('/de/anmelden')
-    await login(unrelated, crypto.randomUUID() + '@example.test')
+    const newEmail = crypto.randomUUID() + '@example.test'
+    await login(unrelated, newEmail)
     await expect(unrelated).toHaveURL(/mein-bereich$/)
     expect((await unrelated.request.get(pdf)).status()).toBe(404)
+    await test.step('Kai assigns a private PDF to a member without online donations', async () => {
+      await page.goto('/de/admin')
+      const { PDFDocument } = await import('pdf-lib')
+      const document = await PDFDocument.create()
+      document.addPage().drawText('Bescheinigung 2019')
+      const buffer = Buffer.from(await document.save())
+      await page.locator('.launcher').click()
+      const panel = page.locator('#assistant')
+      const field = panel.getByLabel('Aufgabe', { exact: true })
+      await field.fill('Spendenbescheinigung hochladen')
+      await field.press('Enter')
+      await panel.getByLabel('Account suchen').fill(newEmail)
+      await panel
+        .getByRole('button', { name: /Auswählen/ })
+        .filter({ hasText: newEmail })
+        .click()
+      await panel.getByRole('button', { name: 'Account wechseln' }).click()
+      await panel.getByLabel('Account suchen').fill(email)
+      await panel
+        .getByRole('button', { name: /Auswählen/ })
+        .filter({ hasText: email })
+        .click()
+      await expect(panel.locator('.recipient')).toContainText(email)
+      await panel.getByRole('button', { name: 'Account wechseln' }).click()
+      await panel.getByLabel('Account suchen').fill(newEmail)
+      await panel
+        .getByRole('button', { name: /Auswählen/ })
+        .filter({ hasText: newEmail })
+        .click()
+      await panel.locator('[name=pdf]').setInputFiles({
+        name: 'invalid.pdf',
+        mimeType: 'application/pdf',
+        buffer: Buffer.from('invalid'),
+      })
+      await panel.locator('[name=confirmed]').check()
+      await panel.getByText('Im Mitgliederbereich bereitstellen', { exact: true }).click()
+      await expect(panel).toContainText('Bitte wähle ein gültiges PDF')
+      await panel.getByLabel('Spendenjahr', { exact: true }).fill('2019')
+      for (const width of [390, 820, 1440]) {
+        await page.setViewportSize({ width, height: 900 })
+        await expect(panel.locator('.recipient')).toContainText(newEmail)
+        expect(await panel.evaluate((n) => n.scrollWidth - n.clientWidth)).toBeLessThan(3)
+      }
+      await panel
+        .locator('[name=pdf]')
+        .setInputFiles({ name: 'certificate.pdf', mimeType: 'application/pdf', buffer })
+      await panel.locator('[name=confirmed]').check()
+      await panel.getByText('Im Mitgliederbereich bereitstellen', { exact: true }).click()
+      await expect(panel).toContainText(
+        'Die Bescheinigung für 2019 ist im Mitgliederbereich verfügbar.',
+      )
+      await unrelated.goto('/de/mein-bereich/bescheinigungen')
+      const link = unrelated.getByRole('link', { name: 'PDF herunterladen 2019' })
+      await expect(link).toBeVisible()
+      const href = (await link.getAttribute('href'))!
+      const file = await unrelated.request.get(href)
+      expect(file.status()).toBe(200)
+      expect(file.headers()['cache-control']).toContain('no-store')
+      expect((await file.body()).equals(buffer)).toBe(true)
+      expect((await unrelated.request.get(href.replace('2019', '2020'))).status()).toBe(404)
+      expect((await donor.request.get(href)).status()).toBe(404)
+      await panel.getByLabel('Spendenjahr', { exact: true }).fill('2019')
+      await panel.locator('[name=confirmed]').check()
+      await panel.getByText('Upload entfernen', { exact: true }).click()
+      await expect(panel).toContainText('Die hochgeladene Bescheinigung für 2019 wurde entfernt.')
+      expect((await unrelated.request.get(href)).status()).toBe(404)
+      await unrelated.reload()
+      await expect(link).toHaveCount(0)
+    })
     await unrelated.close()
   } finally {
     await sql.end()

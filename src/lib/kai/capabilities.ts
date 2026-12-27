@@ -51,6 +51,7 @@ const keywords: Partial<Record<Intent, string>> = {
   reply: 'Posteingang Fragen beantworten',
   story: 'Geschichte Aktuelles Artikel',
   memorial: 'Abschied Gedenken verstorben',
+  certificate: 'Spendenbescheinigungen PDF Spendenquittung Mitglied Account zuordnen hochladen',
   payment: 'Beiträge Überweisung',
   migration: 'Spender übernehmen Migration',
   invitations: 'erneut senden zurückziehen',

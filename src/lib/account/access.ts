@@ -4,7 +4,8 @@ export const codeMinutes = 5
 const german = {
   welcome: 'Schön, dass du da bist!',
   returning: 'Willkommen zurück!',
-  newcomer: 'Herzlich willkommen! Mit diesem Code erstellst du deinen kostenlosen Account.',
+  newcomer: 'Herzlich willkommen!',
+  createAccount: 'Gib diesen Code bei KatzenHerz ein, um deinen kostenlosen Account zu erstellen.',
   other: 'Andere E-Mail-Adresse eingeben',
   change: 'E-Mail-Adresse ändern',
   newEmail: 'Neue E-Mail-Adresse',
@@ -35,7 +36,8 @@ export const access: Record<Locale, typeof german> = {
   en: {
     welcome: 'So glad you’re here!',
     returning: 'Welcome back!',
-    newcomer: 'Welcome! This code creates your free account.',
+    newcomer: 'Welcome!',
+    createAccount: 'Enter this code on KatzenHerz to create your free account.',
     other: 'Enter a different email address',
     change: 'Change email address',
     newEmail: 'New email address',
@@ -62,7 +64,9 @@ export const access: Record<Locale, typeof german> = {
   el: {
     welcome: 'Χαιρόμαστε που είσαι εδώ!',
     returning: 'Καλώς ήρθες ξανά!',
-    newcomer: 'Καλώς ήρθες! Με αυτόν τον κωδικό δημιουργείς δωρεάν λογαριασμό.',
+    newcomer: 'Καλώς ήρθες!',
+    createAccount:
+      'Πληκτρολόγησε αυτόν τον κωδικό στο KatzenHerz για να δημιουργήσεις δωρεάν λογαριασμό.',
     other: 'Χρήση άλλου email',
     change: 'Αλλαγή email',
     newEmail: 'Νέο email',

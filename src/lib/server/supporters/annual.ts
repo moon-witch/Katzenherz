@@ -1,3 +1,5 @@
+import { annualLetter } from '../email/annual'
+import { isLocale } from '../../i18n'
 import { createHash } from 'node:crypto'
 import { createTransport } from 'nodemailer'
 import type { Sql, TransactionSql } from 'postgres'
@@ -117,7 +119,8 @@ export async function approveAnnual(
 export async function deliverAnnual(sql: Sql, operation: string) {
   const id = operation.slice('statement:'.length)
   const row = await sql.begin(async (tx) => {
-    const [item] = await tx`select * from annual_statements where id=${id} for update`
+    const [item] =
+      await tx`select *,to_char(created at time zone 'Europe/Zurich','DD.MM.YYYY') issued from annual_statements where id=${id} for update`
     if (item?.state === 'sending')
       await tx`update annual_statements set state='uncertain',finished=now() where id=${id}`
     if (item?.state !== 'queued') return
@@ -128,21 +131,14 @@ export async function deliverAnnual(sql: Sql, operation: string) {
     }
     const binding = deliveryMail(process.env, item.recipient)
     await tx`update annual_statements set state='sending' where id=${id}`
-    return { item, binding }
+    const [account] =
+      await tx`select coalesce(p.locale,u."websiteLocale") lang from users u left join preferences p on p.member=u.id
+      where u.id=${current.items.find((i) => i.payer)?.payer ?? null} and u."emailVerified" and lower(u.email)=${item.recipient}`
+    return { item, binding, account }
   })
   if (!row) return
   const { item, binding } = row
-  const subject =
-    (item.corrects ? 'Korrigierte Spendenbescheinigung ' : 'Spendenbescheinigung ') + item.year
-  const text = [
-    'KatzenHerz',
-    subject,
-    item.name,
-    'Bestätigte Beiträge nach Rückzahlungen · CHF ' + (Number(item.amount) / 100).toFixed(2),
-    'Vielen Dank für deine Unterstützung!',
-    'Referenz ' + item.id,
-  ].join('\n')
-  const result = await submitInvitation(() =>
+  const result = await submitInvitation(async () =>
     createTransport({
       ...binding.transport,
       connectionTimeout: 5000,
@@ -150,8 +146,19 @@ export async function deliverAnnual(sql: Sql, operation: string) {
     }).sendMail({
       from: binding.from,
       to: binding.to,
-      subject,
-      text,
+      ...(await annualLetter(
+        {
+          id: item.id,
+          issued: item.issued,
+          name: item.name,
+          amount: item.amount,
+          year: item.year,
+          corrected: !!item.corrects,
+        },
+        isLocale(row.account?.lang) ? row.account.lang : 'de-CH',
+        !!row.account,
+        process.env.ORIGIN ?? '',
+      )),
       messageId: '<' + id + '@katzenherz.ch>',
     }),
   )

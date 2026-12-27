@@ -26,7 +26,16 @@
             href={'/api/bescheinigungen/' + item.year}
             aria-label={t.download + ' ' + item.year}><Icon name="save" size={18} />{t.download}</a
           >
-        {:else}<span>{item.current ? t.current : t.pending}</span>{/if}
+        {:else if !item.upload}<span>{item.current ? t.current : t.pending}</span>{/if}
+        {#if item.upload}
+          <a
+            class="action"
+            download
+            href={'/api/bescheinigungen/' + item.year + '?upload=' + item.upload}
+            aria-label={(item.available ? t.additional : t.download) + ' ' + item.year}
+            ><Icon name="save" size={18} />{item.available ? t.additional : t.download}</a
+          >
+        {/if}
       </div>
     {:else}<p>{t.empty}</p>{/each}
   </div>

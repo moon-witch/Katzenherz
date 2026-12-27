@@ -5,6 +5,7 @@ import type { Sql } from 'postgres'
 export async function annualArchive(sql: Sql, owner: string, year?: number) {
   const rows = await sql<
     {
+      upload: string | null
       year: number
       current: boolean
       id: string | null
@@ -19,11 +20,13 @@ export async function annualArchive(sql: Sql, owner: string, year?: number) {
  ), years as (
   select distinct extract(year from paid)::int as year
   from annual_evidence where payer=${owner} and verified and amount>0
+  union select year from certificate_uploads where member=${owner}
  )
- select y.year, y.year=extract(year from now() at time zone 'Europe/Zurich') as current,
+ select u.id as upload,y.year, y.year=extract(year from now() at time zone 'Europe/Zurich') as current,
  s.id,s.amount::text,s.name,s.corrects is not null as corrected,
  to_char(s.created at time zone 'Europe/Zurich','DD.MM.YYYY') issued
  from years y cross join mine
+ left join certificate_uploads u on u.member=mine.id and u.year=y.year
  left join lateral (
    select a.* from annual_statements a
    where a.year=y.year and a.state='accepted'
