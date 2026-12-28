@@ -41,7 +41,10 @@ function parse(fields: FormData, image: boolean, needsRights: boolean) {
   const translations: Record<string, Record<string, string>> = {}
   for (const lang of alternatives) {
     const copy = Object.fromEntries(
-      ['title', 'purpose', 'alt'].map((k) => [k, String(fields.get(lang + '-' + k) ?? '').trim()]),
+      ['title', 'purpose', 'story', 'alt'].map((k) => [
+        k,
+        String(fields.get(lang + '-' + k) ?? '').trim(),
+      ]),
     )
     if (Object.values(copy).some(Boolean)) translations[lang] = copy
   }

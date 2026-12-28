@@ -813,7 +813,7 @@
               }}>Mitfutter-Katze ohne Namen</button
             >
           {/if}
-          {#if (!current.required && !['story', 'alt', 'transcript', 'de-videoAlt'].includes(current.name) && !(kind === 'newCat' && current.name === 'name')) || (current.value.trim() && current.checkValidity())}
+          {#if (!current.required && !(current.name === 'story' && kind !== 'campaign') && !['alt', 'transcript', 'de-videoAlt'].includes(current.name) && !(kind === 'newCat' && current.name === 'name')) || (current.value.trim() && current.checkValidity())}
             {#if current.type !== 'checkbox'}<button
                 class={valueOf(current) ? 'pill' : 'skipQuestion'}
                 onclick={() => current && record(current)}

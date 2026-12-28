@@ -10,6 +10,7 @@ export type Campaign = {
   slug: string
   title: string
   purpose: string
+  story?: string | null
   target: number
   total: number
   settled: number
@@ -25,7 +26,7 @@ export async function results(sql: Sql, slug?: string) {
       returned: string
     })[]
   >`
- select c.revision,c."closedAt",r.photo is not null as image,r.content->>'alt' as alt,r.content->'translations' as translations,c.id,c.title,c.slug,c.purpose,c.target,c.closes,c.open and c.closes>now() as open,
+ select c.revision,c."closedAt",r.photo is not null as image,r.content->>'alt' as alt,r.content->'translations' as translations,c.id,c.title,c.slug,c.purpose,r.content->>'story' story,c.target,c.closes,c.open and c.closes>now() as open,
  coalesce(sum(l."reportingChf"),0)::text net,
  coalesce(sum(l."reportingChf") filter(where l.amount>0),0)::text gross,
  coalesce(-sum(l."reportingChf") filter(where l.amount<0),0)::text returned

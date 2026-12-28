@@ -13,6 +13,7 @@
   import SponsorPortrait from './SponsorPortrait.svelte'
   import Postcard from '$lib/Postcard.svelte'
   import { goToHelp } from '$lib/motion/scroll'
+  import CampaignStory from './CampaignStory.svelte'
   import Campaign from './Campaign.svelte'
   import { impact } from '$lib/impact'
   import type { offers } from '$lib/server/payments/giving'
@@ -298,6 +299,7 @@
       </form>{/if}
   </div>
 </div>
+{#if campaign}<CampaignStory {campaign} locale={data.locale} />{/if}
 
 <style>
   .account {

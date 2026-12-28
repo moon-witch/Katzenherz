@@ -59,7 +59,10 @@
             alt={cat.alt ?? ''}
             lang="de"
           />{/if}
-        <strong>{cat.name ?? messages[data.locale].colony} <small>{cat.location}</small></strong>
+        <strong
+          >{cat.name ?? messages[data.locale].colony}
+          <small><Icon name="pin" size={15} />{cat.location}</small></strong
+        >
         <span
           >{cat.active
             ? duration(cat.months, cat.days)
@@ -115,7 +118,10 @@
     }
   }
   .animals strong small {
-    display: block;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    margin-top: 5px;
     color: var(--kh-text-secondary);
     font: 500 0.9rem/1.5 system-ui;
   }
@@ -173,6 +179,10 @@
     object-fit: cover;
   }
   .animals strong {
+    width: 100%;
+    text-align: left;
+    justify-self: start;
+    align-self: flex-start;
     font: 600 var(--kh-size-caption)/1 var(--kh-family-hand);
     color: var(--kh-palette-rose);
   }

@@ -203,12 +203,30 @@ export async function billing(event: AccountRequest) {
 export async function overview({ locals }: Pick<RequestEvent, 'locals'>) {
   const user = member(locals),
     sql = locals.db.$client
-  const [summary] = await sql<{ total: number; gift: boolean; displayName: string }[]>`
- select name "displayName",exists(select from gifts g join payment_orders o on o.id=g.contract where o.payer=u.id) gift,
- (select coalesce(sum(l."reportingChf"),0)::float8 from payment_orders o join ledger l on l.intent=o.id join payment_events e on e.id=l.event where o.payer=u.id and l.accepted and l.currency=o.currency) + (select coalesce(sum(t.amount),0)::float8 from current_transfers t join direct_donors d on d.id=t.donor where d.member=u.id and t.amount>0) total
+  const [summary] = await sql<{ gift: boolean; displayName: string }[]>`
+ select name "displayName",exists(select from gifts g join payment_orders o on o.id=g.contract where o.payer=u.id) gift
  from users u where u.id=${user}`
+  // Preserve native amounts for donors. Only impact estimates use the CHF settlement value.
+  const groups = await sql<
+    { currency: string; campaign: string | null; amount: number; chf: number }[]
+  >`
+    with entries as (
+      select l.currency, o.campaign, l.amount, l."reportingChf" chf
+      from payment_orders o join ledger l on l.intent=o.id join payment_events e on e.id=l.event
+      where o.payer=${user} and l.accepted and l.currency=o.currency
+      union all
+      select 'CHF',null,t.amount,t.amount from current_transfers t join direct_donors d on d.id=t.donor
+      where d.member=${user} and t.amount>0
+    )
+    select currency,campaign,sum(amount)::float8 amount,sum(chf)::float8 chf
+    from entries group by grouping sets ((currency),(currency,campaign))
+    having grouping(campaign)=1 or campaign is not null order by currency`
+  const totals = groups.filter((g) => !g.campaign)
   return {
     ...summary,
+    total: totals.reduce((sum, g) => sum + g.chf, 0),
+    amounts: totals.filter((g) => g.amount > 0),
+    participation: groups.filter((g) => g.campaign && g.amount > 0),
     direct: await memberRecord(sql, user, null, true),
     cats: await accountAnimals(sql, user),
   }

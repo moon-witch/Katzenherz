@@ -189,18 +189,16 @@
           <h2>{item.post ? words[7] : words[6]}</h2>
           {#if item.post}<Update post={item.post} locale={l} timeline />
           {:else}
-            <div class="paper">
+            <div class="paper exchange">
               {#each item.entries as entry, i (entry.id)}
                 <div
                   class={['note', { reply: entry.answer }]}
-                  {@attach item.unread &&
-                  entry.answer &&
-                  i === item.entries.findLastIndex((e) => e.answer)
+                  {@attach item.unread && entry.answer && i === item.lastReply
                     ? seen(item.id, item.version)
                     : undefined}
                 >
                   <strong>{entry.answer ? 'KatzenHerz' : q.you}</strong>
-                  {#if editing === entry.id}
+                  {#if entry.editable && editing === entry.id}
                     <form method="POST" {@attach submit}>
                       <input type="hidden" name="edit" value={entry.id} /><input
                         type="hidden"
@@ -224,9 +222,7 @@
                     </form>
                   {:else}
                     <p dir="auto">{entry.body}</p>
-                    {#if !entry.answer && !item.closed}<button
-                        class="plain"
-                        onclick={() => (editing = entry.id)}
+                    {#if entry.editable}<button class="plain" onclick={() => (editing = entry.id)}
                         ><Icon name="pen" size={15} />{words[9]}</button
                       >{/if}
                     {#if entry.edits.length}<details {@attach disclosure}>
@@ -379,14 +375,47 @@
     line-height: 34px;
     margin: 0 0 12px;
   }
+  .timeline .exchange {
+    background: var(--kh-palette-paper);
+    border: 1px solid var(--kh-palette-sand);
+    padding: clamp(14px, 2.4vw, 24px);
+    border-radius: 24px;
+    display: grid;
+    gap: 12px;
+    box-shadow: none;
+  }
+  .note {
+    background: white;
+    padding: 14px 18px;
+    border-radius: 18px 18px 4px 18px;
+    justify-self: end;
+    width: fit-content;
+    min-width: 0;
+    max-width: 94%;
+    box-shadow: 0 2px 9px #45240808;
+  }
+  .note:has(form) {
+    width: 100%;
+    max-width: 100%;
+  }
+  .note.reply {
+    background: var(--kh-surface-private);
+    justify-self: start;
+    border-radius: 18px 18px 18px 4px;
+  }
+  .exchange > small {
+    color: var(--kh-text-secondary);
+  }
+  .exchange .follow {
+    justify-self: start;
+    font-size: 0.94rem;
+  }
+  .note strong {
+    font-size: 0.87rem;
+  }
   .note p {
     white-space: pre-wrap;
     margin: 6px 0;
-  }
-  .note + .note {
-    border-top: 1px solid var(--kh-border-divider);
-    margin-top: 14px;
-    padding-top: 14px;
   }
   .reply strong {
     color: var(--kh-text-accent);
@@ -414,6 +443,10 @@
     }
     .line {
       padding-left: 17px;
+    }
+    .note {
+      max-width: 100%;
+      padding: 12px;
     }
     .timeline .paper {
       padding: 14px;

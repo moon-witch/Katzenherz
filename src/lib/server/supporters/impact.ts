@@ -26,6 +26,13 @@ export function period(search: URLSearchParams, today: string) {
   return { from, to }
 }
 
+export type CurrencyTotal = {
+  currency: string
+  settled: number
+  refunds: number
+  total: number
+}
+
 type Payment = {
   id: string
   entry: string
@@ -55,13 +62,18 @@ export async function contributions(
     ? sql`and e.occurred >= (${range.from}::date::timestamp at time zone 'Europe/Zurich')
  and e.occurred < ((${range.to}::date+1)::timestamp at time zone 'Europe/Zurich')`
     : sql``
-  const rows = await sql<(Payment & { settled: string; refunds: string })[]>`
+  const rows = await sql<
+    (Payment & { settled: string; refunds: string; amounts: CurrencyTotal[] })[]
+  >`
  with entries as (
  select o.id,l.id entry,l.amount,l.currency,l."reportingChf",e.occurred booked,o.method,o.animal,o.campaign
  from payment_orders o join ledger l on l.intent=o.id join payment_events e on e.id=l.event
  where o.payer=${payer} and l.accepted and l.currency=o.currency ${bounds} ${once ? sql`and o.animal is null` : sql``}
+ ), native as (
+ select currency, sum(greatest(amount,0)) settled, -sum(least(amount,0)) refunds, sum(amount) total
+ from entries group by currency
  ), totals as (
- select coalesce(sum(greatest("reportingChf",0)),0)::text settled,(-coalesce(sum(least("reportingChf",0)),0))::text refunds from entries
+ select coalesce((select json_agg(native order by currency) from native),'[]') amounts, coalesce(sum(greatest("reportingChf",0)),0)::text settled,(-coalesce(sum(least("reportingChf",0)),0))::text refunds from entries
  ), page as (
  select * from entries where ${before}::uuid is null or (booked,entry)<(select booked,entry from entries where entry=${before})
  order by booked desc,entry desc limit 26)
@@ -87,6 +99,7 @@ export async function contributions(
     refunds = Number(rows[0].refunds)
   return {
     payments,
+    amounts: rows[0].amounts,
     settled,
     refunds,
     total: settled - refunds,

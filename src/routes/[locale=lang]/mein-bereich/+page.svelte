@@ -134,7 +134,11 @@
 <div class="member-columns">
   <section class="paper soft amount">
     {#if data.total > 0}<p>{labels[1]}</p>
-      <strong>{money(l, data.total)}</strong>
+      <strong
+        >{#each data.amounts as item (item.currency)}<span
+            >{money(l, item.amount, item.currency)}</span
+          >{/each}</strong
+      >
       <p>
         {l === 'en'
           ? 'Thank you for helping us fill bowls and care for sick cats.'
@@ -172,7 +176,14 @@
         <Icon name={(['bowl', 'paw', 'care', 'heart'] as const)[e.i]} />
         {#if data.total}<b>{new Intl.NumberFormat(l).format(e.count)}</b>
           {e.count === 1 ? units[e.i] : words[e.i + 1]}
-        {:else}{labels[e.i + 3]} <small>~ {money(l, e.cost)}</small>{/if}
+        {:else}{labels[e.i + 3]}
+          <small
+            >~ {money(
+              l,
+              data.currency === 'EUR' && data.eurRate ? Math.round(e.cost / data.eurRate) : e.cost,
+              data.currency === 'EUR' && data.eurRate ? 'EUR' : 'CHF',
+            )}</small
+          >{/if}
       </div>
     {/each}
     <small
@@ -200,7 +211,9 @@
         <a href={data.prefix + '/aktionen/' + c.slug}
           >{(l !== 'de' && c.translations?.[l]?.title) || c.title} →</a
         >
-        {#if c.donated}<p>{words[5]} <b>{money(l, c.donated)}</b></p>{/if}
+        {#if c.donated}<p>
+            {words[5]} <b>{c.donated.map((a) => money(l, a.amount, a.currency)).join(' + ')}</b>
+          </p>{/if}
       </div>
       <div>
         <small>{words[9]} · {campaignMoney(l, c.total, data)}</small>
@@ -248,6 +261,9 @@
     margin-top: 14px;
     color: var(--kh-text-accent);
   }
+  .amount strong span {
+    display: block;
+  }
   .amount strong {
     display: block;
     color: var(--kh-text-accent);
@@ -275,7 +291,6 @@
     font-size: 0.84rem;
     color: var(--kh-text-secondary);
   }
-  .or:before,
   .or:after {
     content: '';
     flex: 1;

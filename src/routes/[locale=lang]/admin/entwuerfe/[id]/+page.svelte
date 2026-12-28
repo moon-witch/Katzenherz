@@ -138,7 +138,7 @@
             ></textarea></label
           >
           <label>Alternativtext<input name="alt" value={p?.alt ?? ''} /></label>
-          <label>Bildunterschrift<input name="caption" value={p?.caption ?? ''} /></label>
+          <input type="hidden" name="caption" value={p?.caption ?? ''} />
           <MediaRights
             photo={!!d?.image}
             video={!!d?.video}
@@ -175,12 +175,11 @@
                 value={p?.videoAlt?.[lang] ?? ''}
               /></label
             >
-            <label
-              >Bildunterschrift<input
-                name={lang + '-caption'}
-                value={p?.translations[lang]?.caption ?? ''}
-              /></label
-            >
+            <input
+              type="hidden"
+              name={lang + '-caption'}
+              value={p?.translations[lang]?.caption ?? ''}
+            />
           {/snippet}</FieldTranslations
         >
         <button disabled={offline || busy}>Entwurf speichern und prüfen</button>

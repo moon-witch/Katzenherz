@@ -14,7 +14,6 @@
           'Ευχαριστούμε για τη βοήθεια!',
           'Η δωρεά σου καλύπτει τροφή και επισκέψεις στον κτηνίατρο.',
           'Κάνε δωρεά',
-          'Επανασχεδιασμός ιστοσελίδας 2026',
         ]
       : locale === 'en'
         ? [
@@ -22,7 +21,6 @@
             'Thank you for helping!',
             'Your donation helps us pay for food and veterinary care.',
             'Donate now',
-            'Website redesigned in 2026',
           ]
         : [
             'Wir sind ein Schweizer Verein und helfen ' +
@@ -31,7 +29,6 @@
             'Danke für deine Hilfe!',
             'Deine Spende hilft uns, Futter und Tierarztbesuche zu bezahlen.',
             'Jetzt spenden',
-            'Website neu gestaltet 2026',
           ],
   )
 </script>
@@ -88,7 +85,11 @@
         </div>{/if}
     </div>
     <div class="utility">
-      <small>© KatzenHerz · {text[4]}</small>
+      <small
+        >© KatzenHerz · 2026 - {new Date().getFullYear()} · built by
+        <a href="https://www.moonwitch.art" target="_blank" rel="noopener noreferrer">moonwitch</a
+        ></small
+      >
       <a href={routePrefix() + '/kontakt'}>{association[locale].nav.kontakt}</a>
       <a href={routePrefix() + '/installieren'}>{install[locale].link}</a>
       {@render children()}

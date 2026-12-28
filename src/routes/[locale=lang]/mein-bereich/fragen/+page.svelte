@@ -108,7 +108,6 @@
         </ThreadList>
       </section>
     {/each}
-    <p><Icon name="lock" size={17} />{t.privacy}</p>
   </div>
   <aside>
     <div class="paper sage">

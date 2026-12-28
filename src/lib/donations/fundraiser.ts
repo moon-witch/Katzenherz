@@ -3,6 +3,7 @@ import { alternatives } from '../profile'
 
 const copy = z.object({
   title: z.string().trim().min(1).max(160),
+  story: z.string().trim().max(8000).optional(),
   purpose: z.string().trim().min(1).max(4000),
   alt: z.string().trim().max(300),
 })

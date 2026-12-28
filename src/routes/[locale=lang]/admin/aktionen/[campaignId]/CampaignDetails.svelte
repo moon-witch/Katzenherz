@@ -76,6 +76,7 @@
               lang={copy.lang}
             />{/if}
           <p class="purpose" lang={copy.lang}>{copy.purpose}</p>
+          {#if copy.story}<p class="story" lang={copy.lang}>{copy.story}</p>{/if}
           {#if draft}<p>
               Geplantes Ziel <b>{money(data.locale, selected.target)}</b> · Bis {day(
                 selected,
@@ -266,7 +267,8 @@
     border-radius: 16px;
     margin-bottom: 20px;
   }
-  .purpose {
+  .purpose,
+  .story {
     line-height: 1.7;
     font-size: clamp(17px, 2.4cqi, 19px);
     white-space: pre-wrap;

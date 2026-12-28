@@ -2,7 +2,6 @@ import { acceptDirect } from '$lib/server/supporters/direct'
 export const actions = { connect: acceptDirect }
 import { error } from '@sveltejs/kit'
 import { visible } from '$lib/server/supporters/updates'
-import { member } from '$lib/server/auth/member'
 
 import { results } from '$lib/server/content/campaigns'
 import { publishedSelection } from '$lib/server/kai/routine'
@@ -11,15 +10,11 @@ import { overview } from '$lib/server/payments/giving'
 
 import type { PageServerLoad } from './$types'
 export const load: PageServerLoad = async ({ locals, url }) => {
-  const owner = member(locals)
   const sql = locals.db.$client
-  const [info, campaigns, pin, participation, saved] = await Promise.all([
+  const [info, campaigns, pin, saved] = await Promise.all([
     overview({ locals }),
     results(sql),
     publishedSelection(sql),
-    sql<
-      { campaign: string; donated: number }[]
-    >`select o.campaign,sum(l."reportingChf")::float8 donated from payment_orders o join ledger l on l.intent=o.id and l.currency=o.currency where o.payer=${owner} and o.campaign is not null and l.accepted group by o.campaign having sum(l."reportingChf")>0`,
     catalogue(locals, { savedOnly: true, limit: 3 }),
   ])
   // Keep old filtered dashboard bookmarks scoped to their original account.
@@ -31,7 +26,7 @@ export const load: PageServerLoad = async ({ locals, url }) => {
   const featured =
     campaigns.find((c) => c.open && c.id === pin?.selection.campaign) ??
     campaigns.find((c) => c.open)
-  const amounts = new Map(participation.map((r) => [r.campaign, r.donated]))
+  const amounts = Map.groupBy(info.participation, (row) => row.campaign)
   return {
     ...info,
     saved,

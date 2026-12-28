@@ -92,7 +92,7 @@
     width: fit-content;
     flex: none;
     margin-inline: auto;
-    min-width: 0;
+    min-width: min(100%, 10.5rem);
   }
   .about {
     display: grid;

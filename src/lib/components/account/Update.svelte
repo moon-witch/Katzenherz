@@ -38,7 +38,7 @@
   )
 </script>
 
-<article class={{ letter: letter && post.image }}>
+<article class={{ letter: letter && post.image, timeline }}>
   {#if post.duration}
     {#if preview}<Clip {post} {locale} {preview} />
     {:else}
@@ -85,9 +85,6 @@
           lang={copy.language}
         />
       {/if}
-      {#if post.content.caption || letter}<figcaption lang={copy.language}>
-          {copy.caption || post.name}
-        </figcaption>{/if}
     </figure>
   {/if}
   <div class="metadata">
@@ -175,6 +172,31 @@
     grid-template-columns: minmax(0, 1fr);
     gap: 14px;
   }
+  article.timeline {
+    margin: 0;
+    border: 1px solid var(--kh-border-divider);
+    border-radius: 24px;
+    box-shadow: 0 5px 16px #222d2407;
+    padding: clamp(14px, 2.4vw, 24px);
+    line-height: 1.65;
+  }
+  .timeline .metadata strong {
+    color: var(--kh-palette-pine);
+    font: 600 1.8rem/1.05 var(--kh-family-hand);
+  }
+  .timeline .metadata small {
+    font-size: 0.81rem;
+    padding: 5px 10px;
+  }
+  .timeline .text p {
+    margin: 0;
+  }
+  .timeline figure {
+    margin: 0;
+  }
+  .timeline:not(.letter) button.zoom img {
+    border-radius: 16px;
+  }
   .metadata {
     grid-row: 1;
     display: flex;
@@ -202,7 +224,6 @@
     object-fit: contain;
     background: var(--kh-palette-paper);
   }
-  figcaption,
   article:not(.letter) time {
     grid-row: 2;
   }
@@ -240,12 +261,6 @@
     box-shadow: 0 6px 20px #4524081a;
     transform: rotate(-3deg);
     margin: max(10px, 3%);
-  }
-  .letter figcaption {
-    text-align: center;
-    font:
-      700 1.6rem Caveat,
-      cursive;
   }
   .letter img {
     aspect-ratio: var(--kh-photo-poster);

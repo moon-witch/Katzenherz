@@ -9,6 +9,7 @@
   import HomeCampaign from '$lib/components/giving/HomeCampaign.svelte'
   import FinalReview from '$lib/components/editorial/FinalReview.svelte'
   import WritingHelp from '$lib/components/editorial/WritingHelp.svelte'
+  import CampaignStory from '$lib/components/giving/CampaignStory.svelte'
   import Campaign from '$lib/components/giving/Campaign.svelte'
   import FieldTranslations from '$lib/components/editorial/FieldTranslations.svelte'
   import { locales } from '$lib/i18n'
@@ -29,6 +30,7 @@
           revision: d.version,
           title: p.title,
           purpose: p.purpose,
+          story: p.story,
           alt: p.alt,
           translations: p.translations,
           image: !!d.photo,
@@ -146,7 +148,7 @@
           <p>Status · {live ? 'Offen' : 'Entwurf'} · Erst nach Freigabe öffentlich</p>
         </FormSection><FormSection title="Spendenzweck">
           <label
-            >Beschreibung auf Deutsch<textarea
+            >Kurzbeschreibung für die Karten und den Spendenbereich<textarea
               name="purpose"
               rows="6"
               required
@@ -160,6 +162,14 @@
             version={d?.version ?? ''}
             enabled={data.canSuggest}
           />
+          <label
+            >Geschichte der Aktion (optional)
+            <small
+              >Unter dem Spendenbereich ist Platz für Hintergründe, die betroffenen Katzen und eure
+              Pläne. Eine Leerzeile beginnt einen neuen Absatz.</small
+            >
+            <textarea name="story" rows="9" maxlength="8000" value={p?.story ?? ''}></textarea>
+          </label>
           <label
             >Quelle für die Redaktion (optional)<input
               name="source"
@@ -199,6 +209,14 @@
               ></textarea></label
             >
             <label
+              >Geschichte der Aktion<textarea
+                name={lang + '-story'}
+                maxlength="8000"
+                rows="7"
+                value={p?.translations[lang]?.story ?? ''}
+              ></textarea></label
+            >
+            <label
               >Alternativtext<input
                 name={lang + '-alt'}
                 value={p?.translations[lang]?.alt ?? ''}
@@ -220,7 +238,7 @@
           locale={data.lang}
           detail
           preview
-        />
+        /><CampaignStory campaign={live} locale={data.lang} />
       </details>{/if}
     {#if data.step === 'preview'}
       <details>
@@ -242,7 +260,9 @@
       <div class={{ split: preview.image, paper: true }}>
         <Campaign campaign={preview} locale={data.lang} detail preview />
       </div>
-    {:else}<p>{p.title} · {money(data.locale, d.target)} · {when(data.locale, d.closes)}</p>
+      <CampaignStory campaign={preview} locale={data.lang} />
+    {:else}<CampaignStory campaign={preview} locale={data.lang} />
+      <p>{p.title} · {money(data.locale, d.target)} · {when(data.locale, d.closes)}</p>
       {#if d.photo}<details>
           <summary>Aktionsbild ansehen</summary><Campaign
             campaign={preview}

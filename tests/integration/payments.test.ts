@@ -886,6 +886,13 @@ test('EUR orders keep native evidence, aggregate in CHF and fully reverse split 
   expect(
     await sql`select "rateDay"::text as day,"reportingChf"::int chf from ledger where intent=${id}`,
   ).toMatchObject([{ day: '2026-12-24', chf: 1387 }])
+  const donor = { locals: { member: payer, db: { $client: sql } } as App.Locals }
+  const { overview } = await import('../../src/lib/server/payments/giving')
+  expect(await overview(donor)).toMatchObject({
+    total: 1387,
+    amounts: [{ currency: 'EUR', amount: 1500 }],
+    participation: [{ campaign: c.id, currency: 'EUR', amount: 1500 }],
+  })
   await expect(sql`update payment_orders set currency='CHF' where id=${id}`).rejects.toThrow()
   const other = await checkout(sql, payer, { ...q, key: uuid(), currency: 'CHF' })
   await reconcile(sql, await event(other, 'paid'))
@@ -897,6 +904,10 @@ test('EUR orders keep native evidence, aggregate in CHF and fully reverse split 
   expect((await results(sql, slug))[0].total).toBe(2887)
   expect(await contributions(sql, payer)).toMatchObject({
     total: 2887,
+    amounts: [
+      { currency: 'CHF', settled: 1500, refunds: 0, total: 1500 },
+      { currency: 'EUR', settled: 1500, refunds: 0, total: 1500 },
+    ],
     payments: [
       { amount: 1500, currency: 'EUR' },
       { amount: 1500, currency: 'CHF' },
@@ -905,6 +916,13 @@ test('EUR orders keep native evidence, aggregate in CHF and fully reverse split 
   expect(await post('refund', 7, '2027-01-03T10:00Z')).toBe('refund')
   expect(await post('refund', 1493, '2027-01-05T10:00Z')).toBe('refund')
   expect((await results(sql, slug))[0]).toMatchObject({ total: 1500, refunds: 1387 })
+  expect((await overview(donor)).amounts).toMatchObject([{ currency: 'CHF', amount: 1500 }])
+  expect((await contributions(sql, payer)).amounts[1]).toEqual({
+    currency: 'EUR',
+    settled: 1500,
+    refunds: 1500,
+    total: 0,
+  })
   const [annual] =
     await sql`select sum(amount)::int net,bool_and(cross_year) flagged from annual_evidence where payer=${payer} and id in (select id from ledger where intent=${id})`
   expect(annual).toMatchObject({ net: 0, flagged: true })

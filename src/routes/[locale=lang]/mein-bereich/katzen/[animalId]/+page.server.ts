@@ -46,7 +46,19 @@ coalesce((select json_agg(json_build_object('previous',e.previous,'edited',e.edi
 from slice s left join supporter_updates u on s.news and u.id=s.id left join questions q on not s.news and q.id=s.id left join question_messages seen on seen.id=q."readVersion"
 order by ${backwards ? sql`s.stamp,s.id` : sql`s.stamp desc,s.id desc`}`
   if ((cursor || focus) && !rows.length) error(404)
-  const items = Array.from(rows).slice(0, size)
+  const items = Array.from(rows)
+    .slice(0, size)
+    .map((row) => {
+      const lastReply = row.entries?.findLastIndex((e) => e.answer) ?? -1
+      return {
+        ...row,
+        lastReply,
+        entries: (row.entries ?? []).map((entry, index) => ({
+          ...entry,
+          editable: !row.closed && index > lastReply,
+        })),
+      }
+    })
   if (backwards) items.reverse()
   return {
     cat,
@@ -79,6 +91,13 @@ export const actions = {
           row.body.replace(/\r\n/g, '\n') !== original.replace(/\r\n/g, '\n')
         )
           return false
+        // The thread lock serialises this check with replies. Read again after
+        // acquiring it so a reply committed while we waited is visible.
+        const [answered] = await tx`
+          select 1 from question_messages m join question_messages reply
+          on reply.question=m.question and reply.answer and (reply.sent,reply.id)>(m.sent,m.id)
+          where m.id=${target} limit 1`
+        if (answered) return false
         if (row.body === body.data) return true
         await tx`insert into question_message_edits(message,previous,edited) values(${target},${row.body},clock_timestamp())`
         await tx`update question_messages set body=${body.data} where id=${target}`

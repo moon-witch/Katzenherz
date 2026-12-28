@@ -42,7 +42,7 @@ export function lookupTitle(input: string) {
     input
       .replace(/(^|\s)änder(?:n|e)?(?=\s|$)/gi, ' ')
       .replace(
-        /\b(ich|möchte|bitte|will|eine?|einen|den|mit|namens|dem|titel|die|der|das|suche?|finde?|änder[ne]?|bearbeite[n]?|aktualisiere[n]?|geschichte|artikel|spendenaktion|aktion|kampagne)\b/gi,
+        /\b(ich|möchte|bitte|will|eine?|einen|den|mit|namens|dem|titel|die|der|das|suche?|finde?|änder[ne]?|bearbeite[n]?|aktualisiere[n]?|langtext|story|geschichte|artikel|spendenaktion|aktion|kampagne)\b/gi,
         ' ',
       )
       .replace(/\s+/g, ' ')
@@ -378,6 +378,7 @@ function homePlacement(input: string) {
 export function removalTarget(input: string, previous = '') {
   if (homePlacement(input)) return
   if (moneyTopic.test(input) || /instagram|privat|passkey|konto/i.test(input)) return
+  if (campaignTopic.test(input) && /geschichte|langtext|story/i.test(input)) return
   const post = /\b(?:beitrags?|beiträge)\b/i.test(input)
   if (/\b(?:foto|bild|absatz|satz|wort|überschrift|titel|beschreibung|video)\b/i.test(input)) return
   const whole = /\b(?:ganz\w*|komplett\w*|gesamt\w*|alles|vollständig\w*)\b/i.test(input)
@@ -414,6 +415,10 @@ export function classify(input: string): Intent | 'queue' | null {
   )
     return 'certificate'
   if (homePlacement(text)) return 'homepage'
+  if (campaignTopic.test(text) && /geschichte|langtext|story/.test(text)) {
+    if (/anlegen|erstell|neue? (spendenaktion|aktion|kampagne)/.test(text)) return 'campaign'
+    return 'lookup'
+  }
   const removal = removalTarget(text)
   if (removal) return removal === 'clarify' ? null : removal
   if (

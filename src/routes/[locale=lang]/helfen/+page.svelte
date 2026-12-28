@@ -191,6 +191,22 @@
     background: var(--kh-palette-postcard);
     border-color: transparent;
   }
+  #ergebnisse .projects {
+    grid-auto-rows: 1fr;
+    align-items: stretch;
+  }
+  .fund.done,
+  .done .content {
+    display: flex;
+    flex-direction: column;
+  }
+  .done .content {
+    flex: 1;
+  }
+  .done .meter {
+    margin-top: auto;
+    padding-top: 22px;
+  }
   .fund.done {
     background: var(--kh-palette-mist);
     border-color: transparent;

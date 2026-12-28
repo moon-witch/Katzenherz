@@ -202,8 +202,18 @@
         </form>
       </div>
       <div class="summary">
-        <strong>{money(l, data.total)}</strong> · {t.total}
-        <small>{i.paid} {money(l, data.settled)} · {i.refunds} {money(l, data.refunds)}</small>
+        {#each data.amounts as amount (amount.currency)}
+          <div>
+            <strong>{money(l, amount.total, amount.currency)}</strong> · {t.total}
+            <small
+              >{i.paid}
+              {money(l, amount.settled, amount.currency)} · {i.refunds}
+              {money(l, amount.refunds, amount.currency)}</small
+            >
+          </div>
+        {:else}
+          <strong>{money(l, 0, data.currency)}</strong> · {t.total}
+        {/each}
       </div>
       <div class="scroll">{@render rows(data.payments, true)}<HistoryLinks next={data.next} /></div>
       <small>{i.note}</small>

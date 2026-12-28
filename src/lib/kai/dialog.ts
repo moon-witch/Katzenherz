@@ -26,7 +26,7 @@ export const allowed: Record<PublicKind, readonly string[]> = {
   newCat: ['name', 'location', 'headline', 'personality', 'story', 'caption'],
   profile: ['headline', 'personality', 'story', 'caption'],
   story: ['title', 'story', 'location', 'caption'],
-  campaign: ['title', 'purpose'],
+  campaign: ['title', 'purpose', 'story'],
   page: ['field0', 'field1', 'field2', 'field3'],
   clarify: [],
 }
@@ -96,7 +96,8 @@ export const turn = z
       (t.scope === 'profile') === !!t.profile &&
       (t.scope === 'profile'
         ? !t.previous
-        : t.previous.length <= 2000 || (t.scope === 'newCat' && t.focus === 'story')) &&
+        : t.previous.length <= 2000 ||
+          ((t.scope === 'newCat' || t.scope === 'campaign') && t.focus === 'story')) &&
       (!t.focus || allowed[t.scope].includes(t.focus)) &&
       t.history.reduce((sum, l) => sum + l.text.length, 0) <= 32000 &&
       !t.history.some((l) => sensitive(l.text)) &&

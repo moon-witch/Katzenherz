@@ -1135,6 +1135,8 @@ async function journey(
   await second.locator('[name=message]').fill('Was spielt Elio gerne?')
   await second.getByText('Privat senden →').click()
   await expect(second.getByText('Was spielt Elio gerne?')).toBeVisible()
+  await second.locator('.note button.plain').first().click()
+  const originalMessage = await second.locator('input[name=edit]').inputValue()
   const muted = (await second.locator('.follow').first().getAttribute('href'))!.split('/').pop()!
   await openTask(editor, '/de/admin/posteingang/' + muted)
   for (let n = 1; n <= 2; n++) {
@@ -1147,6 +1149,18 @@ async function journey(
     if (n === 1) await optOut(second, 'answers')
   }
   await expect(editor.getByText(/Kein Versand/)).toHaveCount(2)
+  await second.goto(timeline + '?thread=' + muted)
+  await expect(second.locator('.note button.plain')).toHaveCount(0)
+  await expect(second.locator('.note.reply')).toHaveCount(2)
+  const lateEdit = await second.request.post(timeline, {
+    headers: { Origin: new URL(second.url()).origin, Accept: 'application/json' },
+    form: {
+      edit: originalMessage,
+      original: 'Was spielt Elio gerne?',
+      message: 'Nachträgliche Änderung',
+    },
+  })
+  expect(await lateEdit.json()).toMatchObject({ type: 'failure', status: 409 })
   await second.goto(area + 'fragen/' + animal + '/' + muted)
   await expect(second.locator('.answer')).toHaveCount(2)
   await optOut(first, 'personal')
@@ -1969,6 +1983,7 @@ async function campaignJourney(
   const terms = {
     title: 'Schutz für Chania',
     purpose: 'Schlafhäuser für unsere Katzen',
+    story: 'In Chania fehlt ein trockener Platz.\n\nHier entstehen die ersten Schlafhäuser.',
     day: '2032-03-28',
     target: '3000,25',
     source: 'Interne Testquelle',
@@ -2008,6 +2023,7 @@ async function campaignJourney(
   for (const [name, value] of Object.entries({
     title: 'Shelter for Chania',
     purpose: 'Shelters for cats',
+    story: 'The cats need a dry place to sleep.',
     alt: 'Shelters',
   }))
     await editor.locator('[name=en-' + name + ']').fill(value)
@@ -2077,9 +2093,15 @@ async function campaignJourney(
   await guest.goto('/en/aktionen/' + id)
   await expect(guest.getByRole('heading', { name: 'Shelter for Chania' })).toBeVisible()
   await expect(guest.getByAltText('Shelters')).toBeVisible()
+  await expect(guest.locator('.campaign-story')).toContainText(
+    'The cats need a dry place to sleep.',
+  )
+  await expect(guest.locator('.campaign-intro')).not.toContainText('a dry place')
   expect(await guest.content()).not.toContain(terms.source)
   expect((await guest.request.get('/api/campaigns/' + ready.version)).status()).toBe(200)
   await guest.goto('/el/aktionen/' + id)
+  await expect(guest.locator('.campaign-story p')).toHaveCount(2)
+  await expect(guest.locator('.campaign-story')).toHaveAttribute('lang', 'de')
   await expect(guest.getByText('Στα γερμανικά')).toBeVisible()
   const donate = async (method: string) => {
     await guest.goto(live)

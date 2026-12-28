@@ -13,8 +13,8 @@ export const fields = {
     'caption',
   ],
   story: ['title', 'story', 'alt', 'caption'],
-  campaign: ['title', 'purpose', 'alt'],
-  update: ['transcript', 'story', 'alt', 'caption', 'videoAlt'],
+  campaign: ['title', 'purpose', 'story', 'alt'],
+  update: ['transcript', 'story', 'alt', 'videoAlt'],
   memorial: ['story', 'alt'],
 }
 export type Scope = keyof typeof fields | 'page'
