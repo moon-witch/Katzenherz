@@ -239,6 +239,19 @@ test('Approved journey · source publication, stack, catalogue, login and benefi
     await sql`insert into campaigns(id,slug,title,purpose,target,closes,open) values(${example},${example},${'Μια δράση για τις γάτες '.repeat(5)},'Test',1000,now()+interval '1 day',true)`
     await page.goto('/el')
     await expect(page.locator('.rapid')).toHaveCount(0)
+    await page.locator('html[data-hydrated=true]').waitFor()
+    await page.locator('.front .printLink').focus()
+    await page.keyboard.press('ArrowRight')
+    const front = page.locator('.front .printLink')
+    const selected = await front.getAttribute('href')
+    const heart = page.locator('.front .support button[aria-pressed]')
+    const doc = await page.evaluate(() => performance.timeOrigin)
+    for (const pressed of ['true', 'false']) {
+      await heart.click()
+      await expect(heart).toHaveAttribute('aria-pressed', pressed)
+      expect(await page.evaluate(() => performance.timeOrigin)).toBe(doc)
+      await expect(front).toHaveAttribute('href', selected!)
+    }
     await expect(page.locator('.current .action')).toHaveAttribute(
       'href',
       '/el/aktionen/' + example,

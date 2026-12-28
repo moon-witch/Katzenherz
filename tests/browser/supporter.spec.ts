@@ -9,6 +9,14 @@ test('D8 stack → login → saved across devices', async ({ browser, page }) =>
   await login(page, email)
   await expect(page).toHaveURL(/katzen\/.+saved=1$/)
   await expect(page.getByRole('status')).toContainText('gespeichert')
+  const profile = page.url().split('?')[0]
+  const detailDocument = await page.evaluate(() => performance.timeOrigin)
+  const heart = page.locator('article .heart button')
+  for (const pressed of ['false', 'true']) {
+    await heart.click()
+    await expect(heart).toHaveAttribute('aria-pressed', pressed)
+    expect(await page.evaluate(() => performance.timeOrigin)).toBe(detailDocument)
+  }
   await page.locator('header .saved').click()
   await expect(page.locator('.member-tabs')).toHaveCount(0)
   await page.locator('header a[href="/de/mein-bereich"]:visible').click()
@@ -31,9 +39,11 @@ test('D8 stack → login → saved across devices', async ({ browser, page }) =>
   await login(other, crypto.randomUUID() + '@example.test')
   await expect(other).toHaveURL(/mein-bereich$/)
   await expect(other.locator('article')).toHaveCount(0)
+  const savedDocument = await second.evaluate(() => performance.timeOrigin)
   await second.getByRole('button', { name: /Entfernen/ }).click()
   await expect(second.locator('article')).toHaveCount(0)
   await expect(second.getByText('Keine Katzen gefunden')).toBeVisible()
+  expect(await second.evaluate(() => performance.timeOrigin)).toBe(savedDocument)
   await page.reload()
   await expect(page.locator('article')).toHaveCount(0)
   if (test.info().project.name === 'chromium')
@@ -45,20 +55,41 @@ test('D8 stack → login → saved across devices', async ({ browser, page }) =>
   await page.setViewportSize({ width: 390, height: 844 })
   await expect(page.locator('.member-tabs')).toHaveCount(0)
   await expect(page.locator('header .saved')).toHaveAttribute('aria-current', 'page')
+  await second.setViewportSize({ width: 390, height: 844 })
   await second.goto('/de/katzen')
+  await second.locator('html[data-hydrated=true]').waitFor()
+  const catalogueDocument = await second.evaluate(() => performance.timeOrigin)
   for (const city of ['Athen', 'Patras']) {
-    await second.getByRole('button', { name: 'Speichern Luna ' + city }).click()
+    const save = second.getByRole('button', { name: 'Speichern Luna ' + city })
+    await save.evaluate((node) => node.scrollIntoView({ behavior: 'instant', block: 'center' }))
+    const offset = await second.evaluate(() => scrollY)
+    await save.click()
     await expect(second.getByRole('button', { name: 'Entfernen Luna ' + city })).toHaveAttribute(
       'aria-pressed',
       'true',
     )
     await expect(second.locator('.notice')).toContainText('Luna')
+    expect(await second.evaluate(() => performance.timeOrigin)).toBe(catalogueDocument)
+    expect(await second.evaluate(() => scrollY)).toBeCloseTo(offset, 0)
   }
   await expect(second.locator('.returning a')).toHaveAttribute('href', '/de/mein-bereich/favoriten')
   for (const city of ['Athen', 'Patras']) {
     await second.getByRole('button', { name: 'Entfernen Luna ' + city }).click()
     await expect(second.getByRole('button', { name: 'Speichern Luna ' + city })).toBeVisible()
   }
+  expect(await second.evaluate(() => performance.timeOrigin)).toBe(catalogueDocument)
+  await second.setViewportSize({ width: 820, height: 1180 })
+  await second.goto('/de/patenschaft')
+  await second.locator('html[data-hydrated=true]').waitFor()
+  const pickerDocument = await second.evaluate(() => performance.timeOrigin)
+  const pickerHeart = second.locator('.albumCard .heart button').first()
+  for (const pressed of ['true', 'false']) {
+    await pickerHeart.click()
+    await expect(pickerHeart).toHaveAttribute('aria-pressed', pressed)
+    expect(await second.evaluate(() => performance.timeOrigin)).toBe(pickerDocument)
+  }
+  await second.goto(profile)
+  await expect(second.locator('article .heart button')).toHaveAttribute('aria-pressed', 'false')
   await second.goto('/el/verein')
   await second.goto('/launch')
   await expect(second).toHaveURL(/\/el$/)

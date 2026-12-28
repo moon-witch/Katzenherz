@@ -2,8 +2,13 @@ import { browseIndex, catalogue } from '$lib/server/catalogue'
 import { albumBatch, batchSize } from '$lib/server/album'
 import { redirect, isRedirect } from '@sveltejs/kit'
 import { searchSuffix, searchValues } from '$lib/navigation/browse'
-import type { RequestEvent } from '@sveltejs/kit'
-export async function cataloguePage({ locals, url }: Pick<RequestEvent, 'locals' | 'url'>) {
+import type { ServerLoadEvent } from '@sveltejs/kit'
+export async function cataloguePage({
+  locals,
+  url,
+  depends,
+}: Pick<ServerLoadEvent, 'locals' | 'url' | 'depends'>) {
+  depends('member:favourites')
   const filters = searchValues(url.searchParams)
   const size = batchSize
   const depth = Number(filters.page || 1)

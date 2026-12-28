@@ -2,7 +2,8 @@ import { catalogue, toggle } from '$lib/server/catalogue'
 import { z } from 'zod'
 import { error } from '@sveltejs/kit'
 import type { PageServerLoad } from './$types'
-export const load: PageServerLoad = async ({ locals, params }) => {
+export const load: PageServerLoad = async ({ depends, locals, params }) => {
+  depends('member:favourites')
   const cat =
     (await catalogue(locals, { id: z.uuid().safeParse(params.id).data ?? error(404) }))[0] ??
     error(404)

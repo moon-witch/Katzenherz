@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { invalidate } from '$app/navigation'
   import { enhance } from '$app/forms'
   import type { SubmitFunction } from '@sveltejs/kit'
   import Icon from './Icon.svelte'
@@ -23,8 +24,9 @@
     justSaved = false
     return async ({ result, update }) => {
       try {
-        await update({ reset: false })
-        if (adding && result.type === 'success' && cat.saved) {
+        if (result.type !== 'success') return await update({ reset: false })
+        await invalidate('member:favourites')
+        if (adding && cat.saved) {
           justSaved = true
           onSaved?.()
         }
@@ -34,10 +36,8 @@
     }
   }
   function feedback(form: HTMLFormElement) {
-    if (onSaved) {
-      const action = enhance(form, submit)
-      return () => action.destroy()
-    }
+    const action = enhance(form, submit)
+    return () => action.destroy()
   }
 </script>
 

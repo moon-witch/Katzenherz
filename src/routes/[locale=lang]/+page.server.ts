@@ -1,7 +1,8 @@
 import { composition, preview } from '$lib/server/kai/routine'
 import { catalogue, toggle } from '$lib/server/catalogue'
 import type { PageServerLoad } from './$types'
-export const load: PageServerLoad = async ({ locals, url }) => {
+export const load: PageServerLoad = async ({ depends, locals, url }) => {
+  depends('member:favourites')
   const id = url.searchParams.get('homePreview') ?? ''
   const { campaign, stories, highlights, gallery } =
     locals.editor && /^[a-f0-9-]{36}$/.test(id)
