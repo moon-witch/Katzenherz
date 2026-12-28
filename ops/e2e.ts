@@ -55,7 +55,26 @@ async function suite(name: string) {
   }
 }
 try {
-  if (args[0] === 'integration') {
+  if (args[0] === '--candidate') {
+    if (args.length !== 1) throw Error('Unexpected candidate arguments')
+    for (const name of [
+      'entry',
+      'member',
+      'support-flow',
+      'gift-preview',
+      'review',
+      'direct',
+      'kai',
+    ]) {
+      const project = ['direct', 'kai'].includes(name) ? ['--project=chromium'] : []
+      await run([
+        ...browser,
+        '/' + name + '\\.spec\\.ts$',
+        ...project,
+        '--output=test-results/candidate/' + name,
+      ])
+    }
+  } else if (args[0] === 'integration') {
     await run(['exec', 'vitest', 'run', 'tests/integration', '--no-file-parallelism'])
   } else if (args[0] === '--suite') {
     const key = args[1] as keyof typeof suites

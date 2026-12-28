@@ -56,7 +56,7 @@
     if (data.editor && dirty) void confirmLeave(event, t.discardForm)
   }
   let area = $derived(data.path.split('/')[1] ?? '')
-  let corner = $derived(data.showReview && area !== 'jahresrueckblick-2026')
+  let corner = $derived(data.showReview)
   let office = $derived(data.editor && area === 'admin')
   let mast: HTMLElement
   let resetHeader: ReturnType<typeof scrollHeader>['reset'] | undefined

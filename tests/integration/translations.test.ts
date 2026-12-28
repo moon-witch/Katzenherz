@@ -1,3 +1,6 @@
+import { reviewedTranslations } from '../../ops/checks/translations'
+import { publication } from '../../ops/checks/publication'
+import { compareArchives } from '../../ops/checks/publication-review'
 import { test, expect, afterAll } from 'vitest'
 import { drizzle } from 'drizzle-orm/postgres-js'
 import { local } from '../../ops/local/config'
@@ -30,6 +33,32 @@ test('staging copies follow exact public revisions, search in the selected langu
     await sql`insert into story_revisions(entry,author,content,approval,review,published)
  select ${entry},"userId",${JSON.stringify(original)}::jsonb,gen_random_uuid(),'{}',clock_timestamp() from staff where active limit 1 returning version`
   try {
+    const archive = await publication()
+    const reviewed = structuredClone(archive)
+    const source = reviewed.records.find((r) => r.id === entry)!
+    source.decision = 'approved'
+    source.language.de = 'approved'
+    for (const photo of source.images) photo.rights = 'approved'
+    const allowed = compareArchives(reviewed, archive)
+    const plan = await reviewedTranslations(sql, allowed)
+    const approval = plan.records.find((x) => x.id === entry)!
+    expect(approval.decision).toBe('hold')
+    expect(
+      await sql`select from publication_translations where revision=${row.version}`,
+    ).toHaveLength(0)
+    approval.decision = 'approved'
+    await expect(
+      reviewedTranslations(sql, compareArchives(archive, archive), plan),
+    ).rejects.toThrow('stale')
+    await expect(
+      reviewedTranslations(sql, allowed, { records: [{ ...approval, translations: {} }] }),
+    ).rejects.toThrow('Edited')
+    for (let i = 0; i < 2; i++)
+      expect((await reviewedTranslations(sql, allowed, plan)).applied).toBe(1)
+    expect(
+      await sql`select from publication_translations where revision=${row.version}`,
+    ).toHaveLength(1)
+    expect(localStory((await published(sql, entry))!, 'en').story).toBe('Approved text')
     for (let i = 0; i < 2; i++) await publishStageTranslations(sql)
     const item = (await published(sql, entry))!
     expect(localStory(item, 'de').story).toBe(story)
@@ -44,6 +73,7 @@ test('staging copies follow exact public revisions, search in the selected langu
     expect(list.stories.some((x) => x.id === entry && !x.fallback)).toBe(true)
     await sql`insert into story_revisions(entry,previous,author,content,approval,review,published)
     select entry,version,author,content||'{"story":"Neu"}',gen_random_uuid(),'{}',clock_timestamp() from story_revisions where version=${row.version}`
+    await expect(reviewedTranslations(sql, allowed, plan)).rejects.toThrow('stale')
     await publishStageTranslations(sql)
     expect(localStory((await published(sql, entry))!, 'el').language).toBe('de')
   } finally {

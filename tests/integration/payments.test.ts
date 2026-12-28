@@ -1,3 +1,5 @@
+import { providerContract } from './providerContract'
+import { recordSimulation } from '../../src/lib/server/payments/journal'
 import { audience } from '../../src/lib/server/supporters/audience'
 import { resolveCase } from '../../src/lib/server/payments/review'
 import { scheduleRenewals, scheduleOverdue } from '../../src/lib/server/payments/renewals'
@@ -674,32 +676,39 @@ test('A1 unrelated provider references may coincide', async () => {
   }
   expect(await sql`select from ledger where reference=${reference} and accepted`).toHaveLength(2)
 })
-async function unpaid() {
-  const { id, user } = await monthlyFixture(1500, new Date().toISOString())
+async function unpaid(method = 'TWINT') {
+  const user = await member()
+  const id = await checkout(sql, user, quote(method))
+  expect(await reconcile(sql, await event(id, 'paid', 0, new Date().toISOString()))).toBe('paid')
   await sql`update users set "emailVerified"=true where id=${user}`
   await sql`update mandates set anchor=now()-interval '1 month 2 days',due=now()-interval '1 day' where contract=${id}`
   await Promise.all([scheduleOverdue(sql), scheduleOverdue(sql)])
   const [notice] = await sql`select id from overdue_notices where contract=${id}`
   return { id, user, notice: notice.id as string }
 }
-test('overdue notice is sent once and only an unpaid agreement stops after two weeks', async () => {
-  const { id, notice } = await unpaid()
-  smtp.mockClear().mockResolvedValue({ accepted: ['member@example.test'] })
-  await Promise.all([deliver(sql, 'notice:' + notice), deliver(sql, 'notice:' + notice)])
-  expect(smtp).toHaveBeenCalledTimes(1)
-  expect(smtp).toHaveBeenCalledWith(
-    expect.objectContaining({ text: expect.stringContaining('14 Tagen') }),
-  )
-  await sql`update notices set sent_at=now()-interval '335 hours' where id=${notice}`
-  await scheduleOverdue(sql)
-  expect(await sql`select from mandates where contract=${id} and state='active'`).toHaveLength(1)
-  await sql`update notices set sent_at=now()-interval '336 hours' where id=${notice}`
-  await Promise.all([scheduleOverdue(sql), scheduleOverdue(sql)])
-  expect(await sql`select from notices where target=${id} and purpose='failure'`).toHaveLength(1)
-  expect(await sql`select from jobs where operation=${'stop:' + id}`).toHaveLength(1)
-  await requestCancellation(sql, 'stop:' + id)
-  expect(await sql`select from mandates where contract=${id} and state='cancelled'`).toHaveLength(1)
-})
+test.each(['TWINT', 'PayPal'])(
+  '%s overdue notice is sent once and only an unpaid agreement stops after two weeks',
+  async (method) => {
+    const { id, notice } = await unpaid(method)
+    smtp.mockClear().mockResolvedValue({ accepted: ['member@example.test'] })
+    await Promise.all([deliver(sql, 'notice:' + notice), deliver(sql, 'notice:' + notice)])
+    expect(smtp).toHaveBeenCalledTimes(1)
+    expect(smtp).toHaveBeenCalledWith(
+      expect.objectContaining({ text: expect.stringContaining('14 Tagen') }),
+    )
+    await sql`update notices set sent_at=now()-interval '335 hours' where id=${notice}`
+    await scheduleOverdue(sql)
+    expect(await sql`select from mandates where contract=${id} and state='active'`).toHaveLength(1)
+    await sql`update notices set sent_at=now()-interval '336 hours' where id=${notice}`
+    await Promise.all([scheduleOverdue(sql), scheduleOverdue(sql)])
+    expect(await sql`select from notices where target=${id} and purpose='failure'`).toHaveLength(1)
+    expect(await sql`select from jobs where operation=${'stop:' + id}`).toHaveLength(1)
+    await requestCancellation(sql, 'stop:' + id)
+    expect(await sql`select from mandates where contract=${id} and state='cancelled'`).toHaveLength(
+      1,
+    )
+  },
+)
 test('recovery, pending journal entries and failed mail do not trigger automatic stops', async () => {
   const { id, notice } = await unpaid()
   await sql`update notices set state='failed',created=now()-interval '20 days' where id=${notice}`
@@ -941,3 +950,19 @@ test('EUR sponsorships wait for rates, reject mismatches and create coverage on 
   expect(await reconcile(sql, reversal)).toBe('refund')
   expect(await sql`select from coverage where contract=${id}`).toHaveLength(1)
 })
+
+for (const [method, currency] of [
+  ['TWINT', 'CHF'],
+  ['PayPal', 'CHF'],
+  ['PayPal', 'EUR'],
+] as const) {
+  providerContract(sql, member, {
+    label: method,
+    currency,
+    start: (payer, key, rappen) =>
+      checkout(sql, payer, { ...quote(method), key, rappen, currency }),
+    receive: ({ order, ...data }) =>
+      recordSimulation(sql, { ...data, provider: method, intent: order, currency }),
+    process: (id) => reconcile(sql, id),
+  })
+}

@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto'
-import type { Sql } from 'postgres'
+import type { Sql, TransactionSql } from 'postgres'
 import { z } from 'zod'
 import { profile, alternatives } from '../../profile'
 import { article } from '../../editorial/story'
@@ -43,44 +43,58 @@ export function sourceKey({ kind, id, content: c }: Omit<Publication, 'revision'
 }
 
 const copies: Record<string, unknown> = archive
-export async function publishStageTranslations(sql: Sql) {
-  return sql.begin(async (tx) => {
-    const rows = await tx<Publication[]>`
+export async function translationCandidates(tx: TransactionSql) {
+  const rows = await tx<Publication[]>`
       select 'story' kind,entry::text id,version revision,content from published_stories
       union all select 'page',section,version,content from published_pages
       union all select 'profile',a.id::text,p.id,r.content from profiles p
         join animals a on a.id=p."animalId" join profile_publications r on r.revision=p.id
         where a.listed and p.current and p.rights and not a.memorial and p."publishedAt" is not null`
-    const selected = rows.flatMap((row) => {
-      const copy = copies[sourceKey(row)]
-      if (!copy) return []
-      const translations =
-        row.kind === 'page'
-          ? z
+  return rows.map((row) => {
+    const copy = copies[sourceKey(row)]
+    if (!copy) return { ...row, translations: null }
+    const translations =
+      row.kind === 'page'
+        ? z
+            .record(
+              z.enum(alternatives),
+              z.array(z.string().trim().min(1)).length(row.content.de!.length),
+            )
+            .parse(copy)
+        : row.kind === 'story'
+          ? z.record(z.enum(alternatives), article.shape.translations.valueType).parse(copy)
+          : z
               .record(
                 z.enum(alternatives),
-                z.array(z.string().trim().min(1)).length(row.content.de!.length),
+                profile.shape.translations.unwrap().valueType.extend({
+                  gallery: z
+                    .array(z.string().trim().min(1).max(300))
+                    .length(row.content.gallery?.length ?? 0),
+                }),
               )
               .parse(copy)
-          : row.kind === 'story'
-            ? z.record(z.enum(alternatives), article.shape.translations.valueType).parse(copy)
-            : z
-                .record(
-                  z.enum(alternatives),
-                  profile.shape.translations.unwrap().valueType.extend({
-                    gallery: z
-                      .array(z.string().trim().min(1).max(300))
-                      .length(row.content.gallery?.length ?? 0),
-                  }),
-                )
-                .parse(copy)
-      return [{ kind: row.kind, revision: row.revision, translations }]
-    })
-    if (selected.length)
-      await tx`insert into publication_translations(kind,revision,translations)
+    return { ...row, translations }
+  })
+}
+export async function writeTranslations(
+  tx: TransactionSql,
+  selected: { kind: string; revision: string; translations: object }[],
+) {
+  if (selected.length)
+    await tx`insert into publication_translations(kind,revision,translations)
       select * from jsonb_to_recordset(${JSON.stringify(selected)}::jsonb) as t(kind text,revision uuid,translations jsonb)
       on conflict(kind,revision) do update set translations=excluded.translations
       where publication_translations.translations is distinct from excluded.translations`
-    return selected.length
+  return selected.length
+}
+export async function publishStageTranslations(sql: Sql) {
+  return sql.begin(async (tx) => {
+    const rows = await translationCandidates(tx)
+    return writeTranslations(
+      tx,
+      rows.flatMap(({ kind, revision, translations }) =>
+        translations ? [{ kind, revision, translations }] : [],
+      ),
+    )
   })
 }

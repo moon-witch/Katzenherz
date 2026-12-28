@@ -1,5 +1,8 @@
 // Disposable local drill only. No worker, browser, provider or outbound mail.
 import assert from 'node:assert/strict'
+import { createHash } from 'node:crypto'
+import { PDFDocument } from 'pdf-lib'
+import { annualArchive } from '../../src/lib/server/supporters/archive'
 import { execFileSync } from 'node:child_process'
 import { mkdtemp, cp, rm, readFile, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
@@ -23,8 +26,10 @@ const started = Date.now()
 const uuid = () => crypto.randomUUID()
 const name = () => 'kh_test_' + uuid().replaceAll('-', '')
 const admin = postgres(local.DATABASE_URL)
-const names = [name(), name()]
-const [source, restore] = names.map((n) => postgres(new URL('/' + n, local.DATABASE_URL).href))
+const names = [name(), name(), name()]
+const [source, restore, latest] = names.map((n) =>
+  postgres(new URL('/' + n, local.DATABASE_URL).href),
+)
 const folder = await mkdtemp(join(tmpdir(), 'kh-drill-'))
 const objects = [uuid(), uuid()]
 const store = new S3Client({
@@ -113,9 +118,33 @@ try {
       await sql`select exists(select from collection_holds where contract=${o.id}) held, (select sum(amount)::int from ledger where intent=${o.id} and accepted) net`
     assert.deepEqual(state, { held: true, net: 3750 })
   }
+  // The legacy snapshot predates certificate_uploads. Exercise a second, current dump.
+  const other = uuid()
+  await source`insert into users(id,name,email,"emailVerified")values(${other},'Editor',${other + '@example.test'},true)`
+  await source`update users set "emailVerified"=true where id=${user}`
+  const pdf = await PDFDocument.create()
+  pdf.addPage().drawText('Synthetic restore fixture ' + uuid())
+  const bytes = Buffer.from(await pdf.save())
+  const hash = (data: Buffer) => createHash('sha256').update(data).digest('hex')
+  const [uploaded] =
+    await source`insert into certificate_uploads(member,year,actor,pdf) values(${user},2024,${other},${bytes}) returning id`
+  pg(
+    ['pg_restore', '-U', 'kh', '--exit-on-error', '-d', names[2]],
+    pg(['pg_dump', '-U', 'kh', '-Fc', names[0]]),
+  )
+  await verifyHistory(latest, true)
+  await assertSchema(latest)
+  const [saved] =
+    await latest`select member,year,pdf from certificate_uploads where id=${uploaded.id}`
+  assert.equal(saved.member, user)
+  assert.equal(saved.year, 2024)
+  assert.equal(hash(saved.pdf), hash(bytes))
+  assert.equal((await annualArchive(latest, user, 2024))[0]?.upload, uploaded.id)
+  assert.equal((await annualArchive(latest, other, 2024)).length, 0)
+  console.log('Restored private PDF checksum and member isolation passed')
   console.log('Isolated upgrade, restore and re-upgrade passed in ms', Date.now() - started)
 } finally {
-  await Promise.all([source.end(), restore.end()])
+  await Promise.all([source.end(), restore.end(), latest.end()])
   try {
     for (const n of names) await admin`drop database if exists ${admin(n)} with (force)`
     for (const Key of objects)
