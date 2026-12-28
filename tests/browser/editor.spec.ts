@@ -1213,19 +1213,31 @@ async function journey(
   const replies = result.messages.filter(
     (m: { Subject: string }) => m.Subject === 'New reply in your account',
   )
-  expect(replies).toHaveLength(1)
-  const mail = await (await fetch(api + 'message/' + replies[0].ID)).json()
-  const link = mail.Text.match(/https?:\/\/\S+/)[0]
-  expect(mail.Text.trim().replaceAll('\r', '')).toBe(
-    'KatzenHerz · New reply in your account\n' + link,
-  )
-  expect((await second.request.get(link)).status()).toBe(404)
+  expect(replies).toHaveLength(2)
+  const links: string[] = []
+  for (const reply of replies) {
+    const mail = await (await fetch(api + 'message/' + reply.ID)).json()
+    const url = mail.Text.match(/https?:\/\/\S+/)[0]
+    expect(mail.Text.trim().replaceAll('\r', '')).toBe(
+      'KatzenHerz · New reply in your account\n' + url,
+    )
+    expect((await second.request.get(url)).status()).toBe(404)
+    links.push(url)
+  }
+  expect(new Set(links).size).toBe(2)
+  const [link, otherLink] = links
   await first.goto(link)
   await expect(first).toHaveURL(/\/en\/anmelden\?answer=/)
   await advanceLoginWindow(email)
   await login(first, email)
   await expect(first).toHaveURL(/#message-/)
   await expect(first.locator('.answer:target')).toBeVisible()
+  const targets = [first.url()]
+  await first.goto(otherLink)
+  await expect(first.locator('.answer:target')).toBeVisible()
+  targets.push(first.url())
+  expect(targets.filter((url) => url.includes('/fragen/kontakt/'))).toHaveLength(1)
+  expect(targets.some((url) => url.includes(new URL(thread).pathname.slice(3)))).toBe(true)
   await first.goto('/de/anmelden')
   await first.locator('[name=logout]').click()
   await expect(first).toHaveURL(/\/de$/)
