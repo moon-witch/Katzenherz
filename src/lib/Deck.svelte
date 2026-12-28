@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { placeName } from '$lib/places'
   import { priceText } from '$lib/giving'
   import { page } from '$app/state'
   import './motion/postcards.css'
@@ -103,7 +104,7 @@
     {#each cats as cat, i (cat.id)}
       <div
         role="group"
-        aria-label={(cat.name || t.colony) + ' · ' + cat.location}
+        aria-label={(cat.name || t.colony) + ' · ' + placeName(cat.location, locale)}
         onpointerdown={(e) => {
           if (
             i === front &&
@@ -154,9 +155,9 @@
           <span
             >{cat.name || t.colony}
             {locale.startsWith('de') ? 'in' : '·'}
-            {cat.location}
+            {placeName(cat.location, locale)}
           </span>
-          {#if i === front}<Stamp city={cat.location} />{/if}
+          {#if i === front}<Stamp city={placeName(cat.location, locale)} />{/if}
         </a>
         <div
           class={{
@@ -167,7 +168,7 @@
         >
           <span class="identity">{journal[locale].identity}</span>
           {#snippet title()}<span lang={cat.headline ? cat.language : locale}
-              >{cat.headline ? cat.headline : cat.location + ' ·'}</span
+              >{cat.headline ? cat.headline : placeName(cat.location, locale) + ' ·'}</span
             > <em>{cat.name || t.colony}</em>{/snippet}
           {#if i === front}<h1>{@render title()}</h1>{:else}<h2>{@render title()}</h2>{/if}
           {#if cat.language !== locale}<small>{t.fallback}</small>{/if}
@@ -197,7 +198,7 @@
         {#each cats as cat, i (cat.id)}
           <button
             class="dot"
-            aria-label={(cat.name || t.colony) + ' · ' + cat.location}
+            aria-label={(cat.name || t.colony) + ' · ' + placeName(cat.location, locale)}
             aria-pressed={i === front}
             onclick={() => pick(i)}
           ></button>

@@ -47,17 +47,17 @@ export const homeCopy = {
   },
   'de-CH': { ...de, intro: de.intro.replace('ß', 'ss') },
   en: {
-    title: ['A little heart.', 'A big chance.'],
+    title: ['A little heart.', 'A fresh start.'],
     intro:
       'On the streets of Greece, trust often starts with a full bowl. You can sponsor a cat from CHF 15 a month.',
-    once: 'Help once',
+    once: 'Make a one-off donation',
     meet: 'Meet a cat',
     impact: ['What your', 'CHF 15', 'can do'],
     monthly: 'A small gift each month brings a little more security every day.',
-    shelter: 'Give a warm place to sleep',
+    shelter: 'Give a cat a warm place to sleep',
     thanks: 'Thank you for helping!',
     piroska:
-      'In Chania, Piroska feeds around 200 cats every day. When one needs a vet, she takes them there by bicycle.',
+      'In Chania, Piroska feeds around 200 cats every day. When a cat needs a vet, she takes it there by bike.',
     dora: 'Before and after each shift, Dora visits the flat she rents for cats in Peristeri. For some with chronic illnesses, it is a home for life.',
     day: {
       piroska: [
@@ -117,7 +117,7 @@ export const homeCopy = {
     story: 'Ο Pirate είναι πάλι καλά',
     recovery:
       'Όταν χειροτέρεψε η υγεία του Pirate, η Ντόρα τον πήγε σε πολλές κλινικές. Ένας κτηνίατρος βρήκε τελικά μια κύστη στο χειρουργημένο του μάτι. Μετά από νέα επέμβαση ο Pirate έγινε καλά.',
-    closing: ['Ίσως εδώ ξεκινά', 'η δική σας ιστορία.'],
+    closing: ['Ίσως εδώ ξεκινά', 'η δική σου ιστορία.'],
     invitation:
       'Μια γάτα στην Ελλάδα κι ένας φίλος μακριά. Με την αναδοχή γίνεσαι μέρος της καθημερινότητάς της.',
     empty:

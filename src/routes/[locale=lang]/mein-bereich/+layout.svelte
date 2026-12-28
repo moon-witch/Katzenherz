@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { placeName } from '$lib/places'
   import '$lib/components/account/member.css'
   import '$lib/motion/member.css'
   import '$lib/motion/reveal.css'
@@ -69,7 +70,7 @@
           ? [
               section === 'fragen' ? questions[locale].list : t.updates,
               cat.name ?? messages[locale].colony,
-              cat.location,
+              placeName(cat.location, locale),
             ].join(' · ')
           : tabs[current]
       }

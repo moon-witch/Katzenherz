@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { placeName } from '$lib/places'
   import { page } from '$app/state'
   import { disclosure } from '$lib/motion/disclosure'
   import { messages } from '$lib/i18n'
@@ -23,11 +24,11 @@
       ? [
           'Recurring donations',
           'One-time donations',
-          'Association donation',
+          'Donation to KatzenHerz',
           'Sponsorship',
           'Campaign',
           'Collection paused for review',
-          'Ends if unpaid',
+          'Without payment, your sponsorship ends on',
           'Inactive',
         ]
       : l === 'el'
@@ -38,11 +39,11 @@
             'Αναδοχή',
             'Δράση',
             'Σε αναμονή ελέγχου',
-            'Λήξη αν δεν πληρωθεί',
+            'Αν δεν γίνει η πληρωμή, η αναδοχή λήγει στις',
             'Ανενεργή',
           ]
         : [
-            'Regelmässige Spenden',
+            l === 'de-CH' ? 'Regelmässige Spenden' : 'Regelmäßige Spenden',
             'Einmalige Spenden',
             'Vereinsspende',
             'Patenschaft',
@@ -99,7 +100,7 @@
           <div>
             <a href={base + '/katzen/' + plan.animal}>{plan.name ?? messages[l].colony}</a>
             <small
-              >{plan.location} · {plan.state !== 'active'
+              >{placeName(plan.location, l)} · {plan.state !== 'active'
                 ? stopLabel(l, plan.state, plan.stopKind)
                 : plan.paused
                   ? labels[5]
@@ -144,7 +145,7 @@
                     value={action}
                     question={(plan.name ?? messages[l].colony) +
                       ' · ' +
-                      plan.location +
+                      placeName(plan.location, l) +
                       '\n\n' +
                       c.effect +
                       '\n\n' +

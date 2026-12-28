@@ -1,5 +1,5 @@
 <script lang="ts" module>
-  const labels = {
+  const de = {
     cali: 'Cali auf Kreta',
     amber: 'Amber',
     pirate: 'Pirate',
@@ -9,10 +9,36 @@
     onkel: 'Onkel auf Kreta',
     dora: 'Bei Dora in Athen',
   }
-  export type Scene = keyof typeof labels
+  export type Scene = keyof typeof de
+  const labels = {
+    de,
+    'de-CH': de,
+    en: {
+      cali: 'Cali in Crete',
+      amber: 'Amber',
+      pirate: 'Pirate',
+      team: 'Together in Crete',
+      chania: 'Chania, Crete',
+      peristeri: 'Peristeri, near Athens',
+      onkel: 'Onkel in Crete',
+      dora: 'With Dora in Athens',
+    },
+    el: {
+      cali: 'Cali στην Κρήτη',
+      amber: 'Amber',
+      pirate: 'Pirate',
+      team: 'Μαζί στην Κρήτη',
+      chania: 'Χανιά, Κρήτη',
+      peristeri: 'Περιστέρι, Αττική',
+      onkel: 'Onkel στην Κρήτη',
+      dora: 'Με τη Ντόρα στην Αθήνα',
+    },
+  }
 </script>
 
 <script lang="ts">
+  import { page } from '$app/state'
+  import { placeName } from './places'
   import Stamp from './Stamp.svelte'
   import Icon from './Icon.svelte'
   let {
@@ -34,6 +60,7 @@
   } = $props()
   let url = $derived(src ?? (scene ? '/photos/' + scene + '.webp' : undefined))
   let failed = $state<string>()
+  const locale = $derived(page.data.locale ?? 'de')
   let place = $derived(
     city ?? (scene === 'peristeri' || scene === 'dora' || scene === 'pirate' ? 'Athen' : 'Kreta'),
   )
@@ -44,11 +71,11 @@
       class="blank"
       aria-hidden="true"><Icon name="paw" size={40} /></span
     >{/if}
-  {#if variant !== 'tile'}<figcaption lang={caption ? undefined : 'de'}>
-      {caption ?? (scene && url && failed !== url ? labels[scene] : 'KatzenHerz')}
+  {#if variant !== 'tile'}<figcaption lang={caption ? undefined : locale}>
+      {caption ?? (scene && url && failed !== url ? labels[locale][scene] : 'KatzenHerz')}
       <span><Icon name="heart" /></span>
     </figcaption>
-    {#if variant !== 'collage' && place}<Stamp city={place} />{/if}{/if}
+    {#if variant !== 'collage' && place}<Stamp city={placeName(place, locale)} />{/if}{/if}
 </figure>
 
 <style>

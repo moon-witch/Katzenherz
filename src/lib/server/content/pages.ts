@@ -33,8 +33,9 @@ export async function publishedPages(sql: Sql, locale: Locale, path: string) {
         : sections.filter((s) => path === '/' + s)
   if (!keys.length) return pages
   const rows = await sql<{ section: Section; fields: string[]; language: Locale }[]>`
- select section,coalesce(content->${locale}::text,content->'de') fields,
- case when content ? ${locale}::text then ${locale}::text else 'de' end as language from published_pages where section in ${sql(keys)}`
+ select section,coalesce(content->${locale}::text,t.translations->${locale}::text,content->'de') fields,
+ case when content ? ${locale}::text or t.translations ? ${locale}::text then ${locale}::text else 'de' end as language
+ from published_pages p left join publication_translations t on t.kind='page' and t.revision=p.version where section in ${sql(keys)}`
   for (const { section, fields, language } of rows) pages[section] = { fields, language }
   return pages
 }

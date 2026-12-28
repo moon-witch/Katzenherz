@@ -171,7 +171,7 @@ export async function sponsorships(event: AccountRequest) {
     user = member(locals),
     sql = locals.db.$client
   const [cats, received, latest] = await Promise.all([
-    accountAnimals(sql, user),
+    accountAnimals(sql, user, locals.locale),
     receivedGifts(sql, user),
     sql<{ animal: string; teaser: string }[]>`
     select s.animal, left(coalesce(u.content->'translations'->${locals.locale}::text->>'story',u.content->>'story'),125) teaser
@@ -196,8 +196,15 @@ export async function billing(event: AccountRequest) {
   return {
     range,
     ...(await agreements(event)),
-    singles: await contributions(sql, user, null, cursor(url.searchParams, 'once'), true),
-    ...(await contributions(sql, user, range, cursor(url.searchParams))),
+    singles: await contributions(
+      sql,
+      user,
+      null,
+      cursor(url.searchParams, 'once'),
+      true,
+      locals.locale,
+    ),
+    ...(await contributions(sql, user, range, cursor(url.searchParams), false, locals.locale)),
   }
 }
 export async function overview({ locals }: Pick<RequestEvent, 'locals'>) {
@@ -228,6 +235,6 @@ export async function overview({ locals }: Pick<RequestEvent, 'locals'>) {
     amounts: totals.filter((g) => g.amount > 0),
     participation: groups.filter((g) => g.campaign && g.amount > 0),
     direct: await memberRecord(sql, user, null, true),
-    cats: await accountAnimals(sql, user),
+    cats: await accountAnimals(sql, user, locals.locale),
   }
 }

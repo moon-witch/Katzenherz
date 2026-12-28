@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { placeName } from '$lib/places'
   import FormSection from '$lib/components/common/FormSection.svelte'
   import { helpCopy } from '$lib/helpCopy'
   import { giftPrice } from '$lib/donations/gifts'
@@ -51,7 +52,10 @@
         ><label
           >{t.cat}<select name="animal" bind:value={animal}
             >{#each data.cats as c (c.id)}<option value={c.id}
-                >{c.name ?? messages[data.locale].colony} · {c.location}</option
+                >{c.name ?? messages[data.locale].colony} · {placeName(
+                  c.location,
+                  data.locale,
+                )}</option
               >{/each}</select
           ></label
         >

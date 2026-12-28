@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { placeName } from '$lib/places'
   import { supportFlow } from '$lib/supportFlow'
   import SearchHead from '$lib/SearchHead.svelte'
   import { mediaURL } from '$lib/profile'
@@ -10,7 +11,9 @@
 </script>
 
 <SearchHead
-  heading={(data.cat.name || messages[data.locale].colony) + ' · ' + data.cat.location}
+  heading={(data.cat.name || messages[data.locale].colony) +
+    ' · ' +
+    placeName(data.cat.location, data.locale)}
   body={data.cat.story}
   language={data.cat.language}
   photo={data.cat.photo ? mediaURL(data.cat.photo) : ''}
@@ -18,7 +21,11 @@
 />
 
 {#if page.url.searchParams.get('saved') === '1' && data.cat.saved}<p role="status">
-    {entryCopy(data.locale, data.cat.name ?? messages[data.locale].colony, data.cat.location).done}
+    {entryCopy(
+      data.locale,
+      data.cat.name ?? messages[data.locale].colony,
+      placeName(data.cat.location, data.locale),
+    ).done}
   </p>{/if}
 <Card detail managing={data.managing} cat={data.cat} locale={data.locale} />
 

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { album } from '$lib/album'
   import { routePrefix } from '$lib/routePrefix'
   import Icon from '$lib/Icon.svelte'
   import Clip from './Clip.svelte'
@@ -27,6 +28,7 @@
     node.addEventListener('click', outside)
     return () => node.removeEventListener('click', outside)
   }
+  const photo = $derived(locale === 'en' ? 'Photo' : locale === 'el' ? 'Φωτογραφία' : 'Foto')
   let zoom = $state<HTMLDialogElement>()
   let copy = $derived(copyFor(post.content, locale))
   let audience = $derived(
@@ -59,15 +61,13 @@
           ><img
             loading="lazy"
             src={'/api/updates/' + post.id}
-            alt={copy.alt || post.name || 'Foto'}
+            alt={copy.alt || post.name || photo}
             lang={copy.language}
           /></button
         >
-        <dialog {@attach lightbox} bind:this={zoom} aria-label={copy.alt || post.name || 'Foto'}>
-          <button
-            class="dismiss"
-            aria-label={locale === 'en' ? 'Close' : locale === 'el' ? 'Κλείσιμο' : 'Schliessen'}
-            onclick={() => zoom?.close()}>×</button
+        <dialog {@attach lightbox} bind:this={zoom} aria-label={copy.alt || post.name || photo}>
+          <button class="dismiss" aria-label={album[locale].close} onclick={() => zoom?.close()}
+            >×</button
           >
 
           <img

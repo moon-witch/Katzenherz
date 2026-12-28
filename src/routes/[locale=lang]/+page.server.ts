@@ -15,6 +15,13 @@ export const load: PageServerLoad = async ({ depends, locals, url }) => {
   for (const cat of deck)
     if (cat.lead)
       cat.personality = locals.locale === 'de' ? cat.lead.replace('hiess', 'hieß') : cat.lead
+  for (const key of ['chania', 'peristeri'] as const) {
+    const pick = highlights[key]
+    if (!pick) continue
+    const [cat] = await catalogue(locals, { id: pick.id })
+    if (cat?.photo === pick.version && cat.alt)
+      highlights[key] = { ...pick, alt: cat.alt, language: cat.language }
+  }
   return {
     showReview: Date.now() < Date.parse('2027-02-01T00:00:00+01:00'),
     canSponsor:

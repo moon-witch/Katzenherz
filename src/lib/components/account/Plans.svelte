@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { placeName } from '$lib/places'
   import { memberCopy } from '$lib/account/member'
   import Icon from '$lib/Icon.svelte'
   import Invitation from './Invitation.svelte'
@@ -13,6 +14,7 @@
   let a = $derived(memberCopy[data.locale]),
     t = $derived(giving[data.locale]),
     base = $derived(routePrefix() + '/mein-bereich')
+  const timeline = $derived(data.locale === 'el' ? 'Χρονολόγιο' : 'Timeline')
   function duration(months: number, days: number) {
     const units = (amount: number, unit: string) =>
       new Intl.NumberFormat(data.locale, { style: 'unit', unit, unitDisplay: 'long' }).format(
@@ -30,9 +32,9 @@
         (days === 1 ? 'Tag' : 'Tagen')
       )
     return (
-      (data.locale === 'en' ? 'Sponsoring for ' : 'Αναδοχή εδώ και ') +
+      (data.locale === 'en' ? 'You’ve been a sponsor for ' : 'Αναδοχή εδώ και ') +
       units(months, 'month') +
-      ' · ' +
+      (data.locale === 'en' ? ' and ' : ' και ') +
       units(days, 'day')
     )
   }
@@ -57,11 +59,11 @@
         {#if cat.photo}<img
             src={mediaURL(cat.photo, false, 480)}
             alt={cat.alt ?? ''}
-            lang="de"
+            lang={cat.language}
           />{/if}
         <strong
           >{cat.name ?? messages[data.locale].colony}
-          <small><Icon name="pin" size={15} />{cat.location}</small></strong
+          <small><Icon name="pin" size={15} />{placeName(cat.location, data.locale)}</small></strong
         >
         <span
           >{cat.active
@@ -77,13 +79,13 @@
         {#if cat.teaser}<span class="teaser"
             >{cat.teaser}{cat.teaser.length === 125 ? '…' : ''}</span
           >{/if}
-        <b>Timeline <Icon name="arrow" size={18} /></b>
+        <b>{timeline} <Icon name="arrow" size={18} /></b>
       </a>
     {/each}
   </div>{/if}
 {#each data.received as gift (gift)}
   <section class="paper">
-    <h2>{gift.name ?? messages[data.locale].colony} · {gift.location}</h2>
+    <h2>{gift.name ?? messages[data.locale].colony} · {placeName(gift.location, data.locale)}</h2>
     <p>{gifts[data.locale].received} · {dates(data.locale, gift.start, gift.months)}</p>
     <p>
       {gift.expired
@@ -99,7 +101,7 @@
         >
       </p>
     {/if}
-    {#if gift.started}<a href={base + '/katzen/' + gift.animal}>Timeline</a>{:else}<p>
+    {#if gift.started}<a href={base + '/katzen/' + gift.animal}>{timeline}</a>{:else}<p>
         {gifts[data.locale].notice}
       </p>{/if}
   </section>

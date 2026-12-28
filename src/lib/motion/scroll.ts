@@ -1,6 +1,6 @@
 import { page } from '$app/state'
 import { disableScrollHandling, pushState, goto } from '$app/navigation'
-import type { OnNavigate } from '@sveltejs/kit'
+import type { BeforeNavigate, OnNavigate } from '@sveltejs/kit'
 import './scroll.css'
 
 const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -66,36 +66,65 @@ export function resultsNavigation({ type, from, to }: OnNavigate) {
   return animateScroll('results', duration, (progress) => y * (1 - progress) ** 3)
 }
 
-// The toolbar is sticky, so measure its sibling in normal document flow.
-// Approach the list before replacing a long result set with a shorter one.
-export function storyNavigation({ type, from, to }: OnNavigate) {
-  if (
-    type === 'popstate' ||
-    !from ||
-    !to ||
-    to.url.hash ||
-    from.url.pathname !== to.url.pathname ||
-    !['filter', 'q'].some((key) => from.url.searchParams.get(key) !== to.url.searchParams.get(key))
-  )
-    return
-  disableScrollHandling()
-  function align() {
-    const toolbar = document.getElementById('stories')
-    const results = toolbar?.nextElementSibling
-    if (!toolbar || !results) return
-    const inset = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0
-    const start = scrollY
-    const distance = results.getBoundingClientRect().top - toolbar.offsetHeight - inset
-    if (reduced() || Math.abs(distance) < 2) {
-      window.scrollTo({ top: start + distance, behavior: 'instant' })
+// Start during the request. Let SvelteKit commit a fast response immediately,
+// keeping enough height for the browser to scroll through a shorter result set.
+export function storyNavigation() {
+  let sequence = 0
+  let finish: (() => void) | undefined
+  function begin({ type, from, to }: BeforeNavigate) {
+    finish = undefined
+    if (activeScroll?.kind === 'results') activeScroll.cancel()
+    if (
+      type === 'popstate' ||
+      !from ||
+      !to ||
+      to.url.hash ||
+      from.url.pathname !== to.url.pathname ||
+      !['filter', 'q'].some(
+        (key) => from.url.searchParams.get(key) !== to.url.searchParams.get(key),
+      )
+    )
       return
+    const toolbar = document.getElementById('stories')
+    const container = toolbar?.parentElement
+    if (!toolbar || !container) return
+    const start = scrollY
+    // The toolbar is sticky. Its sibling stays in normal document flow even
+    // when the featured story above it disappears.
+    function target() {
+      const results = toolbar?.nextElementSibling
+      if (!toolbar || !results) return scrollY
+      const inset = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0
+      return scrollY + results.getBoundingClientRect().top - toolbar.offsetHeight - inset
     }
-    return animateScroll('results', 460, (t) => start + distance * (1 - (1 - t) ** 3))
+    const align = () => window.scrollTo({ top: target(), behavior: 'instant' })
+    finish = align
+    const offset = start - target()
+    if (reduced() || document.hidden || Math.abs(offset) < 3) return
+    const hold = String(++sequence)
+    container.dataset.scrolling = hold
+    // Reserve only the visible stretch, even after many batches.
+    container.style.minHeight =
+      Math.max(0, window.innerHeight - container.getBoundingClientRect().top) + 'px'
+    let done = false
+    finish = () => {
+      if (done) align()
+    }
+    void animateScroll('results', 460, (t) => {
+      done = t === 1
+      return target() + offset * (1 - t) ** 3
+    }).then(() => {
+      if (container.dataset.scrolling !== hold) return
+      delete container.dataset.scrolling
+      container.style.removeProperty('min-height')
+    })
   }
-  return Promise.resolve(align()).then(() => () => {
-    // A featured story may have appeared or disappeared above the results.
-    void align()
-  })
+  function commit() {
+    if (!finish) return
+    disableScrollHandling()
+    return finish
+  }
+  return { begin, commit }
 }
 
 export function scrollPanelTo(panel: HTMLElement, target: Element) {

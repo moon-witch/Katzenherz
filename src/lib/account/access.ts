@@ -46,7 +46,8 @@ export const access: Record<Locale, typeof german> = {
       'First we’ll send a code to your current address. Then confirm your new address with a second code.',
     current: 'Confirm your current address',
     next: 'Confirm your new address',
-    unavailable: 'Use a different, unused address. If no code arrives, start again.',
+    unavailable:
+      'Choose an email address that isn’t linked to another account. If the code doesn’t arrive, start again.',
     changed: 'Your email address has changed.',
     passwordless: 'Sign in without a password',
     join: 'Confirm your email address with the code we send you. No password needed.',

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { placeName } from '$lib/places'
   import { priceText } from '$lib/giving'
   import { directCopy } from '$lib/direct'
   import DonationTarget from './DonationTarget.svelte'
@@ -146,7 +147,7 @@
         />{:else if cat.photo}<div class="portrait">
           <Postcard
             variant="poster"
-            city={cat.location}
+            city={placeName(cat.location, data.locale)}
             src={mediaURL(cat.photo)}
             language={cat.language}
             alt={cat.alt ?? ''}
@@ -154,7 +155,11 @@
           />
         </div>{/if}
       <div>
-        {#if !cat.photo}<strong>{cat.name || messages[data.locale].colony} · {cat.location}</strong
+        {#if !cat.photo}<strong
+            >{cat.name || messages[data.locale].colony} · {placeName(
+              cat.location,
+              data.locale,
+            )}</strong
           >{/if}
         <h2>
           {data.payment

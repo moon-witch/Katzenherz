@@ -130,7 +130,7 @@ export function catalogue(
 ) {
   const v = options.filters ?? {}
 
-  const translation = sql`case when ${p.languages}->>${locale}::text='approved' then ${r.content}->'translations'->${locale}::text end`
+  const translation = sql`case when ${p.languages}->>${locale}::text='approved' then ${r.content}->'translations'->${locale}::text else supplement.translations->${locale}::text end`
   const language = sql<Locale>`case when (${translation}) is null then 'de' else ${locale}::text end`
   const personality = sql<
     string | null
@@ -172,6 +172,10 @@ export function catalogue(
     .from(a)
     .innerJoin(p, eq(a.id, p.animalId))
     .leftJoin(sql.raw(effectiveProfiles + ' as profile_publications'), eq(r.revision, p.id))
+    .leftJoin(
+      sql`publication_translations supplement`,
+      sql`supplement.kind='profile' and supplement.revision=${p.id}`,
+    )
     .leftJoin(sql`curated_cards cc`, sql`cc.animal=${a.id} and cc.locale=${language}`)
     .innerJoin(l, eq(a.locationId, l.id))
     .leftJoin(

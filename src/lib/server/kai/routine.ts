@@ -26,7 +26,13 @@ export const selection = z.object({
   peristeri: pick,
 })
 export type Selection = z.infer<typeof selection>
-export type Highlight = { id: string; version: string; name: string; alt: string }
+export type Highlight = {
+  language?: string
+  id: string
+  version: string
+  name: string
+  alt: string
+}
 export async function publishedSelection(sql: Sql | TransactionSql) {
   const [head] = await sql<
     { id: string; selection: Selection }[]
@@ -48,7 +54,7 @@ export async function composition(sql: Database, chosen?: Selection, fixtures = 
   const storyIds = storySlots.flatMap((key) => choice[key] ?? [])
   const stories = storyIds.length
     ? Array.from(
-        await sql<Story[]>`select * from published_stories where version in ${sql(storyIds)}
+        await sql<Story[]>`select * from localized_stories where version in ${sql(storyIds)}
         order by array_position(${storyIds}::uuid[],version)`,
       )
     : []

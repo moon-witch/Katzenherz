@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { placeName } from '$lib/places'
   import { enhance } from '$app/forms'
   import { goto, invalidateAll } from '$app/navigation'
   import { page } from '$app/state'
@@ -133,11 +134,15 @@
 <div class="finance timeline">
   <a class="back-link" href={base + '/patenschaften'}>{giving[l].plans}</a>
   <header>
-    {#if cat.photo}<img src={mediaURL(cat.photo, false, 480)} alt={cat.alt ?? ''} />{/if}
+    {#if cat.photo}<img
+        src={mediaURL(cat.photo, false, 480)}
+        alt={cat.alt ?? ''}
+        lang={cat.language}
+      />{/if}
     <div>
       <h1>{words[0]} <em>{cat.name ?? messages[l].colony}</em></h1>
       {#if cat.startDay}<strong>{words[1]} {cat.startDay}</strong>{/if}
-      <small>{cat.location}</small>
+      <small>{placeName(cat.location, l)}</small>
     </div>
   </header>
   {#if !cat.active}<p>{coverage[l].ended}</p>{/if}

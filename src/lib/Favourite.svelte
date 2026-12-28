@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { placeName } from '$lib/places'
   import { invalidate } from '$app/navigation'
   import { enhance } from '$app/forms'
   import type { SubmitFunction } from '@sveltejs/kit'
@@ -48,8 +49,11 @@
     disabled={preview || pending}
     aria-pressed={cat.saved}
     name={cat.saved ? 'remove' : 'save'}
-    aria-label={[cat.saved ? t.remove : t.save, cat.name ?? t.colony, cat.location].join(' ')}
-    ><Icon name="heart" filled={cat.saved} /></button
+    aria-label={[
+      cat.saved ? t.remove : t.save,
+      cat.name ?? t.colony,
+      placeName(cat.location, locale),
+    ].join(' ')}><Icon name="heart" filled={cat.saved} /></button
   >
 </form>
 

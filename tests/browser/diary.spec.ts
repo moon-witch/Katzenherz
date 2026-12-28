@@ -52,8 +52,27 @@ test('Diary keeps search, archive order and reading position across batches', as
     await expect(toolbar).toBeInViewport({ ratio: 1 })
     await page.evaluate(() => window.scrollBy(0, -100))
     await expect(toolbar).toBeInViewport({ ratio: 1 })
-    await page.locator('.topics a').nth(2).click()
+    // Keep the response pending to verify selection and scrolling begin together.
+    let release!: () => void
+    const response = new Promise<void>((resolve) => {
+      release = resolve
+    })
+    await page.route(/aktuelles\/__data\.json.*filter=athens/, async (route) => {
+      await response
+      await route.continue()
+    })
+    const athens = page.locator('.topics a').nth(2)
+    try {
+      await athens.click({ noWaitAfter: true })
+      await expect(athens).toHaveAttribute('aria-current', 'true')
+      await expect(page.locator('.entries')).toHaveAttribute('aria-busy', 'true')
+      await expect.poll(() => page.evaluate(() => scrollY)).toBeLessThan(790)
+      await expect(cards).toHaveCount(28)
+    } finally {
+      release()
+    }
     await expect(cards).toHaveCount(2)
+    await expect(page.locator('.diary')).not.toHaveAttribute('data-scrolling')
     await expect(cards.first()).toBeInViewport()
     await expect
       .poll(
@@ -66,6 +85,7 @@ test('Diary keeps search, archive order and reading position across batches', as
     await page.locator('.diary input[type=search]').fill('NoMatchDiary')
     await page.locator('.diary form button').click()
     await expect(cards).toHaveCount(0)
+    await expect(page.locator('.diary')).not.toHaveAttribute('data-scrolling')
     await page.locator('.end a').click()
     await expect(cards.first()).toBeVisible()
     await expect(page.locator('.support')).toHaveCount(1)

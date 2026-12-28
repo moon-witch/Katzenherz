@@ -21,7 +21,8 @@ export const load: PageServerLoad = async ({ locals, params, url }) => {
   const owner = member(locals),
     animal = id(params.animalId),
     sql = locals.db.$client
-  const cat = (await accountAnimals(sql, owner)).find((c) => c.id === animal) ?? error(404)
+  const cat =
+    (await accountAnimals(sql, owner, locals.locale)).find((c) => c.id === animal) ?? error(404)
   const search = url.searchParams
   const filter = search.get('type') ?? 'all'
   if (!['all', 'messages', 'updates'].includes(filter)) error(400)

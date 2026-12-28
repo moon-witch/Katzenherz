@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { placeName } from '$lib/places'
   import { disclosure } from '$lib/motion/disclosure'
   import { price, priceText } from '$lib/giving'
   import { routePrefix } from '$lib/routePrefix'
@@ -96,13 +97,14 @@
           srcset={urlFor(current, 480) + ' 480w, ' + urlFor(current) + ' 1200w'}
           sizes={detail ? '(max-width:760px) 82vw, 530px' : '(max-width:760px) 45vw, 310px'}
           alt={photos[current].alt}
-          lang={current ? 'de' : cat.language}
+          lang={cat.language}
         />
         {#if detail}<div class="caption" lang={cat.language}>
-            {(!current && cat.caption) || (cat.name || t.colony) + ' · ' + cat.location}
+            {(!current && cat.caption) ||
+              (cat.name || t.colony) + ' · ' + placeName(cat.location, locale)}
             <Icon name="heart" size={17} />
           </div>
-          <Stamp city={cat.location} />{/if}
+          <Stamp city={placeName(cat.location, locale)} />{/if}
       {:else}<div class="photo">
           <img src={placeholderIcon} width="120" height="120" alt={t.photo} />
         </div>{/if}
@@ -127,7 +129,7 @@
   </div>
   <div>
     {#if detail}<div class="name">
-        <h1><em>{cat.name || t.colony}</em><small>{cat.location}</small></h1>
+        <h1><em>{cat.name || t.colony}</em><small>{placeName(cat.location, locale)}</small></h1>
         {#if cat.available && !preview}<a class="jump" href="#offer"
             >{priceText(gallery[locale].monthly, page.data.currency)}</a
           >{/if}
@@ -143,9 +145,9 @@
         >
       </h2>{/if}
     {#if catalogue}
-      <span class="place"><Icon name="pin" size={14} />{cat.location}</span>
+      <span class="place"><Icon name="pin" size={14} />{placeName(cat.location, locale)}</span>
       {#if cat.story}<p class="line" lang={cat.language}>{cat.story}</p>{/if}
-    {:else if !detail}{cat.location}{/if}
+    {:else if !detail}{placeName(cat.location, locale)}{/if}
     {#if !cat.available}<p>{t.closed}</p>{/if}
     {#if detail}
       {#if locale !== cat.language}<p>{t.fallback}</p>{/if}

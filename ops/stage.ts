@@ -3,6 +3,7 @@ import { assertRevision, assertSchema } from '../src/lib/server/release'
 import { drizzle } from 'drizzle-orm/postgres-js'
 import { migrate } from 'drizzle-orm/postgres-js/migrator'
 import postgres from 'postgres'
+import { publishStageTranslations } from '../src/lib/server/imports/publicTranslations'
 import { fixtures } from './fixtures'
 
 async function setup() {
@@ -40,9 +41,11 @@ async function setup() {
         throw Error()
       await tx`grant usage on schema public to kh_runtime`
       await tx`grant select,insert,update,delete on all tables in schema public to kh_runtime`
+      await tx`revoke insert,update,delete on publication_translations from kh_runtime`
       await tx`grant usage,select on all sequences in schema public to kh_runtime`
     })
     if (process.argv.includes('--fixtures')) await fixtures(db)
+    console.log('Matching publications', await publishStageTranslations(sql))
     const [result] = await sql`select count(*) as n from drizzle.__drizzle_migrations`
     console.log('Applied migrations', result.n)
   } finally {

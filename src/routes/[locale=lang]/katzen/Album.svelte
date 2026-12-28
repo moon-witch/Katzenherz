@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { placeName } from '$lib/places'
   import { coatLabels } from '$lib/coat'
   import { priceText } from '$lib/giving'
   import { page } from '$app/state'
@@ -61,7 +62,7 @@
     {
       name: 'location',
       label: f[10],
-      items: Object.fromEntries(data.locations.map((x) => [x, x])),
+      items: Object.fromEntries(data.locations.map((x) => [x, placeName(x, l)])),
     },
   ])
   let active = $derived(

@@ -23,8 +23,8 @@ export const inbox: Record<Locale, typeof de> = {
       'Already have an account? Sign in within an hour in this browser with the same email address to save this message in Messages.',
     saved: 'View message in your account',
     hint: 'Use your account email to see the conversation in Messages.',
-    failed: 'Your payment didn’t go through this time. Thank you for thinking of our cats!',
-    details: 'View payment',
+    failed: 'Your donation didn’t go through this time.',
+    details: 'See how to resolve this',
   },
   el: {
     intro:
@@ -35,8 +35,7 @@ export const inbox: Record<Locale, typeof de> = {
       'Έχεις λογαριασμό; Συνδέσου εντός μίας ώρας από το ίδιο πρόγραμμα περιήγησης με το ίδιο email για να αποθηκεύσεις το μήνυμα στα Μηνύματα.',
     saved: 'Δες το μήνυμα',
     hint: 'Χρησιμοποίησε το email του λογαριασμού σου για να δεις τη συζήτηση στα Μηνύματα.',
-    failed:
-      'Η πληρωμή σου δεν ολοκληρώθηκε αυτή τη φορά. Ευχαριστούμε που σκέφτεσαι τις γάτες μας!',
-    details: 'Προβολή πληρωμής',
+    failed: 'Αυτή τη φορά η δωρεά σου δεν έφτασε σε εμάς.',
+    details: 'Δες πώς μπορείς να το λύσεις',
   },
 }

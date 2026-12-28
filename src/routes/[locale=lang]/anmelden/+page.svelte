@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { placeName } from '$lib/places'
   import { helpCopy } from '$lib/helpCopy'
   import SponsorPortrait from '$lib/components/giving/SponsorPortrait.svelte'
   import { priceText } from '$lib/giving'
@@ -24,7 +25,7 @@
   let j = $derived(journey[data.locale]),
     cat = $derived(data.cat)
   let name = $derived(cat?.name ?? t.colony)
-  let copy = $derived(entryCopy(data.locale, name, cat?.location ?? ''))
+  let copy = $derived(entryCopy(data.locale, name, placeName(cat?.location ?? '', data.locale)))
   let back = $derived(
     data.donation
       ? data.prefix + '/spenden?donation=' + data.donation
@@ -114,7 +115,7 @@
           alt={cat?.photo ? (cat.alt ?? '') : ''}
         />
         <figcaption>
-          {cat?.photo ? name + ' · ' + cat.location : a.welcome}
+          {cat?.photo ? name + ' · ' + placeName(cat.location, data.locale) : a.welcome}
           <Icon name="heart" size={24} />
         </figcaption>
       </figure>
@@ -122,7 +123,7 @@
   </div>
   <section>
     <h1>{heading}</h1>
-    {#if cat && !cat.photo}<strong>{name} · {cat.location}</strong>{/if}
+    {#if cat && !cat.photo}<strong>{name} · {placeName(cat.location, data.locale)}</strong>{/if}
     {#if data.intent === 'sponsor'}<p>
         {data.monthly
           ? money(data.locale, data.monthly, data.currency) + ' ' + directCopy(data.locale).month

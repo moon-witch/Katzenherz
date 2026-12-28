@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { placeName } from '$lib/places'
   import RefreshResults from '$lib/components/public/RefreshResults.svelte'
   import { storyNavigation } from '$lib/motion/scroll'
 
@@ -129,7 +130,15 @@
     io.observe(node)
     return () => io.disconnect()
   }
-  onNavigate(storyNavigation)
+  const transition = storyNavigation()
+  beforeNavigate(transition.begin)
+  onNavigate(transition.commit)
+  const pending = $derived(
+    navigating.type !== 'popstate' && navigating.to?.url.pathname === navigating.from?.url.pathname
+      ? navigating.to?.url
+      : undefined,
+  )
+  const selected = $derived(pending ? (pending.searchParams.get('filter') ?? '') : data.filter)
 </script>
 
 <SearchHead
@@ -145,7 +154,7 @@
     >{item.kind === 'erinnerung' ? t.filters[3] + ' · ' : ''}{item.archive
       ? archiveText(l)[0] + (item.original ? ' · ' + dates.format(new Date(item.original)) : '')
       : dates.format(new Date(item.published))}{!item.featured && item.location
-      ? ' · ' + item.location
+      ? ' · ' + placeName(item.location, l)
       : ''}</small
   >
 {/snippet}
@@ -169,7 +178,9 @@
             alt={feature.alt ?? ''}
             lang={feature.fallback ? 'de' : l}
           />
-          <figcaption>{feature.location}<Icon name="heart" size={20} /></figcaption>
+          <figcaption>
+            {placeName(feature.location ?? '', l)}<Icon name="heart" size={20} />
+          </figcaption>
         </figure>
         <div class="letter-text">
           {@render meta(feature)}
@@ -197,15 +208,16 @@
     </form>
     <div class="topics">
       {#each topics as filter, i (filter)}
-        <a aria-current={filter === data.filter ? 'true' : undefined} href={base + suffix(filter)}
+        <a aria-current={filter === selected ? 'true' : undefined} href={base + suffix(filter)}
           >{t.filters[i]}</a
         >
       {/each}
     </div>
-    <small role="status">{total} {t.count[total === 1 ? 0 : 1]}</small>
+    <small role="status">{pending ? t.loading : total + ' ' + t.count[total === 1 ? 0 : 1]}</small>
   </div>
   {#key key}
     <div
+      aria-busy={!!pending}
       class={['entries', 'grid', { pair: recent === 2 }]}
       {@attach reveal('.story:not(.memory),.support', true)}
     >
@@ -296,6 +308,9 @@
 </div>
 
 <style>
+  .diary:global([data-scrolling]) {
+    overflow-anchor: none;
+  }
   .diary {
     --space: clamp(20px, 3vw, 40px);
     --round: clamp(20px, 2vw, 32px);
@@ -461,6 +476,9 @@
     white-space: nowrap;
     font-size: var(--kh-size-label);
     border-radius: 40px;
+    transition:
+      background-color 0.16s ease,
+      color 0.16s ease;
   }
   .topics a:hover {
     background: var(--kh-palette-cream);

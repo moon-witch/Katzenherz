@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { placeName } from '$lib/places'
   import { routePrefix } from '$lib/routePrefix'
   import { localStory, type Story } from './editorial/story'
   import { messages, type Locale } from './i18n'
@@ -40,7 +41,7 @@
             <Postcard
               language={copy.language}
               alt={copy.alt}
-              caption={copy.caption || story.content.location}
+              caption={copy.caption || placeName(story.content.location, locale)}
               city=""
               src={'/api/stories/' + story.version + '?w=480'}
             />
@@ -53,9 +54,9 @@
         {#if cat}
           <a class="cat" href={routePrefix() + '/katzen/' + cat.id}>
             <Postcard
-              language="de"
+              language={cat.language ?? 'de'}
               alt={cat.alt}
-              caption={region === 'chania' ? 'Chania' : 'Peristeri'}
+              caption={placeName(region === 'chania' ? 'Chania' : 'Peristeri', locale)}
               city=""
               src={mediaURL(cat.version, false, 480)}
             />

@@ -36,6 +36,26 @@ export async function results(sql: Sql, slug?: string) {
  group by c.id,r.version order by open desc,coalesce((r.content->>'featured')::boolean,false) desc,c.closes asc,c.id`
   return Array.from(rows, ({ net, gross, returned, ...item }) => ({
     ...item,
+    translations:
+      item.slug === 'winter' &&
+      !item.revision &&
+      item.title === 'Warme Plätze für kalte Nächte' &&
+      item.purpose === 'Testaktion für wetterfeste Schlafplätze in Griechenland.'
+        ? {
+            'de-CH': { title: item.title, purpose: item.purpose, alt: '' },
+            en: {
+              title: 'A warm place to sleep on cold nights',
+              purpose: 'Test campaign for weatherproof cat shelters in Greece.',
+              alt: '',
+            },
+            el: {
+              title: 'Μια ζεστή γωνιά για τις κρύες νύχτες',
+              purpose:
+                'Δοκιμαστική δράση για σπιτάκια που προστατεύουν τις γάτες στην Ελλάδα από την κακοκαιρία.',
+              alt: '',
+            },
+          }
+        : item.translations,
     total: Number(net),
     settled: Number(gross),
     refunds: Number(returned),

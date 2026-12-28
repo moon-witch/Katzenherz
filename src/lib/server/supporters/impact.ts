@@ -1,5 +1,6 @@
 import { error } from '@sveltejs/kit'
 import type { Sql } from 'postgres'
+import type { Locale } from '../../i18n'
 import { z } from 'zod'
 
 export function period(search: URLSearchParams, today: string) {
@@ -56,6 +57,7 @@ export async function contributions(
   range: ReturnType<typeof period> = null,
   before: string | null = null,
   once = false,
+  locale: Locale = 'de',
 ) {
   // Use the same event day as reconciliation, including for a delayed refund.
   const bounds = range
@@ -66,7 +68,7 @@ export async function contributions(
     (Payment & { settled: string; refunds: string; amounts: CurrencyTotal[] })[]
   >`
  with entries as (
- select o.id,l.id entry,l.amount,l.currency,l."reportingChf",e.occurred booked,o.method,o.animal,o.campaign
+ select o.id,l.id entry,l.amount,l.currency,l."reportingChf",e.occurred booked,o.method,o.animal,o.campaign,o."campaignVersion"
  from payment_orders o join ledger l on l.intent=o.id join payment_events e on e.id=l.event
  where o.payer=${payer} and l.accepted and l.currency=o.currency ${bounds} ${once ? sql`and o.animal is null` : sql``}
  ), native as (
@@ -77,8 +79,8 @@ export async function contributions(
  ), page as (
  select * from entries where ${before}::uuid is null or (booked,entry)<(select booked,entry from entries where entry=${before})
  order by booked desc,entry desc limit 26)
- select t.*,p.id,p.entry,p.currency,p.amount,p.booked,p.method,coalesce(a.name,c.title) name,p.animal,g.contract is not null gift,c.slug
- from totals t left join page p on true left join animals a on a.id=p.animal left join campaigns c on c.id=p.campaign left join gifts g on g.contract=p.id
+ select t.*,p.id,p.entry,p.currency,p.amount,p.booked,p.method,coalesce(a.name,cr.content->'translations'->${locale}::text->>'title',cr.content->>'title',c.title) name,p.animal,g.contract is not null gift,c.slug
+ from totals t left join page p on true left join animals a on a.id=p.animal left join campaigns c on c.id=p.campaign left join campaign_revisions cr on cr.version=p."campaignVersion" left join gifts g on g.contract=p.id
  order by p.booked desc,p.entry desc`
   const payments: Payment[] = rows
     .filter((r) => r.entry)

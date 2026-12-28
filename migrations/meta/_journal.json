@@ -435,6 +435,13 @@
       "when": 1798470284199,
       "tag": "0061_message_edits",
       "breakpoints": true
+    },
+    {
+      "idx": 62,
+      "version": "7",
+      "when": 1798488965704,
+      "tag": "0062_publication_translations",
+      "breakpoints": true
     }
   ]
 }

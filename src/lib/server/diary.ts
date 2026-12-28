@@ -48,7 +48,7 @@ export async function diary(
         ${l}::text<>'de' and not (content->'translations' ? ${l}::text) as fallback,
         archived as archive,original,region,
         content->>'byline' byline
-      from published_stories
+      from localized_stories
       union all
       select m.animal,'erinnerung',m.published,null,jsonb_build_object('title',a.name),null,false,false,null,null,null
       from memorials m join animals a on a.id=m.animal where m.published is not null and a.memorial and public_animal('memorial',a.id,m.version,${locals.fixtures})

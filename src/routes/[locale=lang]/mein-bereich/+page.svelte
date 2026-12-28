@@ -24,7 +24,7 @@
           'Flea protection',
           'A vet visit',
           'An operation',
-          'Illustrative costs. Each line uses your whole donation separately.',
+          'These are estimates. Each example shows what your total donations could cover if spent on that alone.',
           'News from',
           'Donations and terms',
         ]
@@ -37,7 +37,7 @@
             'Αντιπαρασιτική αγωγή',
             'Επίσκεψη στον κτηνίατρο',
             'Επέμβαση',
-            'Ενδεικτικά ποσά. Κάθε γραμμή υπολογίζεται χωριστά.',
+            'Τα ποσά είναι ενδεικτικά. Κάθε παράδειγμα δείχνει τι θα μπορούσαν να καλύψουν όλες οι δωρεές σου μαζί, αν τις διαθέταμε μόνο γι’ αυτόν τον σκοπό.',
             'Νέα από',
             'Δωρεές και διάρκεια',
           ]
@@ -141,10 +141,12 @@
       >
       <p>
         {l === 'en'
-          ? 'Thank you for helping us fill bowls and care for sick cats.'
+          ? 'Thank you for being by our side. You help us fill food bowls and take sick cats to the vet. Together, we make a real difference!'
           : l === 'el'
-            ? 'Ευχαριστούμε που μας βοηθάς να γεμίζουμε τα μπολ και να φροντίζουμε τις άρρωστες γάτες.'
-            : 'Danke, dass du an unserer Seite bist. Mit deiner Hilfe füllen wir die Näpfe und bringen kranke Katzen zum Tierarzt. Gemeinsam bewirken wir Großes!'}
+            ? 'Σ’ ευχαριστούμε που είσαι δίπλα μας. Με τη βοήθειά σου γεμίζουμε τα μπολ και πηγαίνουμε τις άρρωστες γάτες στον κτηνίατρο. Μαζί καταφέρνουμε πολλά!'
+            : l === 'de-CH'
+              ? 'Danke, dass du an unserer Seite bist. Mit deiner Hilfe füllen wir die Näpfe und bringen kranke Katzen zum Tierarzt. Gemeinsam bewirken wir Grosses!'
+              : 'Danke, dass du an unserer Seite bist. Mit deiner Hilfe füllen wir die Näpfe und bringen kranke Katzen zum Tierarzt. Gemeinsam bewirken wir Großes!'}
       </p>
     {:else}
       <h2>

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { placeName } from '$lib/places'
   import Postcard from '$lib/Postcard.svelte'
   import { type Locale, messages } from '$lib/i18n'
   import { mediaURL } from '$lib/profile'
@@ -32,10 +33,10 @@
   {#if aside}<aside>
       {#if cat.photo}<Postcard
           src={mediaURL(cat.photo)}
-          caption={(cat.name ?? messages[locale].colony) + ' · ' + cat.location}
-          city={cat.location}
+          caption={(cat.name ?? messages[locale].colony) + ' · ' + placeName(cat.location, locale)}
+          city={placeName(cat.location, locale)}
           alt={cat.alt ?? ''}
-        />{:else}<p>{cat.location}</p>{/if}
+        />{:else}<p>{placeName(cat.location, locale)}</p>{/if}
       {@render aside()}
     </aside>{/if}
 </div>

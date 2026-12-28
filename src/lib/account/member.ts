@@ -31,15 +31,14 @@ export const memberCopy: Record<Locale, typeof de> = {
     saved: 'You saved this cat. Visit their profile again or meet the other cats.',
     visit: 'View cat profile',
     thanks: 'Thank you for helping!',
-    waiting:
-      'There’s a spot here for the first message from Greece. You’ll find updates here as soon as they arrive.',
+    waiting: 'Your first update from Greece will appear here as soon as it arrives.',
     start: 'Follow a cat’s story',
     plans:
       'Sponsorship helps care for a cat every month. You’ll find photos and messages here and can ask the team questions.',
     ask: 'Which cat would you like to ask us about?',
-    manage: 'Contributions and terms',
+    manage: 'Donations and sponsorships',
     explore: 'Meet the cats',
-    gift: 'Give someone a glimpse into a cat’s life. Find your gift cards here and see whether they’ve been redeemed.',
+    gift: 'Here you can find your gift cards and see which sponsorships have been claimed.',
   },
   el: {
     support: 'Η στήριξή σου',

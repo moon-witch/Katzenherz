@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { placeName } from '$lib/places'
   import { routePrefix } from '$lib/routePrefix'
   import { page } from '$app/state'
   import { searchValues } from '$lib/navigation/browse'
@@ -24,7 +25,7 @@
       variant={card ? 'print' : 'poster'}
       language={copy.language}
       alt={copy.alt}
-      caption={copy.caption || item.content.location}
+      caption={copy.caption || placeName(item.content.location, locale)}
       city=""
       src={'/api/stories/' +
         item.version +
@@ -56,7 +57,7 @@
           ? archiveText(locale)[0] + (item.original ? ' · ' + when(locale, item.original) : '')
           : item.published
             ? when(locale, item.published)
-            : 'Vorschau'} · {item.content.location} · {item.content.byline}
+            : 'Vorschau'} · {placeName(item.content.location, locale)} · {item.content.byline}
       </p>
     {/if}
   </div>
@@ -68,7 +69,7 @@
           >{locale === 'el' ? 'Πηγή' : locale === 'en' ? 'Source' : 'Quelle'} ·
           {#if /^https:\/\/www\.katzenherz\.ch\//.test(item.content.source)}
             <a href={item.content.source.split('#')[0]} target="_blank" rel="noopener noreferrer"
-              >KatzenHerz · {item.content.location}</a
+              >KatzenHerz · {placeName(item.content.location, locale)}</a
             >
           {:else}{item.content.source}{/if}</small
         >{/if}

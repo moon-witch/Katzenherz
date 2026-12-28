@@ -26,7 +26,8 @@ export const review = {
     title: '2026 in review',
     place: 'Chania · Crete',
     heading: 'A year with our cats',
-    intro: 'Piroska in Crete and Dora in Athens feed the cats daily. Here’s your impact in Crete.',
+    intro:
+      'Piroska in Crete and Dora in Athens. With your support, our heroes save lives every day.',
     around: 'Around',
     cats: 'street cats received daily care.',
     operations: 'spay and neuter procedures',
@@ -35,7 +36,7 @@ export const review = {
     over: 'Over',
     dry: 'tonnes of dry food',
     wet: 'tonne of wet food',
-    note: 'Food quantities are projected annual totals.',
+    note: 'Annual food quantities are estimates.',
     sponsors: 'ongoing sponsorships',
     women: 'women',
     days: 'days caring for our cats',
@@ -46,7 +47,8 @@ export const review = {
     title: 'Ανασκόπηση 2026',
     place: 'Χανιά · Κρήτη',
     heading: 'Μια χρονιά με τις γάτες μας',
-    intro: 'Η Πιρόσκα και η Ντόρα φροντίζουν τις γάτες. Δείτε τι πετύχαμε μαζί στην Κρήτη.',
+    intro:
+      'Η Πιρόσκα στην Κρήτη κι η Ντόρα στην Αθήνα. Με τη βοήθειά σας, οι ηρωίδες μας σώζουν ζωές κάθε μέρα.',
     around: 'Περίπου',
     cats: 'αδέσποτες γάτες δέχονταν καθημερινή φροντίδα.',
     operations: 'στειρώσεις',

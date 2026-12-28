@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { placeName } from '$lib/places'
   import { campaignMoney } from '$lib/giving'
   import SearchHead from '$lib/SearchHead.svelte'
   import { archiveText } from '$lib/editorial/story'
@@ -138,7 +139,7 @@
                 <li>
                   <a href={data.prefix + '/aktuelles/' + item.entry} lang={item.language}
                     >{item.title}</a
-                  ><small>{item.place}</small>
+                  ><small>{placeName(item.place, l)}</small>
                 </li>
               {/each}
             </ul>

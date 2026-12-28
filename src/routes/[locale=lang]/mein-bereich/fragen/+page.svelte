@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { album } from '$lib/album'
+  import { placeName } from '$lib/places'
   import { goto } from '$app/navigation'
   import { deserialize } from '$app/forms'
   import { page } from '$app/state'
@@ -95,7 +97,9 @@
               <Icon name="chat" /><span
                 >{item.topic
                   ? association[data.locale].form[item.topic]
-                  : (item.name ?? messages[data.locale].colony) + ' · ' + item.location}
+                  : (item.name ?? messages[data.locale].colony) +
+                    ' · ' +
+                    placeName(item.location ?? '', data.locale)}
                 <small
                   >{item.closed ? t.closed : item.answered ? t.answered : t.open} · {when(
                     data.locale,
@@ -117,9 +121,10 @@
       >
       {#each data.cats as cat (cat.id)}
         <a class="member-link" href={base + '/katzen/' + cat.id + '?compose=1#updates'}
-          ><Icon name="paw" />{cat.name ?? messages[data.locale].colony} · {cat.location}<Icon
-            name="arrow"
-          /></a
+          ><Icon name="paw" />{cat.name ?? messages[data.locale].colony} · {placeName(
+            cat.location,
+            data.locale,
+          )}<Icon name="arrow" /></a
         >
       {/each}
     </div>
@@ -139,11 +144,7 @@
       <button
         type="button"
         disabled={busy}
-        aria-label={data.locale === 'en'
-          ? 'Close'
-          : data.locale === 'el'
-            ? 'Κλείσιμο'
-            : 'Schliessen'}
+        aria-label={album[data.locale].close}
         onclick={() => dialog.close()}>×</button
       >
     </div>
