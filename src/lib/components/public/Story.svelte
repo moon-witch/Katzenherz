@@ -37,11 +37,11 @@
 <div class={{ card, feature: !card, illustrated: !card && item.image }}>
   {#if !card && !preview}
     <a
-      class="back"
+      class="back-link back"
       href={url +
         (searchValues(page.url.searchParams).page
           ? '?page=' + searchValues(page.url.searchParams).page
-          : '')}>← {impact[locale].news}</a
+          : '')}>{impact[locale].news}</a
     >
   {/if}
   {#if card}{@render picture()}{/if}
@@ -84,15 +84,7 @@
     margin: auto;
   }
   .back {
-    display: inline-flex;
-    align-items: center;
-    min-height: 44px;
     margin-bottom: 12px;
-    font-weight: 750;
-    color: var(--kh-text-accent);
-  }
-  .back:hover {
-    text-decoration: underline;
   }
   .heading {
     background: var(--kh-palette-cream);
@@ -102,7 +94,7 @@
   }
   h1 {
     margin: 0;
-    font-size: clamp(2rem, 6.1cqw, 4rem);
+    font-size: var(--kh-size-page);
     line-height: 1.07;
   }
   .heading p {
@@ -116,7 +108,7 @@
   .body {
     display: flow-root;
     padding: 0 6%;
-    font-size: clamp(1.05rem, 2cqw, 1.22rem);
+    font-size: var(--kh-size-reading);
     line-height: 1.78;
   }
   .body p {
@@ -145,7 +137,7 @@
   }
   h3 {
     font:
-      400 1.7rem Georgia,
+      400 var(--kh-size-card) Georgia,
       serif;
     margin: 1.5rem 0 0;
   }

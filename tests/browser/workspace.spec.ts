@@ -831,13 +831,13 @@ test('workspace', async ({ page, browserName }) => {
   })
   await panel.getByLabel('Aufgabe', { exact: true }).fill('Beantworte die nächste Frage')
   await panel.getByLabel('Senden').click()
-  await panel.locator('.thread blockquote').waitFor()
+  await panel.locator('.thread .bubbles').waitFor()
   const thread =
     '/de/admin/posteingang/' +
     (await reader.locator('.follow').first().getAttribute('href'))!.split('/').pop()
   if ((await panel.locator('.taskcard').getAttribute('data-path')) !== thread)
     await page.goto(thread + '?assistant=1')
-  await expect(panel.locator('blockquote')).toContainText('Wie geht es Luna heute?')
+  await expect(panel.locator('.thread .bubbles .speech')).toContainText('Wie geht es Luna heute?')
   await inspectRoutes(page, { adminThread: thread })
   await panel.getByLabel('Deine Antwort im Chat').fill('Luna ist heute sehr verspielt.')
   await panel.getByLabel('Antwort übernehmen').click()
@@ -991,10 +991,10 @@ test('workspace', async ({ page, browserName }) => {
   await expect(page).toHaveTitle('Posteingang · KatzenHerz Redaktion')
   await adminNav.getByText('Inhalte', { exact: true }).click()
   await expect(page).toHaveTitle('Geschichten · KatzenHerz Redaktion')
-  // The protected shell reloads each history entry before allowing another navigation.
+  const shell = await page.evaluate(() => performance.timeOrigin)
   const backToAdmin = async () => {
-    await Promise.all([page.waitForEvent('domcontentloaded'), page.goBack()])
-    await page.locator('html[data-hydrated=true]').waitFor()
+    await page.goBack()
+    expect(await page.evaluate(() => performance.timeOrigin)).toBe(shell)
   }
   await backToAdmin()
   await expect(page).toHaveTitle('Posteingang · KatzenHerz Redaktion')

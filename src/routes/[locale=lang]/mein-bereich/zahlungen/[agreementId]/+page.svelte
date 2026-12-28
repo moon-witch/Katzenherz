@@ -12,7 +12,7 @@
 </script>
 
 <div class="finance">
-  <a href={data.prefix + '/mein-bereich/zahlungen'}>← {t.billing}</a>
+  <a class="back-link" href={data.prefix + '/mein-bereich/zahlungen'}>{t.billing}</a>
   <div class="split">
     <section>
       <h1>

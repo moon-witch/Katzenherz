@@ -117,7 +117,7 @@
       padding: 6px 6px 0;
     }
     .collage figcaption {
-      font-size: 20px;
+      font-size: var(--kh-size-heading);
     }
   }
   @media (max-width: 760px) {
@@ -131,7 +131,7 @@
     }
     figcaption {
       padding: 9px;
-      font-size: 22px;
+      font-size: var(--kh-size-heading);
     }
     .collage figcaption {
       font-size: clamp(16px, 5vw, 22px);

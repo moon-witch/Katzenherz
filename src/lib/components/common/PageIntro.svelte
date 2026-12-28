@@ -24,16 +24,9 @@
   p {
     max-width: 62ch;
     white-space: pre-line;
-    font-size: var(--kh-size-lead);
+    font-size: var(--kh-size-reading);
   }
-  @media (max-width: 760px) {
-    .phrase {
-      display: block;
-    }
-    p {
-      font-size: 1rem;
-    }
-  }
+
   h1:lang(el) em {
     font-family: Georgia, serif;
     font-style: italic;

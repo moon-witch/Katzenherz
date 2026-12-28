@@ -58,7 +58,7 @@
   }
   .recognition p {
     margin: 0;
-    font-size: 0.94rem;
+    font-size: var(--kh-size-label);
     line-height: 1.55;
   }
   .recognition .opt {
@@ -86,7 +86,7 @@
     text-align: center;
   }
   .preview span {
-    font: 600 1.65rem/1.25 var(--kh-family-hand);
+    font: 600 var(--kh-size-entry)/1.25 var(--kh-family-hand);
     color: var(--kh-text-accent);
   }
 </style>

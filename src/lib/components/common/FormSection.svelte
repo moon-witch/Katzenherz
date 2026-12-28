@@ -66,7 +66,7 @@
     margin-top: 3px;
     font-weight: 550;
     color: var(--kh-text-secondary);
-    font-size: 0.92rem;
+    font-size: var(--kh-size-label);
     line-height: 1.45;
   }
   summary {
@@ -78,7 +78,7 @@
     padding: 10px 12px;
     border-radius: 13px;
     cursor: pointer;
-    font: 800 1rem/1.35 var(--kh-family-body, sans-serif);
+    font: 800 var(--kh-size-body)/1.35 var(--kh-family-body, sans-serif);
     overflow-wrap: anywhere;
     color: var(--kh-palette-pine);
     transition: background-color 0.2s;

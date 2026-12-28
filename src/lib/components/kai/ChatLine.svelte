@@ -30,7 +30,7 @@
   }
   .receipt > strong {
     color: #51665a;
-    font-size: 14px;
+    font-size: var(--kh-size-small);
     margin-inline: 6px;
   }
   .receipt > strong + .note {
@@ -57,7 +57,7 @@
     margin: 4px 0;
   }
   .note {
-    font-size: 14px;
+    font-size: var(--kh-size-small);
     color: #51665a;
     margin: 6px 6px 12px;
     line-height: 1.45;

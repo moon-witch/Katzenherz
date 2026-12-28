@@ -208,7 +208,10 @@ test('D3 D4 checkout, owner-only pending return and independent cancellation', a
     await expect(page.locator('.member .reminder')).toHaveCount(0)
     expect(await sql`select from ledger where intent=${id} and accepted`).toHaveLength(2)
     const queued = await queueReminder(sql, id)
-    await page.getByText('← Spendenübersicht').click()
+    await page
+      .getByRole('link', { name: 'Spendenübersicht', exact: true })
+      .and(page.locator('.back-link'))
+      .click()
     await expect(page).toHaveURL(/zahlungen$/)
     expect(await page.evaluate(() => performance.timeOrigin)).toBe(recoveryDocument)
     // WebKit can otherwise replay the recovery POST when refreshing billing.

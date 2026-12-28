@@ -110,7 +110,7 @@
       grid-column: 2;
     }
     .row a:not(.animal) {
-      font-size: 14px;
+      font-size: var(--kh-size-small);
     }
     .row:last-child {
       border-bottom: none;

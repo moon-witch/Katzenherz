@@ -18,14 +18,14 @@
   label {
     display: grid;
     gap: 4px;
-    font-size: 14px;
+    font-size: var(--kh-size-small);
     font-weight: 750;
     margin: 0 0 12px;
   }
   select {
     width: 100%;
     min-height: 46px;
-    font-size: 16px;
+    font-size: var(--kh-size-body);
     color: var(--kh-palette-pine);
     background-color: white;
   }

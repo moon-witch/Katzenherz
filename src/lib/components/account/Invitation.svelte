@@ -55,7 +55,7 @@
     width: fit-content;
     padding: 12px 20px;
     gap: 8px;
-    font-size: 1rem;
+    font-size: var(--kh-size-body);
   }
   @container (max-width:550px) {
     .invitation {

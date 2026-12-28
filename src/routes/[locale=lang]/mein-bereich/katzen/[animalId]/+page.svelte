@@ -3,6 +3,8 @@
   import { goto, invalidateAll } from '$app/navigation'
   import { page } from '$app/state'
   import { tick } from 'svelte'
+  import { slide } from 'svelte/transition'
+  import { prefersReducedMotion } from 'svelte/motion'
   import { mediaURL } from '$lib/profile'
   import Update from '$lib/components/account/Update.svelte'
   import { questions } from '$lib/account/questions'
@@ -82,7 +84,7 @@
   async function start() {
     composing = true
     await tick()
-    field?.focus()
+    field?.focus({ preventScroll: true })
   }
   function submit(node: HTMLFormElement) {
     const action = enhance(node, ({ cancel, formData }) => {
@@ -129,7 +131,7 @@
 </script>
 
 <div class="finance timeline">
-  <a href={base + '/patenschaften'}>← {giving[l].plans}</a>
+  <a class="back-link" href={base + '/patenschaften'}>{giving[l].plans}</a>
   <header>
     {#if cat.photo}<img src={mediaURL(cat.photo, false, 480)} alt={cat.alt ?? ''} />{/if}
     <div>
@@ -152,7 +154,11 @@
     {#if cat.ask}
       <div class="composer">
         {#if composing}
-          <form method="POST" {@attach submit}>
+          <form
+            method="POST"
+            {@attach submit}
+            transition:slide={{ duration: prefersReducedMotion.current ? 0 : 280 }}
+          >
             <input type="hidden" name="key" value={data.key} />
             <label
               >{words[5]}<textarea
@@ -170,7 +176,11 @@
               onclick={() => (composing = false)}>{words[12]}</button
             >
           </form>
-        {:else}<button class="plain" onclick={start}>{words[5]}</button>{/if}
+        {:else}<button
+            class="plain"
+            transition:slide={{ duration: prefersReducedMotion.current ? 0 : 280 }}
+            onclick={start}>{words[5]}</button
+          >{/if}
       </div>
     {/if}
     {#if form && 'invalid' in form}<p role="alert">{form.invalid ? q.invalid : q.stale}</p>{/if}
@@ -298,7 +308,7 @@
   .follow {
     display: block;
     color: var(--kh-text-secondary);
-    font-size: 0.92rem;
+    font-size: var(--kh-size-label);
   }
   .follow {
     margin-top: 12px;
@@ -312,7 +322,7 @@
     color: var(--kh-text-accent);
     background: none;
     width: auto;
-    font-size: 0.95rem;
+    font-size: var(--kh-size-label);
     min-height: 40px;
   }
   nav a[aria-current],
@@ -339,7 +349,7 @@
     overflow-wrap: anywhere;
   }
   time {
-    font-size: 0.9rem;
+    font-size: var(--kh-size-small);
     font-weight: 700;
     color: var(--kh-text-secondary);
     padding-top: 6px;
@@ -371,7 +381,7 @@
     color: var(--kh-text-accent);
   }
   .timeline h2 {
-    font-size: 1.45rem;
+    font-size: var(--kh-size-entry);
     line-height: 34px;
     margin: 0 0 12px;
   }
@@ -408,10 +418,10 @@
   }
   .exchange .follow {
     justify-self: start;
-    font-size: 0.94rem;
+    font-size: var(--kh-size-label);
   }
   .note strong {
-    font-size: 0.87rem;
+    font-size: var(--kh-size-small);
   }
   .note p {
     white-space: pre-wrap;
@@ -422,7 +432,7 @@
   }
   .note details,
   .timeline .note button.plain {
-    font-size: 0.86rem;
+    font-size: var(--kh-size-small);
     display: inline-block;
     padding: 6px;
     vertical-align: top;
@@ -439,7 +449,7 @@
       line-height: 1.45;
       overflow-wrap: normal;
       word-break: normal;
-      font-size: 0.8rem;
+      font-size: var(--kh-size-small);
     }
     .line {
       padding-left: 17px;
@@ -452,7 +462,7 @@
       padding: 14px;
     }
     nav a {
-      font-size: 0.86rem;
+      font-size: var(--kh-size-small);
       padding: 8px;
     }
   }

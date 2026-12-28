@@ -63,7 +63,7 @@
   }
   h2 {
     font:
-      400 2.1rem/1.1 Georgia,
+      400 var(--kh-size-section)/1.1 Georgia,
       serif;
     color: inherit;
     letter-spacing: -0.04em;
@@ -89,7 +89,7 @@
 
   @media (min-width: 761px) {
     p {
-      font-size: 1.16rem;
+      font-size: var(--kh-size-lead);
     }
   }
 </style>

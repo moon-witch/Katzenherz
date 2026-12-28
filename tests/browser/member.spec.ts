@@ -28,6 +28,9 @@ test('Member tabs keep their place and link to account tasks', async ({ page }) 
   await expect(page.locator('.member a[href$=benachrichtigungen]')).toHaveCount(0)
   await visit('/konto')
   await expect(page.locator('.archive-link')).toHaveCount(0)
+  expect(await page.locator('.settings').evaluate((el) => el.clientWidth)).toBe(
+    await page.locator('.member-columns').evaluate((el) => el.clientWidth),
+  )
   const sections = page.locator('form.paper .form-section')
   await expect(sections).toHaveCount(2)
   await expect(page.locator('form.paper .form-section[open]')).toHaveCount(0)

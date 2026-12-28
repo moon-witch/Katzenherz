@@ -10,7 +10,7 @@
 </script>
 
 <div class="finance">
-  <a href={data.prefix + '/mein-bereich/patenschaften'}>← {t.plans}</a>
+  <a class="back-link" href={data.prefix + '/mein-bereich/patenschaften'}>{t.plans}</a>
   <h1>{data.posts[0]?.personal ? a.note : t.updates}</h1>
   {#each data.posts as post (post.id)}<Update letter {post} locale={data.locale} /><a
       class="member-link"

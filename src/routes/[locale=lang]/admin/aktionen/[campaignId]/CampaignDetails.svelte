@@ -25,7 +25,7 @@
 
 <div class="fundraiser">
   <div class="links">
-    <a href={base + '/aktionen'}><Icon name="left" size={16} />Alle Aktionen</a>
+    <a class="back-link" href={base + '/aktionen'}>Alle Aktionen</a>
     {#if live?.revision}<a href={base + '/verlauf?entity=' + data.id}
         >Versionsverlauf <Icon name="arrow" size={16} /></a
       >{/if}
@@ -209,7 +209,7 @@
   .links a,
   button,
   label {
-    font-size: 15px;
+    font-size: var(--kh-size-label);
     font-weight: 800;
   }
   a {
@@ -223,7 +223,7 @@
     gap: 16px;
   }
   select {
-    font-size: 16px;
+    font-size: var(--kh-size-body);
     min-height: 44px;
     max-width: 100%;
   }
@@ -250,10 +250,10 @@
     margin-bottom: 18px;
   }
   .tags {
-    font-size: 15px;
+    font-size: var(--kh-size-label);
   }
   h1 {
-    font-size: clamp(32px, 5cqi, 48px);
+    font-size: var(--kh-size-preview);
     margin: 18px 0;
     line-height: 1.13;
   }
@@ -270,7 +270,7 @@
   .purpose,
   .story {
     line-height: 1.7;
-    font-size: clamp(17px, 2.4cqi, 19px);
+    font-size: var(--kh-size-reading);
     white-space: pre-wrap;
     margin: 0;
   }
@@ -278,7 +278,7 @@
     background: #edf1e8;
   }
   h2 {
-    font-size: 28px;
+    font-size: var(--kh-size-card);
     margin: 0;
   }
   .facts > div {
@@ -307,7 +307,7 @@
     }
     .links a,
     button {
-      font-size: 14px;
+      font-size: var(--kh-size-small);
     }
     .links a {
       gap: 3px;

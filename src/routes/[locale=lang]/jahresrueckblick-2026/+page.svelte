@@ -25,7 +25,10 @@
       <h1>{t.heading}</h1>
     </div>
     <figure>
-      <img src={photo} {alt} />
+      <div class="portraits">
+        <img src={photo} {alt} />
+        <img src="/photos/dora-aizac.webp" alt={journal[data.locale].dora} />
+      </div>
       <figcaption class="ink">{t.place} <Icon name="heart" size={16} /></figcaption>
     </figure>
     <p>{t.intro}</p>
@@ -133,12 +136,24 @@
     transform: rotate(6deg);
     background: #e8c79999;
   }
+  .portraits {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 3px;
+    aspect-ratio: 1;
+    grid-template-rows: minmax(0, 1fr);
+  }
   img {
     display: block;
     width: 100%;
-    aspect-ratio: 1;
+    height: 100%;
+    min-height: 0;
+    object-position: 28% center;
     object-fit: cover;
     border-radius: 4px;
+  }
+  img + img {
+    object-position: 84% center;
   }
   figcaption.ink {
     font-size: 18px;
@@ -450,9 +465,8 @@
       transform: none;
       padding: 3px;
     }
-    img {
+    .portraits {
       aspect-ratio: 1.25;
-      object-position: center 35%;
     }
     figcaption.ink,
     figcaption.ink:lang(el) {

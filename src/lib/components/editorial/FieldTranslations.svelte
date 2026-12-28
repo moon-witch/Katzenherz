@@ -27,7 +27,7 @@
   .versions p {
     margin: 0 0 12px;
     color: #496054;
-    font-size: 15px;
+    font-size: var(--kh-size-label);
     line-height: 1.5;
   }
   .translated {

@@ -276,17 +276,17 @@
   }
   .intro h1 em {
     display: inline-block;
-    font-size: 1.14em;
+    font-size: var(--kh-size-accent);
     rotate: -3deg;
   }
   .intro h1 {
-    font-size: clamp(31px, 3.7vw, 54px);
+    font-size: var(--kh-size-welcome);
     line-height: 1.06;
     text-wrap: balance;
   }
   .intro p,
   .mission > p {
-    font-size: clamp(16px, 1.35vw, 19px);
+    font-size: var(--kh-size-reading);
     max-width: 62ch;
     margin: 0 0 14px;
     text-wrap: pretty;
@@ -309,7 +309,7 @@
     border-radius: 999px;
     background: var(--kh-palette-petal);
     border: 1px solid var(--kh-palette-blush);
-    font-size: 15px;
+    font-size: var(--kh-size-label);
     line-height: 1.25;
     text-align: center;
   }
@@ -324,7 +324,7 @@
     .catalogue {
       padding-inline: 10px;
       gap: 5px;
-      font-size: 14px;
+      font-size: var(--kh-size-small);
     }
   }
 
@@ -342,7 +342,7 @@
   }
   h2 {
     font:
-      400 clamp(29px, 2.7vw, 40px)/1.14 Georgia,
+      400 var(--kh-size-section)/1.14 Georgia,
       serif;
     letter-spacing: -0.04em;
   }
@@ -354,7 +354,7 @@
   }
   .action {
     width: auto;
-    font-size: 16px;
+    font-size: var(--kh-size-body);
     padding: 10px 24px;
     min-height: 44px;
   }
@@ -376,7 +376,7 @@
   .mission h2 em,
   .people em,
   .closing em {
-    font-size: 1.2em;
+    font-size: var(--kh-size-accent);
   }
   .mission,
   .closing {
@@ -444,19 +444,19 @@
     display: block;
     text-align: center;
     color: var(--kh-text-accent);
-    font: 600 25px/1.2 var(--kh-family-hand);
+    font: 600 var(--kh-size-entry)/1.2 var(--kh-family-hand);
   }
   .people strong {
     margin: 18px 0 8px;
   }
   blockquote {
     margin: 20px 0;
-    font: italic clamp(23px, 2.1vw, 30px)/1.32 var(--kh-family-display);
+    font: italic var(--kh-size-card)/1.32 var(--kh-family-display);
     color: var(--kh-text-accent);
   }
   cite {
     display: block;
-    font: 600 24px/1.3 var(--kh-family-hand);
+    font: 600 var(--kh-size-entry)/1.3 var(--kh-family-hand);
   }
   .journal {
     background: var(--kh-palette-petal);
@@ -482,7 +482,7 @@
   .recovery figcaption {
     background: white;
     padding: 5px 0;
-    font-size: 21px;
+    font-size: var(--kh-size-heading);
   }
   .closing {
     margin: 32px auto 18px;
@@ -568,7 +568,7 @@
     gap: 14px;
   }
   .points h3 {
-    font-size: clamp(19px, 1.6vw, 23px);
+    font-size: var(--kh-size-heading);
     line-height: 1.2;
     text-wrap: balance;
     margin-bottom: 6px;
@@ -649,7 +649,7 @@
     color: #506348;
     letter-spacing: 0.015em;
     font-weight: 700;
-    font-size: clamp(12px, 1vw, 14px);
+    font-size: var(--kh-size-small);
     line-height: 1.55;
     margin-bottom: 12px;
   }
@@ -666,7 +666,7 @@
     min-height: 44px;
     width: max-content;
     padding: 6px 12px;
-    font-size: 13px;
+    font-size: var(--kh-size-small);
     gap: 6px;
   }
   .companion-toggle:hover {
@@ -725,7 +725,7 @@
     display: none;
   }
   .people summary span {
-    font: 400 25px/1 var(--kh-family-display);
+    font: 400 var(--kh-size-entry)/1 var(--kh-family-display);
   }
   .people details img {
     aspect-ratio: 5/4;

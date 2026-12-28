@@ -58,15 +58,15 @@
   }
   h2,
   h3 {
-    font: 400 clamp(36px, 4vw, 54px)/1.15 var(--kh-family-display);
+    font: 400 var(--kh-size-feature)/1.15 var(--kh-family-display);
     letter-spacing: -0.045em;
   }
   em {
-    font-size: 1.15em;
+    font-size: var(--kh-size-accent);
   }
   section > p {
     margin: 12px 0 28px;
-    font-size: 18px;
+    font-size: var(--kh-size-lead);
     max-width: 68ch;
   }
   .places {
@@ -91,7 +91,7 @@
     object-position: 50% 67%;
   }
   h3 {
-    font-size: 30px;
+    font-size: var(--kh-size-card);
     margin: 18px 0 8px;
     display: flex;
     align-items: center;
@@ -103,7 +103,7 @@
   .places p {
     max-width: 55ch;
     font-weight: 400;
-    font-size: 16px;
+    font-size: var(--kh-size-body);
   }
   span {
     color: var(--kh-palette-rose);
@@ -117,7 +117,7 @@
       gap: 26px;
     }
     h3 {
-      font-size: 26px;
+      font-size: var(--kh-size-entry);
       margin: 12px 0 6px;
     }
     img {

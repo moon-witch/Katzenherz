@@ -83,6 +83,32 @@ summary {
 a:hover {
   text-decoration: underline;
 }
+/* Top-level return links share a text treatment across public and private views. */
+#main a.back-link::before {
+  content: '←' / '';
+  flex: none;
+}
+#main a.back-link {
+  gap: 7px;
+  align-items: center;
+  justify-content: flex-start;
+  min-height: 44px;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  color: var(--kh-text-accent);
+  font-size: var(--kh-size-body);
+  font-weight: 800;
+  line-height: 1.4;
+  text-align: left;
+  text-decoration: none;
+}
+#main a.back-link:is(:hover, :focus-visible) {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
 .skip {
   position: absolute;
   top: -100px;
@@ -112,7 +138,7 @@ header img {
 }
 header nav {
   flex: 1;
-  font-size: 1rem;
+  font-size: var(--kh-size-body);
   justify-content: flex-end;
 }
 details {
@@ -126,20 +152,33 @@ h1 {
   letter-spacing: var(--kh-tracking-display);
   margin: 0 0 1rem;
 }
-em,
-h2 {
+em {
   font: 600 var(--kh-size-accent)/1 var(--kh-family-hand);
   letter-spacing: var(--kh-tracking-hand);
   color: var(--kh-palette-rose);
 }
 h2 {
-  font: 400 var(--kh-size-compact-section)/1.13 var(--kh-family-display);
+  font: 400 var(--kh-size-section)/var(--kh-leading-section) var(--kh-family-display);
   color: inherit;
   letter-spacing: var(--kh-tracking-section);
   margin: 0.5rem 0;
 }
+:where(.member, .finance, .taskcard, .area, .paper) h2 {
+  font-size: var(--kh-size-compact-section);
+}
+:where(h3) {
+  font-size: var(--kh-size-heading);
+  line-height: var(--kh-leading-compact);
+}
+:where(h4, h5, h6, label) {
+  font-size: var(--kh-size-body);
+}
+:where(small, figcaption) {
+  font-size: var(--kh-size-small);
+  line-height: var(--kh-leading-compact);
+}
 h2.campaign-heading {
-  font: 650 clamp(34px, 3.5vw, 46px)/1.16 var(--kh-family-hand);
+  font: 650 var(--kh-size-section)/1.16 var(--kh-family-hand);
   letter-spacing: normal;
   color: var(--kh-palette-rose);
 }
@@ -186,6 +225,7 @@ select,
 button,
 .action {
   font: inherit;
+  font-size: var(--kh-size-body);
   width: 100%;
   border: 1px solid var(--kh-field-border);
   border-radius: var(--kh-field-radius);
@@ -234,7 +274,7 @@ button:hover,
     z-index: var(--kh-layer-dock);
     box-shadow: 0 -4px 12px #45240809;
     text-align: center;
-    font-size: 0.86rem;
+    font-size: var(--kh-size-small);
   }
   header nav a {
     max-width: 32%;
@@ -254,9 +294,6 @@ button:hover,
   main {
     padding-top: 16px;
   }
-  h1 {
-    font-size: var(--kh-size-page-phone);
-  }
 }
 @media (min-width: 370px) and (max-width: 760px) {
   .grid {
@@ -265,7 +302,6 @@ button:hover,
   }
   article {
     padding: 10px;
-    font-size: 0.92rem;
   }
 }
 body:has(main + footer.site) {
@@ -396,11 +432,10 @@ button:disabled {
   }
   header nav a {
     min-width: 0;
-    font-size: clamp(0.72rem, 3vw, 0.94rem);
+    font-size: clamp(var(--kh-size-dock), 3vw, var(--kh-size-label));
   }
 }
 
-html.session-traversal body,
 html.session-locked body > :not(.session-cover) {
   display: none !important;
 }

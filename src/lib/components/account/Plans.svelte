@@ -123,7 +123,7 @@
     gap: 5px;
     margin-top: 5px;
     color: var(--kh-text-secondary);
-    font: 500 0.9rem/1.5 system-ui;
+    font: 500 var(--kh-size-small)/1.5 system-ui;
   }
   .animals a b {
     margin-top: auto;
@@ -132,10 +132,10 @@
     align-items: center;
     gap: 6px;
     color: var(--kh-text-accent);
-    font-size: 1rem;
+    font-size: var(--kh-size-body);
   }
   .animals a span {
-    font-size: 1rem;
+    font-size: var(--kh-size-body);
     color: var(--kh-text-secondary);
   }
   .animals .teaser {

@@ -24,7 +24,7 @@
     padding: 0;
     max-width: 640px;
     margin: 0 auto clamp(22px, 4vw, 48px);
-    font-size: clamp(0.78rem, 2vw, 1rem);
+    font-size: clamp(var(--kh-size-small), 2vw, var(--kh-size-body));
     font-weight: 650;
     text-align: center;
   }

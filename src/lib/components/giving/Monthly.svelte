@@ -98,7 +98,7 @@
   }
   legend {
     font-weight: 750;
-    font-size: 1.12rem;
+    font-size: var(--kh-size-lead);
     margin-bottom: 12px;
     padding: 0;
     max-width: 100%;
@@ -136,7 +136,7 @@
   small,
   p,
   .custom {
-    font-size: 0.92rem;
+    font-size: var(--kh-size-label);
     font-weight: 400;
     line-height: 1.5;
     display: block;

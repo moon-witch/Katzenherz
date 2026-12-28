@@ -59,14 +59,14 @@
     border-color: var(--kh-border-divider);
   }
   label {
-    font-size: 1rem;
+    font-size: var(--kh-size-body);
     font-weight: 750;
   }
   select {
     margin-top: 5px;
   }
   small {
-    font-size: 0.91rem;
+    font-size: var(--kh-size-label);
     line-height: 1.45;
     color: var(--kh-text-secondary);
   }

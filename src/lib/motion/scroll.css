@@ -8,9 +8,9 @@ button.to-top {
   position: fixed;
   z-index: var(--kh-layer-dock);
   left: 50%;
-  bottom: calc(22px + env(safe-area-inset-bottom));
-  width: 46px;
-  min-height: 46px;
+  bottom: calc(12px + env(safe-area-inset-bottom));
+  width: 40px;
+  min-height: 40px;
   padding: 0;
   display: grid;
   place-items: center;
@@ -21,6 +21,11 @@ button.to-top {
   opacity: 0;
   pointer-events: none;
 }
+button.to-top::before {
+  content: '';
+  position: absolute;
+  inset: -2px;
+}
 button.to-top.visible {
   translate: -50% 0;
   visibility: visible;
@@ -29,7 +34,7 @@ button.to-top.visible {
 }
 @media (max-width: 1150px) {
   button.to-top {
-    bottom: calc(80px + env(safe-area-inset-bottom));
+    bottom: calc(72px + env(safe-area-inset-bottom));
   }
 }
 @media (prefers-reduced-motion: no-preference) {

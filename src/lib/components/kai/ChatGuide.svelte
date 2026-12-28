@@ -1,4 +1,6 @@
 <script lang="ts">
+  import MessageBubbles from '$lib/components/account/MessageBubbles.svelte'
+  import type { Message as QuestionMessage } from '$lib/account/questions'
   import IdHint from '$lib/components/common/IdHint.svelte'
   import Spelling from '$lib/components/editorial/Spelling.svelte'
   import { getContext } from 'svelte'
@@ -87,7 +89,7 @@
     details: () => void
     dirty: () => void
     notice: string
-    conversation: string
+    conversation?: { asker: string; entries: QuestionMessage[] }
     duplicates: { id: string; location: string }[]
   } = $props()
   const kind = untrack(() => scopeFor(path))
@@ -679,7 +681,7 @@
                 : 'Erst Vorschau, dann deine Freigabe.'}
       </p>
     </div>
-    {#if conversation}<blockquote>{conversation}</blockquote>{/if}
+    {#if conversation}<MessageBubbles locale={language} {...conversation} />{/if}
     {#each lines as line, i (i)}
       <ChatLine {line} />
     {/each}
@@ -945,7 +947,7 @@
     border-radius: 14px;
     padding: 0 12px;
     background: white;
-    font-size: 15px;
+    font-size: var(--kh-size-label);
   }
   .manage summary,
   .manage a {
@@ -1012,7 +1014,7 @@
     background: transparent;
     box-shadow: none;
     padding: 0 6px;
-    font-size: 14px;
+    font-size: var(--kh-size-small);
     color: var(--kh-text-accent);
     width: auto;
   }
@@ -1023,11 +1025,11 @@
     margin: 0;
     font: inherit;
     font-weight: 850;
-    font-size: 19px;
+    font-size: var(--kh-size-lead);
   }
   .summary p {
     margin: 6px 0 0;
-    font-size: 14px;
+    font-size: var(--kh-size-small);
   }
   .summary button {
     display: flex;
@@ -1051,10 +1053,10 @@
   }
   .summary b {
     display: block;
-    font-size: 13px;
+    font-size: var(--kh-size-small);
   }
   .summary em {
-    font-size: 13px;
+    font-size: var(--kh-size-small);
     font-family: inherit;
     font-style: normal;
     color: var(--kh-palette-pine);
@@ -1065,7 +1067,7 @@
     flex-direction: column;
     min-height: 0;
     height: 100%;
-    font-size: 16px;
+    font-size: var(--kh-size-body);
   }
   .messages {
     flex: 1;
@@ -1090,7 +1092,7 @@
   }
   .intro p {
     margin: 2px 0 0;
-    font-size: 14px;
+    font-size: var(--kh-size-small);
     line-height: 1.4;
   }
   p {
@@ -1099,12 +1101,12 @@
   }
   small {
     display: block;
-    font-size: 13px;
+    font-size: var(--kh-size-small);
     font-weight: 650;
   }
   button {
     min-height: 44px;
-    font-size: 15px;
+    font-size: var(--kh-size-label);
     line-height: 1.3;
   }
   .pill,

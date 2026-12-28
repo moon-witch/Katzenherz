@@ -79,7 +79,7 @@
     color: var(--kh-text-accent);
     margin: 0 0 clamp(10px, 2cqi, 24px);
     text-align: center;
-    font: 600 clamp(32px, 5cqi, 52px)/1.1 var(--kh-family-hand);
+    font: 600 var(--kh-size-section)/1.1 var(--kh-family-hand);
     letter-spacing: normal;
   }
   h2::before,
@@ -127,7 +127,7 @@
   h3 {
     margin: 0;
     display: flow-root;
-    font: 400 clamp(22px, 2.4cqi, 30px)/1.16 var(--kh-family-display);
+    font: 400 var(--kh-size-card)/1.16 var(--kh-family-display);
     letter-spacing: -0.04em;
   }
   h3 :global(svg) {
@@ -150,7 +150,7 @@
   }
   @container (640px < width < 1000px) {
     .trio :global(figcaption) {
-      font-size: clamp(20px, 2.85cqi, 28px);
+      font-size: var(--kh-size-caption);
       padding-inline: 0;
       gap: 4px;
     }
@@ -176,7 +176,7 @@
     }
     .picks .cat:not(:only-child) :global(figcaption) {
       padding: 9px 0;
-      font-size: 21px;
+      font-size: var(--kh-size-heading);
     }
   }
   @container (max-width:290px) {

@@ -548,12 +548,12 @@
     text-wrap: balance;
   }
   .welcome p {
-    font: 600 clamp(1.45rem, 3vw, 2.1rem)/1.22 var(--kh-family-hand);
+    font: 600 var(--kh-size-caption)/1.22 var(--kh-family-hand);
     margin: 0.35em 0 0.65em;
     color: var(--kh-text-accent);
   }
   .welcome h1 {
-    font-size: clamp(1.85rem, 4vw, 3rem);
+    font-size: var(--kh-size-account);
   }
 
   .count,
@@ -687,7 +687,7 @@
   .count {
     min-height: 44px;
     font-weight: 700;
-    font-size: 15px;
+    font-size: var(--kh-size-label);
   }
   .count a {
     color: var(--kh-text-accent);
@@ -783,7 +783,7 @@
     margin: 12px 0 24px;
   }
   .opening h1 {
-    font-size: clamp(38px, 4.2vw, 58px);
+    font-size: var(--kh-size-page);
     line-height: 1.12;
     letter-spacing: -0.04em;
   }
@@ -800,7 +800,7 @@
     line-height: 1.55;
   }
   .album em {
-    font: 600 1.12em/1 var(--kh-family-hand);
+    font: 600 var(--kh-size-accent)/1 var(--kh-family-hand);
     color: var(--kh-text-accent);
     letter-spacing: normal;
   }
@@ -845,7 +845,7 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    font: 400 26px/1 var(--kh-family-display);
+    font: 400 var(--kh-size-entry)/1 var(--kh-family-display);
     grid-column: 1/-1;
   }
   .sheet-title button,
@@ -855,7 +855,7 @@
     padding: 0;
     color: inherit;
     background: var(--kh-palette-petal);
-    font-size: 24px;
+    font-size: var(--kh-size-entry);
   }
   dialog::backdrop {
     background: #19332950;
@@ -870,7 +870,7 @@
   .quick a,
   .surprise,
   .chips a {
-    font-size: 15px;
+    font-size: var(--kh-size-label);
     line-height: 1.2;
     min-height: 44px;
     border-radius: 28px;
@@ -905,7 +905,7 @@
     color: #773244;
   }
   .count {
-    font-size: 15px;
+    font-size: var(--kh-size-label);
     color: #506558;
     gap: 14px;
   }
@@ -947,7 +947,7 @@
   .invite h2,
   .empty h2 {
     margin: 0;
-    font: 400 clamp(29px, 3vw, 40px)/1.16 var(--kh-family-display);
+    font: 400 var(--kh-size-section)/1.16 var(--kh-family-display);
     letter-spacing: -0.04em;
   }
   .invite p,
@@ -1044,7 +1044,7 @@
     rotate: -2deg;
   }
   .pick em {
-    font-size: 36px;
+    font-size: var(--kh-size-section);
   }
   @media (max-width: 980px) {
     .opening {
@@ -1053,7 +1053,7 @@
     }
     .opening p {
       margin-top: 8px;
-      font-size: 15px;
+      font-size: var(--kh-size-label);
     }
     .quick {
       flex-wrap: nowrap;
@@ -1064,7 +1064,7 @@
     }
     .quick a,
     .surprise {
-      font-size: 14px;
+      font-size: var(--kh-size-small);
       padding: 8px 13px;
     }
   }
@@ -1124,7 +1124,7 @@
       padding-block: 3px;
     }
     .count {
-      font-size: 14px;
+      font-size: var(--kh-size-small);
       gap: 8px;
     }
   }
@@ -1133,7 +1133,7 @@
       margin: 0;
     }
     .opening h1 {
-      font-size: 28px;
+      font-size: var(--kh-size-card);
     }
     .opening p {
       display: none;

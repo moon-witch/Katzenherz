@@ -48,9 +48,10 @@ export function scrollHeader(node: HTMLElement) {
   // A fragment may have been positioned before the font or measured header
   // or archive disclosure was ready. Correct it once before user interaction.
   let pending: AbortController | undefined
-  function navigate(restore: boolean, clampedAt?: number) {
+  function navigate(restore: boolean, clampedAt?: number, keepPosition = false) {
     pending?.abort()
     measure()
+    if (keepPosition) return
     reveal()
     const hash = location.hash
     if (restore || !['#arbeit', '#aktionen', '#ergebnisse', '#donation'].includes(hash)) return
@@ -85,6 +86,13 @@ export function scrollHeader(node: HTMLElement) {
   size.observe(document.body)
   measure()
   node.addEventListener('focusin', reveal, { signal })
+  // Browsers can scroll a sticky control into view just before focus. That
+  // adjustment isn't an upward gesture and mustn't move the target mid-click.
+  function pinControl(event: Event) {
+    if (event.target instanceof Element && event.target.closest('.member-tabs, #stories')) reset()
+  }
+  document.addEventListener('pointerdown', pinControl, { signal, capture: true })
+  document.addEventListener('focusin', pinControl, { signal })
   window.addEventListener('resize', measure, { signal })
   window.addEventListener(
     'popstate',

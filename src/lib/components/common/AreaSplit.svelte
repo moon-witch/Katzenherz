@@ -14,7 +14,7 @@
     margin-bottom: 22px;
   }
   .split :global(form.paper small) {
-    font-size: 14px;
+    font-size: var(--kh-size-small);
     text-align: center;
   }
   @media (max-width: 760px) {

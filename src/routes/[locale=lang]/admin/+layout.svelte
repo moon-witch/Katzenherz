@@ -40,6 +40,7 @@
   import Thinking from '$lib/components/kai/Thinking.svelte'
   import { enter, contextOf, followChat, type Message } from '$lib/kai/chat'
   import Icon from '$lib/Icon.svelte'
+  import { scrollPanelTo } from '$lib/motion/scroll'
   import TaskCard from '$lib/components/kai/TaskCard.svelte'
   import { when } from '$lib/giving'
   import { mediaURL, placeholderIcon } from '$lib/profile'
@@ -680,8 +681,7 @@
     void tick().then(() => {
       const body = panel.querySelector<HTMLElement>(':scope > .body')
       const topics = body?.querySelector<HTMLElement>('.capabilities')
-      if (body && topics)
-        body.scrollTop += topics.getBoundingClientRect().top - body.getBoundingClientRect().top - 10
+      if (body && topics) scrollPanelTo(body, topics)
     })
   }
   setContext('showKaiCapabilities', showCapabilities)
@@ -1043,9 +1043,9 @@
     {#if !narrow}<button
         aria-label="Breite ändern"
         aria-pressed={wide}
-        onclick={() => (wide = !wide)}>↔</button
+        onclick={() => (wide = !wide)}><Icon name="expand" size={21} /></button
       >{/if}
-    <button aria-label="Minimieren" onclick={minimise}>×</button>
+    <button aria-label="Minimieren" onclick={minimise}><Icon name="close" size={21} /></button>
   </div>
   <div class="tabs" inert={stopping} data-tabs="pill" {@attach tabStrip}>
     <button aria-pressed={mode === 'start'} onclick={newSession}>Start</button>
@@ -1393,7 +1393,7 @@
     overflow-wrap: anywhere;
   }
   .choiceWidget h2 {
-    font-size: 24px;
+    font-size: var(--kh-size-entry);
   }
   .choiceWidget label {
     display: grid;
@@ -1427,7 +1427,7 @@
   .journal .remove {
     min-height: 44px;
     padding: 4px;
-    font-size: 14px;
+    font-size: var(--kh-size-small);
     background: none;
     color: inherit;
     border: none;
@@ -1445,7 +1445,7 @@
     color: var(--kh-palette-berry);
   }
   .history-filter span {
-    font-size: 13px;
+    font-size: var(--kh-size-small);
     font-variant-numeric: tabular-nums;
     margin-left: 3px;
   }
@@ -1458,7 +1458,7 @@
   }
   .journal .empty {
     padding: 14px 4px;
-    font-size: 15px;
+    font-size: var(--kh-size-label);
   }
   .journal .line {
     flex: 1;
@@ -1468,12 +1468,12 @@
     border-radius: 10px;
     line-height: 1.25;
     gap: 11px;
-    font-size: 15px;
+    font-size: var(--kh-size-label);
     overflow-wrap: anywhere;
   }
   .journal time {
     display: block;
-    font-size: 13px;
+    font-size: var(--kh-size-small);
     font-weight: 600;
     margin-top: 1px;
   }
@@ -1498,7 +1498,7 @@
     min-width: 0;
   }
   .stopTask {
-    font-size: 14px;
+    font-size: var(--kh-size-small);
     min-height: 44px;
     background: transparent;
     color: var(--kh-palette-berry);
@@ -1554,7 +1554,7 @@
     box-shadow: none;
     padding: 2px 14px 5px;
     text-align: right;
-    font-size: 13px;
+    font-size: var(--kh-size-small);
     border: none;
     min-height: 0;
   }
@@ -1618,7 +1618,7 @@
     margin: 0 0 12px;
   }
   .line.task {
-    font-size: 15px;
+    font-size: var(--kh-size-label);
     line-height: 1.3;
     padding-block: 8px;
   }
@@ -1628,7 +1628,7 @@
   }
   .task time,
   .task small {
-    font-size: 13px;
+    font-size: var(--kh-size-small);
     font-weight: 650;
   }
   .task time {
@@ -1664,7 +1664,7 @@
     gap: 6px;
     color: var(--kh-palette-berry);
     background: transparent;
-    font-size: 14px;
+    font-size: var(--kh-size-small);
     width: fit-content;
     padding: 4px;
     min-height: 44px;
@@ -1717,7 +1717,7 @@
       margin-bottom: 12px;
     }
     .sub a {
-      font-size: 14px;
+      font-size: var(--kh-size-small);
       padding: 4px 2px;
       justify-content: center;
       text-align: center;
@@ -1726,7 +1726,7 @@
   @container (max-width:340px) {
     .sub a {
       line-height: 1.2;
-      font-size: 13px;
+      font-size: var(--kh-size-small);
     }
   }
   @container (min-width:660px) and (max-width:740px) {
@@ -1743,7 +1743,7 @@
   }
   .surface :global(h1),
   .surface :global(h1 em) {
-    font-size: clamp(34px, 4vw, 48px);
+    font-size: var(--kh-size-account);
   }
   .surface :global(.record:not([data-revision])) {
     display: grid;
@@ -1824,6 +1824,16 @@
     padding: 8px 14px;
     font-weight: 900;
   }
+  .cap > button,
+  .cap .help {
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+    line-height: 1;
+  }
+  .cap > :global(svg) {
+    flex-shrink: 0;
+  }
   .help-area {
     display: flex;
   }
@@ -1834,7 +1844,7 @@
     height: 22px;
     border-radius: 50%;
     border: 2px solid currentColor;
-    font-size: 15px;
+    font-size: var(--kh-size-label);
     line-height: 1;
   }
   .help:hover span:first-child,
@@ -1872,7 +1882,7 @@
     border-radius: 14px;
     background: var(--kh-palette-pine);
     color: white;
-    font-size: 14px;
+    font-size: var(--kh-size-small);
     font-weight: 650;
     line-height: 1.5;
     text-align: left;
@@ -1899,7 +1909,7 @@
   small {
     display: block;
     font-weight: 600;
-    font-size: 14px;
+    font-size: var(--kh-size-small);
   }
   dialog > small {
     padding: 4px 16px;
@@ -1915,7 +1925,7 @@
     color: inherit;
     background: transparent;
     min-height: 44px;
-    font-size: 14px;
+    font-size: var(--kh-size-small);
     border: 0;
     box-shadow: none;
     padding: 6px 10px;
@@ -1926,7 +1936,7 @@
     width: 44px;
     height: 44px;
     padding: 6px;
-    font-size: 24px;
+    font-size: var(--kh-size-entry);
   }
   .tabs button {
     flex: 1;
@@ -1938,10 +1948,11 @@
     padding: 8px 18px;
     overflow: auto;
     overscroll-behavior: contain;
+    overflow-anchor: none;
   }
   .line {
     width: 100%;
-    font-size: 16px;
+    font-size: var(--kh-size-body);
     text-align: left;
     justify-content: flex-start;
     padding: 12px 4px;
@@ -1967,7 +1978,7 @@
     overflow-wrap: anywhere;
   }
   .context strong {
-    font-size: 1.15rem;
+    font-size: var(--kh-size-lead);
     line-height: 1.2;
     font-weight: 900;
   }
@@ -2020,12 +2031,12 @@
       height: 38px;
     }
     .context strong {
-      font-size: 1rem;
+      font-size: var(--kh-size-body);
     }
   }
   .timeline-label {
     color: var(--kh-palette-berry);
-    font-size: 14px;
+    font-size: var(--kh-size-small);
   }
   .line img {
     width: 46px;
@@ -2051,7 +2062,7 @@
   }
   h2,
   h2 em {
-    font-size: 28px;
+    font-size: var(--kh-size-card);
   }
   .ask {
     margin: 12px;
@@ -2085,7 +2096,7 @@
       margin-bottom: 8px;
     }
     nav a {
-      font-size: 14px;
+      font-size: var(--kh-size-small);
       justify-content: center;
       padding: 4px;
     }
@@ -2124,7 +2135,7 @@
       position: absolute;
       right: 0;
       top: -10px;
-      font-size: 12px;
+      font-size: var(--kh-size-dock);
       padding: 2px 6px;
     }
     :global(html:has(#assistant:modal)) {

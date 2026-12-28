@@ -48,7 +48,7 @@
     transform: rotate(-2deg);
   }
   figcaption {
-    font: 600 clamp(26px, 2.4vw, 36px)/1.12 var(--kh-family-hand);
+    font: 600 var(--kh-size-caption)/1.12 var(--kh-family-hand);
     text-align: center;
     text-wrap: balance;
     color: var(--kh-text-accent);
@@ -56,7 +56,7 @@
   }
   figcaption:lang(el) {
     font-family: inherit;
-    font-size: 1.3rem;
+    font-size: var(--kh-size-heading);
   }
   @media (max-width: 760px) {
     figure {
@@ -70,7 +70,7 @@
       border-width: 4px;
     }
     figcaption {
-      font-size: clamp(23px, 6.6vw, 30px);
+      font-size: var(--kh-size-caption);
     }
   }
 </style>

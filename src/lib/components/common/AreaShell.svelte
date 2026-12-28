@@ -64,7 +64,7 @@
     padding-right: 20px;
   }
   strong {
-    font-size: 21px;
+    font-size: var(--kh-size-heading);
     letter-spacing: -0.03em;
   }
   nav {
@@ -106,7 +106,7 @@
   .close {
     float: right;
     min-width: 44px;
-    font-size: 26px;
+    font-size: var(--kh-size-entry);
   }
   dialog {
     border: none;

@@ -28,7 +28,7 @@
         Neue Geschichte
       </h1>
       <p>Schreib mit {assistantName} eine Geschichte.</p>{/if}{/key}{:else}
-  <a href={base}>← Geschichten</a>
+  <a class="back-link" href={base}>Geschichten</a>
   <h1>
     {data.step === 'edit'
       ? 'Geschichte bearbeiten'

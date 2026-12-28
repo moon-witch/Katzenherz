@@ -95,7 +95,7 @@
   }
   .description small {
     display: block;
-    font-size: 0.95rem;
+    font-size: var(--kh-size-label);
     color: var(--kh-text-secondary);
   }
   .description b {
@@ -103,7 +103,7 @@
   }
   .description h2 {
     font:
-      400 clamp(27px, 3.3cqw, 42px)/1.12 Georgia,
+      400 var(--kh-size-section)/1.12 Georgia,
       serif;
     letter-spacing: -0.04em;
     margin: 10px 0 14px;
@@ -113,7 +113,7 @@
     margin: 0 0 14px;
     max-width: 56ch;
     line-height: 1.55;
-    font-size: clamp(16px, 1.55cqw, 19px);
+    font-size: var(--kh-size-reading);
     text-wrap: pretty;
   }
   .target > div:first-child {
@@ -122,16 +122,16 @@
     justify-content: space-between;
     gap: 4px 12px;
     flex-wrap: wrap;
-    font-size: 1rem;
+    font-size: var(--kh-size-body);
   }
   .target strong {
-    font-size: clamp(19px, 2cqw, 24px);
+    font-size: var(--kh-size-heading);
   }
   .thanks {
     display: block;
     text-align: center;
     color: var(--kh-text-accent);
-    font: 600 22px/1.2 var(--kh-family-hand);
+    font: 600 var(--kh-size-heading)/1.2 var(--kh-family-hand);
     margin-bottom: 12px;
   }
   .target .action {
@@ -139,7 +139,7 @@
     align-items: center;
     justify-content: center;
     text-align: center;
-    font-size: 1rem;
+    font-size: var(--kh-size-body);
     min-height: 48px;
     width: 100%;
     padding: 12px 18px;

@@ -96,7 +96,7 @@
     min-width: 0;
     padding: 10px;
     min-height: 44px;
-    font-size: 16px;
+    font-size: var(--kh-size-body);
   }
   button,
   a {

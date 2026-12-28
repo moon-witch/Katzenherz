@@ -113,11 +113,11 @@
     grid-area: 1/1;
   }
   .intro :global(h1) {
-    font-size: clamp(2.5rem, 4.7vw, 4.6rem);
+    font-size: var(--kh-size-page);
   }
   .intro :global(p) {
     line-height: 1.55;
-    font-size: clamp(1rem, 1.35vw, 1.18rem);
+    font-size: var(--kh-size-reading);
   }
   .montage {
     position: relative;
@@ -216,7 +216,7 @@
   h2 {
     text-align: center;
     text-wrap: balance;
-    font-size: clamp(1.95rem, 3.5vw, 3rem);
+    font-size: var(--kh-size-section);
     margin: 0 auto 0.8em;
   }
   .editorial,
@@ -254,12 +254,12 @@
   }
   .place {
     font-weight: 650;
-    font-size: 0.95rem;
+    font-size: var(--kh-size-label);
   }
   h3 {
     margin: 12px 0 5px;
     color: var(--kh-text-accent);
-    font: 600 2.4rem/1.2 var(--kh-family-hand);
+    font: 600 var(--kh-size-section)/1.2 var(--kh-family-hand);
   }
   p {
     line-height: 1.65;
@@ -313,7 +313,7 @@
       grid-area: auto;
     }
     .intro :global(h1) {
-      font-size: clamp(2rem, 9vw, 2.7rem);
+      font-size: var(--kh-size-page);
     }
     .montage {
       max-width: 330px;

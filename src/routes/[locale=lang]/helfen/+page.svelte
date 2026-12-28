@@ -158,10 +158,10 @@
     margin: 0;
     text-align: center;
     text-wrap: balance;
-    font-size: clamp(30px, 3.2vw, 44px);
+    font-size: var(--kh-size-section);
   }
   em {
-    font-size: 1.13em;
+    font-size: var(--kh-size-accent);
   }
   em:lang(el),
   .thanks:lang(el) {
@@ -214,7 +214,7 @@
   .fund h2 {
     text-align: left;
     margin: 6px 0 10px;
-    font-size: clamp(26px, 2.2vw, 34px);
+    font-size: var(--kh-size-card);
   }
   .fund h2 a {
     gap: 10px;
@@ -254,7 +254,7 @@
     gap: 6px;
   }
   .numbers strong {
-    font-size: 1.3rem;
+    font-size: var(--kh-size-heading);
   }
   small,
   .numbers span {
@@ -262,7 +262,7 @@
     font-weight: 700;
   }
   .thanks {
-    font: 600 1.5rem/1.1 var(--kh-family-hand);
+    font: 600 var(--kh-size-entry)/1.1 var(--kh-family-hand);
     margin-bottom: 10px;
     display: block;
     color: var(--red);

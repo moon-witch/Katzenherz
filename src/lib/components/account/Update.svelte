@@ -146,7 +146,7 @@
     justify-content: flex-end;
     align-items: flex-start;
     color: white;
-    font-size: 2rem;
+    font-size: var(--kh-size-card);
     padding: 10px 20px;
     cursor: zoom-out;
   }
@@ -182,10 +182,10 @@
   }
   .timeline .metadata strong {
     color: var(--kh-palette-pine);
-    font: 600 1.8rem/1.05 var(--kh-family-hand);
+    font: 600 var(--kh-size-card)/1.05 var(--kh-family-hand);
   }
   .timeline .metadata small {
-    font-size: 0.81rem;
+    font-size: var(--kh-size-small);
     padding: 5px 10px;
   }
   .timeline .text p {
@@ -228,7 +228,7 @@
     grid-row: 2;
   }
   time {
-    font-size: 0.9rem;
+    font-size: var(--kh-size-small);
     color: var(--kh-palette-fern);
   }
   p {

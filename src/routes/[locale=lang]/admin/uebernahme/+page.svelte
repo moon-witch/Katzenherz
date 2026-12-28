@@ -281,7 +281,8 @@
     </div>
     <a class="action" href={path}>Weitere Person einladen</a>
   {:else if d}
-    {#if data.management}<a href={path + '?verwaltung=1'}>← Alle Einladungen</a>{/if}
+    {#if data.management}<a class="back-link" href={path + '?verwaltung=1'}>Alle Einladungen</a
+      >{/if}
     <small>{d.delivery === 'draft' ? 'Einladung prüfen · ' : ''}{status(d)}</small>
     <h3>{d.name}</h3>
     <div>{d.email} · {languages[d.language]}<br />{d.phone} {d.address}</div>
@@ -563,7 +564,7 @@
 
   legend,
   h3 {
-    font-size: 1.22rem;
+    font-size: var(--kh-size-heading);
     font-weight: 650;
     padding: 0 0 8px;
   }
@@ -646,7 +647,7 @@
   }
   .hint,
   fieldset p {
-    font-size: 0.92rem;
+    font-size: var(--kh-size-label);
   }
   .identity {
     display: flex;
@@ -718,7 +719,7 @@
     .choices button,
     .additions button {
       padding-inline: 4px;
-      font-size: 0.92rem;
+      font-size: var(--kh-size-label);
       border-radius: 17px;
     }
   }

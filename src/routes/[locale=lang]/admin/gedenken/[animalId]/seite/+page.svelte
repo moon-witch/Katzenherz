@@ -29,7 +29,7 @@
       />{/if}</PreviewFrame
   >{:else if !data.assistant}<h1>Gedenkseite · {data.cat.name} · {data.cat.location}</h1>
   <p>{p?.story ?? 'Noch kein Entwurf'}</p>{:else}
-  <a href={path}>← Privater Fall</a>
+  <a class="back-link" href={path}>Privater Fall</a>
   <h1>
     {data.step === 'edit'
       ? 'Gedenkseite'

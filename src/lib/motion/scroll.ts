@@ -66,6 +66,45 @@ export function resultsNavigation({ type, from, to }: OnNavigate) {
   return animateScroll('results', duration, (progress) => y * (1 - progress) ** 3)
 }
 
+// The toolbar is sticky, so measure its sibling in normal document flow.
+// Approach the list before replacing a long result set with a shorter one.
+export function storyNavigation({ type, from, to }: OnNavigate) {
+  if (
+    type === 'popstate' ||
+    !from ||
+    !to ||
+    to.url.hash ||
+    from.url.pathname !== to.url.pathname ||
+    !['filter', 'q'].some((key) => from.url.searchParams.get(key) !== to.url.searchParams.get(key))
+  )
+    return
+  disableScrollHandling()
+  function align() {
+    const toolbar = document.getElementById('stories')
+    const results = toolbar?.nextElementSibling
+    if (!toolbar || !results) return
+    const inset = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0
+    const start = scrollY
+    const distance = results.getBoundingClientRect().top - toolbar.offsetHeight - inset
+    if (reduced() || Math.abs(distance) < 2) {
+      window.scrollTo({ top: start + distance, behavior: 'instant' })
+      return
+    }
+    return animateScroll('results', 460, (t) => start + distance * (1 - (1 - t) ** 3))
+  }
+  return Promise.resolve(align()).then(() => () => {
+    // A featured story may have appeared or disappeared above the results.
+    void align()
+  })
+}
+
+export function scrollPanelTo(panel: HTMLElement, target: Element) {
+  const start = panel.scrollTop
+  const distance = target.getBoundingClientRect().top - panel.getBoundingClientRect().top - 10
+  if (reduced()) panel.scrollTop += distance
+  else void animateScroll('panel', 390, (t) => start + distance * (1 - (1 - t) ** 3), panel)
+}
+
 export function scrollToTop() {
   const start = scrollY
   if (reduced()) {
@@ -76,9 +115,14 @@ export function scrollToTop() {
   void animateScroll('section', Math.min(900, 480 + start / 12), (t) => start * (1 - t) ** 3)
 }
 
-type ScrollKind = 'section' | 'results'
+type ScrollKind = 'section' | 'results' | 'panel'
 let activeScroll: { kind: ScrollKind; cancel: () => void } | undefined
-function animateScroll(kind: ScrollKind, duration: number, position: (progress: number) => number) {
+function animateScroll(
+  kind: ScrollKind,
+  duration: number,
+  position: (progress: number) => number,
+  scroller: Window | HTMLElement = window,
+) {
   activeScroll?.cancel()
   let previous = performance.now()
   let elapsed = 0
@@ -97,7 +141,7 @@ function animateScroll(kind: ScrollKind, duration: number, position: (progress: 
       elapsed += Math.max(0, Math.min(50, now - previous))
       previous = now
       const progress = Math.min(1, elapsed / duration)
-      window.scrollTo({ top: position(progress), behavior: 'instant' })
+      scroller.scrollTo({ top: position(progress), behavior: 'instant' })
       if (progress === 1) finish()
       else frame = requestAnimationFrame(step)
     }

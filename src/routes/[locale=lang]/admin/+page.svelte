@@ -164,6 +164,6 @@
     gap: 20px;
   }
   h2 {
-    font-size: clamp(25px, 3vw, 34px);
+    font-size: var(--kh-size-compact-section);
   }
 </style>

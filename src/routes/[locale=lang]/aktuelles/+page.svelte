@@ -1,6 +1,6 @@
 <script lang="ts">
   import RefreshResults from '$lib/components/public/RefreshResults.svelte'
-  import { resultsNavigation } from '$lib/motion/scroll'
+  import { storyNavigation } from '$lib/motion/scroll'
 
   import { onDestroy, tick } from 'svelte'
   import { navigating } from '$app/state'
@@ -129,7 +129,7 @@
     io.observe(node)
     return () => io.disconnect()
   }
-  onNavigate(resultsNavigation)
+  onNavigate(storyNavigation)
 </script>
 
 <SearchHead
@@ -348,7 +348,7 @@
     justify-content: center;
     gap: 12px;
     padding: 10px;
-    font: 600 1.53rem/1.1 var(--kh-family-hand);
+    font: 600 var(--kh-size-entry)/1.1 var(--kh-family-hand);
   }
   figcaption :global(svg) {
     color: var(--red);
@@ -373,22 +373,22 @@
     top: -14px;
   }
   .letter h2 {
-    font-size: clamp(32px, 3.55vw, 55px);
+    font-size: var(--kh-size-feature);
     margin: 8px 0 16px;
   }
   .letter em {
-    font-size: 1.08em;
+    font-size: var(--kh-size-accent);
   }
   em:lang(el) {
     font-family: var(--kh-family-accent-el);
   }
   h3 {
     margin: 6px 0 10px;
-    font: 400 clamp(25px, 2.1vw, 32px)/1.12 var(--kh-family-display);
+    font: 400 var(--kh-size-card)/1.12 var(--kh-family-display);
     letter-spacing: -0.03em;
   }
   .letter h3 {
-    font: 800 1.14rem/1.3 var(--kh-family-body);
+    font: 800 var(--kh-size-lead)/1.3 var(--kh-family-body);
     letter-spacing: 0;
     margin-bottom: 6px;
   }
@@ -403,21 +403,18 @@
   .read {
     color: var(--red);
     padding-top: 18px;
-    font-size: 1rem;
+    font-size: var(--kh-size-body);
   }
   small {
     display: block;
     color: var(--kh-palette-fern);
     font-weight: 750;
-    font-size: 0.88rem;
-  }
-  /* Keep the links stationary between pointer down and click when focus changes. */
-  :global(html[data-header-hidden]) #stories {
-    position: sticky;
-    top: var(--site-inset);
+    font-size: var(--kh-size-small);
   }
   #stories {
-    position: relative;
+    position: sticky;
+    top: var(--site-inset);
+    transition: top var(--bar-duration) ease-out;
     background: var(--kh-palette-paper);
     z-index: 5;
     display: flex;
@@ -440,7 +437,7 @@
   input {
     border-radius: 50px;
     padding: 10px 12px 10px 46px;
-    font-size: 1rem;
+    font-size: var(--kh-size-body);
     min-height: 46px;
   }
   form button {
@@ -462,7 +459,7 @@
   .topics a {
     padding: 8px 14px;
     white-space: nowrap;
-    font-size: 0.96rem;
+    font-size: var(--kh-size-label);
     border-radius: 40px;
   }
   .topics a:hover {
@@ -491,7 +488,7 @@
   .section p {
     margin-top: 10px;
     max-width: 68ch;
-    font-size: 1rem;
+    font-size: var(--kh-size-body);
   }
   .story {
     display: flex;
@@ -524,7 +521,7 @@
     flex: 1;
   }
   .words p {
-    font-size: 1rem;
+    font-size: var(--kh-size-body);
   }
   .words .read {
     margin-top: auto;
@@ -571,7 +568,7 @@
     margin-top: 20px;
     gap: 12px 24px;
     flex-wrap: wrap;
-    font-size: 1rem;
+    font-size: var(--kh-size-body);
   }
   .actions a {
     color: var(--red);
@@ -588,7 +585,7 @@
     min-height: 52px;
     color: var(--kh-palette-fern);
     margin-top: var(--space);
-    font-size: 1rem;
+    font-size: var(--kh-size-body);
   }
   .end a,
   .end :global(svg) {
@@ -624,7 +621,7 @@
       max-width: none;
     }
     .letter p {
-      font-size: 1rem;
+      font-size: var(--kh-size-body);
     }
   }
   @media (max-width: 710px) {
@@ -640,7 +637,7 @@
       padding: 8px 8px 0;
     }
     figcaption {
-      font-size: 1.25rem;
+      font-size: var(--kh-size-heading);
       padding: 8px;
     }
     .letter h2 {

@@ -7,8 +7,8 @@
 </script>
 
 <div class="finance archive">
-  <a href={data.prefix + '/mein-bereich/konto'}
-    ><Icon name="left" size={18} />{data.locale === 'el' ? 'Λογαριασμός' : 'Account'}</a
+  <a class="back-link" href={data.prefix + '/mein-bereich/konto'}
+    >{data.locale === 'el' ? 'Λογαριασμός' : 'Account'}</a
   >
   <h1>
     {#if data.locale.startsWith('de')}Spenden&shy;bescheinigungen{:else}{t.title}{/if}
@@ -58,7 +58,7 @@
     gap: 8px 18px;
     flex-wrap: wrap;
     justify-content: space-between;
-    font-size: 1rem;
+    font-size: var(--kh-size-body);
   }
   .year {
     padding: 15px 0;
@@ -73,7 +73,7 @@
     gap: 8px;
   }
   strong {
-    font: 400 2rem var(--kh-family-display);
+    font: 400 var(--kh-size-card) var(--kh-family-display);
   }
   .action {
     width: fit-content;

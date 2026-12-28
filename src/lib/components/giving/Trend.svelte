@@ -181,7 +181,7 @@
     margin: 0;
   }
   strong {
-    font-size: clamp(1.35rem, 3vw, 2rem);
+    font-size: var(--kh-size-card);
   }
   .trend button {
     width: auto;
@@ -216,7 +216,7 @@
   }
   p,
   dt {
-    font-size: 0.875rem;
+    font-size: var(--kh-size-small);
   }
   p {
     margin-top: 0.7rem;
@@ -242,7 +242,7 @@
     gap: 0;
   }
   .dates button {
-    font-size: 1.4rem;
+    font-size: var(--kh-size-heading);
   }
   select {
     width: auto;

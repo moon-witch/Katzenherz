@@ -515,12 +515,12 @@
   }
   .waiting b {
     color: var(--kh-text-accent);
-    font-size: 0.95rem;
+    font-size: var(--kh-size-label);
   }
   .waiting details {
     border-top: 1px solid var(--kh-border-divider);
     padding: 0 14px;
-    font-size: 0.92rem;
+    font-size: var(--kh-size-label);
   }
   .waiting details[open] {
     padding-bottom: 12px;
@@ -554,7 +554,7 @@
     flex-wrap: wrap;
     gap: 0 12px;
     align-items: center;
-    font-size: 14px;
+    font-size: var(--kh-size-small);
   }
   .draftActions form {
     margin: 0;
@@ -611,7 +611,7 @@
     margin: 0;
   }
   .work h2 {
-    font-size: 1.35rem;
+    font-size: var(--kh-size-heading);
   }
   .work :is(button, input, textarea, select, a, summary) {
     max-width: 100%;

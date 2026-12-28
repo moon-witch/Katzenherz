@@ -47,7 +47,7 @@
     display: flex;
     flex-wrap: wrap;
     gap: 6px;
-    font-size: 0.875rem;
+    font-size: var(--kh-size-small);
     font-weight: 750;
     margin-top: 8px;
   }

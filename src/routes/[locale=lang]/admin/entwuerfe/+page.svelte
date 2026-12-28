@@ -126,7 +126,7 @@
   }
   @media (max-width: 600px) {
     section a span {
-      font-size: 13px;
+      font-size: var(--kh-size-small);
     }
     section a img {
       width: 38px;

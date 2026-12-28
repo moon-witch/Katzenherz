@@ -68,7 +68,7 @@
       align-items: stretch;
     }
     p {
-      font-size: 1rem;
+      font-size: var(--kh-size-body);
     }
   }
 </style>

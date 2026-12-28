@@ -165,7 +165,7 @@
   }
   dt,
   small {
-    font-size: 0.875rem;
+    font-size: var(--kh-size-small);
   }
   dd {
     font-weight: 800;
@@ -176,7 +176,7 @@
     justify-content: center;
     text-align: left;
     margin-top: 8px;
-    font-size: 0.9rem;
+    font-size: var(--kh-size-small);
   }
   .sync {
     margin-bottom: 20px;

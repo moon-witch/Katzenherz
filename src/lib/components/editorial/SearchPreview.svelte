@@ -47,14 +47,14 @@
     min-height: 44px;
     font-weight: 800;
     cursor: pointer;
-    font-size: 15px;
+    font-size: var(--kh-size-label);
   }
   div {
     padding: 12px;
     background: white;
     margin: 0 10px;
     border-radius: 10px;
-    font-size: 15px;
+    font-size: var(--kh-size-label);
   }
   strong {
     color: var(--kh-palette-berry);
@@ -65,7 +65,7 @@
   small {
     display: block;
     padding: 10px 12px;
-    font-size: 14px;
+    font-size: var(--kh-size-small);
   }
   button {
     white-space: normal;

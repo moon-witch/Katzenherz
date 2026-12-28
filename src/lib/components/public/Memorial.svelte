@@ -103,7 +103,7 @@
   }
   h2 {
     font:
-      400 2rem Georgia,
+      400 var(--kh-size-card) Georgia,
       serif;
     color: inherit;
     letter-spacing: -0.04em;

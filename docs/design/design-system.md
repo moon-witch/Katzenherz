@@ -44,19 +44,21 @@ Use local variable [Nunito](assets/fonts/Nunito.ttf) and [Caveat](assets/fonts/C
 
 | Sample role | Token | Size at default scaling | Weight, leading and tracking |
 |---|---|---|---|
-| Homepage welcome | size.welcome | 44–78px fluid | Georgia 400, 1.06, −.045em |
-| Gallery story | size.deck, size.deck-phone | 40–64px, 32–44px | Georgia 400, 1.04, −.045em |
-| Public title | size.page, size.page-phone | 43–66px, 34–43px | Georgia 400, 1.06, −.045em |
-| Account or admin | size.account | 38–54px, phone page scale | Georgia 400, 1.06, −.045em |
-| Accent and cat name | size.accent | 1.22em of title | Caveat 600, 1, −.035em |
-| Section | size.section | 27–40px | Georgia 400, 1.13, −.04em |
-| Private entry | size.entry | 28px, phone 24px | Georgia 400, 1.13 |
-| Print caption | size.caption | 22–32px | Caveat 600, 1 |
-| Subheading | size.heading | 21px | Nunito 800, 1.4 |
-| Lead and body | size.lead, size.body | 18px and 16px | Nunito 500, 1.55 |
-| Action and input | size.body | 16px | Nunito 750 or 500, 1.5 |
-| Metadata and help | size.label, size.small | 15px and 14px | Nunito 700 or 500, 1.5 |
-| Dock only | size.dock | 12px | Nunito 750, 1.4 |
+| Public title and homepage hero | size.page | 32–56px | Georgia 400, 1.06, −.045em |
+| Member, editor and sign-in title | size.account | 32–48px | Georgia 400, 1.06 |
+| Handwritten emphasis | size.accent | 1.12em of title | Caveat 600, 1 |
+| Featured story / section | size.feature, size.section | 28–48px / 28–40px | Georgia 400, 1.13 |
+| Card / compact section | size.card, size.compact-section | 24–32px | Georgia 400, 1.13 |
+| Editor preview | size.preview, size.preview-section | 32–48px / 24–32px | Container relative |
+| Member total | size.figure | 32–56px | Container relative |
+| Private entry / subheading | size.entry, size.heading | 24px / 20px | Georgia / Nunito |
+| Print caption | size.caption | 24–32px | Caveat 600, 1 |
+| Reading text / lead | size.reading, size.lead | 16–18px / 18px | Nunito 500, 1.55 |
+| Body, action and input | size.body | 16px | Nunito 500 or 750 |
+| Secondary label / metadata | size.label, size.small | 15px / 14px | Nunito 500 or 700 |
+| Compact navigation and badges | size.dock | 12px | Nunito 750, 1.4 |
+
+Choose a size by its role. Public titles use the same fluid scale on all devices. The welcome, deck and phone names remain aliases for compatibility. Keep layout-dependent lettering on the annual infographic, gift certificate and folded corner proportional to the artwork. Edit the JSON source and regenerate with `node docs/design/build-design.mjs`.
 
 Keep paragraphs near 64ch. Use sentence case. Never clip descenders on handwritten names. Wrap long names, allow a second caption line, then reduce decoration. Use tabular figures for comparable currency totals. Keep the currency attached with nonbreaking spacing. Numeric examples in prose use German source copy. Format using the active locale. Render Greek accents in the display serif, retaining rose emphasis. Use a verified Greek-capable system sans fallback for body and a licensed embedded equivalent for server-generated PDFs. Verify accents, final sigma, names in mixed scripts and line heights before shipping.
 

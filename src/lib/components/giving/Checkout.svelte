@@ -116,11 +116,14 @@
     step={data.selection ? 2 : 3}
     {previous}
   />
-{:else if cat}<a class="back" href={base + '/katzen/' + cat.id}
-    >← {cat.name ?? messages[data.locale].colony}</a
+{:else if cat}<a class="back-link back" href={base + '/katzen/' + cat.id}
+    >{cat.name ?? messages[data.locale].colony}</a
   >{/if}
-{#if campaign}<a class="back campaigns-back" href={base + '/helfen#aktionen'} onclick={goToHelp}
-    >← {data.locale === 'en'
+{#if campaign}<a
+    class="back-link back campaigns-back"
+    href={base + '/helfen#aktionen'}
+    onclick={goToHelp}
+    >{data.locale === 'en'
       ? 'All campaigns'
       : data.locale === 'el'
         ? 'Όλες οι δράσεις'
@@ -318,7 +321,7 @@
     color: var(--kh-text-accent);
     border: 1px solid currentColor;
     padding: 9px 16px;
-    font-size: 0.95rem;
+    font-size: var(--kh-size-label);
     min-height: 44px;
   }
   button.without:hover {
@@ -373,7 +376,7 @@
     object-fit: cover;
   }
   .campaign-intro :global(h1) {
-    font-size: clamp(32px, 3.8vw, 52px);
+    font-size: var(--kh-size-page);
     margin: 0 0 16px;
   }
   .campaign-intro :global(.numbers > *) {
@@ -401,10 +404,10 @@
     margin: 0;
   }
   .fundraiser #donation h2 {
-    font-size: clamp(26px, 2.7vw, 34px);
+    font-size: var(--kh-size-compact-section);
   }
   .fundraiser #donation p {
-    font-size: 0.92rem;
+    font-size: var(--kh-size-label);
     line-height: 1.45;
   }
   .fundraiser #donation .choice {
@@ -469,7 +472,7 @@
     margin: 0;
   }
   .monthly legend {
-    font-size: 21px;
+    font-size: var(--kh-size-heading);
   }
   .monthly .choice {
     margin-top: 12px;
@@ -518,7 +521,7 @@
       margin: 0;
     }
     .portrait :global(figcaption) {
-      font-size: 16px;
+      font-size: var(--kh-size-body);
       padding: 4px;
     }
     .portrait :global(svg) {
@@ -534,7 +537,7 @@
       font-size: var(--kh-size-page-phone);
     }
     h2 {
-      font-size: 1.5rem;
+      font-size: var(--kh-size-entry);
     }
   }
 </style>

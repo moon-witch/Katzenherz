@@ -118,7 +118,7 @@
     height: auto;
     border: 0;
     border-radius: 8px;
-    font: 800 12px/1 var(--kh-family-body, sans-serif);
+    font: 800 var(--kh-size-dock)/1 var(--kh-family-body, sans-serif);
     color: var(--kh-palette-fern);
     background: var(--kh-palette-mist);
     box-shadow: none;
@@ -159,7 +159,7 @@
     overflow-wrap: anywhere;
     white-space: normal;
     text-align: left;
-    font: 600 15px/1.45 var(--kh-family-body, sans-serif);
+    font: 600 var(--kh-size-label)/1.45 var(--kh-family-body, sans-serif);
   }
   span:popover-open {
     display: grid;
@@ -169,7 +169,7 @@
     min-height: 42px;
     width: 100%;
     padding: 6px 12px;
-    font-size: 15px;
+    font-size: var(--kh-size-label);
     white-space: normal;
   }
 </style>

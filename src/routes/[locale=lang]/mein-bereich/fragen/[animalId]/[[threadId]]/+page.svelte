@@ -28,7 +28,7 @@
 
 <svelte:window onpageshow={() => (busy = false)} />
 <div class="finance">
-  <a href={base + '/fragen'}>← {t.list}</a>
+  <a class="back-link" href={base + '/fragen'}>{t.list}</a>
   <h1>
     {#if data.topic}{association[data.locale].nav.kontakt}
       <em>{association[data.locale].form[data.topic]}</em>{:else}{t.title}
@@ -64,7 +64,7 @@
     display: flex;
     align-items: center;
     gap: 8px;
-    font-size: 1rem;
+    font-size: var(--kh-size-body);
   }
   textarea {
     margin-top: 8px;

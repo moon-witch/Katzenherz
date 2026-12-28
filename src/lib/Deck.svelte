@@ -307,17 +307,17 @@
   h1,
   h2 {
     margin: 0 0 18px;
-    font: 400 clamp(36px, 4vw, 56px)/1.12 var(--kh-family-display);
+    font: 400 var(--kh-size-deck)/1.12 var(--kh-family-display);
     letter-spacing: var(--kh-tracking-display);
     text-wrap: pretty;
     color: inherit;
   }
   h1 em,
   h2 em {
-    font-size: 1.1em;
+    font-size: var(--kh-size-accent);
   }
   p {
-    font-size: clamp(16px, 1.35vw, 19px);
+    font-size: var(--kh-size-reading);
     margin: 0;
     max-width: 45ch;
   }
@@ -337,11 +337,11 @@
     min-height: 48px;
     padding: 10px 24px;
     text-align: center;
-    font-size: 17px;
+    font-size: var(--kh-size-body);
   }
   .reassurance {
     margin-top: 3px;
-    font-size: 13px;
+    font-size: var(--kh-size-small);
     color: #535d4d;
   }
   .support :global(button) {
@@ -350,14 +350,14 @@
     border: 1px solid var(--kh-border-panel);
   }
   small {
-    font-size: 14px;
+    font-size: var(--kh-size-small);
     display: block;
   }
   .read {
     flex-wrap: wrap;
     column-gap: 22px;
     margin-top: 6px;
-    font-size: 15px;
+    font-size: var(--kh-size-label);
   }
   .read a {
     gap: 5px;
@@ -417,12 +417,12 @@
       gap: 0 4%;
     }
     .action {
-      font-size: 16px;
+      font-size: var(--kh-size-body);
       padding-inline: 16px;
     }
     .read {
       column-gap: 14px;
-      font-size: 14px;
+      font-size: var(--kh-size-small);
     }
     .support {
       margin-top: 16px;
@@ -449,7 +449,7 @@
     }
     h1,
     h2 {
-      font-size: clamp(30px, 8.5vw, 39px);
+      font-size: var(--kh-size-deck);
       margin-bottom: 12px;
     }
     .printLink {
@@ -465,7 +465,7 @@
       justify-content: space-between;
     }
     small {
-      font-size: 13px;
+      font-size: var(--kh-size-small);
     }
   }
   @media (min-width: 600px) and (max-width: 760px) and (max-height: 480px) {
@@ -478,7 +478,7 @@
     }
     h1,
     h2 {
-      font-size: 28px;
+      font-size: var(--kh-size-card);
       margin-bottom: 8px;
     }
     .copy {
@@ -487,7 +487,7 @@
   }
   @media (max-width: 360px) {
     .read {
-      font-size: 13px;
+      font-size: var(--kh-size-small);
       column-gap: 8px;
     }
     .support {
@@ -495,9 +495,6 @@
     }
     .action {
       padding-inline: 10px;
-    }
-    small {
-      font-size: 12px;
     }
   }
 </style>

@@ -40,7 +40,7 @@
 
 <SearchHead heading={copy[4] + ' · ' + copy[0]} {photo} {alt} body={intro} />
 <article {@attach reveal('.chapter,.discover')}>
-  <a class="back" href={(data.prefix || '/') + '#arbeit'}>← {association[l].nav.arbeit}</a>
+  <a class="back-link back" href={(data.prefix || '/') + '#arbeit'}>{association[l].nav.arbeit}</a>
   <div class="portrait">
     <figure>
       <img src={photo} {alt} fetchpriority="high" />
@@ -73,7 +73,6 @@
     margin: auto;
     overflow-wrap: anywhere;
   }
-  .back,
   span,
   figcaption {
     display: inline-flex;
@@ -84,15 +83,6 @@
   }
   .back {
     margin: 0 0 16px;
-    min-height: 44px;
-    padding: 8px 16px;
-    border-radius: 999px;
-    background: var(--kh-palette-paper);
-    border: 1px solid var(--kh-palette-sand);
-    transition: background-color 200ms ease;
-  }
-  .back:is(:hover, :focus-visible) {
-    background: var(--kh-palette-cream);
   }
   .portrait {
     display: grid;
@@ -134,18 +124,18 @@
     border-radius: 3px;
   }
   figcaption {
-    font: 600 1.8rem/1.45 var(--kh-family-hand);
+    font: 600 var(--kh-size-card)/1.45 var(--kh-family-hand);
   }
   h1,
   h2 {
-    font: 500 clamp(40px, 5vw, 66px)/1.07 var(--kh-family-display);
+    font: 500 var(--kh-size-page)/1.07 var(--kh-family-display);
     letter-spacing: -0.04em;
     text-wrap: balance;
     margin: 14px 0;
   }
   p {
     line-height: 1.72;
-    font-size: clamp(1.05rem, 1.35vw, 1.2rem);
+    font-size: var(--kh-size-reading);
     margin: 12px 0 0;
   }
   .story {
@@ -156,7 +146,7 @@
     margin-top: clamp(36px, 5vw, 66px);
   }
   h2 {
-    font-size: clamp(29px, 3vw, 40px);
+    font-size: var(--kh-size-section);
   }
   .discover {
     margin: 44px auto 24px;

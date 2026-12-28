@@ -28,7 +28,7 @@
   .campaign-story {
     margin: clamp(36px, 6vw, 72px) auto;
     max-width: 66ch;
-    font-size: clamp(1.05rem, 1.5vw, 1.2rem);
+    font-size: var(--kh-size-reading);
     line-height: 1.75;
     overflow-wrap: anywhere;
   }

@@ -47,8 +47,22 @@ test('Diary keeps search, archive order and reading position across batches', as
     await page.goBack()
     await expect(cards).toHaveCount(28)
     await expect.poll(() => page.evaluate(() => scrollY)).toBeCloseTo(y, 0)
+    await page.evaluate(() => window.scrollTo(0, 900))
+    const toolbar = page.locator('#stories')
+    await expect(toolbar).toBeInViewport({ ratio: 1 })
+    await page.evaluate(() => window.scrollBy(0, -100))
+    await expect(toolbar).toBeInViewport({ ratio: 1 })
     await page.locator('.topics a').nth(2).click()
     await expect(cards).toHaveCount(2)
+    await expect(cards.first()).toBeInViewport()
+    await expect
+      .poll(
+        async () =>
+          (await cards.first().boundingBox())!.y -
+          (await toolbar.boundingBox())!.y -
+          (await toolbar.boundingBox())!.height,
+      )
+      .toBeGreaterThanOrEqual(-1)
     await page.locator('.diary input[type=search]').fill('NoMatchDiary')
     await page.locator('.diary form button').click()
     await expect(cards).toHaveCount(0)

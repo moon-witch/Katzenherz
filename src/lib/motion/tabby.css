@@ -36,7 +36,7 @@ button.tabby:hover {
   translate: -50% 0;
   background: var(--kh-surface-photo);
   color: var(--kh-text-accent);
-  font: 700 19px/1 var(--kh-family-hand);
+  font: 700 var(--kh-size-lead)/1 var(--kh-family-hand);
   border-radius: 50%;
   padding: 5px 8px;
   pointer-events: none;
@@ -44,7 +44,7 @@ button.tabby:hover {
   animation: tabby-meow 1100ms ease-out both;
 }
 .tabby .meow:lang(el) {
-  font: 600 14px/1.2 var(--kh-family-body);
+  font: 600 var(--kh-size-small)/1.2 var(--kh-family-body);
   padding-inline: 5px;
 }
 .tabby .meow::after {

@@ -241,7 +241,7 @@
   }
   small {
     display: block;
-    font-size: 14px;
+    font-size: var(--kh-size-small);
   }
   video {
     width: 100%;
@@ -306,7 +306,7 @@
       margin-bottom: 12px;
     }
     .intro {
-      font-size: 1rem;
+      font-size: var(--kh-size-body);
     }
     section {
       padding: 11px 0 0;

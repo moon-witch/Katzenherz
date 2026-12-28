@@ -419,7 +419,7 @@
     align-items: center;
   }
   .space span {
-    font-size: 14px;
+    font-size: var(--kh-size-small);
     line-height: 1.3;
     block-size: 4lh;
     overflow: auto;
@@ -442,14 +442,14 @@
     margin-top: 20px;
   }
   .guide h2 {
-    font-size: clamp(28px, 5cqi, 40px);
+    font-size: var(--kh-size-preview-section);
     margin: 0;
     line-height: 1.2;
   }
   .guide h3 {
     font: inherit;
     font-weight: 850;
-    font-size: 19px;
+    font-size: var(--kh-size-lead);
     margin: 0;
   }
   .guide p {
@@ -464,7 +464,7 @@
   .lead small {
     display: block;
     line-height: 1.5;
-    font-size: 15px;
+    font-size: var(--kh-size-label);
   }
   ol {
     padding: 0;
@@ -501,7 +501,7 @@
     text-underline-offset: 3px;
   }
   .offline h1 {
-    font-size: 30px;
+    font-size: var(--kh-size-card);
   }
   .offline section {
     margin-top: 12px;
@@ -570,7 +570,7 @@
       margin-right: 44px;
     }
     .guide h1 {
-      font-size: clamp(26px, 9cqi, 36px);
+      font-size: var(--kh-size-preview);
     }
     .lead button {
       padding-inline: 10px;

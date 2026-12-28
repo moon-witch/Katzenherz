@@ -267,7 +267,7 @@
   .amount strong {
     display: block;
     color: var(--kh-text-accent);
-    font: 600 clamp(32px, 5cqw, 60px)/1.2 var(--kh-family-display);
+    font: 600 var(--kh-size-figure)/1.2 var(--kh-family-display);
     overflow-wrap: anywhere;
   }
   .amount {
@@ -278,17 +278,17 @@
   }
   .equivalent {
     padding: 8px 0;
-    font-size: 1rem;
+    font-size: var(--kh-size-body);
   }
   .equivalent b {
-    font: 600 1.65rem var(--kh-family-display);
+    font: 600 var(--kh-size-entry) var(--kh-family-display);
     color: var(--kh-text-accent);
   }
   .or {
     display: flex;
     align-items: center;
     gap: 12px;
-    font-size: 0.84rem;
+    font-size: var(--kh-size-small);
     color: var(--kh-text-secondary);
   }
   .or:after {
@@ -300,7 +300,7 @@
   small {
     display: block;
     color: var(--kh-text-secondary);
-    font-size: 0.87rem;
+    font-size: var(--kh-size-small);
   }
   section > small,
   .campaigns {
@@ -343,6 +343,6 @@
     }
   }
   .more {
-    font-size: 1rem;
+    font-size: var(--kh-size-body);
   }
 </style>

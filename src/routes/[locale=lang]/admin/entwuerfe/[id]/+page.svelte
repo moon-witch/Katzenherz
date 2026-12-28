@@ -39,7 +39,7 @@
       Neuer Entwurf · {data.sponsors.length} mögliche Empfänger
     </p>{/if}{:else}
   <div class="finance">
-    <a href={base}>← Paten-Entwürfe</a>
+    <a class="back-link" href={base}>Paten-Entwürfe</a>
     <h1>
       {data.step === 'edit'
         ? 'Update für Paten'

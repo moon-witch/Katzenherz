@@ -291,9 +291,8 @@
   {/if}
   <div class="foot">
     {#if data.entity || data.detail || data.before}<a
-        class="inline"
-        href={data.mine ? personal : base}
-        ><Icon name="left" size={18} />{data.mine ? 'Alle Aktivitäten' : 'Gesamter Verlauf'}</a
+        class="back-link inline"
+        href={data.mine ? personal : base}>{data.mine ? 'Alle Aktivitäten' : 'Gesamter Verlauf'}</a
       >{/if}
     {#if data.more}<a
         class="inline"
@@ -321,7 +320,7 @@
     border-top: 1px solid var(--kh-border-divider);
   }
   .facts dt {
-    font-size: 14px;
+    font-size: var(--kh-size-small);
     font-weight: 800;
     color: var(--kh-palette-fern);
   }
@@ -392,7 +391,7 @@
     gap: 4px;
   }
   .filters a {
-    font-size: 15px;
+    font-size: var(--kh-size-label);
     padding-inline: 13px;
     border-radius: 30px;
   }
@@ -405,7 +404,7 @@
     background: var(--kh-palette-postcard);
   }
   .day {
-    font: 800 16px/1.35 var(--kh-family-body);
+    font: 800 var(--kh-size-body)/1.35 var(--kh-family-body);
     letter-spacing: normal;
     margin: 28px 0 12px;
     display: flex;
@@ -447,7 +446,7 @@
   time,
   small,
   .badge {
-    font-size: 14px;
+    font-size: var(--kh-size-small);
     line-height: 1.45;
     font-weight: 650;
   }
@@ -469,14 +468,14 @@
     gap: 3px;
   }
   .content strong {
-    font-size: 18px;
+    font-size: var(--kh-size-lead);
     line-height: 1.35;
   }
   .mail {
     gap: 6px;
   }
   .badge {
-    font-size: 13px;
+    font-size: var(--kh-size-small);
     font-weight: 800;
     padding: 5px 11px;
     background: var(--kh-palette-mist);
@@ -489,7 +488,7 @@
   .more,
   .inline {
     color: var(--kh-palette-rose);
-    font-size: 15px;
+    font-size: var(--kh-size-label);
   }
   .more {
     display: flex;
@@ -521,7 +520,7 @@
   }
   .heading h2,
   .highlight h2 {
-    font-size: clamp(24px, 4cqi, 34px);
+    font-size: var(--kh-size-preview-section);
     margin: 4px 0;
   }
   .copy {
@@ -531,7 +530,7 @@
     margin: 4px 0 16px;
   }
   .alt {
-    font-size: 15px;
+    font-size: var(--kh-size-label);
   }
   .changes,
   .delivery {
@@ -551,7 +550,7 @@
   }
   .delivery li {
     padding: 5px 0;
-    font-size: 15px;
+    font-size: var(--kh-size-label);
   }
   .links {
     border-top: 1px solid var(--kh-border-divider);
@@ -588,7 +587,7 @@
       grid-area: content;
     }
     .content strong {
-      font-size: 16px;
+      font-size: var(--kh-size-body);
     }
     .row time {
       grid-area: time;
@@ -597,7 +596,7 @@
     .more {
       grid-area: more;
       justify-self: end;
-      font-size: 14px;
+      font-size: var(--kh-size-small);
     }
     .badge {
       grid-area: badge;
@@ -606,7 +605,7 @@
   @container (max-width:470px) {
     .views {
       width: 100%;
-      font-size: 14px;
+      font-size: var(--kh-size-small);
     }
     .views a {
       padding: 4px 6px;
@@ -614,7 +613,7 @@
     }
     .filters a {
       padding: 4px 9px;
-      font-size: 14px;
+      font-size: var(--kh-size-small);
     }
     .heading,
     .highlight {
@@ -633,7 +632,7 @@
       justify-self: center;
     }
     .row small {
-      font-size: 13px;
+      font-size: var(--kh-size-small);
     }
   }
 </style>

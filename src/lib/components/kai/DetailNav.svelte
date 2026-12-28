@@ -37,7 +37,7 @@
 
 <style>
   select {
-    font-size: 16px;
+    font-size: var(--kh-size-body);
     min-height: 44px;
     padding: 8px;
     background-color: white;

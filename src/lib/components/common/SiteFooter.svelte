@@ -103,7 +103,7 @@
     margin-top: auto;
     background: var(--kh-palette-mist);
     border-top: 1px solid var(--kh-border-divider);
-    font-size: 16px;
+    font-size: var(--kh-size-body);
     line-height: 1.5;
   }
   .wrap {
@@ -149,7 +149,7 @@
     min-width: 44px;
     padding: 0 12px;
     font-weight: 800;
-    font-size: 15px;
+    font-size: var(--kh-size-label);
     line-height: 1.2;
     color: var(--kh-palette-pine);
     background: var(--kh-palette-paper);
@@ -182,7 +182,7 @@
     transform: scale(1.48);
   }
   .identity h2 {
-    font-size: 29px;
+    font-size: var(--kh-size-card);
     margin-bottom: 8px;
   }
   .identity p {
@@ -194,13 +194,13 @@
     justify-content: space-between;
   }
   .ask strong {
-    font: 650 32px/1.05 var(--kh-family-hand);
+    font: 650 var(--kh-size-card)/1.05 var(--kh-family-hand);
     display: block;
     margin-bottom: 6px;
     color: var(--kh-palette-berry);
   }
   .ask strong:lang(el) {
-    font: 700 22px/1.2 var(--kh-family-body);
+    font: 700 var(--kh-size-heading)/1.2 var(--kh-family-body);
   }
   .ask p {
     max-width: 30ch;
@@ -219,7 +219,7 @@
     align-items: center;
     gap: 24px;
     flex-wrap: wrap;
-    font-size: 14px;
+    font-size: var(--kh-size-small);
     padding: 14px 0;
     color: #46564c;
   }
@@ -247,7 +247,7 @@
     transform: scale(1.3);
   }
   .compact h2 {
-    font-size: 23px;
+    font-size: var(--kh-size-entry);
     margin: 0;
   }
   @media (max-width: 1150px) {
@@ -301,7 +301,7 @@
       width: 50px;
     }
     .identity h2 {
-      font-size: 24px;
+      font-size: var(--kh-size-entry);
     }
     .ask {
       border: none;
@@ -321,11 +321,11 @@
   }
   @media (max-width: 360px) {
     .compact h2 {
-      font-size: 20px;
+      font-size: var(--kh-size-heading);
     }
     .social a {
       padding-inline: 9px;
-      font-size: 14px;
+      font-size: var(--kh-size-small);
     }
   }
 </style>

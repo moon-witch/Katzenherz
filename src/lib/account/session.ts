@@ -4,7 +4,7 @@ export function guard(stamp: string, retry: string, offline: string) {
   const channel =
     typeof BroadcastChannel === 'undefined' ? null : new BroadcastChannel('kh-session')
   channel?.postMessage(stamp)
-  if (!stamp) return () => channel?.close()
+  if (!stamp) return { destroy: () => channel?.close(), check: undefined }
   let sequence = 0
   let leaving = false
   const cover = document.createElement('div')
@@ -71,7 +71,6 @@ export function guard(stamp: string, retry: string, offline: string) {
   const events = new AbortController()
   const options = { signal: events.signal }
   window.addEventListener('pagehide', hide, options)
-  window.addEventListener('popstate', resume, options)
   document.addEventListener('visibilitychange', resume, options)
   window.addEventListener('online', check, options)
   window.addEventListener('focus', check, options)
@@ -79,7 +78,7 @@ export function guard(stamp: string, retry: string, offline: string) {
   const timer = setInterval(check, 15000)
   if (document.hidden) lock()
   else void check()
-  return () => {
+  function destroy() {
     ++sequence
     clearInterval(timer)
     events.abort()
@@ -87,4 +86,5 @@ export function guard(stamp: string, retry: string, offline: string) {
     cover.remove()
     if (!leaving) unlock()
   }
+  return { check, destroy }
 }

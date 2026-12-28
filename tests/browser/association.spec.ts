@@ -108,6 +108,7 @@ test('W1 public screens fit the dock and help routes stay separate', async ({ pa
     missing: '/unknown-design-page',
   }
   for (const lang of ['de', 'el']) {
+    const titles = new Map<number, string>()
     for (const [screen, path] of Object.entries(routes)) {
       const response = await page.goto('/' + lang + path)
       expect(response?.status()).toBe(screen === 'missing' ? 404 : 200)
@@ -123,6 +124,15 @@ test('W1 public screens fit the dock and help routes stay separate', async ({ pa
           await page.evaluate(() => document.documentElement.scrollWidth),
           screen + lang + width,
         ).toBeLessThanOrEqual(width)
+        // Sign-in and the gift wizard use the more compact account title.
+        if (screen !== 'signup' && screen !== 'gift') {
+          const title = await page
+            .locator('main h1')
+            .first()
+            .evaluate((el) => getComputedStyle(el).fontSize)
+          if (screen === 'home') titles.set(width, title)
+          expect(title, screen + lang + width).toBe(titles.get(width))
+        }
         if (screen === 'news' && width === 768)
           expect(
             await page

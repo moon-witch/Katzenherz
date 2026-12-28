@@ -22,7 +22,7 @@
 <svelte:head><title>{copy.title} · KatzenHerz Redaktion</title></svelte:head>
 <div class="reader">
   <div class="links">
-    <a href={base + '/inhalte'}><Icon name="left" size={16} />Geschichten</a><a
+    <a class="back-link" href={base + '/inhalte'}>Geschichten</a><a
       href={base + '/verlauf?entity=' + data.entry}
       >Versionsverlauf <Icon name="arrow" size={16} /></a
     >
@@ -169,7 +169,7 @@
   .links a,
   button,
   label {
-    font-size: 15px;
+    font-size: var(--kh-size-label);
     font-weight: 800;
   }
   a {
@@ -183,7 +183,7 @@
     gap: 16px;
   }
   select {
-    font-size: 16px;
+    font-size: var(--kh-size-body);
     min-height: 44px;
     max-width: 100%;
   }
@@ -210,10 +210,10 @@
   }
   .tags,
   figcaption {
-    font-size: 15px;
+    font-size: var(--kh-size-label);
   }
   h1 {
-    font-size: clamp(32px, 5cqi, 48px);
+    font-size: var(--kh-size-preview);
     margin: 18px 0 0;
     line-height: 1.13;
   }
@@ -243,11 +243,11 @@
     max-width: 64ch;
     margin: 32px 0;
     line-height: 1.75;
-    font-size: clamp(17px, 2.4cqi, 19px);
+    font-size: var(--kh-size-reading);
     white-space: pre-wrap;
   }
   h2 {
-    font-size: 28px;
+    font-size: var(--kh-size-card);
     margin: 0;
   }
   dl > div {
@@ -274,7 +274,7 @@
     }
     .links a,
     button {
-      font-size: 14px;
+      font-size: var(--kh-size-small);
     }
     .links a {
       gap: 3px;

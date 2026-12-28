@@ -112,7 +112,7 @@
     max-width: 100%;
   }
   [role='status'] {
-    font-size: 0.92rem;
+    font-size: var(--kh-size-label);
     line-height: 1.5;
   }
   button {

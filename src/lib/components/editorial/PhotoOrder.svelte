@@ -134,7 +134,7 @@
   }
   small,
   span {
-    font-size: 13px;
+    font-size: var(--kh-size-small);
     line-height: 1.35;
     color: var(--kh-palette-fern);
   }
@@ -154,7 +154,7 @@
     box-shadow: inset 0 0 0 2px currentColor;
   }
   .actions button {
-    font-size: 16px;
+    font-size: var(--kh-size-body);
     background: var(--kh-palette-mist);
     color: var(--kh-palette-pine);
     padding: 4px 9px;
@@ -164,7 +164,7 @@
     border-radius: 12px;
   }
   .actions button:first-child:not(:last-child) {
-    font-size: 14px;
+    font-size: var(--kh-size-small);
   }
   .actions button:hover {
     color: white;

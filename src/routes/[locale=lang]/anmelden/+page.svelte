@@ -205,20 +205,20 @@
     gap: 10px;
     padding: 18px 4px;
     text-align: center;
-    font: 600 clamp(25px, 2.4vw, 34px)/1.08 var(--kh-family-hand);
+    font: 600 var(--kh-size-caption)/1.08 var(--kh-family-hand);
     color: var(--kh-text-accent);
     text-wrap: balance;
   }
   figcaption:lang(el) {
-    font: 400 1.28rem/1.2 var(--kh-family-display);
+    font: 400 var(--kh-size-heading)/1.2 var(--kh-family-display);
   }
   h1 {
     text-wrap: balance;
-    font-size: clamp(36px, 4.1vw, 56px);
+    font-size: var(--kh-size-account);
     margin: 0 0 12px;
   }
   p {
-    font-size: clamp(1rem, 1.45vw, 1.18rem);
+    font-size: var(--kh-size-reading);
     margin: 0 0 22px;
     line-height: 1.5;
     text-wrap: pretty;
@@ -233,7 +233,7 @@
   .session button {
     background: transparent;
     color: var(--kh-text-accent);
-    font-size: 1rem;
+    font-size: var(--kh-size-body);
   }
   .session button:hover {
     background: var(--kh-surface-selected);
@@ -268,10 +268,9 @@
       padding: 8px 0 8px 14px;
       max-width: 220px;
       transform: rotate(-2deg);
-      font-size: clamp(23px, 6.6vw, 29px);
+      font-size: var(--kh-size-caption);
     }
     h1 {
-      font-size: clamp(30px, 7vw, 36px);
       margin-bottom: 8px;
     }
     p {

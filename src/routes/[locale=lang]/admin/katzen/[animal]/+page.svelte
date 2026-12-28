@@ -343,7 +343,7 @@
       </div>
     </form>
     <div class="languages">
-      <a href={base}>← Unsere Katzen</a>
+      <a class="back-link" href={base}>Unsere Katzen</a>
       {#if data.base}<a href={data.prefix + '/admin/verlauf?entity=' + data.id}>Versionsverlauf →</a
         >{/if}
     </div>
@@ -497,7 +497,7 @@
     background: var(--kh-palette-cream);
     border-radius: 14px;
     padding: 12px;
-    font-size: 15px;
+    font-size: var(--kh-size-label);
   }
   aside[role='status'] div {
     font-weight: 750;

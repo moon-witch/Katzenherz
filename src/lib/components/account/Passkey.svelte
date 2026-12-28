@@ -87,7 +87,7 @@
     display: flex;
     align-items: center;
     gap: 8px;
-    font-size: 1rem;
+    font-size: var(--kh-size-body);
   }
   summary {
     margin-top: 10px;

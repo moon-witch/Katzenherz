@@ -85,7 +85,7 @@
     align-items: center;
     flex-wrap: wrap;
     gap: 6px 12px;
-    font-size: 14px;
+    font-size: var(--kh-size-small);
   }
   strong {
     padding: 4px 10px;
@@ -93,11 +93,11 @@
     border-radius: 18px;
   }
   h2 {
-    font-size: clamp(23px, 3cqi, 30px);
+    font-size: var(--kh-size-preview-section);
     margin: 10px 0 4px;
   }
   span {
-    font-size: 15px;
+    font-size: var(--kh-size-label);
     font-weight: 700;
   }
   p {

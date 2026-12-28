@@ -13,7 +13,7 @@
   import { guard } from '$lib/account/session'
   import { scrollToTop, goToHelp, sectionClick, sectionNavigation } from '$lib/motion/scroll'
   import { sponsorJourney } from '$lib/motion/sponsorJourney'
-  import { afterNavigate, beforeNavigate, onNavigate } from '$app/navigation'
+  import { afterNavigate, onNavigate, disableScrollHandling } from '$app/navigation'
   import { page } from '$app/state'
   import { install } from '$lib/navigation/install'
   import { scrollHeader } from '$lib/navigation/scrollHeader'
@@ -25,7 +25,15 @@
   let { data, children } = $props()
   let t = $derived(messages[data.locale])
   let copy = $derived(association[data.locale])
-  $effect(() => guard(data.stamp, install[data.locale].retry, install[data.locale].offline))
+  let session: ReturnType<typeof guard> | undefined
+  $effect(() => {
+    session = guard(data.stamp, install[data.locale].retry, install[data.locale].offline)
+    return session.destroy
+  })
+  // Keep the current document mounted until the protected history entry is verified.
+  onNavigate(({ type }) => {
+    if (type === 'popstate') return session?.check?.()
+  })
   $effect(() => {
     if (!data.editor) void lockCapture().catch(() => undefined)
   })
@@ -51,13 +59,8 @@
   let corner = $derived(!area && page.data.showReview)
   let office = $derived(data.editor && area === 'admin')
   let mast: HTMLElement
-  let resetHeader: ((restore: boolean) => void) | undefined
-  let moving = $derived(
-    !office &&
-      area !== 'admin' &&
-      !data.path.startsWith('/mein-bereich/fragen/') &&
-      !data.path.startsWith('/mein-bereich/zahlungen/'),
-  )
+  let resetHeader: ReturnType<typeof scrollHeader>['reset'] | undefined
+  let moving = $derived(area !== 'admin')
   $effect(() => {
     if (moving) {
       const header = scrollHeader(mast)
@@ -133,18 +136,21 @@
       ) + 'px'
   }
   // Let the router distinguish Back/Forward from hash and focus events.
+  let pinnedTab: number | undefined
+  onNavigate(({ type, to }) => {
+    pinnedTab = undefined
+    if (type !== 'link' || !to || !scrollY) return
+    const tabs = document.querySelector<HTMLElement>('.member-tabs')
+    if (!tabs || !Array.from(tabs.querySelectorAll('a')).some((link) => link.href === to.url.href))
+      return
+    // Start the next panel directly below the same pinned tab strip.
+    pinnedTab = tabs.getBoundingClientRect().top
+    disableScrollHandling()
+  })
   onNavigate(sectionNavigation)
   onNavigate(sponsorJourney)
   onNavigate(turnPage)
-  beforeNavigate(({ type }) => {
-    if (type === 'popstate' && data.stamp)
-      document.documentElement.classList.add('session-traversal')
-  })
   afterNavigate(({ type, from, to }) => {
-    if (type === 'popstate' && document.documentElement.classList.contains('session-traversal')) {
-      location.reload()
-      return
-    }
     const restored =
       type === 'popstate' ||
       (type === 'enter' &&
@@ -153,7 +159,14 @@
     // The flight already reveals the page. A second entrance would offset its landing by 10px.
     if (from && to && !document.querySelector('dialog.sponsor-flight[open], html.turning-page'))
       revealPage(from.url, to.url, restored)
-    resetHeader?.(restored)
+    const member = pinnedTab === undefined ? null : document.querySelector('.member')
+    if (member && pinnedTab !== undefined)
+      window.scrollTo({
+        top: scrollY + member.getBoundingClientRect().top - pinnedTab,
+        behavior: 'instant',
+      })
+    resetHeader?.(restored, undefined, !!member)
+    pinnedTab = undefined
     edited = false
     picker?.hidePopover?.()
     dirty = false
@@ -317,7 +330,7 @@
     : data.locale === 'el'
       ? 'Στην κορυφή'
       : 'Nach oben'}
-  onclick={scrollToTop}><Icon name="up" size={22} /></button
+  onclick={scrollToTop}><Icon name="up" size={19} /></button
 >
 <main {@attach smoothImages} id="main" class={{ opening: !area }}>{@render children()}</main>
 {#if !office}
@@ -395,12 +408,12 @@
   }
   .trial {
     text-align: center;
-    font-size: 12px;
+    font-size: var(--kh-size-dock);
     background: var(--kh-palette-cream);
     padding: 2px;
   }
   .connection {
-    font-size: 14px;
+    font-size: var(--kh-size-small);
   }
   .connection:before {
     content: '';
@@ -417,7 +430,7 @@
   @media (max-width: 600px) {
     header.office {
       gap: 10px;
-      font-size: 14px;
+      font-size: var(--kh-size-small);
     }
     .connection {
       display: none;
@@ -496,7 +509,7 @@
     }
     .office {
       gap: 6px;
-      font-size: 14px;
+      font-size: var(--kh-size-small);
     }
     main.opening {
       padding-top: 2px;
@@ -533,7 +546,7 @@
     right: -4px;
     background: var(--kh-palette-mist);
     color: var(--kh-palette-pine);
-    font: bold 12px/15px Nunito;
+    font: bold var(--kh-size-dock)/15px Nunito;
     text-align: center;
     border-radius: 50%;
     width: 15px;
@@ -576,13 +589,13 @@
     min-width: 52px;
   }
   .toggle span {
-    font-size: 1.35rem;
+    font-size: var(--kh-size-heading);
   }
   .currencies {
     display: inline-flex;
     align-items: center;
     gap: 2px;
-    font-size: 0.86rem;
+    font-size: var(--kh-size-small);
   }
   .currencies a {
     white-space: nowrap;
@@ -640,7 +653,7 @@
   }
   .menu-title {
     font:
-      28px Georgia,
+      var(--kh-size-card) Georgia,
       serif;
     letter-spacing: -0.7px;
     display: flex;
@@ -671,7 +684,7 @@
     border-top: 1px solid var(--kh-border-divider);
     margin: 8px 0;
     padding-top: 6px;
-    font-size: 15px;
+    font-size: var(--kh-size-label);
   }
   .menu-locales {
     display: grid;
@@ -681,7 +694,7 @@
     background: var(--kh-palette-cream);
     border-radius: 16px;
     padding: 10px;
-    font-size: 14px;
+    font-size: var(--kh-size-small);
   }
   .menu-locales strong {
     grid-column: 1/-1;
@@ -751,7 +764,7 @@
   @media (min-width: 1151px) and (max-width: 1280px) {
     header nav {
       gap: 12px;
-      font-size: 0.94rem;
+      font-size: var(--kh-size-label);
     }
     .give {
       padding-inline: 16px;
@@ -770,7 +783,7 @@
       inset: 68px 15% auto;
       text-align: center;
       background: none;
-      font-size: 11px;
+      font-size: var(--kh-size-dock);
     }
   }
   @media (max-width: 1150px) {
@@ -781,7 +794,7 @@
       place-items: center;
       min-height: 58px;
       background: none;
-      font-size: 11px;
+      font-size: var(--kh-size-dock);
       line-height: 1.15;
     }
   }

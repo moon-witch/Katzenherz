@@ -54,7 +54,7 @@
   }
   li {
     color: var(--kh-text-accent);
-    font: 600 1.75rem/1.25 var(--kh-family-hand);
+    font: 600 var(--kh-size-card)/1.25 var(--kh-family-hand);
     overflow-wrap: anywhere;
   }
 </style>

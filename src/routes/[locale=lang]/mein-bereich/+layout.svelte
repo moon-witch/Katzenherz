@@ -142,7 +142,7 @@
     margin: 0 auto 24px;
     border-radius: 20px;
     background: var(--kh-surface-private);
-    font-size: 1rem;
+    font-size: var(--kh-size-body);
     font-weight: 500;
     line-height: 1.45;
     text-align: left;
@@ -152,7 +152,7 @@
       grid-template-columns: auto minmax(0, 1fr);
       padding: 12px 16px;
       gap: 4px 12px;
-      font-size: 0.94rem;
+      font-size: var(--kh-size-label);
     }
     .reminder strong {
       grid-column: 2;
@@ -182,7 +182,7 @@
     text-align: center;
     gap: 8px;
     border-radius: 26px;
-    font-size: 1rem;
+    font-size: var(--kh-size-body);
     font-weight: 800;
     line-height: 1.2;
     text-decoration: none;
@@ -197,6 +197,8 @@
   }
   @container (max-width:680px) {
     nav {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr)) 44px;
       width: 100%;
       border-radius: 20px;
       gap: 0;
@@ -206,7 +208,7 @@
       flex-direction: column;
       gap: 5px;
       padding: 8px 4px;
-      font-size: clamp(0.76rem, 3.2cqw, 0.92rem);
+      font-size: clamp(var(--kh-size-dock), 3.2cqw, var(--kh-size-label));
       border-radius: 16px;
     }
   }
@@ -221,7 +223,7 @@
     top: -3px;
     right: 0;
     padding: 2px 6px;
-    font-size: 0.78rem;
+    font-size: var(--kh-size-dock);
     color: white;
     background: var(--kh-text-accent);
     border-radius: 24px;
@@ -229,18 +231,15 @@
   @container (max-width:860px) {
     nav a {
       flex-direction: column;
-      font-size: 0.88rem;
+      font-size: var(--kh-size-small);
     }
   }
   @container (max-width:530px) {
     nav a {
-      font-size: 0.77rem;
-      flex: 1;
+      font-size: var(--kh-size-dock);
       padding-inline: 1px;
     }
-    nav a:last-child {
-      flex: 0 0 44px;
-    }
+
     nav span {
       overflow-wrap: anywhere;
     }
@@ -250,11 +249,11 @@
     }
     nav a:nth-child(2) span:after {
       content: 'Paten';
-      font-size: 0.77rem;
+      font-size: var(--kh-size-dock);
     }
     nav a:nth-child(3) span:after {
       content: 'Spenden';
-      font-size: 0.77rem;
+      font-size: var(--kh-size-dock);
     }
     nav a:nth-child(2):lang(en) span:after {
       content: 'Sponsors';
@@ -270,6 +269,9 @@
     }
   }
   @container (max-width:335px) {
+    nav {
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+    }
     nav span {
       display: none;
     }

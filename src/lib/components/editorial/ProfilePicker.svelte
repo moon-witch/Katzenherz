@@ -179,11 +179,11 @@
     min-width: 0;
     gap: 5px;
     font-weight: 750;
-    font-size: 14px;
+    font-size: var(--kh-size-small);
   }
   .picker button,
   .picker input {
-    font-size: 16px;
+    font-size: var(--kh-size-body);
     width: 100%;
     min-height: 44px;
     min-width: 0;

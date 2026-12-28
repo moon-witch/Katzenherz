@@ -207,20 +207,20 @@
     --round: clamp(20px, 2.4vw, 32px);
     --red: var(--kh-text-accent);
     --breath: clamp(48px, 6vw, 82px);
-    font-size: 1rem;
+    font-size: var(--kh-size-body);
   }
   section {
     margin-top: var(--breath);
     scroll-margin-top: 16px;
   }
   h2 {
-    font-size: clamp(30px, 3.2vw, 44px);
+    font-size: var(--kh-size-section);
     text-align: center;
     text-wrap: balance;
     margin: 0 0 var(--gap);
   }
   em {
-    font-size: 1.13em;
+    font-size: var(--kh-size-accent);
   }
   em:lang(el),
   figcaption:lang(el) {
@@ -228,7 +228,7 @@
     font-size: 1em;
   }
   h3 {
-    font: 400 clamp(24px, 2.15vw, 32px)/1.16 var(--kh-family-display);
+    font: 400 var(--kh-size-card)/1.16 var(--kh-family-display);
     letter-spacing: -0.03em;
     margin: 0 0 7px;
   }
@@ -298,7 +298,7 @@
     justify-content: center;
     gap: 10px;
     padding: 8px;
-    font: 600 1.55rem/1.05 var(--kh-family-hand);
+    font: 600 var(--kh-size-entry)/1.05 var(--kh-family-hand);
   }
   figcaption :global(svg) {
     color: var(--red);
@@ -490,7 +490,7 @@
   .closing {
     grid-template-columns: 1fr 2.5fr;
     background: var(--kh-palette-petal);
-    font-size: 1.1rem;
+    font-size: var(--kh-size-lead);
   }
   .closing p {
     max-width: 54ch;
@@ -511,7 +511,7 @@
     flex-wrap: wrap;
     gap: 8px 22px;
     margin-top: 20px;
-    font-size: 1rem;
+    font-size: var(--kh-size-body);
   }
   .action {
     width: auto;
@@ -568,11 +568,11 @@
       top: -8px;
     }
     figcaption {
-      font-size: 1.25rem;
+      font-size: var(--kh-size-heading);
       padding: 6px;
     }
     .opening :global(h1) {
-      font-size: clamp(32px, 8.9vw, 42px);
+      font-size: var(--kh-size-page);
       margin-bottom: 10px;
     }
     .opening :global(p) {
@@ -603,7 +603,7 @@
       display: contents;
     }
     .words h3 {
-      font-size: 23px;
+      font-size: var(--kh-size-entry);
     }
     .details,
     .go {
@@ -613,7 +613,7 @@
       margin: 8px 4px 2px;
     }
     .go {
-      font-size: 0.94rem;
+      font-size: var(--kh-size-label);
       line-height: 1.25;
     }
     .shared {

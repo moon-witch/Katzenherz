@@ -227,7 +227,7 @@
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     gap: 14px;
-    font-size: 1rem;
+    font-size: var(--kh-size-body);
   }
   .heading,
   .filters,
@@ -243,7 +243,7 @@
   }
   .heading h1 {
     margin: 0;
-    font-size: clamp(28px, 4cqw, 42px);
+    font-size: var(--kh-size-account);
     overflow-wrap: anywhere;
   }
   .archive-link {
@@ -255,7 +255,7 @@
   }
   h2,
   summary {
-    font: 600 clamp(21px, 2.5cqw, 26px)/1.2 var(--kh-family-display);
+    font: 600 var(--kh-size-entry)/1.2 var(--kh-family-display);
     margin: 0 0 6px;
   }
   summary::after {
@@ -308,7 +308,7 @@
   small {
     display: block;
     color: var(--kh-text-secondary);
-    font-size: 0.85rem;
+    font-size: var(--kh-size-small);
     font-weight: 450;
     line-height: 1.45;
   }
@@ -341,7 +341,7 @@
     background: transparent;
     color: var(--kh-text-accent);
     padding: 4px;
-    font-size: 0.88rem;
+    font-size: var(--kh-size-small);
     min-height: 32px;
   }
   .controls :global(button.pill:hover) {
@@ -358,14 +358,14 @@
     align-items: end;
   }
   .filters label {
-    font-size: 0.87rem;
+    font-size: var(--kh-size-small);
     max-width: 100%;
   }
   .filters input,
   .filters button {
     padding: 8px;
     display: block;
-    font-size: 0.94rem;
+    font-size: var(--kh-size-label);
     max-width: 100%;
   }
   .summary {
@@ -379,14 +379,32 @@
     }
     .payment {
       grid-template-columns: auto 1fr auto;
-      font-size: 0.86rem;
+      font-size: var(--kh-size-small);
       gap: 6px;
     }
     .filters form {
+      display: grid;
+      width: 100%;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
       margin: 0;
     }
+    .filters label {
+      min-width: 0;
+    }
+    .filters input {
+      width: 100%;
+      min-width: 0;
+      font-size: var(--kh-size-body);
+      padding-inline: 5px;
+      min-height: 44px;
+    }
+    .filters button {
+      grid-column: 1 / -1;
+      width: 100%;
+    }
     .controls :global(button.pill) {
-      font-size: 0.8rem;
+      font-size: var(--kh-size-small);
     }
     .plan > div:nth-child(2) {
       justify-self: end;

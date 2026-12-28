@@ -19,10 +19,8 @@
   </h1>
   <IdHint value={data.thread} label="Gespräch" />
   <p>{row.closed ? 'Abgeschlossen' : 'Privates Gespräch'}</p>
-  {#each data.entries as e (e.id)}<p class="paper">
-      {e.answer ? 'Redaktion' : row.email} · {e.body}
-    </p>{/each}{:else}
-  <a href={base}>← Posteingang</a>
+  <Conversation locale={data.locale} cat={row} entries={data.entries} asker={row.email} />{:else}
+  <a class="back-link" href={base}>Posteingang</a>
   <h1>
     Frage zu <em
       >{row.topic ? association['de'].form[row.topic] : (row.name ?? 'Mitfutter-Katze')}</em

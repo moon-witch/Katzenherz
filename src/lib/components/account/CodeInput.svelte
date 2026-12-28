@@ -96,7 +96,7 @@
     width: 100%;
     z-index: 1;
     cursor: text;
-    font-size: 18px;
+    font-size: var(--kh-size-lead);
     padding: 0;
   }
   .slot {
@@ -106,7 +106,7 @@
     background: var(--kh-surface-photo);
     border: 1px solid #48564245;
     border-radius: 12px;
-    font-size: 1.55rem;
+    font-size: var(--kh-size-entry);
     font-variant-numeric: tabular-nums;
   }
   .filled {

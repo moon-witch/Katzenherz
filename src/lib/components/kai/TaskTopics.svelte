@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { scrollPanelTo } from '$lib/motion/scroll'
   import { slide } from 'svelte/transition'
   import { prefersReducedMotion } from 'svelte/motion'
   import Icon from '$lib/Icon.svelte'
@@ -55,11 +56,10 @@
             class="items"
             transition:slide={{ duration: prefersReducedMotion.current ? 0 : 180 }}
             onintroend={(e) => {
-              if (!searching && expanded(topic.title))
-                e.currentTarget.closest('.topic')?.scrollIntoView({
-                  block: 'start',
-                  behavior: prefersReducedMotion.current ? 'instant' : 'smooth',
-                })
+              const topicNode = e.currentTarget.closest('.topic')
+              const body = topicNode?.closest<HTMLElement>('.body')
+              if (!searching && expanded(topic.title) && body && topicNode)
+                scrollPanelTo(body, topicNode)
             }}
           >
             {#each topic.items as id (id)}
@@ -101,12 +101,12 @@
   p {
     margin: 0 0 4px;
     line-height: 1.45;
-    font-size: 15px;
+    font-size: var(--kh-size-label);
   }
   input {
     min-width: 0;
     width: 100%;
-    font-size: 16px;
+    font-size: var(--kh-size-body);
     margin: 0 0 4px;
     padding: 10px 12px;
   }
@@ -119,7 +119,7 @@
     color: var(--kh-palette-fern);
   }
   .examples strong {
-    font-size: 14px;
+    font-size: var(--kh-size-small);
   }
   .examples button {
     padding: 7px 8px;
@@ -140,7 +140,7 @@
   }
   h3 {
     margin: 0 0 4px;
-    font-size: 1.15rem;
+    font-size: var(--kh-size-lead);
   }
   .topic {
     border: 1px solid var(--kh-field-border);
@@ -160,7 +160,7 @@
     color: inherit;
     background: transparent;
     min-height: 46px;
-    font-size: 15px;
+    font-size: var(--kh-size-label);
     line-height: 1.3;
     border-radius: 12px;
     overflow-wrap: anywhere;
@@ -181,7 +181,7 @@
     border-radius: 50%;
   }
   small {
-    font-size: 14px;
+    font-size: var(--kh-size-small);
     font-weight: 700;
   }
   .chevron {

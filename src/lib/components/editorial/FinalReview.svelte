@@ -24,7 +24,7 @@
     margin-block: 16px;
   }
   h2 {
-    font-size: 26px;
+    font-size: var(--kh-size-entry);
     margin-top: 0;
   }
   p {

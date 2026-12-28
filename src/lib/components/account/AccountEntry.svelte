@@ -190,7 +190,7 @@
     </div>
   {/if}
 </form>
-<a href={back}><Icon name="left" size={18} />{copy.back}</a>
+<a class="back-link" href={back}>{copy.back}</a>
 
 <style>
   form {
@@ -211,7 +211,7 @@
     background: transparent;
     color: var(--kh-text-secondary);
     min-height: 44px;
-    font-size: 1rem;
+    font-size: var(--kh-size-body);
     padding: 6px;
   }
   .text,
@@ -235,7 +235,7 @@
     display: flex;
     align-items: center;
     gap: 12px;
-    font-size: clamp(25px, 2.4vw, 32px);
+    font-size: var(--kh-size-compact-section);
     text-wrap: balance;
   }
   .mail {
@@ -255,10 +255,10 @@
   }
   p,
   label {
-    font-size: 1rem;
+    font-size: var(--kh-size-body);
   }
   small {
-    font-size: 0.92rem;
+    font-size: var(--kh-size-label);
   }
   label {
     font-weight: 750;
@@ -270,7 +270,7 @@
   input {
     margin-top: 5px;
     font-weight: 550;
-    font-size: 1.05rem;
+    font-size: var(--kh-size-body);
     border-radius: 13px;
     background: var(--kh-surface-photo);
   }
@@ -280,7 +280,7 @@
     box-shadow: 0 0 0 5px var(--kh-surface-selected);
   }
   .text.previous {
-    font-size: 0.92rem;
+    font-size: var(--kh-size-label);
     border: none;
     box-shadow: none;
     text-decoration: none;
@@ -297,7 +297,7 @@
     display: flex;
     align-items: center;
     gap: 10px;
-    font-size: 1rem;
+    font-size: var(--kh-size-body);
   }
   .continue {
     min-height: 54px;

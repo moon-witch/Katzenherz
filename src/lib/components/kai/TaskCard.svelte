@@ -59,7 +59,10 @@
   let language = $state<Locale>('de')
   let image = $state(false)
   let alternatives = $state<{ id: string; location: string }[]>([])
-  let conversation = $state('')
+  let conversation = $state.raw<{
+    asker: string
+    entries: import('$lib/account/questions').Message[]
+  }>()
   let notice = $state('')
   let lines = $state<Message[]>([])
   let first = $state(true)
@@ -416,7 +419,10 @@
       if (section === '/inhalte/neu') label = 'Blogeintrag schreiben'
       if (section === '/aktionen/neu') label = 'Spendenaktion anlegen'
       if (info.section) label = info.section + ' · ' + language
-      conversation = info.row ? (info.entries?.at(-1)?.body ?? '') : ''
+      conversation =
+        section.startsWith('/posteingang/') && info.row && info.entries
+          ? { asker: info.row.email, entries: info.entries }
+          : undefined
       if (info.row) label = 'Privat · ' + info.row.name + ' · ' + info.row.location
       if (first && restore) {
         if (restore.version !== baseVersion) {
@@ -985,11 +991,11 @@
   }
   .taskcard :global(h1),
   .taskcard :global(h1 em) {
-    font-size: 30px;
+    font-size: var(--kh-size-card);
   }
   .taskcard :global(h2),
   .taskcard :global(h2 em) {
-    font-size: 24px;
+    font-size: var(--kh-size-entry);
   }
   .taskcard :global(.paper) {
     padding: 14px;
@@ -1044,7 +1050,7 @@
     padding: 4px 0;
     text-align: left;
     margin: 0;
-    font-size: 0.94rem;
+    font-size: var(--kh-size-label);
   }
   .manual .backchat:focus:not(:focus-visible) {
     outline: none;
@@ -1064,7 +1070,7 @@
     cursor: pointer;
     line-height: 1.35;
     font-weight: 800;
-    font-size: 16px;
+    font-size: var(--kh-size-body);
   }
   .auto input,
   .manual .original :global(input[type='checkbox']) {
@@ -1077,17 +1083,17 @@
   }
   .auto small {
     display: block;
-    font-size: 14px;
+    font-size: var(--kh-size-small);
     font-weight: 500;
     margin-top: 3px;
   }
   .manual .original {
     line-height: 1.5;
-    font-size: 16px;
+    font-size: var(--kh-size-body);
   }
   .manual .original :global(h1),
   .manual .original :global(h1 em) {
-    font-size: 26px;
+    font-size: var(--kh-size-entry);
     margin: 8px 0 12px;
   }
   .manual .original :global(form:is([action^='?/save'], [action='?/propose'])),
@@ -1108,7 +1114,7 @@
   }
   .manual .original :global(form h2:not(summary > h2)),
   .manual .original :global(form legend) {
-    font: 850 18px/1.35 var(--kh-family-body, sans-serif);
+    font: 850 var(--kh-size-lead)/1.35 var(--kh-family-body, sans-serif);
     letter-spacing: normal;
     margin: 6px 0 0;
     padding-top: 10px;
@@ -1141,7 +1147,7 @@
     margin: 0;
     font: inherit;
     font-weight: 500;
-    font-size: 16px;
+    font-size: var(--kh-size-body);
     color: inherit;
     width: 100%;
     min-height: 44px;
@@ -1176,7 +1182,7 @@
   }
   .manual .original :global(details:not(.form-section) > summary) {
     display: list-item;
-    font-size: 16px;
+    font-size: var(--kh-size-body);
     font-weight: 800;
     cursor: pointer;
     padding-block: 12px;
@@ -1198,7 +1204,7 @@
   }
   .manual .original :global(form small) {
     color: #496054;
-    font-size: 14px;
+    font-size: var(--kh-size-small);
     line-height: 1.5;
   }
   .manual .original :global(form button:not([type='button'])) {
@@ -1213,7 +1219,7 @@
     margin: 10px 0;
   }
   .manual .original :global(.finance nav a) {
-    font-size: 15px;
+    font-size: var(--kh-size-label);
     display: inline-flex;
     align-items: center;
     min-height: 44px;

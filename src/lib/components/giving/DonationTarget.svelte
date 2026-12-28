@@ -133,7 +133,7 @@
     gap: 8px;
   }
   .summary :global(h2) {
-    font-size: clamp(1.45rem, 4vw, 2rem);
+    font-size: var(--kh-size-compact-section);
     margin: 0.15rem 0;
   }
   .summary :global(progress) {

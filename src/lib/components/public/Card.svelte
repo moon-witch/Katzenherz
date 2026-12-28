@@ -76,8 +76,9 @@
   const tierCopy = $derived(contributionsCopy[locale])
 </script>
 
-{#if detail && !preview}<a class="back" href={routePrefix() + '/katzen' + query + '#cat-' + cat.id}
-    ><Icon name="left" />{t.cats}</a
+{#if detail && !preview}<a
+    class="back-link back"
+    href={routePrefix() + '/katzen' + query + '#cat-' + cat.id}>{t.cats}</a
   >{/if}
 <article class={{ detail, albumCard: catalogue }}>
   <div>
@@ -192,12 +193,12 @@
   .select {
     display: block;
     color: var(--kh-text-accent);
-    font: 700 0.88rem/1.5 var(--kh-family-body, system-ui);
+    font: 700 var(--kh-size-small)/1.5 var(--kh-family-body, system-ui);
     margin: 0.2rem 0;
   }
   h1 small {
     display: block;
-    font: 600 1rem var(--kh-family-body);
+    font: 600 var(--kh-size-body) var(--kh-family-body);
     letter-spacing: normal;
     margin-top: 6px;
   }
@@ -238,7 +239,7 @@
   .back {
     gap: 8px;
     margin-bottom: 16px;
-    font-size: 15px;
+    font-size: var(--kh-size-label);
   }
   article {
     background: none;
@@ -342,7 +343,7 @@
     overflow: clip;
   }
   .benefits p {
-    font-size: 0.95rem;
+    font-size: var(--kh-size-label);
     line-height: 1.55;
     margin: 10px 0;
   }
@@ -391,14 +392,14 @@
       color: white;
       background: var(--kh-action-primary);
       border-radius: 30px;
-      font-size: 14px;
+      font-size: var(--kh-size-small);
       padding: 6px 16px;
     }
     section {
       padding: 20px;
     }
     .story {
-      font-size: 16px;
+      font-size: var(--kh-size-body);
     }
   }
   @media (min-width: 370px) and (max-width: 760px) {
@@ -456,7 +457,7 @@
     margin: 12px 6px 5px;
   }
   article.albumCard h2 a {
-    font-size: clamp(27px, 2.2vw, 34px);
+    font-size: var(--kh-size-caption);
     line-height: 1.02;
     letter-spacing: normal;
   }
@@ -465,11 +466,11 @@
     align-items: center;
     gap: 5px;
     color: #506558;
-    font-size: 14px;
+    font-size: var(--kh-size-small);
     margin-inline: 6px;
   }
   .line {
-    font: italic 400 17px/1.36 var(--kh-family-display);
+    font: italic 400 var(--kh-size-lead)/1.36 var(--kh-family-display);
     margin: 10px 6px 0;
     display: -webkit-box;
     -webkit-box-orient: vertical;
@@ -501,11 +502,11 @@
       margin-inline: 4px;
     }
     .line {
-      font-size: 15px;
+      font-size: var(--kh-size-label);
       margin-top: 7px;
     }
     .place {
-      font-size: 13px;
+      font-size: var(--kh-size-small);
     }
     .albumCard:nth-child(9n + 2)::before {
       height: 12px;

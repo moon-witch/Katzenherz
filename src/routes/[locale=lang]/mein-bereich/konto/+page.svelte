@@ -134,7 +134,7 @@
     min-width: 0;
   }
   .acknowledgement {
-    font-size: 1rem;
+    font-size: var(--kh-size-body);
   }
   table {
     width: 100%;
@@ -151,7 +151,7 @@
     grid-template-columns: repeat(auto-fit, minmax(min(204px, 100%), 1fr));
   }
   .fields label {
-    font-size: 1rem;
+    font-size: var(--kh-size-body);
     font-weight: 750;
   }
   input,
@@ -182,17 +182,14 @@
     gap: 8px;
     align-items: center;
     width: fit-content;
-    font-size: 1rem;
+    font-size: var(--kh-size-body);
     text-align: left;
   }
   .logout button:hover {
     background: var(--kh-surface-selected);
   }
   @container (max-width:800px) {
-    .member-columns {
-      display: flex;
-      flex-direction: column;
-    }
+    .settings,
     aside,
     form.paper {
       width: 100%;

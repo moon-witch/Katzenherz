@@ -60,7 +60,7 @@
 <svelte:head><title>{name} · {p.location} – KatzenHerz Redaktion</title></svelte:head>
 <div class="dossier">
   <div class="top">
-    <a href={root + '/admin/katzen'}><Icon name="left" size={18} />Alle Katzen</a>
+    <a class="back-link" href={root + '/admin/katzen'}>Alle Katzen</a>
     <a href={root + '/admin/verlauf?entity=' + data.id}
       >Versionsverlauf<Icon name="arrow" size={17} /></a
     >
@@ -264,7 +264,7 @@
     margin-bottom: 12px;
   }
   a {
-    font-size: 15px;
+    font-size: var(--kh-size-label);
     min-height: 44px;
     color: var(--kh-palette-berry);
     font-weight: 800;
@@ -285,7 +285,7 @@
     width: auto;
     min-height: 44px;
     padding: 8px 14px;
-    font-size: 15px;
+    font-size: var(--kh-size-label);
   }
   button:hover,
   button[aria-pressed='true'] {
@@ -355,7 +355,7 @@
     border-radius: 8px;
   }
   .tags {
-    font-size: 14px;
+    font-size: var(--kh-size-small);
     font-weight: 700;
   }
   .tags strong {
@@ -370,7 +370,7 @@
     font-size: 0.82em;
   }
   h2 {
-    font-size: clamp(25px, 4cqi, 32px);
+    font-size: var(--kh-size-preview-section);
     margin: 0;
   }
   h3 {
@@ -389,7 +389,7 @@
   }
   dt {
     color: #506659;
-    font-size: 15px;
+    font-size: var(--kh-size-label);
   }
   dd {
     margin: 0;
@@ -411,7 +411,7 @@
     padding: 0 5px;
   }
   .activity dd {
-    font: 400 32px var(--kh-family-display);
+    font: 400 var(--kh-size-card) var(--kh-family-display);
   }
   .activity div:nth-child(even) {
     border-left: 1px solid #c9d6c9;
@@ -424,7 +424,7 @@
   }
   .notice {
     color: #506659;
-    font-size: 15px;
+    font-size: var(--kh-size-label);
     margin-bottom: 12px;
   }
   .heading label {
@@ -434,7 +434,7 @@
     min-width: 0;
     margin: 0;
     color: var(--kh-palette-fern);
-    font-size: 14px;
+    font-size: var(--kh-size-small);
     font-weight: 800;
     max-width: 100%;
   }
@@ -447,7 +447,7 @@
     max-width: 100%;
     min-height: 44px;
     color: var(--kh-palette-pine);
-    font-size: 16px;
+    font-size: var(--kh-size-body);
     font-weight: 500;
     display: block;
     padding-block: 9px;
@@ -483,7 +483,7 @@
   }
   @container (max-width:380px) {
     .top a {
-      font-size: 14px;
+      font-size: var(--kh-size-small);
       gap: 4px;
     }
     dl:not(.activity) > div {
@@ -494,7 +494,7 @@
       padding-inline: 9px;
     }
     .activity dt {
-      font-size: 14px;
+      font-size: var(--kh-size-small);
     }
   }
 </style>

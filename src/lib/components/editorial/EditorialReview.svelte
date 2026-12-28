@@ -133,7 +133,7 @@
     padding: 10px 0;
   }
   .revision > strong {
-    font-size: 14px;
+    font-size: var(--kh-size-small);
     color: var(--kh-palette-berry);
   }
   p {
@@ -154,13 +154,13 @@
     padding: 14px;
     margin: 16px 0;
     cursor: pointer;
-    font-size: 15px;
+    font-size: var(--kh-size-label);
     line-height: 1.45;
     font-weight: 500;
   }
   .approval strong {
     display: block;
-    font-size: 17px;
+    font-size: var(--kh-size-lead);
   }
   .approval input[type='checkbox'] {
     appearance: auto;

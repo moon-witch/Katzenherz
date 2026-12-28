@@ -4,6 +4,11 @@ import script from './lib/offline/shell.js?raw'
 import { install } from './lib/navigation/install'
 import { isLocale } from './lib/i18n'
 
+// The two offline documents must work without the app stylesheet or web fonts.
+// Mirror the body and account title from design-tokens.json.
+const offlineType = `body{font:500 1rem/1.55 system-ui,sans-serif}
+h1{font:400 clamp(2rem,1.625rem + 1.75vw,3rem)/1.06 Georgia,serif;letter-spacing:-.045em}`
+
 const worker = self as unknown as ServiceWorkerGlobalScope
 
 const capturePath = /^\/(?:launch|(?:(?:de|de-CH|en|el)\/)?admin\/offline)$/
@@ -49,7 +54,7 @@ async function offline() {
     const nonce = crypto.randomUUID()
     return new Response(
       `<!doctype html><html lang="de"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
- <title>Offline · KatzenHerz</title><style>body{background:#fffbf5;color:#17382e;font:16px/1.5 system-ui;margin:4vh auto;width:min(92%,710px)}h1{font:normal clamp(36px,6vw,52px)/1 Georgia;letter-spacing:-.04em}em,a{color:#aa304c}form{background:white;border:1px solid #e8dfd3;border-radius:22px;padding:5%;box-shadow:0 5px 16px #674d3110}input,textarea,button{box-sizing:border-box;font:inherit;width:100%;margin:8px 0 18px;border:1px solid #bba994;border-radius:14px;padding:12px}button{background:#a3344c;color:white;border:0;border-radius:30px;font-weight:bold}label{font-weight:bold}</style>
+ <title>Offline · KatzenHerz</title><style>${offlineType}body{background:#fffbf5;color:#17382e;margin:4vh auto;width:min(92%,710px)}em,a{color:#aa304c}form{background:white;border:1px solid #e8dfd3;border-radius:22px;padding:5%;box-shadow:0 5px 16px #674d3110}input,textarea,button{box-sizing:border-box;font:inherit;width:100%;margin:8px 0 18px;border:1px solid #bba994;border-radius:14px;padding:12px}button{background:#a3344c;color:white;border:0;border-radius:30px;font-weight:bold}label{font-weight:bold}</style>
  <main><h1>Paten-Update <em>offline</em></h1><p role="status">${count} ausstehend · Vorhandene Notizen sind offline gesperrt. Neue Notizen bleiben auf diesem Gerät.</p>
  <form data-token="${scope.token}" autocomplete="off"><label>Notiz<textarea rows="4" name="note" required maxlength="8000"></textarea></label>
  <label>Foto oder Video hinzufügen<input name="media" type="file" multiple accept="image/jpeg,image/png,image/webp,video/mp4,video/webm,video/quicktime"></label>
@@ -82,9 +87,9 @@ async function offline() {
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>KatzenHerz · Offline</title>
 <style>
-body{background:#fffbf5;color:#293f34;font:1.15rem/1.5 system-ui,sans-serif;
+${offlineType}
+body{background:#fffbf5;color:#293f34;
 margin:0 auto;max-width:30rem;padding:calc(12vh + env(safe-area-inset-top)) max(6%,env(safe-area-inset-right)) env(safe-area-inset-bottom) max(6%,env(safe-area-inset-left));overflow-wrap:anywhere}
-h1{font:2.6rem Georgia,serif}
 a{display:inline-block;background:#a3344c;color:white;font-weight:700;text-decoration:none;padding:14px 24px;border-radius:32px}
 a:focus-visible{outline:3px solid #293f34;outline-offset:4px}
 </style>

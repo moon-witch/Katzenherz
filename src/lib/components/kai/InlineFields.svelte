@@ -273,7 +273,7 @@
 <style>
   .help {
     display: block;
-    font: 500 13px/1.4 var(--kh-family-body, sans-serif);
+    font: 500 var(--kh-size-small)/1.4 var(--kh-family-body, sans-serif);
     color: var(--kh-palette-fern);
     margin: 2px 0;
   }
@@ -304,7 +304,7 @@
     display: grid;
     gap: 5px;
     font-weight: 750;
-    font-size: 14px;
+    font-size: var(--kh-size-small);
     min-width: 0;
     overflow-wrap: anywhere;
   }
@@ -312,7 +312,7 @@
   textarea,
   select {
     width: 100%;
-    font-size: 16px;
+    font-size: var(--kh-size-body);
     min-width: 0;
     font-weight: 500;
     min-height: 44px;

@@ -3,7 +3,7 @@ const de = {
   place: 'Chania · Kreta',
   heading: 'Ein Jahr mit unseren Katzen',
   intro:
-    'Wenn Piroska vom Rad steigt, warten die ersten Katzen schon. Dank euch konnte sie täglich die Näpfe füllen und kranke Katzen versorgen.',
+    'Piroska auf Kreta und Dora in Athen füllen jeden Tag die Näpfe. Hier seht ihr, was ihr auf Kreta möglich gemacht habt.',
   around: 'Rund',
   cats: 'Straßenkatzen wurden jeden Tag versorgt.',
   operations: 'Kastrationen',
@@ -27,7 +27,7 @@ export const review = {
     place: 'Chania · Crete',
     heading: 'A year with our cats',
     intro:
-      'When Piroska gets off her bike, the first cats are already waiting. Thanks to you, she could fill their bowls daily and care for sick cats.',
+      'Piroska in Crete and Dora in Athens fill the cats’ bowls every day. Here’s what you made possible in Crete.',
     around: 'Around',
     cats: 'street cats received daily care.',
     operations: 'spay and neuter procedures',
@@ -47,7 +47,8 @@ export const review = {
     title: 'Ανασκόπηση 2026',
     place: 'Χανιά · Κρήτη',
     heading: 'Μια χρονιά με τις γάτες μας',
-    intro: 'Χάρη σε εσάς η Πιρόσκα γέμιζε κάθε μέρα τα μπολάκια και φρόντιζε τις άρρωστες γάτες.',
+    intro:
+      'Η Πιρόσκα στην Κρήτη και η Ντόρα στην Αθήνα γεμίζουν τα μπολάκια κάθε μέρα. Δείτε τι καταφέραμε μαζί στην Κρήτη.',
     around: 'Περίπου',
     cats: 'αδέσποτες γάτες δέχονταν καθημερινή φροντίδα.',
     operations: 'στειρώσεις',

@@ -32,12 +32,16 @@
     },
     "weight":{"display":"400","body":"500","hand":"600","label":"700","action":"750","strong":"800"},
     "size":{
-      "dock":"0.75rem","small":"0.875rem","label":"0.9375rem","body":"1rem","lead":"1.125rem","heading":"1.3125rem",
-      "entry":"1.75rem","section":"clamp(1.6875rem, 2.7vw, 2.5rem)","compact-section":"clamp(1.75rem, 2.4vw, 2.25rem)",
-      "page":"clamp(2.6875rem, 4.2vw, 4.125rem)","account":"clamp(2.375rem, 3.8vw, 3.375rem)",
-      "page-phone":"clamp(2.125rem, 10vw, 2.6875rem)","welcome":"clamp(2.75rem, 5vw, 4.875rem)",
-      "deck":"clamp(2.5rem, 4.1vw, 4rem)","deck-phone":"clamp(2rem, 8.35vw, 2.75rem)",
-      "caption":"clamp(1.375rem, 2.1vw, 2rem)","accent":"1.22em"
+      "dock":"0.75rem","small":"0.875rem","label":"0.9375rem","body":"1rem","lead":"1.125rem","heading":"1.25rem",
+      "reading":"clamp(1rem, 0.9375rem + 0.25vw, 1.125rem)",
+      "entry":"1.5rem","card":"clamp(1.5rem, 1.25rem + 0.75vw, 2rem)",
+      "section":"clamp(1.75rem, 1.375rem + 1.4vw, 2.5rem)","compact-section":"clamp(1.5rem, 1.25rem + 1vw, 2rem)",
+      "page":"clamp(2rem, 1.5rem + 2.5vw, 3.5rem)","account":"clamp(2rem, 1.625rem + 1.75vw, 3rem)",
+      "page-phone":"{size.page}","welcome":"{size.page}","deck":"{size.page}","deck-phone":"{size.page-phone}",
+      "caption":"clamp(1.5rem, 1.25rem + 0.75vw, 2rem)","accent":"1.12em",
+      "feature":"clamp(1.75rem, 1.25rem + 2vw, 3rem)",
+      "preview":"clamp(2rem, 5cqi, 3rem)","preview-section":"clamp(1.5rem, 4cqi, 2rem)",
+      "figure":"clamp(2rem, 5cqw, 3.5rem)"
     },
     "leading":{"display":"1.06","section":"1.13","hand":"1","body":"1.55","control":"1.5","compact":"1.4"},
     "tracking":{"display":"-0.045em","section":"-0.04em","hand":"-0.035em","body":"0em"},
