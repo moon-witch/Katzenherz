@@ -1,6 +1,34 @@
 import { expect, test } from '@playwright/test'
 import postgres from 'postgres'
 import { login, advanceLoginWindow } from './login'
+
+test('Favourites keep their card width as the list shrinks', async ({ page }) => {
+  await page.goto('/de/anmelden')
+  await login(page, crypto.randomUUID().slice(0, 8) + '@example.test')
+  await expect(page).toHaveURL(/mein-bereich$/)
+  await page.goto('/de/katzen')
+  await page.locator('html[data-hydrated=true]').waitFor()
+  const hearts = page.locator('article .heart button')
+  for (let i = 0; i < 3; i++) {
+    await hearts.nth(i).click()
+    await expect(hearts.nth(i)).toHaveAttribute('aria-pressed', 'true')
+  }
+  await page.goto('/de/mein-bereich/favoriten')
+  await page.locator('html[data-hydrated=true]').waitFor()
+  const cards = page.locator('.grid article')
+  const widths = new Map<number, number>()
+  for (const count of [3, 2, 1]) {
+    await expect(cards).toHaveCount(count)
+    for (const width of [390, 820, 1440]) {
+      await page.setViewportSize({ width, height: 900 })
+      const size = await cards.first().evaluate((card) => card.offsetWidth)
+      if (count === 3) widths.set(width, size)
+      else expect(size).toBe(widths.get(width))
+    }
+    if (count > 1) await hearts.last().click()
+  }
+})
+
 test('D8 stack → login → saved across devices', async ({ browser, page }) => {
   const email = crypto.randomUUID().slice(0, 8) + '@example.test'
   await page.goto('/de/katzen')

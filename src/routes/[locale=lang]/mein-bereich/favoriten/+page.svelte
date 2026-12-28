@@ -31,3 +31,11 @@
     label={t.cats}
   />
 {/if}
+
+<style>
+  @media (width > 760px) {
+    .grid {
+      grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    }
+  }
+</style>
