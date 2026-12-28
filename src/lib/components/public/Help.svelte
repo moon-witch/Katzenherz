@@ -104,7 +104,8 @@
         <h3>{t.teaming[0]}</h3>
         <p>{t.teaming[1]}</p>
       </div>
-      <a href="https://www.teaming.net/katzenherz">{t.teaming[2]} <Icon name="arrow" size={18} /></a
+      <a href="https://www.teaming.net/katzenherz" target="_blank" rel="noopener noreferrer"
+        >{t.teaming[2]} <Icon name="arrow" size={18} /></a
       >
     </div>
   </section>

@@ -1,5 +1,23 @@
 import { test, expect } from '@playwright/test'
 
+test('External links keep the help page open', async ({ page, context }) => {
+  const teaming = 'https://www.teaming.net/katzenherz'
+  await context.route(teaming, (route) => route.fulfill({ contentType: 'text/html', body: 'OK' }))
+  await page.goto('/de/helfen')
+  const links = page.locator('.teaming a, footer .social a')
+  await expect(links).toHaveCount(3)
+  for (const link of await links.all()) {
+    await expect(link).toHaveAttribute('target', '_blank')
+    await expect(link).toHaveAttribute('rel', /\bnoopener\b/)
+  }
+  const opened = context.waitForEvent('page')
+  await page.locator('.teaming a').click()
+  const tab = await opened
+  await expect(tab).toHaveURL(teaming)
+  expect(await tab.evaluate(() => window.opener === null)).toBe(true)
+  await expect(page).toHaveURL('/de/helfen')
+})
+
 test('Crete review keeps its measurements as the figures roll and links to help', async ({
   page,
 }) => {

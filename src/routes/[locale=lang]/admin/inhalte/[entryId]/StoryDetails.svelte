@@ -82,7 +82,10 @@
           {#if source}<div>
               <dt>Quelle</dt>
               <dd>
-                {#if /^https:\/\//i.test(source)}<a href={source} rel="noreferrer">{source}</a
+                {#if /^https:\/\//i.test(source)}<a
+                    href={source}
+                    target="_blank"
+                    rel="noopener noreferrer">{source}</a
                   >{:else}{source}{/if}
               </dd>
             </div>{/if}

@@ -55,7 +55,7 @@
     {#if item.content.source}<small
         >{locale === 'el' ? 'Πηγή' : locale === 'en' ? 'Source' : 'Quelle'} ·
         {#if /^https:\/\/www\.katzenherz\.ch\//.test(item.content.source)}
-          <a href={item.content.source.split('#')[0]} rel="noreferrer"
+          <a href={item.content.source.split('#')[0]} target="_blank" rel="noopener noreferrer"
             >KatzenHerz · {item.content.location}</a
           >
         {:else}{item.content.source}{/if}</small
