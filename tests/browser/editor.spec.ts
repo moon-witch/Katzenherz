@@ -1145,7 +1145,7 @@ async function journey(
     const send = editor.locator('form[action="?/send"]')
     await send.locator('[name=confirm]').check()
     await send.locator('button').click()
-    await expect(editor.locator('.answer')).toHaveCount(n)
+    await expect(editor.locator('#assistant .answer:visible')).toHaveCount(n)
     if (n === 1) await optOut(second, 'answers')
   }
   await expect(editor.getByText(/Kein Versand/)).toHaveCount(2)
@@ -1538,7 +1538,7 @@ async function reply(
   )
   await send.locator('[name=confirm]').check()
   await send.locator('button').click()
-  await expect(editor.locator('.answer')).toContainText(answer)
+  await expect(editor.locator('#assistant .answer:visible')).toContainText(answer)
   expect(
     (
       await editor.request.post(detail + '?/send', { headers, form: approved, maxRedirects: 0 })
@@ -1575,7 +1575,7 @@ async function reply(
   await editor.getByText('Antwort prüfen').click()
   await send.locator('[name=confirm]').check()
   await send.locator('button').click()
-  await expect(editor.locator('.answer')).toContainText('Sehr gerne')
+  await expect(editor.locator('#assistant .answer:visible')).toContainText('Sehr gerne')
   await first.reload()
   await expect(first.locator('.answer')).toContainText('Sehr gerne')
   expect((await second.request.get(first.url())).status()).toBe(404)

@@ -139,13 +139,14 @@ test('D8 stack → login → saved across devices', async ({ browser, page }) =>
     if ([1440, 390].includes(width))
       await page.screenshot({ path: test.info().outputPath('settings' + width + '.png') })
   }
-  const back = page.waitForResponse(
-    (response) =>
-      response.request().resourceType() === 'document' &&
-      new URL(response.url()).pathname === '/de/mein-bereich',
+  const accountDocument = await page.evaluate(() => performance.timeOrigin)
+  const verified = page.waitForResponse(
+    (response) => response.url().endsWith('/api/session') && response.ok(),
   )
   await page.goBack()
-  expect((await back).status()).toBe(200)
+  await verified
+  await expect(page).toHaveURL(/\/de\/mein-bereich$/)
+  expect(await page.evaluate(() => performance.timeOrigin)).toBe(accountDocument)
   await expect(settings).toBeVisible()
   const ready = page.waitForResponse(
     (response) => response.url().endsWith('/api/session') && response.ok(),
