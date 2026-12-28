@@ -736,7 +736,7 @@ test('W1 D2 V4 D8 D3 D7 S1 S3 profile → favourite → sponsorship → private 
   await outsider.goto('/de/anmelden')
   await login(outsider, crypto.randomUUID() + '@example.test')
   await expect(outsider).toHaveURL(/mein-bereich$/)
-  await expect(outsider.locator('article')).toHaveCount(0)
+  await expect(outsider.locator('.saved-cards article')).toHaveCount(0)
   expect((await other.request.get(edit)).status()).toBe(403)
   await test.step('D3 D7 S1 S3 · sponsorship, reconciliation and protected publication', () =>
     journey(page, visitor, outsider, animal, email, photo, info))
@@ -879,8 +879,8 @@ async function journey(
   async function optOut(page: Page, category: string) {
     await page.goto(area + 'benachrichtigungen')
     await page.locator('[name=' + category + ']').uncheck()
-    if (category === 'personal') await page.locator('[name=language]').selectOption('en')
-    await page.getByText('Einstellungen speichern').click()
+    if (category === 'personal') await page.locator('[name=emailLanguage]').selectOption('en')
+    await page.locator('form.paper button').click()
     await expect(page).toHaveURL(/saved=1/)
   }
   const id = await sponsor(first, 'PayPal')
@@ -1073,11 +1073,13 @@ async function journey(
   } finally {
     await mediaDb.end()
   }
-  await first.getByText('Privat fragen').click()
+  await first.getByText('Neue Nachricht senden').click()
   const text = 'Hat Elio einen Lieblingsplatz zum Schlafen?'
   await first.locator('[name=message]').fill(text)
   await first.getByText('Privat senden →').click()
   await expect(first.getByText(text)).toBeVisible()
+  await first.locator('.follow').first().click()
+  await first.waitForURL('**/fragen/*/*')
   const thread = first.url()
   await inspectLayout(first, 'thread')
   const denied = await second.request.get(thread)
@@ -1117,8 +1119,7 @@ async function journey(
     await expect(first.locator('main h1')).toBeVisible()
     if (name === 'plans')
       await expect(first.locator('.animals a[href="' + timeline + '"]')).toBeVisible()
-    if (name === 'dashboard')
-      await expect(first.locator('#updates a')).toHaveAttribute('href', timeline)
+    if (name === 'dashboard') await expect(first.locator('#updates')).toHaveCount(0)
     for (const width of [1440, 320, 768, 1024, 390]) {
       await first.setViewportSize({ width, height: width === 1440 ? 960 : 844 })
       await first.evaluate(() => document.fonts.ready)
@@ -1134,7 +1135,7 @@ async function journey(
   await second.locator('[name=message]').fill('Was spielt Elio gerne?')
   await second.getByText('Privat senden →').click()
   await expect(second.getByText('Was spielt Elio gerne?')).toBeVisible()
-  const muted = second.url().split('/').pop()!
+  const muted = (await second.locator('.follow').first().getAttribute('href'))!.split('/').pop()!
   await openTask(editor, '/de/admin/posteingang/' + muted)
   for (let n = 1; n <= 2; n++) {
     await editor.locator('textarea').fill('Antwort ' + n)
@@ -1859,7 +1860,8 @@ async function storyJourney(
   )
   await payer.goto('/de/mein-bereich')
   await payer.locator('main a[href="/de/aktionen/winter"]').first().click()
-  await payer.getByText('Zum Bericht', { exact: true }).click()
+  await expect(payer.getByText('Zum Bericht', { exact: true })).toHaveCount(0)
+  await payer.goto(story)
   await editor.goto('/de/aktionen/winter')
   await capture('campaign')
   await expect(payer).toHaveURL(new RegExp(story + '$'))

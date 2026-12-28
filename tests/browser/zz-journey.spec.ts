@@ -172,7 +172,7 @@ test('Approved journey · source publication, stack, catalogue, login and benefi
     await page.locator('.current .action').click()
     await expect(page).toHaveURL(/aktionen\/winter$/)
     await capture('project')
-    await expect(page.locator('#donation')).toContainText('Warme Plätze')
+    await expect(page.locator('.fundraiser')).toContainText('Warme Plätze')
     await page.locator('header nav .give').click()
     await expect(page).toHaveURL(/helfen#hilfe$/)
     await expect(page.locator('#hilfe')).toBeInViewport()

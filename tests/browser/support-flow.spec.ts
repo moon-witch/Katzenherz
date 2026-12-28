@@ -185,3 +185,26 @@ test('Chosen portrait travels from the album to the amount and account steps', a
   await expect(page.locator('[data-sponsor-portrait]')).toBeVisible()
   await expect(flight).toHaveCount(0)
 })
+
+test('Catalogue profiles start the same portrait journey with a centred gift link', async ({
+  page,
+}) => {
+  test.setTimeout(45000)
+  for (const width of [390, 820, 1440]) {
+    await page.setViewportSize({ width, height: 900 })
+    await page.goto('/de/katzen?q=Luna')
+    await page.locator('.albumCard h2 a').first().click()
+    await page.locator('html[data-hydrated=true]').waitFor()
+    await page.locator('.detail .picture img').evaluate((img: HTMLImageElement) => img.decode())
+    const offer = await page.locator('#offer').boundingBox()
+    const gift = await page.locator('#offer .gift').boundingBox()
+    expect(gift!.x + gift!.width / 2).toBeCloseTo(offer!.x + offer!.width / 2, 0)
+    await page.getByText('Patenschaft übernehmen').click()
+    const flight = page.locator('dialog.sponsor-flight')
+    await expect(flight.locator('.greeting')).toContainText('Luna freut sich schon auf dich!')
+    await expect(flight.locator('.greeting')).toHaveCSS('opacity', '1')
+    await expect(flight).toHaveCount(0)
+    await expect(page.locator('.steps [aria-current=step]')).toContainText('Monatsbeitrag')
+    await expect(page.locator('[data-sponsor-portrait] figcaption')).toBeInViewport()
+  }
+})

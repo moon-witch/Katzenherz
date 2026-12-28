@@ -1,221 +1,426 @@
 <script lang="ts">
+  import { enhance } from '$app/forms'
+  import { goto, invalidateAll } from '$app/navigation'
+  import { page } from '$app/state'
+  import { tick } from 'svelte'
   import { mediaURL } from '$lib/profile'
-  import Icon from '$lib/Icon.svelte'
-  import { coverage } from '$lib/account/coverage'
-  import { questions } from '$lib/account/questions'
-  import { messages } from '$lib/i18n'
-  import Pager from '$lib/components/common/Pager.svelte'
   import Update from '$lib/components/account/Update.svelte'
+  import { questions } from '$lib/account/questions'
+  import { coverage } from '$lib/account/coverage'
+  import { messages } from '$lib/i18n'
   import { giving, when } from '$lib/giving'
-  let { data } = $props()
-  let t = $derived(giving[data.locale])
-  let base = $derived(data.prefix + '/mein-bereich')
-  let portrait = $derived(data.cats.find((c) => c.id === data.id))
-  let video = $derived(data.posts.find((post) => post.video))
-  let note = $derived(data.posts.find((post) => post.personal))
-  let labels = $derived(
-    data.locale === 'en'
-      ? ['Your conversations', 'Personal note', 'My cats']
-      : data.locale === 'el'
-        ? ['Οι συζητήσεις σου', 'Προσωπικό μήνυμα', 'Οι γάτες μου']
-        : ['Dein Austausch', 'Persönliche Nachricht', 'Meine Katzen'],
+  import { disclosure } from '$lib/motion/disclosure'
+  import Icon from '$lib/Icon.svelte'
+  let { data, form } = $props()
+  const l = $derived(data.locale),
+    q = $derived(questions[l]),
+    cat = $derived(data.cat),
+    base = $derived(data.prefix + '/mein-bereich'),
+    path = $derived(base + '/katzen/' + cat.id)
+  const words = $derived(
+    l === 'en'
+      ? [
+          'Time with',
+          'Sponsor since',
+          'All',
+          'Messages',
+          'Updates',
+          'Send a new message',
+          'Message',
+          'Update',
+          'No reply yet from the team',
+          'Edit',
+          'Edit history',
+          'Save',
+          'Cancel',
+          'Newer',
+          'Older',
+          'No entries yet',
+        ]
+      : l === 'el'
+        ? [
+            'Μαζί με',
+            'Ανάδοχος από',
+            'Όλα',
+            'Μηνύματα',
+            'Νέα',
+            'Νέο μήνυμα',
+            'Μήνυμα',
+            'Νέα',
+            'Δεν υπάρχει ακόμη απάντηση',
+            'Επεξεργασία',
+            'Ιστορικό αλλαγών',
+            'Αποθήκευση',
+            'Ακύρωση',
+            'Νεότερα',
+            'Παλαιότερα',
+            'Δεν υπάρχουν καταχωρίσεις',
+          ]
+        : [
+            'Zeit mit',
+            'Pate seit',
+            'Alle',
+            'Nachrichten',
+            'Updates',
+            'Neue Nachricht senden',
+            'Nachricht',
+            'Update',
+            'Noch keine Antwort vom Team',
+            'Bearbeiten',
+            'Änderungsverlauf',
+            'Speichern',
+            'Abbrechen',
+            'Neuere',
+            'Ältere',
+            'Noch keine Einträge',
+          ],
   )
+  let composing = $derived(page.url.searchParams.has('compose') && cat.ask)
+  let editing = $state(''),
+    busy = $state(false)
+  let field = $state<HTMLTextAreaElement>()
+  async function start() {
+    composing = true
+    await tick()
+    field?.focus()
+  }
+  function submit(node: HTMLFormElement) {
+    const action = enhance(node, ({ cancel, formData }) => {
+      if (busy) return cancel()
+      busy = true
+      return async ({ result, update }) => {
+        try {
+          if (result.type === 'success') {
+            editing = ''
+            if (!formData.has('edit')) {
+              composing = false
+
+              await goto(path, { invalidateAll: true, noScroll: true, replaceState: true })
+              return
+            }
+          }
+          await update({ reset: false })
+        } finally {
+          busy = false
+        }
+      }
+    })
+    return () => action.destroy()
+  }
+  function seen(thread: string, version: string) {
+    return (node: HTMLElement) => {
+      const observer = new IntersectionObserver(([entry]) => {
+        if (!entry.isIntersecting) return
+        observer.disconnect()
+        const body = new FormData()
+        body.set('read', version)
+        void fetch(base + '/fragen/' + cat.id + '/' + thread, {
+          method: 'POST',
+          body,
+          headers: { accept: 'application/json', 'x-sveltekit-action': 'true' },
+        })
+          .then((r) => (r.ok ? invalidateAll() : undefined))
+          .catch(() => {})
+      })
+      observer.observe(node)
+      return () => observer.disconnect()
+    }
+  }
 </script>
 
 <div class="finance timeline">
-  <a href={data.prefix + '/mein-bereich'}>← {messages[data.locale].login}</a>
-  <a href={base + '/patenschaften'}>{t.plans}</a>
-  <div class="heading">
-    {#if portrait?.photo}<img
-        src={mediaURL(portrait.photo, false, 480)}
-        alt={portrait.alt ?? ''}
-      />{/if}
+  <a href={base + '/patenschaften'}>← {giving[l].plans}</a>
+  <header>
+    {#if cat.photo}<img src={mediaURL(cat.photo, false, 480)} alt={cat.alt ?? ''} />{/if}
     <div>
-      <h1>
-        {data.locale === 'en' ? 'Time with' : data.locale === 'el' ? 'Μαζί με' : 'Zeit mit'}
-        <em>{data.cat.name ?? messages[data.locale].colony}</em>
-      </h1>
-      <p>
-        {data.cat.location}{#if data.cat.active}
-          · {t.active}{/if}
-      </p>
+      <h1>{words[0]} <em>{cat.name ?? messages[l].colony}</em></h1>
+      {#if cat.startDay}<strong>{words[1]} {cat.startDay}</strong>{/if}
+      <small>{cat.location}</small>
     </div>
-  </div>
-  {#if !data.cat.active}<p>{coverage[data.locale].ended}</p>{/if}
-  <div class="columns">
-    <aside>
-      <section class="paper sage">
-        <h2>{labels[0]}</h2>
-        {#if data.cat.ask}<a class="action" href={data.prefix + '/mein-bereich/fragen/' + data.id}
-            ><Icon name="chat" size={18} />{questions[data.locale].ask}</a
-          >{/if}
-        {#if !data.cat.ask}<a href={base + '/fragen'}>{questions[data.locale].list}</a>{/if}
-        {#if video}<a href={base + '/medien/' + video.id}
-            >{data.locale === 'el' ? 'Βίντεο' : 'Video'}</a
-          >{/if}
-        {#if note}<a href={base + '/nachrichten/' + note.id}>{labels[1]}</a>{/if}
+  </header>
+  {#if !cat.active}<p>{coverage[l].ended}</p>{/if}
+  <div id="updates">
+    <nav>
+      {#each ['all', 'messages', 'updates'] as type, i (type)}
+        <a
+          data-sveltekit-noscroll
+          href={path + (i ? '?type=' + type : '')}
+          aria-current={!data.focus && data.filter === type ? 'page' : undefined}>{words[2 + i]}</a
+        >
+      {/each}
+    </nav>
+    {#if cat.ask}
+      <div class="composer">
+        {#if composing}
+          <form method="POST" {@attach submit}>
+            <input type="hidden" name="key" value={data.key} />
+            <label
+              >{words[5]}<textarea
+                bind:this={field}
+                name="message"
+                rows="4"
+                required
+                maxlength="4000"
+              ></textarea></label
+            >
+            <button disabled={busy}>{q.send} →</button><button
+              type="button"
+              class="plain"
+              disabled={busy}
+              onclick={() => (composing = false)}>{words[12]}</button
+            >
+          </form>
+        {:else}<button class="plain" onclick={start}>{words[5]}</button>{/if}
+      </div>
+    {/if}
+    {#if form && 'invalid' in form}<p role="alert">{form.invalid ? q.invalid : q.stale}</p>{/if}
+    {#each data.items as item (item.id)}
+      <section class={['moment', { message: !item.post }]} id={'thread-' + item.id}>
+        <time datetime={item.stamp}
+          >{new Intl.DateTimeFormat(l, {
+            day: '2-digit',
+            month: '2-digit',
+            year: 'numeric',
+            timeZone: 'Europe/Zurich',
+          }).format(new Date(item.stamp))}</time
+        >
+        <div class="line">
+          <i><Icon name={item.post ? 'paw' : 'chat'} size={17} /></i>
+          <h2>{item.post ? words[7] : words[6]}</h2>
+          {#if item.post}<Update post={item.post} locale={l} timeline />
+          {:else}
+            <div class="paper">
+              {#each item.entries as entry, i (entry.id)}
+                <div
+                  class={['note', { reply: entry.answer }]}
+                  {@attach item.unread &&
+                  entry.answer &&
+                  i === item.entries.findLastIndex((e) => e.answer)
+                    ? seen(item.id, item.version)
+                    : undefined}
+                >
+                  <strong>{entry.answer ? 'KatzenHerz' : q.you}</strong>
+                  {#if editing === entry.id}
+                    <form method="POST" {@attach submit}>
+                      <input type="hidden" name="edit" value={entry.id} /><input
+                        type="hidden"
+                        name="original"
+                        value={entry.body}
+                      />
+                      <textarea
+                        name="message"
+                        aria-label={words[9]}
+                        value={entry.body}
+                        required
+                        maxlength="4000"
+                        rows="4"
+                      ></textarea>
+                      <button disabled={busy}>{words[11]}</button><button
+                        type="button"
+                        class="plain"
+                        disabled={busy}
+                        onclick={() => (editing = '')}>{words[12]}</button
+                      >
+                    </form>
+                  {:else}
+                    <p dir="auto">{entry.body}</p>
+                    {#if !entry.answer && !item.closed}<button
+                        class="plain"
+                        onclick={() => (editing = entry.id)}
+                        ><Icon name="pen" size={15} />{words[9]}</button
+                      >{/if}
+                    {#if entry.edits.length}<details {@attach disclosure}>
+                        <summary>{words[10]} ({entry.edits.length})</summary>
+                        <div>
+                          {#each entry.edits as edit (edit.edited)}<small
+                              >{when(l, edit.edited)}</small
+                            >
+                            <p>{edit.previous}</p>{/each}
+                        </div>
+                      </details>{/if}
+                  {/if}
+                </div>
+              {/each}
+              {#if !item.entries.at(-1)?.answer}<small>{words[8]}</small>{/if}
+              {#if item.closed}<small>{q.closed}</small>{:else}<a
+                  class="follow"
+                  href={base + '/fragen/' + cat.id + '/' + item.id}
+                  >{l.startsWith('de')
+                    ? 'Gespräch öffnen'
+                    : l === 'en'
+                      ? 'Open conversation'
+                      : 'Άνοιγμα συνομιλίας'} →</a
+                >{/if}
+            </div>
+          {/if}
+        </div>
       </section>
-      {#if data.cats.length > 1}
-        <section class="paper">
-          <h2>{labels[2]}</h2>
-          {#each data.cats as cat (cat.id)}
-            <a
-              aria-current={cat.id === data.id ? 'page' : undefined}
-              href={base + '/katzen/' + cat.id}
-              >{cat.name ?? messages[data.locale].colony} · {cat.location} · {cat.active
-                ? t.active
-                : coverage[data.locale].history}</a
-            >
-          {/each}
-        </section>
-      {/if}
-    </aside>
-    <div id="updates" tabindex="-1">
-      {#if !data.newer && data.exchanges.length}
-        <section class="paper exchanges">
-          <h2>{labels[0]}</h2>
-          {#each data.exchanges as q (q.id)}
-            <a href={base + '/fragen/' + data.id + '/' + q.id}
-              ><small>{when(data.locale, q.updated)}</small>
-              <strong>{q.question}</strong><span>{q.answer ?? questions[data.locale].open}</span>
-              <Icon name="arrow" size={18} /></a
-            >
-          {/each}
-        </section>
-      {/if}
-      {#each data.posts as post (post.id)}<Update {post} locale={data.locale} />{:else}<p>
-          {data.cat.ask ? questions[data.locale].waiting : t.empty}
-        </p>{/each}
-      <Pager older={data.older} newer={data.newer} locale={data.locale} />
-    </div>
+    {:else}<p>{words[15]}</p>{/each}
   </div>
+  <nav>
+    {#if data.newer}<a
+        rel="prev"
+        href={path + '?type=' + data.filter + '&newer=' + data.newer + '#updates'}>← {words[13]}</a
+      >{/if}
+    {#if data.older}<a
+        rel="next"
+        href={path + '?type=' + data.filter + '&older=' + data.older + '#updates'}>{words[14]} →</a
+      >{/if}
+  </nav>
 </div>
 
 <style>
-  .exchanges {
-    margin-top: 16px;
-  }
-  .exchanges a {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    gap: 4px 12px;
-    width: 100%;
-    font-size: 1rem;
-    text-decoration: none;
-    padding-top: 10px;
-    border-top: 1px solid var(--kh-border-divider);
-  }
-  .exchanges a :is(small, strong, span) {
-    grid-column: 1;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    min-width: 0;
-  }
-  .exchanges a span {
-    color: var(--kh-text-secondary);
-    font-weight: 500;
-  }
-  .exchanges a :global(svg) {
-    grid-column: 2;
-    grid-row: 1/4;
-    align-self: center;
-  }
-
-  .heading {
+  header,
+  nav {
     display: flex;
     align-items: center;
-    gap: clamp(16px, 3vw, 34px);
-    margin: 18px 0 24px;
+    gap: 12px;
+    flex-wrap: wrap;
   }
-  .heading img {
-    width: clamp(82px, 14vw, 148px);
+  header {
+    margin: 24px 0;
+    gap: 24px;
+  }
+  header img {
+    width: clamp(74px, 13vw, 132px);
     aspect-ratio: 1;
     object-fit: cover;
     border: 5px solid white;
     box-shadow: var(--kh-shadow-print);
     transform: rotate(-4deg);
-    border-radius: 8px;
+    border-radius: 10px;
   }
-  .heading h1,
-  .heading p {
-    margin: 0;
+  header div {
+    flex: 1;
+    min-width: 0;
+    overflow-wrap: anywhere;
   }
-  .heading p {
-    margin-top: 8px;
+  .timeline header h1 {
+    margin: 0 0 6px;
+  }
+  small,
+  .follow {
+    display: block;
     color: var(--kh-text-secondary);
+    font-size: 0.92rem;
   }
-  .action {
-    gap: 8px;
+  .follow {
+    margin-top: 12px;
   }
-
-  #updates :global(article:first-child) {
-    background: var(--kh-palette-postcard);
+  nav {
+    gap: 4px;
+  }
+  nav a,
+  .timeline button.plain {
+    padding: 9px 12px;
+    color: var(--kh-text-accent);
+    background: none;
+    width: auto;
+    font-size: 0.95rem;
+    min-height: 40px;
+  }
+  nav a[aria-current],
+  nav a:hover,
+  .timeline .plain:hover {
+    background: var(--kh-surface-private);
     border-radius: 24px;
-    box-shadow: none;
   }
-  .timeline > a:first-child {
-    margin-inline-end: 18px;
+  .composer {
+    margin: 14px 0 26px;
   }
-  .timeline {
-    max-width: 1180px;
+  form {
+    padding-block: 12px;
   }
-  .columns {
+  textarea {
+    display: block;
+    width: 100%;
+    margin-block: 10px;
+  }
+  .moment {
     display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    gap: 16px;
+    grid-template-columns: 7rem minmax(0, 1fr);
+    gap: 24px;
+    overflow-wrap: anywhere;
   }
-  aside {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 12px;
+  time {
+    font-size: 0.9rem;
+    font-weight: 700;
+    color: var(--kh-text-secondary);
+    padding-top: 6px;
+    text-align: right;
   }
-  section {
-    flex: 1 1 270px;
+  .line {
+    position: relative;
+    padding: 0 0 26px 32px;
+    border-left: 2px solid var(--kh-border-divider);
+    min-width: 0;
+  }
+  .moment:last-of-type .line {
+    border-color: transparent;
+  }
+  i {
+    position: absolute;
+    top: 0;
+    left: -18px;
+    border-radius: 50%;
+    width: 34px;
+    height: 34px;
     display: grid;
-    justify-items: start;
-    gap: 12px;
+    place-items: center;
+    background: var(--kh-surface-private);
+    color: var(--kh-palette-pine);
   }
-  h2 {
-    font:
-      400 1.55rem Georgia,
-      serif;
-    margin: 0;
+  .message i {
+    background: var(--kh-palette-cream);
+    color: var(--kh-text-accent);
   }
-  a[aria-current] {
-    color: inherit;
-    font-weight: bold;
+  .timeline h2 {
+    font-size: 1.45rem;
+    line-height: 34px;
+    margin: 0 0 12px;
   }
-  @media (min-width: 960px) {
-    .columns {
-      grid-template-columns: minmax(0, 1.75fr) minmax(0, 1fr);
-      gap: 24px;
-    }
-    aside {
-      grid-column: 2;
-      grid-row: 1;
-      align-self: start;
-      margin-top: 1rem;
-    }
-    #updates {
-      grid-row: 1;
-    }
+  .note p {
+    white-space: pre-wrap;
+    margin: 6px 0;
   }
-  @media (max-width: 959px) {
-    aside {
-      grid-row: 1;
+  .note + .note {
+    border-top: 1px solid var(--kh-border-divider);
+    margin-top: 14px;
+    padding-top: 14px;
+  }
+  .reply strong {
+    color: var(--kh-text-accent);
+  }
+  .note details,
+  .timeline .note button.plain {
+    font-size: 0.86rem;
+    display: inline-block;
+    padding: 6px;
+    vertical-align: top;
+  }
+  .note details[open] {
+    display: block;
+  }
+  @media (max-width: 600px) {
+    .moment {
+      grid-template-columns: 4.7rem minmax(0, 1fr);
+      gap: 18px;
     }
-    aside section.paper {
-      display: flex;
-      align-items: center;
-      flex-wrap: wrap;
-      padding: 0;
-      box-shadow: none;
-      background: none;
-      border: none;
+    time {
+      line-height: 1.45;
+      overflow-wrap: normal;
+      word-break: normal;
+      font-size: 0.8rem;
     }
-    aside h2 {
-      display: none;
+    .line {
+      padding-left: 17px;
+    }
+    .timeline .paper {
+      padding: 14px;
+    }
+    nav a {
+      font-size: 0.86rem;
+      padding: 8px;
     }
   }
 </style>

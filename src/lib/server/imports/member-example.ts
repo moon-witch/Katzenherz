@@ -150,7 +150,7 @@ export async function exampleMember(sql: Sql, media: ReturnType<typeof storage>,
       await question(
         null,
         'Wo finde ich meine jährliche Spendenbescheinigung?',
-        'Unter Account und Spendenbescheinigungen kannst du jedes abgeschlossene Jahr als PDF herunterladen.',
+        'Unter Spendenübersicht und Spendenbescheinigungen kannst du jedes abgeschlossene Jahr als PDF herunterladen.',
         5,
       )
       await question(null, 'Kann ich euch beim nächsten Flohmarkt helfen?', undefined, 3)

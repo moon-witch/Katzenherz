@@ -18,11 +18,16 @@ test('D3 D4 checkout, owner-only pending return and independent cancellation', a
   test.setTimeout(110000)
   await page.setViewportSize({ width: 390, height: 844 })
   await page.goto('/de/katzen/' + cat)
+  await page.locator('html[data-hydrated=true]').waitFor()
   await page.getByText('Patenschaft übernehmen').click()
+  await expect(page.locator('.steps [aria-current=step]')).toContainText('Monatsbeitrag')
+  await page.locator('#donation button').click()
+  await expect(page.locator('.steps [aria-current=step]')).toContainText('Zahlung')
   const email = crypto.randomUUID() + '@example.test'
   await login(page, email)
-  await expect(page).toHaveURL(new RegExp('/de/patenschaft/' + cat + '$'))
-  await expect(page.getByText('CHF 15 pro Monat')).toBeVisible()
+  await expect(page).toHaveURL(new RegExp('/de/patenschaft/' + cat + '[?].*monthly=15'))
+  await expect(page.locator('.steps [aria-current=step]')).toContainText('Zahlung')
+  await expect(page.getByRole('heading', { name: '15,00 CHF pro Monat' })).toBeVisible()
   await inspectLayout(page, 'checkout')
   for (const width of [1440, 320, 768, 1024, 390]) {
     await page.setViewportSize({ width, height: width === 1440 ? 960 : 844 })
@@ -78,7 +83,7 @@ test('D3 D4 checkout, owner-only pending return and independent cancellation', a
       const entries = page.locator('#updates article .text p:last-child')
       for (const path of [timeline, dashboard]) {
         await page.goto(path)
-        if (path === dashboard) await expect(page.locator('#updates p')).toHaveText(stories[0])
+        if (path === dashboard) await expect(page.locator('#updates')).toHaveCount(0)
         else await expect(entries).toHaveText(stories.slice(0, 5))
         await expect(page.getByText('Geheim')).toHaveCount(0)
         await expect(page.locator('[rel=prev]')).toHaveCount(0)
@@ -176,6 +181,7 @@ test('D3 D4 checkout, owner-only pending return and independent cancellation', a
       if ([390, 1440].includes(width))
         await page.screenshot({ path: info.outputPath('retry' + width + '.png') })
     }
+    const recoveryDocument = await page.evaluate(() => performance.timeOrigin)
     await page.locator('form button').click()
     await expect(page.getByRole('status')).toContainText('Bestätigung ausstehend')
     provider(id, 'timeout')
@@ -186,6 +192,7 @@ test('D3 D4 checkout, owner-only pending return and independent cancellation', a
     const queued = await queueReminder(sql, id)
     await page.getByText('← Spendenübersicht').click()
     await expect(page).toHaveURL(/zahlungen$/)
+    expect(await page.evaluate(() => performance.timeOrigin)).toBe(recoveryDocument)
     // WebKit can otherwise replay the recovery POST when refreshing billing.
     const refreshed = await page.reload()
     expect(refreshed?.request().method()).toBe('GET')
@@ -202,7 +209,7 @@ test('D3 D4 checkout, owner-only pending return and independent cancellation', a
   }
   await page.reload()
   await expect(page.getByText(/Gekündigt/)).toBeVisible()
-  await expect(page.getByText(/Vom Anbieter bestätigt/)).toBeVisible()
+  await expect(page.getByText(/Vom Anbieter bestätigt/)).toHaveCount(0)
   await test.step('S4 signed donation and period totals', async () => {
     const path = '/de/mein-bereich/zahlungen'
     await outsider.goto(path)
@@ -220,7 +227,7 @@ test('D3 D4 checkout, owner-only pending return and independent cancellation', a
     await page.locator('.impact').click()
     await expect(page).toHaveURL(origin + path + '?period=all')
     await page.getByText('Dieser Monat', { exact: true }).click()
-    await expect(page).toHaveURL(origin + path + '?month=1#verlauf')
+    await expect(page).toHaveURL(origin + path + '?month=1')
     await page.getByText('Gesamtzeitraum', { exact: true }).click()
     const rows = page.locator('.record')
     await expect(rows).toHaveCount(2)
@@ -388,10 +395,37 @@ async function giftJourney(buyer: Page, recipient: Page, method: string, info: T
   expect(timelineResponse?.status()).toBe(200)
   await expect(recipient).toHaveURL(new URL(timeline, payment).href)
   await expect(recipient.getByText('Luna aus Patras').first()).toBeVisible()
-  await recipient.getByText('Privat fragen').click()
+  await recipient.getByText('Neue Nachricht senden').click()
   await recipient.locator('textarea').fill('Wie geht es Luna?')
   await recipient.getByText('Privat senden →').click()
   await expect(recipient.getByText('Wie geht es Luna?')).toBeVisible()
+  await recipient.locator('.note .plain').first().click()
+  await recipient.locator('.note textarea').fill('Wie geht es Luna heute?')
+  const target = await recipient.locator('input[name=edit]').inputValue()
+  await recipient.getByRole('button', { name: 'Speichern', exact: true }).click()
+  await expect(recipient.locator('.note p').first()).toHaveText('Wie geht es Luna heute?')
+  await recipient.locator('.note summary').click()
+  await expect(recipient.locator('.note details p')).toHaveText('Wie geht es Luna?')
+  const change = {
+    form: { edit: target, original: 'Wie geht es Luna?', message: 'Konflikt' },
+    headers: { Origin: new URL(recipient.url()).origin, Accept: 'application/json' },
+  }
+  expect(await (await recipient.request.post(timeline, change)).json()).toMatchObject({
+    type: 'failure',
+    status: 409,
+  })
+  expect(
+    await (
+      await buyer.request.post(timeline, {
+        ...change,
+        form: { ...change.form, original: 'Wie geht es Luna heute?' },
+      })
+    ).json(),
+  ).toMatchObject({ type: 'failure', status: 409 })
+  await recipient.locator('#updates nav a').nth(2).click()
+  await expect(recipient.locator('.note')).toHaveCount(0)
+  await recipient.locator('#updates nav a').nth(1).click()
+  await expect(recipient.locator('.note')).toBeVisible()
   expect((await buyer.request.get(recipient.url())).status()).toBe(404)
   expect((await buyer.request.get(timeline)).status()).toBe(404)
   await buyer.reload()
@@ -455,7 +489,7 @@ async function mixed(
     expect((await page.request.get(base + '?cat=' + crypto.randomUUID())).status()).toBe(404)
     expect((await page.request.get(base + '?cat=' + cat + '&cat=' + animal)).status()).toBe(400)
     await page.goto(base + '?cat=' + animal)
-    await expect(page.locator('#updates a[href="' + timeline + '"]')).toBeVisible()
+    await expect(page.locator('#updates')).toHaveCount(0)
     await capture(page, 'dashboardMulti')
     await page.goto(base + '/patenschaften')
     await expect(page.locator('.animals a')).toHaveCount(2)
@@ -515,14 +549,14 @@ async function mixed(
     await page.reload()
     await expect(page.getByText('Abgelaufen', { exact: true })).toBeVisible()
     await expect(page.locator('.animals a[href="' + timeline + '"]')).toContainText(
-      'Bezahlte Zeiträume',
+      'Ehemaliger Pate vom',
     )
     await capture(page, 'overlap')
     await page.locator('.animals a[href="' + timeline + '"]').click()
     await expect(page.locator('#updates article')).toHaveCount(2)
     for (const text of ['Im Geschenk', 'Im Monatsabo'])
       await expect(page.getByText(text)).toBeVisible()
-    await expect(page.getByText('Privat fragen', { exact: true })).toHaveCount(0)
+    await expect(page.getByText('Neue Nachricht senden', { exact: true })).toHaveCount(0)
     for (const path of [direct, timeline + '?older=' + latest.id, base + '?older=' + latest.id])
       expect((await page.request.get(path)).status()).toBe(404)
     for (const path of [base, timeline])
@@ -531,10 +565,10 @@ async function mixed(
       )
     await page.goto(base + '/fragen/' + animal)
     await expect(page.locator('textarea')).not.toBeVisible()
-    await page.locator('a[href^="' + base + '/fragen/' + animal + '/"]').click()
-    await expect(page.getByText('Wie geht es Luna?')).toBeVisible()
+    await page.locator('a[href^="' + timeline + '?thread="]').click()
+    await expect(page.getByText('Wie geht es Luna heute?')).toBeVisible()
     await page.goto(base + '/katzen/' + cat)
-    await expect(page.getByText('Privat fragen', { exact: true })).toBeVisible()
+    await expect(page.getByText('Neue Nachricht senden', { exact: true })).toBeVisible()
   } finally {
     await sql.end()
   }
@@ -550,7 +584,8 @@ test('S4 closed campaign remains readable without checkout', async ({ page }) =>
     await page.locator('a[href="/el/aktionen/' + slug + '"]').click()
     await expect(page.getByText('Έκλεισε', { exact: true })).toBeVisible()
     await expect(page.locator('header nav .give')).toHaveAttribute('href', '/el/helfen#hilfe')
-    await expect(page.locator('#donation a[href="/el/spenden?donation=verein"]')).toBeVisible()
+    await expect(page.locator('#donation a[href="/el/spenden?donation=verein"]')).toHaveCount(0)
+    await expect(page.locator('.campaigns-back')).toHaveAttribute('href', '/el/helfen#aktionen')
     await expect(page.locator('form')).toHaveCount(0)
     expect(
       (

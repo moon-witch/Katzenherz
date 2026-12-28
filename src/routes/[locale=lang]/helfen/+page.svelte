@@ -102,7 +102,7 @@
 {/snippet}
 <Association section="helfen" locale={l} revision={data.pages.helfen}>
   {#snippet projects()}
-    <div id="aktionen">
+    <div id="aktionen" tabindex="-1">
       {#if open.length}
         <h2 class="campaign-heading">{association[l].campaigns}</h2>
         <div class="projects">

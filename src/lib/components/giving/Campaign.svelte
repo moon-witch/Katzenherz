@@ -7,7 +7,7 @@
   import { impact } from '$lib/impact'
   import type { Locale } from '$lib/i18n'
   import { messages } from '$lib/i18n'
-  import { giving, campaignMoney, when } from '$lib/giving'
+  import { giving, campaignMoney } from '$lib/giving'
   let {
     campaign,
     locale,
@@ -52,7 +52,7 @@
       alt={copy.alt ?? ''}
       lang={language}
     />{/if}
-  {#if item.demo}<small>{j.demo} · </small>{/if}
+  {#if item.demo}<small>{j.demo}</small>{/if}
   {#if !meterOnly && locale !== 'de' && !translated}<small>{messages[locale].fallback}</small>{/if}
   {#if detail}
     <h1 lang={language}>{copy.title}</h1>
@@ -81,28 +81,12 @@
     {day(campaign, locale)}</small
   >
   {#if detail}
-    {#if !preview}
-      {#if campaign.open}<a class="action" href="#donation">{j.give}</a>{:else}<p>
-          {g.closed}
-        </p>{/if}
-    {/if}
-    <details>
-      <summary>{j.calc}</summary><time datetime={campaign.closedAt ?? campaign.closes}
-        >{when(locale, campaign.closedAt ?? campaign.closes)} · Europe/Zurich</time
-      >
-      <p>
-        {t.paid}
+    {#if !campaign.open}<p>{g.closed}</p>{/if}
+    {#if campaign.refunds > 0}<small
+        >{t.paid}
         {campaignMoney(locale, campaign.settled, page.data)} · {t.refunds}
-        {campaignMoney(locale, campaign.refunds, page.data)}
-      </p>
-      <p>
-        {locale === 'en'
-          ? 'We count confirmed donations less refunds. When the campaign closes, new donations stop. Results and published reports stay here.'
-          : locale === 'el'
-            ? 'Μετράμε τις επιβεβαιωμένες δωρεές μείον τις επιστροφές. Μετά τη λήξη δεν δεχόμαστε νέες δωρεές για τη δράση. Τα αποτελέσματα και οι αναφορές παραμένουν εδώ.'
-            : 'Wir zählen bestätigte Spenden abzüglich Erstattungen. Nach Abschluss nehmen wir keine neuen Spenden für diese Aktion an. Ergebnisse und veröffentlichte Berichte bleiben hier verfügbar.'}
-      </p>
-    </details>
+        {campaignMoney(locale, campaign.refunds, page.data)}</small
+      >{/if}
   {:else if !summaryOnly && !meterOnly && campaign.open && !preview}<a
       class="action"
       href={href + '#donation'}
@@ -119,10 +103,6 @@
     height: 220px;
     object-fit: cover;
     border-radius: 12px;
-  }
-  summary {
-    padding: 14px 0;
-    cursor: pointer;
   }
   .numbers > * {
     white-space: nowrap;

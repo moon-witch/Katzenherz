@@ -6,7 +6,7 @@ import { memberRecord } from '../supporters/direct'
 import { accountAnimals } from '../supporters/coverage'
 import { publishedSelection } from '../kai/routine'
 import { results } from '../content/campaigns'
-import type { Story } from '../../editorial/story'
+
 import { error, fail, redirect, type RequestEvent } from '@sveltejs/kit'
 import { z } from 'zod'
 import { contributions, cursor, period } from '../supporters/impact'
@@ -74,13 +74,6 @@ export async function offers({
     campaign: campaign ?? null,
     unavailable: campaigns === null,
     campaigns: open,
-    reports: campaign
-      ? Array.from(
-          await locals.db.$client<
-            Story[]
-          >`select * from published_stories where campaign=${campaign.id} order by published desc,entry`,
-        )
-      : [],
     key: crypto.randomUUID(),
   }
 }

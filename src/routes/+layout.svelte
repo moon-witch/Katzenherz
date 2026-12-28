@@ -11,7 +11,7 @@
   import { association, languages } from '$lib/association'
   import { lockCapture } from '$lib/offline/drafts'
   import { guard } from '$lib/account/session'
-  import { sectionClick, sectionNavigation } from '$lib/motion/scroll'
+  import { scrollToTop, goToHelp, sectionClick, sectionNavigation } from '$lib/motion/scroll'
   import { sponsorJourney } from '$lib/motion/sponsorJourney'
   import { afterNavigate, beforeNavigate, onNavigate } from '$app/navigation'
   import { page } from '$app/state'
@@ -106,7 +106,13 @@
             : 'Ungespeicherte Eingaben verwerfen?',
       )
   }
+  let showTop = $state(false)
+  function measureTop() {
+    showTop = window.scrollY > window.innerHeight * 1.5
+  }
+  $effect(measureTop)
   function position() {
+    measureTop()
     if (!picker?.matches(':popover-open')) return
     const box = anchor.getBoundingClientRect()
     const bottom = innerWidth <= 1150 ? 90 : 12
@@ -209,7 +215,7 @@
 <a class="skip" href="#main">{t.skip}</a>
 {#if corner}<ReviewCorner locale={data.locale} {base} />{/if}
 <header bind:this={mast} class={{ moving, office, corner }}>
-  <a class="brand" aria-current={!primary ? 'page' : undefined} href={base || '/'}
+  <a class="brand" aria-current={!area ? 'page' : undefined} href={base || '/'}
     ><img width="185" src="/logo.png" alt="KatzenHerz" /></a
   >
   {#if office}
@@ -219,6 +225,9 @@
     <a href={base || '/'}>Zur Website</a>
   {:else}
     <nav aria-label="KatzenHerz" data-tabs="site" {@attach tabStrip}>
+      <a class="wide home" aria-current={!area ? 'page' : undefined} href={base || '/'}
+        >{copy.home}</a
+      >
       <a class="cats" aria-current={area === 'katzen' ? 'page' : undefined} href={base + '/katzen'}
         ><Icon name="paw" />{t.cats}</a
       >
@@ -244,7 +253,7 @@
         >{t.saved}</a
       >
       {@render accountLink('wide')}
-      <a class="give" href={base + '/helfen#hilfe'}
+      <a class="give" onclick={goToHelp} href={base + '/helfen#hilfe'}
         ><svg viewBox="0 0 24 24" aria-hidden="true"
           ><path d="M3 8h18v5H3zM5 13v8h14v-8M12 21V8C1 8 7-3 12 8c5-11 11 0 0 0" /></svg
         >{giving[data.locale].donate}</a
@@ -257,7 +266,7 @@
   <div id="menu" popover="auto" bind:this={menu}>
     <div class="menu-title">{copy.menu}<Icon name="paw" size={25} /></div>
     <div class="destinations">
-      <a aria-current={!primary ? 'page' : undefined} href={base || '/'}
+      <a aria-current={!area ? 'page' : undefined} href={base || '/'}
         ><Icon name="home" />{copy.home}</a
       >
       {#each ['aktuelles', 'helfen', 'verein', 'kontakt'] as const as key (key)}
@@ -299,6 +308,17 @@
           : 'Vorschau · Verfügbarkeit und Zahlungen nur zum Test'}
     </div>{/if}
 </header>
+<button
+  type="button"
+  class={['to-top', { visible: showTop }]}
+  disabled={!showTop}
+  aria-label={data.locale === 'en'
+    ? 'Back to top'
+    : data.locale === 'el'
+      ? 'Στην κορυφή'
+      : 'Nach oben'}
+  onclick={scrollToTop}><Icon name="up" size={22} /></button
+>
 <main {@attach smoothImages} id="main" class={{ opening: !area }}>{@render children()}</main>
 {#if !office}
   <SiteFooter locale={data.locale} donate={appealFooter ? base + '/spenden' : undefined}>
@@ -726,6 +746,16 @@
   @media (min-width: 1151px) {
     header nav {
       gap: clamp(10px, 1.6vw, 26px);
+    }
+  }
+  @media (min-width: 1151px) and (max-width: 1280px) {
+    header nav {
+      gap: 12px;
+      font-size: 0.94rem;
+    }
+    .give {
+      padding-inline: 16px;
+      white-space: nowrap;
     }
   }
   @media (max-width: 760px) {

@@ -128,7 +128,9 @@
               <small>{plan.state === 'active' ? t.next : t.until}</small>
               {date(plan.state === 'active' ? plan.due : plan.paidEnd)}
             {/if}
-            {#if plan.confirmed}<small>{c.confirmed} · {date(plan.confirmed)}</small>{/if}
+            {#if plan.state === 'active' && plan.confirmed}<small
+                >{c.confirmed} · {date(plan.confirmed)}</small
+              >{/if}
           </div>
           {#if plan.state === 'active'}
             <div class="controls">
@@ -143,9 +145,9 @@
                     question={(plan.name ?? messages[l].colony) +
                       ' · ' +
                       plan.location +
-                      ' — ' +
+                      '\n\n' +
                       c.effect +
-                      ' ' +
+                      '\n\n' +
                       t.until +
                       ' · ' +
                       when(l, plan.paidEnd)}
@@ -180,13 +182,13 @@
   >
     <summary>{t.history}</summary>
     <div>
-      <div class="filters">
+      <div class="filters" data-sveltekit-noscroll>
         <a
-          href={base + '/zahlungen?month=1#verlauf'}
+          href={base + '/zahlungen?month=1'}
           aria-current={!custom && data.range ? 'true' : undefined}>{i.month}</a
         >
-        <a href="?period=all#verlauf" aria-current={!data.range ? 'true' : undefined}>{i.all}</a>
-        <form method="GET" action={base + '/zahlungen#verlauf'}>
+        <a href="?period=all" aria-current={!data.range ? 'true' : undefined}>{i.all}</a>
+        <form method="GET" action={base + '/zahlungen'} data-sveltekit-noscroll>
           <label
             >{i.from}<input
               type="date"

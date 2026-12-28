@@ -411,7 +411,16 @@
     font-weight: 750;
     font-size: 0.88rem;
   }
+  :global(html[data-header-hidden]) #stories,
+  #stories:focus-within {
+    position: sticky;
+  }
   #stories {
+    position: relative;
+    top: var(--site-inset);
+    transition: top var(--bar-duration) ease-out;
+    background: var(--kh-palette-paper);
+    z-index: 5;
     display: flex;
     align-items: center;
     flex-wrap: wrap;

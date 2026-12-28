@@ -12,7 +12,7 @@
   import { journey, appeal } from '$lib/journey'
   import SponsorPortrait from './SponsorPortrait.svelte'
   import Postcard from '$lib/Postcard.svelte'
-  import Story from '$lib/components/public/Story.svelte'
+  import { goToHelp } from '$lib/motion/scroll'
   import Campaign from './Campaign.svelte'
   import { impact } from '$lib/impact'
   import type { offers } from '$lib/server/payments/giving'
@@ -118,7 +118,22 @@
 {:else if cat}<a class="back" href={base + '/katzen/' + cat.id}
     >← {cat.name ?? messages[data.locale].colony}</a
   >{/if}
-<div class={{ purchase: true, fundraiser: !!campaign, monthly: !!cat, guest: !cat && !campaign }}>
+{#if campaign}<a class="back campaigns-back" href={base + '/helfen#aktionen'} onclick={goToHelp}
+    >← {data.locale === 'en'
+      ? 'All campaigns'
+      : data.locale === 'el'
+        ? 'Όλες οι δράσεις'
+        : 'Alle Aktionen'}</a
+  >{/if}
+<div
+  class={{
+    purchase: true,
+    fundraiser: !!campaign,
+    ended: campaign && !campaign.open,
+    monthly: !!cat,
+    guest: !cat && !campaign,
+  }}
+>
   <section class={{ journey: cat && (data.selection || data.payment) }}>
     {#if cat}
       {#if data.selection || data.payment}<SponsorPortrait
@@ -145,7 +160,7 @@
         <p>{gallery[data.locale].impact}</p>
       </div>
     {:else if campaign}
-      <div class={{ split: !!appeal(campaign, data.locale).src }}>
+      <div class="campaign-intro">
         <Campaign {campaign} locale={data.locale} detail />
       </div>
     {:else}
@@ -156,11 +171,6 @@
       <p>{t.intro}</p>
       {#if data.unavailable}<p role="status">{j.failed}</p>{/if}
     {/if}
-    {#if campaign}<p>
-        <a href={base + '/helfen#aktionen'}
-          >{impact[data.locale].campaigns} &amp; {impact[data.locale].results}</a
-        >
-      </p>{/if}
   </section>
   <div id="donation" role="region" tabindex="-1" aria-label={label}>
     {#if cat}<h1>{t.title}</h1>{/if}
@@ -217,7 +227,13 @@
       >
         {#if !cat && !campaign}<input type="hidden" name="beneficiary" value={choice} />{/if}
         {#if needsAccountChoice}<a href={account}>{flow.proceed} →</a>{/if}
-        {#if campaign}<strong lang={appeal(campaign, data.locale).lang}>{label}</strong>{/if}
+        {#if campaign}<h2>
+            {data.locale === 'en'
+              ? 'Your donation'
+              : data.locale === 'el'
+                ? 'Η δωρεά σου'
+                : 'Deine Spende'}
+          </h2>{/if}
         {#if target}<input type="hidden" name="campaign" value={target.id} />{/if}
         {#if !cat && data.member}<p>{impact[data.locale].saved}</p>{/if}
         {#if target?.revision}<input type="hidden" name="revision" value={target.revision} />{/if}
@@ -280,17 +296,6 @@
               : t.submit} →</button
           >{/if}
       </form>{/if}
-    {#if campaign}
-      <a href={base + '/spenden?donation=verein'}>{j.general}</a>
-      {#if !campaign.open}{#each data.campaigns as c (c.id)}<p>
-            <a href={appeal(c, data.locale, base).href}>{appeal(c, data.locale).title}</a>
-          </p>{/each}{/if}
-      {#each data.reports.slice(0) as item (item.entry)}<Story
-          {item}
-          locale={data.locale}
-          card
-        />{/each}
-    {/if}
   </div>
 </div>
 
@@ -330,24 +335,90 @@
     max-width: var(--kh-layout-checkout);
     margin: 0 auto;
   }
+  .purchase.fundraiser,
+  .back.campaigns-back {
+    max-width: 1120px;
+    margin-inline: auto;
+  }
+  .campaigns-back {
+    font-weight: 750;
+    color: var(--kh-text-accent);
+  }
   .purchase.fundraiser {
-    display: block;
-    max-width: none;
-  }
-  .fundraiser section {
-    text-align: left;
-    padding: 5% 6%;
-  }
-  .fundraiser .split {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    display: grid;
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+    gap: clamp(22px, 4vw, 60px);
+    padding: clamp(22px, 4vw, 56px);
+    background: var(--kh-palette-cream);
+    border-radius: 30px;
+    overflow-wrap: anywhere;
     align-items: center;
   }
-  .fundraiser #donation {
-    max-width: 680px;
-    margin: 1.5rem auto;
+  .fundraiser section {
+    padding: 0;
+    text-align: left;
+    background: none;
+    margin: 0;
+    min-width: 0;
   }
-  .fundraiser #donation > a {
-    color: var(--kh-palette-rose);
+  .campaign-intro :global(figure.poster) {
+    width: min(82%, 340px);
+    margin: 0 auto 26px;
+    transform: rotate(-3deg);
+  }
+  .campaign-intro :global(figure.poster img) {
+    aspect-ratio: 1.75;
+    object-fit: cover;
+  }
+  .campaign-intro :global(h1) {
+    font-size: clamp(32px, 3.8vw, 52px);
+    margin: 0 0 16px;
+  }
+  .campaign-intro :global(.numbers > *) {
+    white-space: normal;
+  }
+  @media (min-width: 761px) and (max-width: 850px) {
+    .back.campaigns-back {
+      max-width: 660px;
+    }
+  }
+  .purchase.ended {
+    grid-template-columns: 1fr;
+    max-width: 860px;
+  }
+  .ended #donation {
+    display: none;
+  }
+  .fundraiser #donation form {
+    display: grid;
+    gap: 14px;
+    padding: clamp(16px, 2.1vw, 30px);
+    margin: 0;
+  }
+  .fundraiser #donation :is(h2, p, fieldset) {
+    margin: 0;
+  }
+  .fundraiser #donation h2 {
+    font-size: clamp(26px, 2.7vw, 34px);
+  }
+  .fundraiser #donation p {
+    font-size: 0.92rem;
+    line-height: 1.45;
+  }
+  .fundraiser #donation .choice {
+    margin: 4px 0;
+  }
+  @media (max-width: 850px) {
+    .purchase.fundraiser {
+      grid-template-columns: 1fr;
+      max-width: 660px;
+      margin-inline: auto;
+      padding: 18px;
+      gap: 12px;
+    }
+    .campaign-intro :global(figure.poster) {
+      max-width: 280px;
+    }
   }
   section {
     padding: 2rem;

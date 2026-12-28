@@ -779,7 +779,10 @@ test('workspace', async ({ page, browserName }) => {
   await panel.getByText('Update für Paten freigeben').click()
   await expect(panel.getByText('Veröffentlicht', { exact: true })).toBeVisible()
   await reader.reload()
+  await expect(reader.getByText(story)).toHaveCount(0)
+  await reader.goto('/de/mein-bereich/patenschaften')
   await expect(reader.getByText(story)).toBeVisible()
+  await reader.goto('/de/mein-bereich')
   await panel.getByRole('button', { name: 'Chats', exact: true }).click()
   await panel.getByRole('button', { name: /^Abgeschlossen/ }).click()
   const finishedRows = panel.getByRole('list', { name: 'Abgeschlossene Chats' }).locator('.line')
@@ -811,12 +814,13 @@ test('workspace', async ({ page, browserName }) => {
     greekAccount: '/el/mein-bereich/konto',
     greekPlans: '/el/mein-bereich/patenschaften',
   })
+  await reader.goto('/de/mein-bereich/patenschaften')
   await capture('returning', reader)
   await reader.locator('a[href="/de/mein-bereich/katzen/' + animal + '"]').click()
   await reader.waitForURL('**/mein-bereich/katzen/*')
   await expect(reader).toHaveTitle(/Neuigkeiten · Luna · Patras/)
   await capture('timeline', reader)
-  await reader.getByText('Privat fragen', { exact: true }).click()
+  await reader.getByText('Neue Nachricht senden', { exact: true }).click()
   await reader.locator('textarea').fill('Wie geht es Luna heute?')
   await reader.getByText('Privat senden →').click()
   await expect(reader.getByText('Wie geht es Luna heute?')).toBeVisible()
@@ -828,7 +832,9 @@ test('workspace', async ({ page, browserName }) => {
   await panel.getByLabel('Aufgabe', { exact: true }).fill('Beantworte die nächste Frage')
   await panel.getByLabel('Senden').click()
   await panel.locator('.thread blockquote').waitFor()
-  const thread = '/de/admin/posteingang/' + new URL(reader.url()).pathname.split('/').pop()
+  const thread =
+    '/de/admin/posteingang/' +
+    (await reader.locator('.follow').first().getAttribute('href'))!.split('/').pop()
   if ((await panel.locator('.taskcard').getAttribute('data-path')) !== thread)
     await page.goto(thread + '?assistant=1')
   await expect(panel.locator('blockquote')).toContainText('Wie geht es Luna heute?')

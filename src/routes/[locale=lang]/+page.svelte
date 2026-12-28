@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { goToHelp } from '$lib/motion/scroll'
   import { priceText } from '$lib/giving'
   import '$lib/motion/hover.css'
   import { pressFeedback } from '$lib/motion/press'
@@ -144,10 +145,10 @@
             >{#if a.src}<img src={a.src} alt="" />{/if}<span lang={a.lang}>{a.title}</span>{a.demo
               ? ' · ' + j.demo
               : ''}{a.lang !== l ? ' · ' + t.fallback : ''}</a
-          >{/each}<a href={base + '/helfen#aktionen'}>{j.more} ({data.count})</a>
+          >{/each}<a onclick={goToHelp} href={base + '/helfen#aktionen'}>{j.more} ({data.count})</a>
       </div>{/if}
   {:else if data.unavailable}<p role="status">{j.failed}</p>{/if}
-  {#if data.results}<a class="results" href={base + '/helfen#ergebnisse'}
+  {#if data.results}<a class="results" onclick={goToHelp} href={base + '/helfen#aktionen'}
       >{j.projects} · {impact[l].results}</a
     >{/if}
   <section class="people">

@@ -510,9 +510,10 @@ dialog.decision {
   background: #17382e1c;
 }
 .decision p {
+  white-space: pre-line;
   margin: 0 0 16px;
-  font-weight: 800;
-  line-height: 1.45;
+  font-weight: 550;
+  line-height: 1.55;
   overflow-wrap: anywhere;
 }
 .decision div {

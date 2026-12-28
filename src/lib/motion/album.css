@@ -40,18 +40,18 @@
       color 0.2s,
       box-shadow 0.2s;
   }
-  .album .albumCard {
+  :is(.album .albumCard, .saved-cards article) {
     transition:
       transform 0.28s ease,
       box-shadow 0.28s ease;
   }
-  .album .albumCard .picture > img {
+  :is(.album .albumCard, .saved-cards article) .picture > img {
     transition: transform 0.45s ease;
   }
-  .album .albumCard .heart button.justSaved svg {
+  :is(.album .albumCard, .saved-cards article) .heart button.justSaved svg {
     animation: album-heart 0.42s ease;
   }
-  .album .albumCard .heart button.justSaved::after {
+  :is(.album .albumCard, .saved-cards article) .heart button.justSaved::after {
     content: '✦ ˚ ✧';
     position: absolute;
     top: -2px;
@@ -63,11 +63,11 @@
     scale: 0.95;
   }
   @media (hover: hover) {
-    .album .albumCard:hover {
+    :is(.album .albumCard, .saved-cards article):hover {
       transform: translateY(-4px);
       box-shadow: 0 10px 26px #543a251a;
     }
-    .album .albumCard:hover .picture > img {
+    :is(.album .albumCard, .saved-cards article):hover .picture > img {
       transform: scale(1.026);
     }
   }

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { disclosure } from '$lib/motion/disclosure'
   import SearchHead from '$lib/SearchHead.svelte'
 
   import { onMount } from 'svelte'
@@ -31,7 +32,7 @@
     {#if standalone}<p role="status">{t.ready}</p>
     {:else}
       {#each ['iPhone', 'Android'] as phone (phone)}
-        <details>
+        <details {@attach disclosure}>
           <summary>{phone}</summary>
           <ol>
             {#each phone === 'iPhone' ? t.ios : t.android as step (step)}<li>{step}</li>{/each}
@@ -40,7 +41,6 @@
       {/each}
     {/if}
     <p>{t.launch}</p>
-    <a class="action" href={data.prefix || '/'}>{t.home}</a>
   </section>
 </div>
 
@@ -86,10 +86,7 @@
   li + li {
     margin-top: 10px;
   }
-  .action {
-    width: auto;
-    padding-inline: 24px;
-  }
+
   @media (min-width: 761px) {
     p {
       font-size: 1.16rem;

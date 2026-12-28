@@ -7,10 +7,10 @@
   import Icon from '$lib/Icon.svelte'
   import { messages } from '$lib/i18n'
   import { questions } from '$lib/account/questions'
-  import { giving, when } from '$lib/giving'
+  import { when } from '$lib/giving'
   let { data } = $props()
   let dialog: HTMLDialogElement
-  let animal = $state('')
+  import ThreadList from '$lib/components/account/ThreadList.svelte'
   let busy = $state(false),
     problem = $state(false),
     token = $state(''),
@@ -20,8 +20,7 @@
   let title = $derived(
     data.locale === 'en' ? 'New message' : data.locale === 'el' ? 'Νέο μήνυμα' : 'Neue Nachricht',
   )
-  function open(id = '') {
-    animal = id
+  function open() {
     token = ''
     body = ''
     problem = false
@@ -30,8 +29,7 @@
   }
   $effect(() => {
     const target = page.url.searchParams.get('compose')
-    if (target === 'team' || data.cats.some((cat) => cat.id === target))
-      open(target === 'team' ? '' : target!)
+    if (target === 'team') open()
   })
   async function send(e: SubmitEvent) {
     e.preventDefault()
@@ -40,7 +38,7 @@
     problem = false
     try {
       const payload = new FormData(e.currentTarget as HTMLFormElement)
-      const res = await fetch(animal ? base + '/fragen/' + animal : data.prefix + '/kontakt', {
+      const res = await fetch(data.prefix + '/kontakt', {
         method: 'POST',
         body: payload,
         headers: { accept: 'application/json', 'x-sveltekit-action': 'true' },
@@ -71,29 +69,46 @@
 <p class="member-lead">{inbox[data.locale].intro}</p>
 <div class="member-columns">
   <div>
-    <section class="paper">
-      <h2>{t.list}</h2>
-      <p><Icon name="lock" size={17} />{t.privacy}</p>
-      <div class="threads">
-        {#each data.items as item (item.id)}
-          <a
-            class={['member-link', { unread: item.unread }]}
-            href={base + '/fragen/' + (item.animal ?? 'kontakt') + '/' + item.id}
-          >
-            <Icon name="chat" /><span
-              >{item.topic
-                ? inbox[data.locale].contact + ' · ' + association[data.locale].form[item.topic]
-                : (item.name ?? messages[data.locale].colony) + ' · ' + item.location}<small
-                >{item.closed ? t.closed : item.answered ? t.answered : t.open} · {when(
-                  data.locale,
-                  item.updated,
-                )}</small
-              ></span
-            ><Icon name="arrow" />
-          </a>
-        {:else}<p>{t.empty}</p>{/each}
-      </div>
-    </section>
+    {#each [false, true] as sponsored (sponsored)}
+      <section class="paper">
+        <h2>
+          {sponsored
+            ? data.locale === 'en'
+              ? 'Sponsorships'
+              : data.locale === 'el'
+                ? 'Αναδοχές'
+                : 'Patenschaften'
+            : data.locale === 'en'
+              ? 'General questions'
+              : data.locale === 'el'
+                ? 'Γενικές ερωτήσεις'
+                : 'Allgemeine Fragen'}
+        </h2>
+        <ThreadList>
+          {#each data.items.filter((item) => !!item.animal === sponsored) as item (item.id)}
+            <a
+              class={['member-link', { unread: item.unread }]}
+              href={item.animal
+                ? base + '/katzen/' + item.animal + '?thread=' + item.id + '#thread-' + item.id
+                : base + '/fragen/kontakt/' + item.id}
+            >
+              <Icon name="chat" /><span
+                >{item.topic
+                  ? association[data.locale].form[item.topic]
+                  : (item.name ?? messages[data.locale].colony) + ' · ' + item.location}
+                <small
+                  >{item.closed ? t.closed : item.answered ? t.answered : t.open} · {when(
+                    data.locale,
+                    item.updated,
+                  )}</small
+                ></span
+              ><Icon name="arrow" /></a
+            >
+          {:else}<p>{t.empty}</p>{/each}
+        </ThreadList>
+      </section>
+    {/each}
+    <p><Icon name="lock" size={17} />{t.privacy}</p>
   </div>
   <aside>
     <div class="paper sage">
@@ -102,16 +117,13 @@
         ><Icon name="mail" />{inbox[data.locale].write}<Icon name="arrow" /></button
       >
       {#each data.cats as cat (cat.id)}
-        <button class="member-link" onclick={() => open(cat.id)}
+        <a class="member-link" href={base + '/katzen/' + cat.id + '?compose=1#updates'}
           ><Icon name="paw" />{cat.name ?? messages[data.locale].colony} · {cat.location}<Icon
             name="arrow"
-          /></button
+          /></a
         >
       {/each}
     </div>
-    <a class="member-link" href={base + '/benachrichtigungen'}
-      ><Icon name="settings" />{giving[data.locale].preferences}<Icon name="arrow" /></a
-    >
   </aside>
 </div>
 
@@ -136,73 +148,46 @@
         onclick={() => dialog.close()}>×</button
       >
     </div>
-    {#if animal}<strong
-        >{t.title}
-        {data.cats.find((c) => c.id === animal)?.name ?? messages[data.locale].colony}</strong
-      >
-      <input type="hidden" name="key" value={data.key} />
-    {:else}
-      <input type="hidden" name="email" value={data.person.email} />
-      <input
+    <input type="hidden" name="email" value={data.person.email} />
+    <input type="hidden" name="name" value={data.person.name || data.person.email.split('@')[0]} />
+    <input type="hidden" name="step" value={token ? 'send' : 'preview'} />
+    <input type="hidden" name="token" value={token} />
+    {#if token}<strong>{labels[Number(topic)]}</strong><input
         type="hidden"
-        name="name"
-        value={data.person.name || data.person.email.split('@')[0]}
+        name="topic"
+        value={topic}
       />
-      <input type="hidden" name="step" value={token ? 'send' : 'preview'} />
-      <input type="hidden" name="token" value={token} />
-      {#if token}<strong>{labels[Number(topic)]}</strong><input
-          type="hidden"
-          name="topic"
-          value={topic}
-        />
-      {:else}<label
-          >{labels[2]}<select name="topic" bind:value={topic}
-            >{#each ['3', '4', '5'] as option (option)}<option value={option}
-                >{labels[Number(option)]}</option
-              >{/each}</select
-          ></label
-        >{/if}
-    {/if}
+    {:else}<label
+        >{labels[2]}<select name="topic" bind:value={topic}
+          >{#each ['3', '4', '5'] as option (option)}<option value={option}
+              >{labels[Number(option)]}</option
+            >{/each}</select
+        ></label
+      >{/if}
     <label
-      >{animal ? t.label : labels[6]}<textarea
+      >{labels[6]}<textarea
         name="message"
         rows="6"
         required
-        maxlength={animal ? 4000 : 2000}
+        maxlength="2000"
         readonly={!!token}
         bind:value={body}
       ></textarea></label
     >
-    {#if !animal}<small>{labels[7]}</small>{/if}
+    <small>{labels[7]}</small>
     {#if problem}<p role="alert">{labels[13]}</p>{/if}
     <div class="workflow-actions">
       {#if token}<button type="button" disabled={busy} onclick={() => (token = '')}
           >{labels[9]}</button
         >{/if}
-      <button disabled={busy || !body.trim()}>{animal ? t.send : labels[token ? 10 : 8]} →</button>
+      <button disabled={busy || !body.trim()}>{labels[token ? 10 : 8]} →</button>
     </div>
   </form>
 </dialog>
 
 <style>
-  .threads {
-    overscroll-behavior: contain;
-    max-height: 22.5rem;
-    overflow: auto;
-  }
-  .threads a {
-    box-sizing: border-box;
-    height: 4.5rem;
-  }
-  .threads span {
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    min-width: 0;
-  }
-  .threads .unread {
-    background: var(--kh-surface-private);
-    font-weight: 800;
+  section + section {
+    margin-top: 18px;
   }
   button.member-link {
     background: none;

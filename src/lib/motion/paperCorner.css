@@ -1,3 +1,25 @@
+@keyframes corner-arrival {
+  from {
+    transform: translate(-104%, -104%) rotate(-12deg);
+  }
+  65% {
+    transform: translate(2%, 2%) rotate(2deg);
+  }
+  84% {
+    transform: translate(-3%, -3%) rotate(-1deg);
+  }
+  to {
+    transform: none;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-hydrated]) .year-note {
+    transform: translate(-105%, -105%);
+  }
+  html[data-hydrated] .year-note:not(:focus-visible) {
+    animation: corner-arrival 0.82s 0.38s cubic-bezier(0.22, 0.7, 0.34, 1) backwards;
+  }
+}
 @keyframes paper-curl {
   0%,
   82%,

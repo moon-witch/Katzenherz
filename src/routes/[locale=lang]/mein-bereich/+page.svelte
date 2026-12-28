@@ -1,9 +1,10 @@
 <script lang="ts">
+  import { goToHelp } from '$lib/motion/scroll'
   import { messages } from '$lib/i18n'
-  import { localStory } from '$lib/editorial/story'
+
   import { money, campaignMoney } from '$lib/giving'
   import { impact } from '$lib/impact'
-  import { copyFor } from '$lib/account/updates'
+
   import Direct from '$lib/components/account/Direct.svelte'
   import Icon from '$lib/Icon.svelte'
   let { data, form } = $props()
@@ -53,7 +54,64 @@
             'Spenden und Laufzeiten',
           ],
   )
-  const copy = $derived(data.post ? copyFor(data.post.content, l) : null)
+  const words = $derived(
+    l === 'en'
+      ? [
+          'or',
+          'bowls of food',
+          'flea treatments',
+          'vet visits',
+          'operations',
+          'Your share',
+          'Featured campaign',
+          'Donate',
+          'All campaigns & results',
+          'Raised',
+          'Goal',
+          'Closed',
+        ]
+      : l === 'el'
+        ? [
+            'ή',
+            'μπολ τροφής',
+            'αντιπαρασιτικές θεραπείες',
+            'επισκέψεις στον κτηνίατρο',
+            'επεμβάσεις',
+            'Η συμβολή σου',
+            'Τρέχουσα δράση',
+            'Δωρεά',
+            'Όλες οι δράσεις & αποτελέσματα',
+            'Σύνολο',
+            'Στόχος',
+            'Έληξε',
+          ]
+        : [
+            'oder',
+            'Näpfe Futter',
+            'Flohbehandlungen',
+            'Tierarztbesuche',
+            'Operationen',
+            'Dein Beitrag',
+            'Aktuelle Aktion',
+            'Jetzt spenden',
+            'Alle Aktionen & Ergebnisse',
+            'Gesammelt',
+            'Ziel',
+            'Abgeschlossen',
+          ],
+  )
+  const units = $derived(
+    l === 'en'
+      ? ['bowl of food', 'flea treatment', 'vet visit', 'operation']
+      : l === 'el'
+        ? ['μπολ τροφής', 'αντιπαρασιτική θεραπεία', 'επίσκεψη στον κτηνίατρο', 'επέμβαση']
+        : ['Napf Futter', 'Flohbehandlung', 'Tierarztbesuch', 'Operation'],
+  )
+  const estimates = $derived(
+    examples
+      .map((cost, i) => ({ cost, i, count: Math.floor(data.total / cost) }))
+      .filter((e) => !data.total || e.count > 0),
+  )
 </script>
 
 <div class="welcome">
@@ -82,7 +140,7 @@
           ? 'Thank you for helping us fill bowls and care for sick cats.'
           : l === 'el'
             ? 'Ευχαριστούμε που μας βοηθάς να γεμίζουμε τα μπολ και να φροντίζουμε τις άρρωστες γάτες.'
-            : 'Danke, dass du an unserer Seite bist. Mit deiner Hilfe füllen wir die Näpfe und bringen kranke Katzen zum Tierarzt.'}
+            : 'Danke, dass du an unserer Seite bist. Mit deiner Hilfe füllen wir die Näpfe und bringen kranke Katzen zum Tierarzt. Gemeinsam bewirken wir Großes!'}
       </p>
     {:else}
       <h2>
@@ -103,18 +161,18 @@
         >{l === 'en' ? 'How to help' : l === 'el' ? 'Πώς να βοηθήσεις' : 'So kannst du helfen'} →</a
       >
     {/if}
-    <small>{impact[l].together}</small>
+
     <a class="impact" href={base + '/zahlungen?period=all'}>{labels[9]} →</a>
   </section>
   <section class="paper">
     <h2>{labels[2]}</h2>
-    {#each examples as cost, i (cost)}
+    {#each estimates as e, j (e.cost)}
+      {#if j && data.total}<div class="or">{words[0]}</div>{/if}
       <div class="equivalent">
-        <Icon name={i === 0 ? 'bowl' : i === 1 ? 'paw' : i === 2 ? 'care' : 'heart'} /><span
-          >{labels[i + 3]}<small> ~ {money(l, cost)}</small></span
-        >{#if data.total > 0}<b
-            >{new Intl.NumberFormat(l, { maximumFractionDigits: 2 }).format(data.total / cost)} ×</b
-          >{/if}
+        <Icon name={(['bowl', 'paw', 'care', 'heart'] as const)[e.i]} />
+        {#if data.total}<b>{new Intl.NumberFormat(l).format(e.count)}</b>
+          {e.count === 1 ? units[e.i] : words[e.i + 1]}
+        {:else}{labels[e.i + 3]} <small>~ {money(l, e.cost)}</small>{/if}
       </div>
     {/each}
     <small
@@ -128,52 +186,36 @@
     >
   </section>
 </div>
-{#if data.post && copy}
-  <section class="paper sage news" id="updates">
-    <h2>{labels[8]} <em>{data.post.name ?? m.colony}</em></h2>
-    <p lang={copy.language}>{copy.story.slice(0, 200)}{copy.story.length > 200 ? '…' : ''}</p>
-    <a href={base + '/katzen/' + data.post.animal}>Timeline →</a>
-  </section>
-{/if}
-<div class="community">
-  {#if data.campaigns.length}
-    <section class="paper">
-      <h2>{impact[l].campaigns} &amp; {impact[l].results}</h2>
-      <small
-        >{l === 'en'
-          ? 'All supporters · entire campaign'
-          : l === 'el'
-            ? 'Όλοι οι υποστηρικτές · όλη η διάρκεια'
-            : 'Alle Unterstützenden · gesamte Laufzeit'}</small
-      >
-      {#each data.campaigns as campaign (campaign.id)}
-        <a class="member-link" href={data.prefix + '/aktionen/' + campaign.slug}>
-          <span
-            >{(l !== 'de' && campaign.translations?.[l]?.title) || campaign.title}
-            <small
-              >{campaignMoney(l, campaign.total, data)} / {campaignMoney(
-                l,
-                campaign.target,
-                data,
-              )}</small
-            ></span
-          ><Icon name="arrow" />
-        </a>
-      {/each}
-    </section>
-  {/if}
-  {#if data.story}
-    <section class="paper soft">
-      <h2>{impact[l].news}</h2>
-      <p lang={localStory(data.story, l).language}>{localStory(data.story, l).title}</p>
-      <a href={data.prefix + '/aktuelles/' + data.story.entry}>{impact[l].read} →</a>
-    </section>
-  {/if}
-</div>
-<div class="more">
-  <a href={data.prefix + '/helfen#ergebnisse'}>{impact[l].campaigns} &amp; {impact[l].results} →</a
-  ><a href={data.prefix + '/aktuelles'}>{impact[l].news} →</a>
-</div>
+<section class="paper campaigns">
+  <h2>{impact[l].campaigns} &amp; {impact[l].results}</h2>
+  {#each data.campaigns as c (c.id)}
+    <article class={{ featured: c.featured }}>
+      <div>
+        <small
+          >{c.featured ? words[6] : c.open ? impact[l].campaigns : words[11]} · {new Intl.DateTimeFormat(
+            l,
+            { timeZone: 'Europe/Zurich' },
+          ).format(new Date(c.closedAt ?? c.closes))}</small
+        >
+        <a href={data.prefix + '/aktionen/' + c.slug}
+          >{(l !== 'de' && c.translations?.[l]?.title) || c.title} →</a
+        >
+        {#if c.donated}<p>{words[5]} <b>{money(l, c.donated)}</b></p>{/if}
+      </div>
+      <div>
+        <small>{words[9]} · {campaignMoney(l, c.total, data)}</small>
+        <progress max={c.target} value={Math.max(0, c.total)} aria-label={words[9]}></progress>
+        <small>{words[10]} · {campaignMoney(l, c.target, data)}</small>
+      </div>
+      {#if c.featured}<a class="action" href={data.prefix + '/spenden?donation=' + c.id}
+          >{words[7]} →</a
+        >{/if}
+    </article>
+  {/each}
+  <div class="more">
+    <a onclick={goToHelp} href={data.prefix + '/helfen#aktionen'}>{words[8]} →</a>
+  </div>
+</section>
 
 <style>
   .welcome,
@@ -219,14 +261,26 @@
     align-self: stretch;
   }
   .equivalent {
-    border-bottom: 1px solid var(--kh-border-divider);
-    padding: 12px 0;
+    padding: 8px 0;
     font-size: 1rem;
   }
   .equivalent b {
-    margin-left: auto;
-    white-space: nowrap;
+    font: 600 1.65rem var(--kh-family-display);
     color: var(--kh-text-accent);
+  }
+  .or {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-size: 0.84rem;
+    color: var(--kh-text-secondary);
+  }
+  .or:before,
+  .or:after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--kh-border-divider);
   }
   small {
     display: block;
@@ -234,17 +288,44 @@
     font-size: 0.87rem;
   }
   section > small,
-  .news {
+  .campaigns {
     margin-top: 18px;
   }
-  .community {
+  article {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr));
-    gap: 18px;
-    margin-top: 18px;
+    grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) auto;
+    gap: 20px;
+    align-items: center;
+    padding: 20px 0;
+    background: transparent;
+    border-radius: 0;
+    box-shadow: none;
+    border: 0;
+    border-bottom: 1px solid var(--kh-border-divider);
+    overflow-wrap: anywhere;
   }
-  .community .member-link {
-    padding: 10px 0;
+  article p {
+    margin: 4px 0 0;
+  }
+  progress {
+    width: 100%;
+    height: 8px;
+    accent-color: var(--kh-text-accent);
+  }
+  .featured {
+    background: var(--kh-surface-private);
+    border-radius: 18px;
+    padding: 20px;
+    border: 0;
+  }
+  .featured .action {
+    width: fit-content;
+  }
+  @container (max-width:720px) {
+    article {
+      grid-template-columns: 1fr;
+      gap: 10px;
+    }
   }
   .more {
     font-size: 1rem;

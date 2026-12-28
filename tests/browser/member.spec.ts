@@ -25,7 +25,7 @@ test('Member tabs keep their place and link to account tasks', async ({ page }) 
   await visit('/patenschaften')
   await expect(page.locator('main a[href="/de/patenschaft"]')).toBeVisible()
   await visit('/fragen')
-  await visit('/benachrichtigungen')
+  await expect(page.locator('.member a[href$=benachrichtigungen]')).toHaveCount(0)
   await visit('/konto')
   await expect(page.locator('.archive-link')).toHaveCount(0)
   const sections = page.locator('form.paper .form-section')
@@ -42,7 +42,7 @@ test('Member tabs keep their place and link to account tasks', async ({ page }) 
   await expect(page.locator('[name=language]')).toHaveValue('de')
   await page.goto(base + '/benachrichtigungen')
   await page.locator('[name=answers]').uncheck()
-  await page.locator('main form button').click()
+  await page.locator('main form.paper button').click()
   await expect(page.getByRole('status')).toBeVisible()
   await page.goto(base + '/konto')
   await expect(page.locator('[name=answers]')).not.toBeChecked()
@@ -168,12 +168,13 @@ test.describe('Contact conversations', () => {
     const badge = page.locator('.member-tabs b')
     await expect(badge).toHaveText('2')
     await inspectLayout(page, 'memberUnread')
-    const list = page.locator('.threads')
+    const list = page.locator('.threads').first()
     await expect(list.locator('a')).toHaveCount(6)
     expect(
       await list.evaluate(
         (el) =>
-          el.scrollHeight > el.clientHeight && el.clientHeight === 5 * el.children[0].clientHeight,
+          el.scrollHeight > el.clientHeight &&
+          el.clientHeight === 5 * el.children[0].children[0].clientHeight,
       ),
     ).toBe(true)
     await list.locator('.unread').click()

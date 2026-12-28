@@ -35,7 +35,9 @@ export async function sponsorJourney({ from, to, type }: OnNavigate) {
   if (!from || !to || type === 'popstate' || matchMedia('(prefers-reduced-motion: reduce)').matches)
     return
   const choosing =
-    from.url.pathname.endsWith('/patenschaft') && to.url.searchParams.get('auswahl') === '1'
+    (from.url.pathname.endsWith('/patenschaft') ||
+      (from.params?.id && from.params.id === to.params?.animalId)) &&
+    to.url.searchParams.get('auswahl') === '1'
   const continuing =
     (from.url.searchParams.get('auswahl') === '1' ||
       (from.url.pathname.endsWith('/anmelden') &&

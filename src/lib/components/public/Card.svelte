@@ -81,7 +81,10 @@
   >{/if}
 <article class={{ detail, albumCard: catalogue }}>
   <div>
-    <div class="picture" data-sponsor-source={sponsoring && cat.available ? cat.id : undefined}>
+    <div
+      class="picture"
+      data-sponsor-source={(sponsoring || detail) && cat.available ? cat.id : undefined}
+    >
       {#if cat.photo}<img
           loading={catalogue ? 'lazy' : 'eager'}
           decoding="async"
@@ -90,7 +93,7 @@
           height="1154"
           style:height="auto"
           srcset={urlFor(current, 480) + ' 480w, ' + urlFor(current) + ' 1200w'}
-          sizes={detail ? '(max-width:760px) 92vw, 600px' : '(max-width:760px) 45vw, 310px'}
+          sizes={detail ? '(max-width:760px) 82vw, 530px' : '(max-width:760px) 45vw, 310px'}
           alt={photos[current].alt}
           lang={current ? 'de' : cat.language}
         />
@@ -167,10 +170,11 @@
               >{tierCopy.manage}</a
             >
           {:else if preview}<button disabled>{giving[locale].sponsor}</button>{:else}
-            <a class="action" href={routePrefix() + '/patenschaft/' + cat.id}
+            <a class="action" href={routePrefix() + '/patenschaft/' + cat.id + '?auswahl=1'}
               >{giving[locale].sponsor}</a
             >{/if}
           <small>{discovery[locale].terms}</small>{#if !preview}<a
+              class="gift"
               href={routePrefix() + '/schenken?cat=' + cat.id}>{journey[locale].gift}</a
             >{/if}
         </section>
@@ -298,7 +302,7 @@
     background: var(--kh-surface-photo);
     box-shadow: var(--kh-shadow-print);
     transform: rotate(-2deg);
-    margin: 10px 3% 28px;
+    margin: 10px 7% 28px;
   }
   .detail .heart {
     top: 16px;
@@ -341,6 +345,15 @@
     font-size: 0.95rem;
     line-height: 1.55;
     margin: 10px 0;
+  }
+  .gift {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    width: fit-content;
+    margin: 6px auto 0;
+    min-height: 44px;
+    text-align: center;
   }
   section small {
     display: block;

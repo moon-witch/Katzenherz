@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { amountSwap } from '$lib/motion/amountSwap'
   import { money, giving, priceText } from '$lib/giving'
   import { contributionsCopy, donationAmount, minimum } from '$lib/contribution'
   import { confirmAction } from '$lib/navigation/confirmAction'
@@ -55,53 +56,57 @@
   }
 </script>
 
-{#if !editing}
-  <strong>{format(plan.current)}</strong>
-  {#if plan.editable}<button
-      class="edit"
-      aria-label={t.edit}
-      onclick={async () => {
-        editing = true
-        await tick()
-        field?.focus()
-      }}><Icon name="pen" size={16} /></button
-    >{/if}
-{:else}
-  <form method="post" action={base + '/patenschaften?/update'} {@attach submit}>
-    <input type="hidden" name="op" value="amount" /><input
-      type="hidden"
-      name="contract"
-      value={plan.id}
-    /><input type="hidden" name="animal" value={plan.animal} />
-    <input type="hidden" name="period" value={plan.period} /><input
-      type="hidden"
-      name="expected"
-      value={plan.upcoming}
-    /><input type="hidden" name="consent" value="yes" />
-    <input
-      bind:this={field}
-      bind:value
-      name="monthly"
-      inputmode="decimal"
-      aria-label={t.edit}
-      required
-    />
-    <button
-      bind:this={save}
-      aria-label={t.save}
-      disabled={busy || amount < minimum || amount === plan.upcoming}
-      ><Icon name="save" size={18} /></button
-    >
-    <button
-      type="button"
-      disabled={busy}
-      aria-label={locale === 'en' ? 'Cancel' : locale === 'el' ? 'Ακύρωση' : 'Abbrechen'}
-      onclick={() => (editing = false)}>×</button
-    >
-  </form>
-  {#if amount < minimum}<small>{priceText(t.minimum, plan.currency)}</small>{/if}
-  {#if failed}<small role="alert">{t.error}</small>{/if}
-{/if}
+<div class="amount-swap" {@attach amountSwap}>
+  {#if !editing}
+    <strong>{format(plan.current)}</strong>
+    {#if plan.editable}<button
+        class="edit"
+        aria-label={t.edit}
+        onclick={async () => {
+          value = String(plan.upcoming / 100)
+          failed = false
+          editing = true
+          await tick()
+          field?.focus()
+        }}><Icon name="pen" size={16} /></button
+      >{/if}
+  {:else}
+    <form method="post" action={base + '/patenschaften?/update'} {@attach submit}>
+      <input type="hidden" name="op" value="amount" /><input
+        type="hidden"
+        name="contract"
+        value={plan.id}
+      /><input type="hidden" name="animal" value={plan.animal} />
+      <input type="hidden" name="period" value={plan.period} /><input
+        type="hidden"
+        name="expected"
+        value={plan.upcoming}
+      /><input type="hidden" name="consent" value="yes" />
+      <input
+        bind:this={field}
+        bind:value
+        name="monthly"
+        inputmode="decimal"
+        aria-label={t.edit}
+        required
+      />
+      <button
+        bind:this={save}
+        aria-label={t.save}
+        disabled={busy || amount < minimum || amount === plan.upcoming}
+        ><Icon name="save" size={18} /></button
+      >
+      <button
+        type="button"
+        disabled={busy}
+        aria-label={locale === 'en' ? 'Cancel' : locale === 'el' ? 'Ακύρωση' : 'Abbrechen'}
+        onclick={() => (editing = false)}><Icon name="close" size={18} /></button
+      >
+    </form>
+    {#if amount < minimum}<small>{priceText(t.minimum, plan.currency)}</small>{/if}
+    {#if failed}<small role="alert">{t.error}</small>{/if}
+  {/if}
+</div>
 
 <style>
   form {
@@ -120,7 +125,10 @@
     color: var(--kh-text-accent);
     padding: 5px;
     min-height: 36px;
-    min-width: 32px;
+    min-width: 36px;
+    display: inline-grid;
+    place-items: center;
+    line-height: 1;
     width: auto;
     vertical-align: middle;
   }

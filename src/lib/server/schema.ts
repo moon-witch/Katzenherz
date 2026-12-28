@@ -1,4 +1,5 @@
 import {
+  index,
   pgTable,
   check,
   customType,
@@ -494,6 +495,19 @@ export const messages = pgTable('question_messages', {
   body: text().notNull(),
   sent: time().notNull().defaultNow(),
 })
+
+export const messageEdits = pgTable(
+  'question_message_edits',
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    message: uuid()
+      .notNull()
+      .references(() => messages.id),
+    previous: text().notNull(),
+    edited: time().notNull().defaultNow(),
+  },
+  (t) => [index('message_edit_history').on(t.message, t.edited)],
+)
 
 export const answerReviews = pgTable('answer_reviews', {
   edited: time(),

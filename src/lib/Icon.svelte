@@ -1,5 +1,6 @@
 <script lang="ts">
   const paths = {
+    close: 'M6 6l12 12M6 18L18 6',
     pen: 'M4 16 16 4l4 4L8 20l-5 1zM14 6l4 4',
     pin: 'M12 22S4 14 4 9a8 8 0 1 1 16 0c0 5-8 13-8 13ZM9 9a3 3 0 1 0 6 0 3 3 0 1 0-6 0',
     shuffle: 'M3 6h3c5 0 7 12 12 12h3m-3-3 3 3-3 3M3 18h3q2 0 4-3M14 9q2-3 4-3h3m-3-3 3 3-3 3',

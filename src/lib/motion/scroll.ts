@@ -1,5 +1,5 @@
 import { page } from '$app/state'
-import { disableScrollHandling, pushState } from '$app/navigation'
+import { disableScrollHandling, pushState, goto } from '$app/navigation'
 import type { OnNavigate } from '@sveltejs/kit'
 import './scroll.css'
 
@@ -66,6 +66,16 @@ export function resultsNavigation({ type, from, to }: OnNavigate) {
   return animateScroll('results', duration, (progress) => y * (1 - progress) ** 3)
 }
 
+export function scrollToTop() {
+  const start = scrollY
+  if (reduced()) {
+    activeScroll?.cancel()
+    window.scrollTo({ top: 0, behavior: 'instant' })
+    return
+  }
+  void animateScroll('section', Math.min(900, 480 + start / 12), (t) => start * (1 - t) ** 3)
+}
+
 type ScrollKind = 'section' | 'results'
 let activeScroll: { kind: ScrollKind; cancel: () => void } | undefined
 function animateScroll(kind: ScrollKind, duration: number, position: (progress: number) => number) {
@@ -123,6 +133,33 @@ export function jumpToSection(event: MouseEvent & { currentTarget: HTMLAnchorEle
     // eslint-disable-next-line svelte/no-navigation-without-resolve -- A fragment keeps the current base, path and query.
     pushState(hash, page.state)
   }
+  scrollToSection(target)
+}
+
+export async function goToHelp(event: MouseEvent & { currentTarget: HTMLAnchorElement }) {
+  if (
+    event.defaultPrevented ||
+    event.button ||
+    event.ctrlKey ||
+    event.metaKey ||
+    event.shiftKey ||
+    event.altKey
+  )
+    return
+  if (event.currentTarget.pathname === location.pathname) return jumpToSection(event)
+  event.preventDefault()
+  const url = new URL(event.currentTarget.href)
+  // eslint-disable-next-line svelte/no-navigation-without-resolve -- Same-origin, locale-prefixed navigation link.
+  await goto(url.href, { noScroll: true, keepFocus: true })
+  if (location.href !== url.href) return
+  window.scrollTo({ top: 0, behavior: 'instant' })
+  await document.fonts.ready
+  requestAnimationFrame(() => {
+    const section = document.getElementById(url.hash.slice(1))
+    if (section && location.href === url.href) scrollToSection(section)
+  })
+}
+function scrollToSection(target: HTMLElement) {
   target.focus({ preventScroll: true })
   // Native smooth scrolling can traverse most of this short jump in a few frames.
   const start = scrollY

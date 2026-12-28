@@ -38,3 +38,18 @@
     translate: 0 6px;
   }
 }
+@keyframes thread-hint {
+  50% {
+    translate: 0 3px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .member .stack:has(.threads) > span {
+    animation: thread-hint 2.4s ease-in-out infinite;
+  }
+  .member .timeline form,
+  .member .timeline .composer > .plain,
+  .member .timeline dialog[open] {
+    animation: member-note 0.25s ease-out;
+  }
+}

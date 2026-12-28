@@ -88,7 +88,10 @@
             </select></label
           >
         </div>
-      </FormSection><FormSection title={d.notifications} open={!!form}>
+      </FormSection><FormSection
+        title={d.notifications}
+        open={!!form || page.url.searchParams.has('notifications')}
+      >
         <EmailSettings
           {locale}
           settings={form?.settings ?? data.preferences}

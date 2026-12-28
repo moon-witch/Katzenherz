@@ -127,7 +127,7 @@ export function noticeLetter(n: Notice, origin: string, production: boolean) {
       subject,
       intro: reply ? t.reply : t.news,
       action: { label: reply ? t.open : t.read, url },
-      contact: { label: t.settings, url: account + 'benachrichtigungen' },
+      contact: { label: t.settings, url: account + 'konto?notifications=1' },
     })
     // The reply notification intentionally contains no conversation data.
     return reply ? { ...mail, text: 'KatzenHerz · ' + subject + '\n' + url } : mail

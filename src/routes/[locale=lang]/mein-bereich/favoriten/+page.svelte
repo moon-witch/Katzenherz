@@ -1,4 +1,5 @@
 <script lang="ts">
+  import '$lib/motion/album.css'
   import Invitation from '$lib/components/account/Invitation.svelte'
   import Card from '$lib/components/public/Card.svelte'
   import { messages } from '$lib/i18n'
@@ -10,7 +11,7 @@
   {#if data.locale.startsWith('de')}Meine <em>{t.saved}</em>{:else}{t.saved}{/if}
 </h1>
 {#if data.cats.length}
-  <div class="grid">
+  <div class="grid saved-cards">
     {#each data.cats as cat (cat.id)}<Card {cat} locale={data.locale} />{/each}
   </div>
 {:else}

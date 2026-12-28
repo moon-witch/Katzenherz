@@ -36,7 +36,7 @@ export const load: PageServerLoad = async ({ locals, params }) => {
   if (!thread && cat && !cat.eligible && items.length)
     redirect(303, locals.prefix + '/mein-bereich/fragen')
   if (!thread && cat?.eligible)
-    redirect(303, locals.prefix + '/mein-bereich/fragen?compose=' + animal)
+    redirect(303, locals.prefix + '/mein-bereich/katzen/' + animal + '?compose=1#updates')
   const selected = items.find((item) => item.id === thread)
   if (!cat || (!cat.eligible && !items.length) || (thread && !selected)) error(404)
   return {

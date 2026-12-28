@@ -3,3 +3,44 @@
     scroll-behavior: smooth;
   }
 }
+
+button.to-top {
+  position: fixed;
+  z-index: var(--kh-layer-dock);
+  left: 50%;
+  bottom: calc(22px + env(safe-area-inset-bottom));
+  width: 46px;
+  min-height: 46px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  box-shadow: 0 6px 20px #57243530;
+  translate: -50% 10px;
+  visibility: hidden;
+  opacity: 0;
+  pointer-events: none;
+}
+button.to-top.visible {
+  translate: -50% 0;
+  visibility: visible;
+  opacity: 1;
+  pointer-events: auto;
+}
+@media (max-width: 1150px) {
+  button.to-top {
+    bottom: calc(80px + env(safe-area-inset-bottom));
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  button.to-top {
+    transition:
+      opacity 200ms ease,
+      translate 250ms ease,
+      background-color 200ms ease,
+      visibility 0s 250ms;
+  }
+  button.to-top.visible {
+    transition-delay: 0s;
+  }
+}

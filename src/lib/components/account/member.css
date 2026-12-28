@@ -1,3 +1,13 @@
+.member nav.member-tabs[data-tabs] {
+  position: sticky;
+  top: var(--site-inset);
+  transition: top var(--bar-duration) ease-out;
+  z-index: 5;
+  box-shadow: 0 5px 16px #283e2c0d;
+}
+.member :is([id], input, textarea, summary) {
+  scroll-margin-top: 100px;
+}
 .member {
   max-width: 1100px;
   margin: auto;

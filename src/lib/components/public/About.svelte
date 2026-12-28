@@ -58,7 +58,6 @@
         {language}
         fields={[copy[0], team[language].opening + '\n\n' + copy[1]]}
       />
-      <a class="action" href={base + '#arbeit'}>{site.nav.arbeit}<Icon name="arrow" size={18} /></a>
     </div>
   </div>
   <section>
@@ -84,12 +83,17 @@
     <div>
       <a class="action" href={base + '/helfen'}>{site.nav.helfen} <Icon name="arrow" size={18} /></a
       >
-      <a href={base + '/aktuelles'}>{site.nav.aktuelles}</a>
     </div>
   </section>
 </div>
 
 <style>
+  .invitation .action {
+    width: fit-content;
+    flex: none;
+    margin-inline: auto;
+    min-width: 0;
+  }
   .about {
     display: grid;
     gap: clamp(44px, 6vw, 82px);
@@ -104,9 +108,7 @@
     background: var(--kh-palette-cream);
     border-radius: 34px;
   }
-  .intro .action {
-    width: fit-content;
-  }
+
   .intro > div:last-child {
     grid-area: 1/1;
   }

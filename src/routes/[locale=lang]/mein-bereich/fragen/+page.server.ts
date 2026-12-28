@@ -13,7 +13,7 @@ export const load: PageServerLoad = async ({ locals }) => {
   >`select email,name from users where id=${owner}`
   return {
     person,
-    key: crypto.randomUUID(),
+
     cats: Array.from(cats),
     items: await conversations(sql, owner),
   }

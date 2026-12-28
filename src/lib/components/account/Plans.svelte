@@ -59,8 +59,18 @@
             alt={cat.alt ?? ''}
             lang="de"
           />{/if}
-        <strong>{cat.name ?? messages[data.locale].colony} · {cat.location}</strong>
-        <span>{cat.active ? duration(cat.months, cat.days) : coverage[data.locale].history}</span>
+        <strong>{cat.name ?? messages[data.locale].colony} <small>{cat.location}</small></strong>
+        <span
+          >{cat.active
+            ? duration(cat.months, cat.days)
+            : cat.startDay && cat.endDay
+              ? (data.locale === 'en'
+                  ? 'Former sponsor from ' + cat.startDay + ' to '
+                  : data.locale === 'el'
+                    ? 'Ανάδοχος από ' + cat.startDay + ' έως '
+                    : 'Ehemaliger Pate vom ' + cat.startDay + ' bis ') + cat.endDay
+              : coverage[data.locale].history}</span
+        >
         {#if cat.teaser}<span class="teaser"
             >{cat.teaser}{cat.teaser.length === 125 ? '…' : ''}</span
           >{/if}
@@ -104,7 +114,14 @@
       grid-template-columns: minmax(0, 1fr);
     }
   }
+  .animals strong small {
+    display: block;
+    color: var(--kh-text-secondary);
+    font: 500 0.9rem/1.5 system-ui;
+  }
   .animals a b {
+    margin-top: auto;
+    align-self: end;
     display: flex;
     align-items: center;
     gap: 6px;
@@ -125,6 +142,7 @@
     line-height: 1.45;
   }
   .animals a:only-child {
+    display: grid;
     grid-column: 1/-1;
 
     grid-template-columns: min(32%, 185px) minmax(0, 1fr);
@@ -142,7 +160,8 @@
   .animals a {
     box-shadow: var(--kh-shadow-print);
     border-radius: 18px;
-    display: grid;
+    display: flex;
+    flex-direction: column;
     gap: 8px;
     align-content: start;
     padding: 14px;

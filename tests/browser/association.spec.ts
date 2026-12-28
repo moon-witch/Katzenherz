@@ -45,6 +45,10 @@ test('W1 mobile menu, desktop destinations and deep links in every locale', asyn
     await page.locator('main a[href="' + base + '/arbeit/chania"]').click()
     await expect(page.locator('h1')).toHaveText(association[lang].chania[0])
     await page.setViewportSize({ width: 1440, height: 960 })
+    await expect(page.locator('header nav .home')).toHaveText(association[lang].home)
+    await page.locator('header nav .home').click()
+    await expect(page).toHaveURL(base)
+    await expect(page.locator('header .brand')).toHaveAttribute('href', base)
     await page.locator('footer .toggle').click()
     await expect(page.locator('#languages [aria-current]')).toHaveCSS('box-shadow', 'none')
     await page.keyboard.press('Escape')
@@ -273,11 +277,12 @@ test('Public fragments clear the returning header and short pages fill the viewp
       await expect
         .poll(() => page.locator('header').evaluate((h) => h.getBoundingClientRect().bottom))
         .toBeLessThanOrEqual(1)
-      await page.locator('.meter a.action').click()
-      await checkTarget('donation')
-      await expect(page.locator('#donation')).toBeFocused()
-    }
-    await page.goto('/de/helfen#aktionen')
+      await expect(page.locator('.fundraiser #donation form')).toBeVisible()
+      await page.locator('.campaigns-back').click()
+      await expect
+        .poll(() => page.locator('#aktionen').evaluate((el) => el.getBoundingClientRect().top))
+        .toBeLessThan(140)
+    } else await page.goto('/de/helfen#aktionen')
     await page.locator('#aktionen a.action[href$="/winter#donation"]').click()
     await checkTarget('donation')
     await page.goBack()
@@ -383,4 +388,68 @@ test('Helfen opens one answer at a time with pointer and keyboard', async ({ pag
   await expect(answers.nth(6)).toContainText('CHF 180')
   await summaries.nth(6).press('Space')
   await expect(page.locator('.questions details[open]')).toHaveCount(0)
+})
+
+test('Donation links navigate in place and settle at the intended help section', async ({
+  page,
+}) => {
+  for (const width of [390, 820, 1440]) {
+    await page.setViewportSize({ width, height: 840 })
+    await page.goto('/de')
+    await page.locator('html[data-hydrated=true]').waitFor()
+    const start = await page.evaluate(() => performance.timeOrigin)
+    await page.locator('header .give').click()
+    await expect(page).toHaveURL(/helfen#hilfe$/)
+    await expect
+      .poll(() =>
+        page
+          .locator('#hilfe')
+          .evaluate((el) =>
+            Math.abs(
+              el.getBoundingClientRect().top -
+                parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop),
+            ),
+          ),
+      )
+      .toBeLessThan(42)
+    expect(await page.evaluate(() => performance.timeOrigin)).toBe(start)
+  }
+})
+
+test('Caregiver stories lead to the corresponding location filter', async ({ page }) => {
+  for (const [area, city, portrait] of [
+    ['chania', 'Chania', 'piroska-tabby.jpg'],
+    ['peristeri', 'Peristeri', 'dora-aizac.webp'],
+  ]) {
+    await page.goto('/de/arbeit/' + area)
+    await expect(page.locator('main figure img')).toHaveAttribute('src', '/photos/' + portrait)
+    await expect(page.locator('main details,main a[href*="/aktionen/"]')).toHaveCount(0)
+    await expect(page.locator('main .chapter')).toHaveCount(3)
+    await expect(page.locator('.back')).toHaveAttribute('href', '/de#arbeit')
+    await page.getByText('Katzen aus ' + city + ' entdecken').click()
+    await expect(page).toHaveURL('/de/katzen?location=' + city)
+    await expect(page.locator('main')).toContainText(city)
+  }
+})
+
+test('Return to the top after one and a half viewports on short and wide screens', async ({
+  page,
+}) => {
+  for (const width of [390, 820, 1440]) {
+    await page.setViewportSize({ width, height: 640 })
+    await page.goto('/de/helfen')
+    await page.locator('html[data-hydrated=true]').waitFor()
+    await page.evaluate(() => document.fonts.ready)
+    const button = page.locator('button.to-top')
+    await page.evaluate(() => window.scrollTo({ top: innerHeight * 1.5, behavior: 'instant' }))
+    await expect(button).toBeHidden()
+    await page.evaluate(() => window.scrollBy({ top: 100, behavior: 'instant' }))
+    await expect(button).toBeEnabled()
+    await expect(button).toHaveCSS('opacity', '1')
+    const box = await button.boundingBox()
+    expect(box!.x + box!.width / 2).toBeCloseTo(width / 2, 0)
+    await button.click()
+    await expect.poll(() => page.evaluate(() => scrollY)).toBe(0)
+    await expect(button).toBeHidden()
+  }
 })
