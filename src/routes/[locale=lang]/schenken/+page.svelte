@@ -1,14 +1,15 @@
 <script lang="ts">
-  import { placeName } from '$lib/places'
+  import PaymentSoon from '$lib/components/giving/PaymentSoon.svelte'
+  import GiftCat from '$lib/components/giving/GiftCat.svelte'
+  import CertificateArt from '$lib/components/giving/CertificateArt.svelte'
+  import { designs, defaultDesign, gifts, giftPrice, type Design } from '$lib/donations/gifts'
   import FormSection from '$lib/components/common/FormSection.svelte'
   import { helpCopy } from '$lib/helpCopy'
-  import { giftPrice } from '$lib/donations/gifts'
-  import { journey } from '$lib/journey'
-  import { gifts } from '$lib/donations/gifts'
   import GiftCard from '$lib/components/giving/GiftCard.svelte'
   import { giving, price, money } from '$lib/giving'
   import { messages } from '$lib/i18n'
   import { untrack } from 'svelte'
+  let design = $state<Design>(defaultDesign)
   let { data, form } = $props()
   let t = $derived(gifts[data.locale]),
     g = $derived(giving[data.locale])
@@ -38,7 +39,13 @@
 <p style="max-width: 62ch">{gift.impact}</p>
 {#if form?.invalid}<p role="alert">{g.invalid}</p>{/if}
 {#if cat}
-  <form method="POST" class="split">
+  <form
+    method="POST"
+    class="split"
+    onsubmit={(e) => {
+      if (!data.simulation || !data.methods.length) e.preventDefault()
+    }}
+  >
     <div class="paper">
       <p>{gift.experience}</p>
       <input type="hidden" name="currency" value={data.currency} /><input
@@ -49,16 +56,8 @@
       <FormSection
         title={sections[0]}
         detail={(cat.name ?? messages[data.locale].colony) + ' · ' + months + ' ' + t.months}
-        ><label
-          >{t.cat}<select name="animal" bind:value={animal}
-            >{#each data.cats as c (c.id)}<option value={c.id}
-                >{c.name ?? messages[data.locale].colony} · {placeName(
-                  c.location,
-                  data.locale,
-                )}</option
-              >{/each}</select
-          ></label
-        >
+      >
+        <GiftCat cats={data.cats} locale={data.locale} bind:animal />
         <label
           >{t.term}<select name="months" bind:value={months}
             >{#each [3, 6, 12] as n (n)}<option value={n}
@@ -106,16 +105,33 @@
       </FormSection>
     </div>
     <div class="preview">
-      <GiftCard card={{ ...cat, months, start, sender, recipient, message }} locale={data.locale} />
+      <fieldset class="designs">
+        <legend>{t.design}</legend>
+        <div>
+          {#each designs as style (style)}
+            <label class={{ chosen: style === design }}>
+              <input name="design" type="radio" value={style} bind:group={design} />
+              <svg aria-hidden="true" viewBox="0 0 800 590" width="100%">
+                <CertificateArt design={style} height={1080} photo={cat.photo} />
+              </svg>
+              <span>{t.styles[style]}</span>
+            </label>
+          {/each}
+        </div>
+      </fieldset>
+      <GiftCard
+        card={{ ...cat, design, months, start, sender, recipient, message }}
+        locale={data.locale}
+      />
       <p>{gift.more}</p>
     </div>
     <div class="paper">
-      <label
-        >{g.method}<select name="method"
-          >{#each data.methods as provider (provider)}<option>{provider}</option>{/each}</select
-        ></label
-      >
-      <input type="hidden" name="rappen" value={giftPrice(months)} />
+      {#if data.methods.length}<label
+          >{g.method}<select name="method"
+            >{#each data.methods as provider (provider)}<option>{provider}</option>{/each}</select
+          ></label
+        >
+      {/if}<input type="hidden" name="rappen" value={giftPrice(months)} />
       <label class="choice"
         ><input name="consent" type="checkbox" required />{t.once} · {money(
           data.locale,
@@ -123,17 +139,76 @@
           data.currency,
         )}</label
       >
-      <small>{data.simulation ? g.local : journey[data.locale].review}</small>
-      {#if data.simulation && !data.methods.length}<p>
-          {g.paused}
-        </p>{:else if data.simulation}<button>{g.submit} →</button>{:else}<strong
-          >{journey[data.locale].review}</strong
-        >{/if}
+      {#if data.simulation && data.methods.length}<button>{g.submit} →</button>{:else}<PaymentSoon
+          locale={data.locale}
+          kind="gift"
+        />{/if}
     </div>
   </form>
 {:else}<p>{g.closed}</p>{/if}
 
 <style>
+  .designs {
+    border: 0;
+    padding: 0;
+    min-width: 0;
+    margin: 0 auto 16px;
+    max-width: 560px;
+  }
+  legend {
+    font-weight: 800;
+    margin-bottom: 8px;
+  }
+  .designs div {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: clamp(5px, 1vw, 12px);
+  }
+  .designs label {
+    position: relative;
+    display: grid;
+    align-content: start;
+    gap: 4px;
+    cursor: pointer;
+    min-width: 0;
+    border: 2px solid var(--kh-border-divider);
+    border-radius: 16px;
+    overflow: hidden;
+    background: white;
+    text-align: center;
+    padding: 0 0 6px;
+    font-size: clamp(0.81rem, 2vw, 1rem);
+    font-weight: 800;
+    line-height: 1.35;
+    transition:
+      border-color 0.2s,
+      box-shadow 0.2s;
+  }
+  .designs label.chosen,
+  .designs label:hover {
+    border-color: var(--kh-palette-berry);
+    color: var(--kh-palette-berry);
+  }
+  .designs label:focus-within {
+    box-shadow: 0 0 0 3px var(--kh-palette-fern);
+  }
+  .designs input {
+    position: absolute;
+    top: 6px;
+    right: 6px;
+    width: 18px;
+    height: 18px;
+    min-height: 0;
+    margin: 0;
+    accent-color: var(--kh-palette-berry);
+  }
+  .designs svg {
+    display: block;
+    width: 100%;
+    height: auto;
+    overflow: hidden;
+  }
+
   .paper {
     display: grid;
     grid-template-columns: minmax(0, 1fr);

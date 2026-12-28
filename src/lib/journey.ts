@@ -10,7 +10,6 @@ const de = {
   calc: 'Wie wird der Betrag berechnet?',
   failed: 'Spendenaktionen können gerade nicht geladen werden.',
   demo: 'Testaktion',
-  review: 'Nur Vorschau · Zahlungen sind hier deaktiviert.',
   gift: 'Patenschaft verschenken',
   terms:
     'Du gestaltest die Urkunde selbst und zahlst einmalig CHF 45, CHF 90 oder CHF 180 für 3, 6 oder 12 Monate. Die Patenschaft endet automatisch.',
@@ -35,7 +34,6 @@ export const journey = {
     calc: 'How is this calculated?',
     failed: 'Campaigns are currently unavailable.',
     demo: 'Test campaign',
-    review: 'Preview only · Payments disabled here.',
     gift: 'Give a sponsorship',
     terms:
       'Personal card included. Prepay CHF 45, CHF 90 or CHF 180 for 3, 6 or 12 months. No automatic renewal.',
@@ -57,7 +55,6 @@ export const journey = {
     calc: 'Πώς υπολογίζεται το ποσό;',
     failed: 'Οι δράσεις δεν είναι διαθέσιμες αυτή τη στιγμή.',
     demo: 'Δοκιμαστική δράση',
-    review: 'Μόνο προεπισκόπηση · Οι πληρωμές είναι απενεργοποιημένες.',
     gift: 'Χάρισε μια αναδοχή',
     terms:
       'Με προσωπική κάρτα. Προπληρωμή 45 CHF, 90 CHF ή 180 CHF για 3, 6 ή 12 μήνες. Χωρίς αυτόματη ανανέωση.',

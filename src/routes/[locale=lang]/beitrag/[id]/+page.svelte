@@ -32,7 +32,6 @@
     </p>{/if}
   {#if o.status === 'paid'}{#if !o.animal && !gift}<p>{t.receipt}</p>{/if}
     <p>{t.certificate}</p>{/if}
-  <p>{t.local}</p>
   {#if o.slug}<a href={base + '/aktionen/' + o.slug}>{impact[data.locale].results} →</a>{/if}
   <p>{t.reference} <code>{o.id}</code></p>
   {#if o.status === 'pending'}<a

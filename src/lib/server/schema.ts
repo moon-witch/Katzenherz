@@ -389,6 +389,7 @@ export const settlementReports = pgTable('settlement_reports', {
 })
 
 export const gifts = pgTable('gifts', {
+  design: text().notNull().default('cute'),
   contract: orderRef().primaryKey(),
   startDay: date().notNull(),
   endDay: date().notNull(),

@@ -1,3 +1,4 @@
+import { designs, defaultDesign } from '../../donations/gifts'
 import { giftLetter } from '../email/templates'
 import { deliveryMail } from '../supporters/mail'
 import { createHash, createHmac } from 'node:crypto'
@@ -6,6 +7,7 @@ import type { Sql, TransactionSql } from 'postgres'
 import { z } from 'zod'
 export const giftInput = z
   .object({
+    design: z.enum(designs).default(defaultDesign),
     months: z.union([z.literal(3), z.literal(6), z.literal(12)]),
     start: z.iso.date(),
     sender: z.string().trim().min(1).max(64),

@@ -12,7 +12,7 @@ export const load: PageServerLoad = async ({ locals, params, cookies }) => {
   if (!token) return { id, card: null }
   const [card] = await locals.db.$client<
     (Card & { scheduled: boolean })[]
-  >`select a.name,p.photo,g.sender,g.recipient,g.message,g."startDay"::text as start,g.months,g.email is not null as scheduled
+  >`select a.name,p.photo,g.design,g.sender,g.recipient,g.message,g."startDay"::text as start,g.months,g.email is not null as scheduled
 from gifts g join payment_orders o on o.id=g.contract join animals a on o.animal=a.id left join profiles p on p."animalId"=a.id and p.current and a.listed and p."publishedAt" is not null
 where g.contract=${id} and g.digest=${digest(token)} and g.claimed is null and o.status='paid' and not a.memorial and (now() at time zone 'Europe/Zurich')::date<g."endDay"`
   return { id, card: card ?? null }

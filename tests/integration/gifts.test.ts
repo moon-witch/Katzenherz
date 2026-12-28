@@ -41,6 +41,15 @@ async function purchase(
   await expect(checkout(sql, buyer, { ...q, rappen: q.rappen - 1 })).rejects.toThrow()
   const id = await checkout(sql, buyer, q)
   expect(await checkout(sql, buyer, q)).toBe(id)
+  await expect(
+    checkout(sql, buyer, { ...q, gift: { ...q.gift, design: 'formal' } }),
+  ).rejects.toThrow()
+  await expect(
+    checkout(sql, buyer, { ...q, key: uuid(), gift: { ...q.gift, design: 'unknown' } }),
+  ).rejects.toThrow()
+  expect(await sql`select design from gifts where contract=${id}`).toMatchObject([
+    { design: 'cute' },
+  ])
   const event = uuid()
   await sql`insert into local_provider_events(id,reference,intent,method,account,currency,amount,kind,period,occurred) values(${event},${uuid()},${id},${q.method},'kh-local',${currency},${q.rappen},'paid',0,now())`
   await Promise.all([reconcile(sql, event), reconcile(sql, event)])

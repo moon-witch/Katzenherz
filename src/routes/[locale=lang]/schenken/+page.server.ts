@@ -56,6 +56,7 @@ export const actions = {
         locale: locals.locale,
         consent: f.has('consent'),
         gift: {
+          design: f.get('design') ?? undefined,
           months: Number(f.get('months')),
           start: f.get('start'),
           sender: f.get('sender'),

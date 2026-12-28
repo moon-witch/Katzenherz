@@ -1271,7 +1271,8 @@ async function farewell(
   const headers = { Origin: new URL(editor.url()).origin, Accept: 'text/html' }
   await sponsor.goto('/de/schenken')
   await expandSections(sponsor)
-  await sponsor.locator('[name=animal]').selectOption(animal)
+  await sponsor.locator('.gift-cat .selected').click()
+  await sponsor.locator('[data-animal="' + animal + '"]').click()
   await sponsor.locator('[name=sender]').fill('Test')
   await sponsor.locator('[name=recipient]').fill('Lea')
   await sponsor.locator('[value=scheduled]').check()

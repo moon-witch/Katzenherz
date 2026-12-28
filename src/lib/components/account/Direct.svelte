@@ -1,4 +1,5 @@
 <script lang="ts">
+  import PaymentSoon from '$lib/components/giving/PaymentSoon.svelte'
   import HistoryLinks from './HistoryLinks.svelte'
   import { directCopy } from '$lib/direct'
   import { minimum } from '$lib/contribution'
@@ -62,7 +63,7 @@
                       Math.max(minimum, term.amount),
                       data.currency,
                     )} →</a
-                  >{/if}
+                  >{:else}<PaymentSoon locale={data.locale} kind="switch" />{/if}
               {/if}
             </div>
           {/each}

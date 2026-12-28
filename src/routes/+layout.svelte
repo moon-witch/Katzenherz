@@ -313,13 +313,6 @@
         >{/each}
     </div>
   </div>
-  {#if data.stage && !office}<div class="trial">
-      {data.locale === 'en'
-        ? 'Preview · Test availability and payments'
-        : data.locale === 'el'
-          ? 'Προεπισκόπηση · Δοκιμαστική διαθεσιμότητα και πληρωμές'
-          : 'Vorschau · Verfügbarkeit und Zahlungen nur zum Test'}
-    </div>{/if}
 </header>
 <button
   type="button"
@@ -405,12 +398,6 @@
     box-shadow: 0 0 0 100vmax var(--kh-palette-paper);
     clip-path: inset(0 -100vmax);
     z-index: -1;
-  }
-  .trial {
-    text-align: center;
-    font-size: var(--kh-size-dock);
-    background: var(--kh-palette-cream);
-    padding: 2px;
   }
   .connection {
     font-size: var(--kh-size-small);
@@ -777,35 +764,8 @@
       width: 92%;
     }
   }
-  @media (min-width: 1151px) {
-    header .trial {
-      position: absolute;
-      inset: 68px 15% auto;
-      text-align: center;
-      background: none;
-      font-size: var(--kh-size-dock);
-    }
-  }
-  @media (max-width: 1150px) {
-    header .trial {
-      position: absolute;
-      inset: 4px max(16%, 58px) auto max(28%, 100px);
-      display: grid;
-      place-items: center;
-      min-height: 58px;
-      background: none;
-      font-size: var(--kh-size-dock);
-      line-height: 1.15;
-    }
-  }
-
   header.corner .brand {
     margin-left: max(0px, 112px - (100vw - 100%) / 2);
-  }
-  @media (max-width: 1150px) {
-    header.corner .trial {
-      left: max(40%, 210px);
-    }
   }
   @media (max-width: 540px) {
     header.corner {
@@ -813,13 +773,6 @@
     }
     header.corner .brand {
       margin-left: 84px;
-    }
-    header.corner:has(.trial) {
-      padding-bottom: 24px;
-    }
-    header.corner .trial {
-      inset: auto 0 0 52px;
-      min-height: 24px;
     }
   }
 </style>

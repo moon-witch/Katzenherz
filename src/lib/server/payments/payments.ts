@@ -76,7 +76,7 @@ export async function checkout(db: Sql, payer: string | null, input: unknown) {
       if (v.gift) {
         const g = v.gift
         const [same] =
-          await tx`select from gifts where contract=${prior.id} and "startDay"=${g.start} and sender=${g.sender} and recipient=${g.recipient} and message=${g.message} and email is not distinct from ${g.email}`
+          await tx`select from gifts where contract=${prior.id} and "startDay"=${g.start} and design=${g.design} and sender=${g.sender} and recipient=${g.recipient} and message=${g.message} and email is not distinct from ${g.email}`
         if (!same) throw new PaymentConflict()
       }
       if (!v.gift && prior.animal && prior.payer) {
@@ -117,8 +117,8 @@ export async function checkout(db: Sql, payer: string | null, input: unknown) {
     if (v.gift) {
       const g = v.gift
       const [gift] =
-        await tx`insert into gifts(contract,"startDay","endDay",months,sender,recipient,message,email)
-    select ${intent.id},${g.start}::date,(${g.start}::date+make_interval(months=>${g.months}))::date,${g.months},${g.sender},${g.recipient},${g.message},${g.email}
+        await tx`insert into gifts(contract,"startDay","endDay",months,design,sender,recipient,message,email)
+    select ${intent.id},${g.start}::date,(${g.start}::date+make_interval(months=>${g.months}))::date,${g.months},${g.design},${g.sender},${g.recipient},${g.message},${g.email}
     where ${g.start}::date>=(now() at time zone 'Europe/Zurich')::date returning contract`
       if (!gift) throw new PaymentConflict()
     }

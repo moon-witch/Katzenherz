@@ -1,4 +1,5 @@
 <script lang="ts">
+  import PaymentSoon from '$lib/components/giving/PaymentSoon.svelte'
   import { enhance } from '$app/forms'
   function refresh(node: HTMLFormElement) {
     const action = enhance(node)
@@ -25,19 +26,12 @@
               : t.paid}</em
         >
       </h1>
-      {#if data.simulation}<p>{t.local}</p>{/if}
     </section>
     <div class="paper">
       <h2>{money(data.locale, plan.amount, plan.currency)} · {plan.method}</h2>
       {#if plan.deadline && plan.recoverable}
         <p>{t.grace} {when(data.locale, plan.deadline)}</p>
-        <button type="button" disabled
-          >{data.locale === 'en'
-            ? 'Pay now and resume sponsorship · coming soon'
-            : data.locale === 'el'
-              ? 'Πληρωμή και συνέχιση αναδοχής · σύντομα'
-              : 'Jetzt bezahlen und Patenschaft fortsetzen · bald verfügbar'}</button
-        >
+        <PaymentSoon locale={data.locale} kind="resume" />
         <p>{t.overdue}</p>
         {#if plan.expired}<strong>{t.failed}</strong>{/if}
         <form method="post" {@attach refresh}>

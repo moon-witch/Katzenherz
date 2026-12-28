@@ -91,7 +91,6 @@
     >
   </div>
   {#if page.url.searchParams.has('updated')}<p role="status">{contributionsCopy[l].saved}</p>{/if}
-  {#if data.simulation}<small>{t.local}</small>{/if}
   <section class="paper">
     <h2>{labels[0]}</h2>
     <div class="scroll">

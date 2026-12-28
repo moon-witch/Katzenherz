@@ -1,4 +1,5 @@
 <script lang="ts">
+  import PaymentSoon from '$lib/components/giving/PaymentSoon.svelte'
   import { placeName } from '$lib/places'
   import { priceText } from '$lib/giving'
   import { directCopy } from '$lib/direct'
@@ -278,24 +279,24 @@
             /></label
           >{/if}
         <p>{t.certificate}</p>
-        <fieldset>
-          <legend>{t.method}</legend>
-          {#each allowed as provider (provider)}<label class="choice"
-              ><input
-                required
-                type="radio"
-                name="method"
-                bind:group={method}
-                value={provider}
-              />{provider}</label
-            >{/each}
-        </fieldset>
+        {#if allowed.length}<fieldset>
+            <legend>{t.method}</legend>
+            {#each allowed as provider (provider)}<label class="choice"
+                ><input
+                  required
+                  type="radio"
+                  name="method"
+                  bind:group={method}
+                  value={provider}
+                />{provider}</label
+              >{/each}
+          </fieldset>{/if}
         {#if cat && data.direct && data.simulation}<label class="choice consent"
             ><input type="checkbox" required name="transfer" value="yes" />{directCopy(data.locale)
               .confirm}</label
           >{/if}
         {#if invalid}<p role="alert">{t.invalid}</p>{/if}
-        <p>{data.simulation ? (allowed.length ? t.local : t.paused) : j.review}</p>
+
         {#if !cat && allowed.includes(method) && amount}<p aria-live="polite">
             <strong>{label}</strong> · {price(amount, data.currency)} · {method}
           </p>{/if}
@@ -303,7 +304,7 @@
             >{!cat && reviewed === signature
               ? label + ' · ' + price(amount, data.currency) + ' · ' + method
               : t.submit} →</button
-          >{/if}
+          >{:else}<PaymentSoon locale={data.locale} kind={cat ? 'monthly' : 'donation'} />{/if}
       </form>{/if}
   </div>
 </div>

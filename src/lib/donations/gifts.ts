@@ -1,5 +1,16 @@
 import type { Locale } from '../i18n'
+export const designs = ['formal', 'cute', 'playful'] as const
+export type Design = (typeof designs)[number]
+export const defaultDesign: Design = 'cute'
 const de = {
+  design: 'Stil der Urkunde',
+  styles: { formal: 'Elegant', cute: 'Herzig', playful: 'Verspielt' },
+  thanks:
+    'Danke, dass du uns hilfst, jeden Tag die Näpfe zu füllen und für unsere Katzen da zu sein.',
+  team: 'Dein KatzenHerz-Team',
+  search: 'Name oder Ort suchen',
+  empty: 'Keine Katze gefunden. Versuche einen anderen Namen oder Ort.',
+  retry: 'Der Download hat nicht geklappt. Bitte versuche es erneut oder nutze die Druckfunktion.',
   title: 'Ein Geschenk mit Herz',
   give: 'Patenschaft schenken',
   mine: 'Meine Geschenke',
@@ -36,6 +47,13 @@ const de = {
   wrong: 'Bitte mit der eingeladenen E-Mail-Adresse anmelden.',
 }
 const en: typeof de = {
+  design: 'Certificate style',
+  styles: { formal: 'Elegant', cute: 'Sweet', playful: 'Playful' },
+  thanks: 'Thank you for helping us fill food bowls and care for our cats every day.',
+  team: 'The KatzenHerz team',
+  search: 'Search by name or location',
+  empty: 'No cats found. Try another name or location.',
+  retry: 'Download failed. Please try again or use the print option.',
   title: 'A gift from the heart',
   give: 'Give a sponsorship',
   mine: 'My gifts',
@@ -72,6 +90,14 @@ const en: typeof de = {
   wrong: 'Sign in with the invited email address.',
 }
 const el: typeof de = {
+  design: 'Σχέδιο κάρτας',
+  styles: { formal: 'Κλασικό', cute: 'Τρυφερό', playful: 'Παιχνιδιάρικο' },
+  thanks:
+    'Ευχαριστούμε που μας βοηθάς να γεμίζουμε τα μπολάκια και να φροντίζουμε τις γάτες μας κάθε μέρα.',
+  team: 'Η ομάδα του KatzenHerz',
+  search: 'Αναζήτηση με όνομα ή περιοχή',
+  empty: 'Δεν βρέθηκε γάτα. Δοκίμασε άλλο όνομα ή περιοχή.',
+  retry: 'Η λήψη απέτυχε. Δοκίμασε ξανά ή επίλεξε εκτύπωση.',
   title: 'Ένα δώρο καρδιάς',
   give: 'Χάρισε μια αναδοχή',
   mine: 'Τα δώρα μου',
@@ -109,6 +135,7 @@ const el: typeof de = {
 }
 export const gifts: Record<Locale, typeof de> = { de, 'de-CH': de, en, el }
 export type Card = {
+  design: Design
   name: string | null
   photo: string | null
   sender: string

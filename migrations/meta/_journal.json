@@ -442,6 +442,13 @@
       "when": 1798488965704,
       "tag": "0062_publication_translations",
       "breakpoints": true
+    },
+    {
+      "idx": 63,
+      "version": "7",
+      "when": 1798492675419,
+      "tag": "0063_gift_design",
+      "breakpoints": true
     }
   ]
 }
