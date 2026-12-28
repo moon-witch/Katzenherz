@@ -20,7 +20,7 @@ export async function deliver(sql: Sql, operation: string) {
     (u."emailVerified" or (n.purpose='receipt' and n.recipient is null and o.payer is null and o."receiptEmail" is not null)) and (n.purpose not in ('failure','renewal') or not exists(select from collection_holds where contract=n.target)) and case n.purpose
     when 'update' then may_read_update(u.id,s) and has_access(u.id,s.animal,null,now()) and not a.memorial
       and coalesce(case when s.recipient is null then p.shared else p.personal end,true)
-    when 'answer' then q.asker=u.id and coalesce(p.answers,true) and not cat.memorial
+    when 'answer' then q.asker=u.id and coalesce(p.answers,true) and (q."contactTopic" is not null or not cat.memorial)
     when 'receipt' then o.status='paid'
     when 'renewal' then o.status='paid' and m.state='active' and m.failure is null
       and m.due=n."renewalDue" and m.due>clock_timestamp() and not sponsored.memorial

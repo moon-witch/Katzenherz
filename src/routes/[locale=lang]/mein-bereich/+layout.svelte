@@ -4,6 +4,7 @@
   import '$lib/motion/reveal.css'
   import { reveal } from '$lib/motion/reveal'
   import { tabStrip } from '$lib/navigation/tabMotion'
+  import { inbox } from '$lib/account/inbox'
   import Icon from '$lib/Icon.svelte'
   import { giving } from '$lib/giving'
   import { gifts } from '$lib/donations/gifts'
@@ -95,6 +96,19 @@
       {/each}
     </nav>
   {/if}
+  {#if data.paymentIssue}
+    <a
+      class="reminder"
+      href={data.prefix +
+        (data.paymentIssue.recurring
+          ? '/mein-bereich/zahlungen/' + data.paymentIssue.id
+          : '/beitrag/' + data.paymentIssue.id)}
+    >
+      <Icon name="heart" size={21} /><span>{inbox[locale].failed}</span><strong
+        >{inbox[locale].details} →</strong
+      >
+    </a>
+  {/if}
   <div
     data-tab-content
     {@attach (node) => {
@@ -107,6 +121,37 @@
 </div>
 
 <style>
+  .reminder {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    text-decoration: none;
+    gap: 8px 14px;
+    padding: 14px 20px;
+    margin: 0 auto 24px;
+    border-radius: 20px;
+    background: var(--kh-surface-private);
+    font-size: 1rem;
+    font-weight: 500;
+    line-height: 1.45;
+    text-align: left;
+  }
+  @container (max-width:680px) {
+    .reminder {
+      grid-template-columns: auto minmax(0, 1fr);
+      padding: 12px 16px;
+      gap: 4px 12px;
+      font-size: 0.94rem;
+    }
+    .reminder strong {
+      grid-column: 2;
+    }
+  }
+  .reminder strong,
+  .reminder :global(svg) {
+    color: var(--kh-text-accent);
+  }
+
   nav {
     display: flex;
     width: fit-content;
@@ -117,7 +162,7 @@
     background: var(--kh-surface-private);
     margin: 0 auto clamp(26px, 4vw, 46px);
   }
-  a {
+  nav a {
     flex: auto;
     padding: 10px clamp(12px, 2vw, 26px);
     display: flex;
@@ -146,7 +191,7 @@
       gap: 0;
       padding: 4px;
     }
-    a {
+    nav a {
       flex-direction: column;
       gap: 5px;
       padding: 8px 4px;
@@ -159,7 +204,7 @@
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
     }
-    a {
+    nav a {
       flex-direction: row;
       gap: 5px;
     }

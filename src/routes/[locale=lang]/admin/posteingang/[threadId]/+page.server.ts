@@ -9,7 +9,8 @@ export const load: PageServerLoad = async ({ locals, params, url }) => {
   const sql = locals.db.$client
   const [row] = await sql<
     {
-      animal: string
+      animal: string | null
+      topic: number | null
       asker: string
       email: string
       name: string | null
@@ -21,8 +22,8 @@ export const load: PageServerLoad = async ({ locals, params, url }) => {
       locale: string
     }[]
   >`
- select q.animal,q.asker,u.email,a.name,l.name location,p.photo,p.alt,q.version,q.closed,q.locale
- from questions q join users u on u.id=q.asker join animals a on a.id=q.animal join locations l on l.id=a."locationId"
+ select q.animal,q.asker,u.email,q."contactTopic" topic,a.name,coalesce(l.name,'Kontaktformular') location,p.photo,p.alt,q.version,q.closed,q.locale
+ from questions q join users u on u.id=q.asker left join animals a on a.id=q.animal left join locations l on l.id=a."locationId"
  left join profiles p on p."animalId"=a.id and p.current and p.rights and a.listed and p."publishedAt" is not null
  where q.id=${thread}`
   if (!row) error(404)
@@ -54,8 +55,11 @@ function action(step: 'review' | 'send' | 'close'): Actions[string] {
       await sql.begin(async (tx) => {
         const actor = await requireEditor(tx, locals)
         const [q] =
-          await tx`select q.version,q.asker,q.closed,u.email,a.memorial from questions q join users u on u.id=q.asker join animals a on a.id=q.animal where q.id=${thread} for update of q for share of u,a`
+          await tx`select q.version,q.asker,q.closed,u.email,q.animal from questions q join users u on u.id=q.asker where q.id=${thread} for update of q for share of u`
         if (!q) error(404)
+        const [cat] = q.animal
+          ? await tx`select memorial from animals where id=${q.animal} for share`
+          : []
         const approval = step === 'send' ? id(fields.get('approval')) : null
         if (step !== 'review' && fields.get('confirm') !== step) error(422)
         if (approval) {
@@ -80,7 +84,7 @@ function action(step: 'review' | 'send' | 'close'): Actions[string] {
           const [preference] =
             await tx`select answers from preferences where member=${q.asker} for share`
           const key = 'answer:' + approval
-          if (!q.memorial && preference?.answers !== false)
+          if (!cat?.memorial && preference?.answers !== false)
             await enqueue(tx, q.asker, 'answer', approval, key)
           else
             await tx`insert into notices(operation,recipient,purpose,target,state) values(${key},${q.asker},'answer',${approval},'suppressed')`

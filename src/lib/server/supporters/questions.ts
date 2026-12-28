@@ -7,7 +7,8 @@ export const id = (raw: unknown) => z.uuid().safeParse(raw).data ?? error(404)
 export const message = z.string().trim().min(1).max(4000)
 export type Summary = {
   id: string
-  animal: string
+  animal: string | null
+  topic: number | null
   name: string | null
   location: string
   updated: string
@@ -17,23 +18,23 @@ export type Summary = {
 export async function conversations(sql: Sql, owner: string, animal: string | null = null) {
   const rows = await sql<
     Summary[]
-  >`select q.id,q.animal,a.name,l.name location,q.updated,q.closed,m.answer answered
- from questions q join animals a on a.id=q.animal join locations l on l.id=a."locationId"
+  >`select q.id,q.animal,q."contactTopic" topic,a.name,coalesce(l.name,'Kontakt') location,q.updated,q.closed,m.answer answered
+ from questions q left join animals a on a.id=q.animal left join locations l on l.id=a."locationId"
  join question_messages m on m.id=q.version where q.asker=${owner} and (${animal}::uuid is null or q.animal=${animal}) order by q.updated desc`
   return Array.from(rows)
 }
-export async function history(sql: Sql, owner: string, animal: string, thread: string) {
+export async function history(sql: Sql, owner: string, animal: string | null, thread: string) {
   const rows = await sql<
     Message[]
   >`select m.id,m.body,m.answer,m.sent from question_messages m join questions q on q.id=m.question
- where q.asker=${owner} and q.animal=${animal} and q.id=${thread} order by m.sent,m.id`
+ where q.asker=${owner} and q.animal is not distinct from ${animal} and q.id=${thread} order by m.sent,m.id`
   if (!rows.length) error(404)
   return Array.from(rows)
 }
 export async function ask(
   sql: Sql,
   owner: string,
-  animal: string,
+  animal: string | null,
   locale: Locale,
   thread: string | null,
   key: string,
@@ -56,10 +57,11 @@ export async function ask(
     }
     if (thread) {
       const [row] =
-        await tx`select closed from questions where asker=${owner} and animal=${animal} and id=${thread} for update`
+        await tx`select closed from questions where asker=${owner} and animal is not distinct from ${animal} and id=${thread} for update`
       if (!row) error(404)
       if (row.closed) error(409)
     } else {
+      if (!animal) error(404)
       const [eligible] =
         await tx`select from animals where id=${animal} and not memorial and has_access(${owner},id,null,now()) for share`
       if (!eligible) error(404)

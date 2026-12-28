@@ -14,7 +14,6 @@ const de = {
   start: 'Eine Katze begleiten',
   plans:
     'Mit einer Patenschaft hilfst du jeden Monat bei der Versorgung einer Katze. Hier bekommst du Fotos und Nachrichten und kannst dem Team Fragen stellen.',
-  inbox: 'Hier findest du persönliche Nachrichten und Antworten vom KatzenHerz-Team.',
   ask: 'Zu welcher Katze möchtest du uns schreiben?',
   manage: 'Beiträge und Laufzeiten',
   explore: 'Katzen kennenlernen',
@@ -37,7 +36,6 @@ export const memberCopy: Record<Locale, typeof de> = {
     start: 'Follow a cat’s story',
     plans:
       'Sponsorship helps care for a cat every month. You’ll find photos and messages here and can ask the team questions.',
-    inbox: 'Find personal notes and replies from the KatzenHerz team here.',
     ask: 'Which cat would you like to ask us about?',
     manage: 'Contributions and terms',
     explore: 'Meet the cats',
@@ -56,7 +54,6 @@ export const memberCopy: Record<Locale, typeof de> = {
     start: 'Ακολούθησε την ιστορία μιας γάτας',
     plans:
       'Με την αναδοχή βοηθάς στη φροντίδα μιας γάτας κάθε μήνα. Εδώ θα βλέπεις φωτογραφίες και μηνύματα και θα μπορείς να κάνεις ερωτήσεις στην ομάδα.',
-    inbox: 'Εδώ θα βρεις προσωπικά μηνύματα και απαντήσεις από την ομάδα KatzenHerz.',
     ask: 'Για ποια γάτα θέλεις να μας γράψεις;',
     manage: 'Εισφορές και διάρκεια',
     explore: 'Γνώρισε τις γάτες',

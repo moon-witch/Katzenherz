@@ -1,3 +1,4 @@
+import { exampleMember } from './imports/member-example'
 import { readFile } from 'node:fs/promises'
 import { drizzle } from 'drizzle-orm/postgres-js'
 import postgres from 'postgres'
@@ -50,7 +51,11 @@ const sql = postgres(config.DATABASE_URL, { max: 1 })
 drizzle(sql)
 const media = storage(config)
 try {
-  if (regional) await importRegional(sql, media, process.argv[2] === '--regional-publish')
+  if (process.argv[2] === '--example-member') {
+    if (local && !db.pathname.startsWith('/kh_test_')) throw Error('Use an isolated test database')
+    await exampleMember(sql, media, process.argv[3])
+    console.log('Member example ready')
+  } else if (regional) await importRegional(sql, media, process.argv[2] === '--regional-publish')
   else if (catalogue) await importCatalogue(sql, media, process.argv[2] === '--catalogue-publish')
   else {
     for (const item of selection)

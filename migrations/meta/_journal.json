@@ -414,6 +414,13 @@
       "when": 1798377102127,
       "tag": "0058_certificate_uploads",
       "breakpoints": true
+    },
+    {
+      "idx": 59,
+      "version": "7",
+      "when": 1798451733481,
+      "tag": "0059_contact_threads",
+      "breakpoints": true
     }
   ]
 }

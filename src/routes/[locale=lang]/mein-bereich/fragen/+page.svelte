@@ -1,5 +1,7 @@
 <script lang="ts">
   import { memberCopy } from '$lib/account/member'
+  import { inbox } from '$lib/account/inbox'
+  import { association } from '$lib/association'
   import Icon from '$lib/Icon.svelte'
   import { messages } from '$lib/i18n'
   import { questions } from '$lib/account/questions'
@@ -15,9 +17,33 @@
       ? 'Messages'
       : 'Μηνύματα'}{/if}
 </h1>
-<p class="member-lead">{a.inbox}</p>
+<p class="member-lead">{inbox[data.locale].intro}</p>
+<a class="member-link soft compose" href={data.prefix + '/kontakt'}
+  ><Icon name="mail" />{inbox[data.locale].write}<Icon name="arrow" /></a
+>
 <div class="member-columns">
   <div>
+    <section class="paper">
+      <h2>{t.list}</h2>
+      <p><Icon name="lock" size={17} />{t.privacy}</p>
+      {#each data.items as item (item.id)}
+        <a
+          class="member-link"
+          href={base + '/fragen/' + (item.animal ?? 'kontakt') + '/' + item.id}
+        >
+          <Icon name="chat" /><span
+            >{item.topic
+              ? inbox[data.locale].contact + ' · ' + association[data.locale].form[item.topic]
+              : (item.name ?? messages[data.locale].colony) + ' · ' + item.location}<small
+              >{item.closed ? t.closed : item.answered ? t.answered : t.open} · {when(
+                data.locale,
+                item.updated,
+              )}</small
+            ></span
+          ><Icon name="arrow" />
+        </a>
+      {:else}<p>{t.empty}</p>{/each}
+    </section>
     {#if data.notes.length}
       <section class="paper soft">
         <h2>{a.mail}</h2>
@@ -32,22 +58,6 @@
         {/each}
       </section>
     {/if}
-    <section class="paper">
-      <h2>{t.list}</h2>
-      <p><Icon name="lock" size={17} />{t.privacy}</p>
-      {#each data.items as item (item.id)}
-        <a class="member-link" href={base + '/fragen/' + item.animal + '/' + item.id}>
-          <Icon name="chat" /><span
-            >{item.name ?? messages[data.locale].colony} · {item.location}<small
-              >{item.closed ? t.closed : item.answered ? t.answered : t.open} · {when(
-                data.locale,
-                item.updated,
-              )}</small
-            ></span
-          ><Icon name="arrow" />
-        </a>
-      {:else}<p>{t.empty}</p>{/each}
-    </section>
   </div>
   <aside>
     {#if data.cats.length}
@@ -76,6 +86,14 @@
 </div>
 
 <style>
+  .compose.member-link {
+    width: fit-content;
+    gap: 14px;
+    min-height: 44px;
+    margin-bottom: 18px;
+    padding-inline: 16px;
+  }
+
   section + section {
     margin-top: 20px;
   }

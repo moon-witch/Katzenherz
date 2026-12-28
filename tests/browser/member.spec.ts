@@ -1,5 +1,6 @@
+import postgres from 'postgres'
 import { expect, test } from '@playwright/test'
-import { login } from './login'
+import { login, advanceLoginWindow } from './login'
 import { inspectLayout } from './journeys/responsive'
 
 test('Member tabs keep their place and link to account tasks', async ({ page }) => {
@@ -114,4 +115,75 @@ test('Only members can change their address and must confirm both inboxes', asyn
   await page.goto('/de/anmelden')
   await login(page, next, 'Willkommen zurück!')
   await expect(page).toHaveURL(/mein-bereich$/)
+})
+
+test.describe('Contact conversations', () => {
+  test.beforeEach(async () => {
+    // Both engines and the other login journeys share a loopback address.
+    const url = process.env.DATABASE_URL!
+    if (!/\/kh_test_[a-f0-9]{32}$/.test(url)) throw Error('Use pnpm e2e')
+    const sql = postgres(url)
+    try {
+      await sql`delete from throttle where key like 'ip:%'`
+    } finally {
+      await sql.end()
+    }
+  })
+  test('Contact messages stay with the signed-in member and support private follow-ups', async ({
+    page,
+    browser,
+  }) => {
+    const email = crypto.randomUUID() + '@example.test'
+    await page.goto('/de/anmelden')
+    await login(page, email)
+    await expect(page).toHaveURL('/de/mein-bereich')
+    await page.goto('/de/mein-bereich/fragen')
+    await page.locator('.member a[href="/de/kontakt"]').click()
+    await expect(page.locator('[name=email]')).toHaveValue(email)
+    await page.locator('[name=name]').fill('Karin')
+    await page.locator('[name=message]').fill('Wie kann ich Futter spenden?')
+    await page.locator('[value=preview]').click()
+    await page.locator('[value=send]').click()
+    await page.locator('main a[href*="/fragen/kontakt/"]').click()
+    await expect(page.getByText('Wie kann ich Futter spenden?')).toBeVisible()
+    const url = page.url()
+    await page.locator('[name=message]').fill('Auch Nassfutter?')
+    await page.locator('.finance form button').click()
+    await expect(page.getByText('Auch Nassfutter?')).toBeVisible()
+    await page.goto('/de/mein-bereich/fragen')
+    await expect(page.locator('a[href*="/fragen/kontakt/"]')).toHaveCount(1)
+    const other = await browser.newPage()
+    await other.goto('/de/anmelden')
+    await login(other, crypto.randomUUID() + '@example.test')
+    await expect(other).toHaveURL('/de/mein-bereich')
+    expect((await other.goto(url))?.status()).toBe(404)
+    await other.close()
+  })
+
+  test('A signed-out contact needs both the sending browser and a verified login', async ({
+    page,
+    browser,
+  }) => {
+    const email = crypto.randomUUID() + '@example.test'
+    const account = await browser.newPage()
+    await account.goto('/de/anmelden')
+    await login(account, email)
+    await expect(account).toHaveURL('/de/mein-bereich')
+    await page.goto('/de/kontakt')
+    await page.locator('[name=name]').fill('Karin')
+    await page.locator('[name=email]').fill(email)
+    await page.locator('[name=message]').fill('Wann ist der Flohmarkt?')
+    await page.locator('[value=preview]').click()
+    await page.locator('[value=send]').click()
+    await expect(page.locator('main a[href*="next=fragen"]')).toBeVisible()
+    await account.goto('/de/mein-bereich/fragen')
+    await expect(account.locator('a[href*="/fragen/kontakt/"]')).toHaveCount(0)
+    await account.close()
+    await advanceLoginWindow(email)
+    await page.locator('main a[href*="next=fragen"]').click()
+    await login(page, email)
+    await expect(page).toHaveURL('/de/mein-bereich/fragen')
+    await page.locator('a[href*="/fragen/kontakt/"]').click()
+    await expect(page.getByText('Wann ist der Flohmarkt?')).toBeVisible()
+  })
 })

@@ -3,6 +3,7 @@ import { selectedMonthly } from '$lib/server/payments/quote'
 import { rememberLanguage } from '$lib/server/auth/language'
 import { isLocale } from '$lib/i18n'
 import { searchSuffix, searchValues } from '$lib/navigation/browse'
+import { claimContacts } from '$lib/server/supporters/contact'
 import { fail, redirect, error } from '@sveltejs/kit'
 import { z } from 'zod'
 import { destination } from '$lib/server/auth/member'
@@ -107,6 +108,7 @@ export const actions = {
       await locals.db.query.staff.findFirst({ where: (s, { eq }) => eq(s.userId, result.user.id) })
     )
       redirect(303, root + '/anmelden')
+    await claimContacts(sql, cookies, result.user.id)
     const answer = z.uuid().safeParse(url.searchParams.get('answer'))
     if (answer.success) redirect(303, root + '/mein-bereich/antwort/' + answer.data)
     if (url.searchParams.get('gift') === 'buy') {

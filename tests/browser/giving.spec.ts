@@ -158,6 +158,10 @@ test('D3 D4 checkout, owner-only pending return and independent cancellation', a
     const overdue = await onlyReminder(email, id, 'Zahlung prüfen')
     expect(overdue).toContain('14 Tagen')
     await page.reload()
+    await expect(page.locator('.member .reminder')).toHaveAttribute(
+      'href',
+      '/de/mein-bereich/zahlungen/' + id,
+    )
     await expect(page.getByText(/Bei ausbleibender Zahlung/)).toBeVisible()
     await page.locator('section .action').click()
     await expect(page.getByText(/Zugang zu neuen Beiträgen bis/)).toBeVisible()
@@ -175,6 +179,7 @@ test('D3 D4 checkout, owner-only pending return and independent cancellation', a
     provider(id, 'timeout')
     await page.locator('form button').click()
     await expect(page.getByRole('heading', { name: /Zahlung bestätigt/ })).toBeVisible()
+    await expect(page.locator('.member .reminder')).toHaveCount(0)
     expect(await sql`select from ledger where intent=${id} and accepted`).toHaveLength(2)
     const queued = await queueReminder(sql, id)
     await page.getByText('← Zahlungen und Laufzeiten').click()
@@ -393,9 +398,13 @@ async function giftJourney(buyer: Page, recipient: Page, method: string, info: T
   const replay = recipient.waitForResponse(
     (r) => r.request().method() === 'POST' && r.url().endsWith('?/open'),
   )
+  const redirected = recipient.waitForResponse(
+    (r) => r.request().redirectedFrom()?.url().endsWith('?/open') === true,
+  )
   await recipient.goto(fresh)
   await replay
-  await recipient.waitForLoadState()
+  await redirected
+  await recipient.waitForLoadState('networkidle')
   await expect(recipient.locator('main')).toContainText('nicht verfügbar')
   await test.step('S5 two Lunas, combined access and expiry', () =>
     mixed(recipient, buyer, animal, id, method, capture))

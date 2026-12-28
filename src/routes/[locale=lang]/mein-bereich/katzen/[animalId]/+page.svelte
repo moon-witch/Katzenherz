@@ -6,7 +6,7 @@
   import { messages } from '$lib/i18n'
   import Pager from '$lib/components/common/Pager.svelte'
   import Update from '$lib/components/account/Update.svelte'
-  import { giving } from '$lib/giving'
+  import { giving, when } from '$lib/giving'
   let { data } = $props()
   let t = $derived(giving[data.locale])
   let base = $derived(data.prefix + '/mein-bereich')
@@ -71,6 +71,18 @@
       {/if}
     </aside>
     <div id="updates" tabindex="-1">
+      {#if !data.newer && data.exchanges.length}
+        <section class="paper exchanges">
+          <h2>{labels[0]}</h2>
+          {#each data.exchanges as q (q.id)}
+            <a href={base + '/fragen/' + data.id + '/' + q.id}
+              ><small>{when(data.locale, q.updated)}</small>
+              <strong>{q.question}</strong><span>{q.answer ?? questions[data.locale].open}</span>
+              <Icon name="arrow" size={18} /></a
+            >
+          {/each}
+        </section>
+      {/if}
       {#each data.posts as post (post.id)}<Update {post} locale={data.locale} />{:else}<p>
           {data.cat.ask ? questions[data.locale].waiting : t.empty}
         </p>{/each}
@@ -80,6 +92,36 @@
 </div>
 
 <style>
+  .exchanges {
+    margin-top: 16px;
+  }
+  .exchanges a {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 4px 12px;
+    width: 100%;
+    font-size: 1rem;
+    text-decoration: none;
+    padding-top: 10px;
+    border-top: 1px solid var(--kh-border-divider);
+  }
+  .exchanges a :is(small, strong, span) {
+    grid-column: 1;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    min-width: 0;
+  }
+  .exchanges a span {
+    color: var(--kh-text-secondary);
+    font-weight: 500;
+  }
+  .exchanges a :global(svg) {
+    grid-column: 2;
+    grid-row: 1/4;
+    align-self: center;
+  }
+
   .heading {
     display: flex;
     align-items: center;

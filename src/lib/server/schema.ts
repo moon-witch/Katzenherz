@@ -1,5 +1,6 @@
 import {
   pgTable,
+  check,
   customType,
   uuid,
   text,
@@ -452,19 +453,36 @@ export const memorials = pgTable(
   ],
 )
 
-export const questions = pgTable('questions', {
+export const pendingContacts = pgTable('pending_contacts', {
   id: id(),
-  animal: uuid()
-    .notNull()
-    .references(() => animals.id),
-  asker: owner(),
+  owner: owner(),
+  proof: text().notNull(),
+  topic: integer().notNull(),
   locale: text().notNull(),
-  version: uuid().defaultRandom().notNull(),
-  created: time().notNull().defaultNow(),
-  updated: time().notNull().defaultNow(),
-  closed: time(),
-  closedBy: uuid().references(() => user.id),
+  body: text().notNull(),
+  expires: time().notNull(),
 })
+export const questions = pgTable(
+  'questions',
+  {
+    id: id(),
+    contactTopic: integer(),
+    animal: uuid().references(() => animals.id),
+    asker: owner(),
+    locale: text().notNull(),
+    version: uuid().defaultRandom().notNull(),
+    created: time().notNull().defaultNow(),
+    updated: time().notNull().defaultNow(),
+    closed: time(),
+    closedBy: uuid().references(() => user.id),
+  },
+  (t) => [
+    check(
+      'question_origin',
+      sql`(${t.animal} is not null and ${t.contactTopic} is null) or (${t.animal} is null and ${t.contactTopic} is not null and ${t.contactTopic} between 3 and 5)`,
+    ),
+  ],
+)
 export const messages = pgTable('question_messages', {
   id: uuid().primaryKey(),
   question: uuid()

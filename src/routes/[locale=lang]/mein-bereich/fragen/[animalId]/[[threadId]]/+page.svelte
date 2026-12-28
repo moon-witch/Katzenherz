@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { association } from '$lib/association'
   import Icon from '$lib/Icon.svelte'
   import Conversation from '$lib/components/account/Conversation.svelte'
   import { questions } from '$lib/account/questions'
@@ -7,14 +8,18 @@
   let { data, form } = $props()
   let t = $derived(questions[data.locale]),
     base = $derived(data.prefix + '/mein-bereich'),
-    path = $derived(base + '/fragen/' + data.animal)
+    path = $derived(base + '/fragen/' + (data.animal ?? 'kontakt'))
   let busy = $state(false)
 </script>
 
 <svelte:window onpageshow={() => (busy = false)} />
 <div class="finance">
   <a href={base + '/fragen'}>← {t.list}</a>
-  <h1>{t.title} <em>{data.cat.name ?? messages[data.locale].colony}</em></h1>
+  <h1>
+    {#if data.topic}{association[data.locale].nav.kontakt}
+      <em>{association[data.locale].form[data.topic]}</em>{:else}{t.title}
+      <em>{data.cat.name ?? messages[data.locale].colony}</em>{/if}
+  </h1>
   <p class="member-lead"><Icon name="lock" size={17} />{t.privacy} · {data.cat.location}</p>
   <Conversation cat={data.cat} entries={data.entries} locale={data.locale}>
     {#if form}<p role="alert">{form.invalid ? t.invalid : t.stale}</p>{/if}
@@ -29,9 +34,11 @@
       </form>
     {/if}
     {#snippet aside()}
-      <a class="member-link" href={base + '/katzen/' + data.animal}
-        ><Icon name="paw" />{t.back}<Icon name="arrow" /></a
-      >
+      {#if data.animal}<a class="member-link" href={base + '/katzen/' + data.animal}
+          ><Icon name="paw" />{t.back}<Icon name="arrow" /></a
+        >
+      {:else}<a class="member-link" href={data.prefix + '/kontakt'}>{t.new}<Icon name="arrow" /></a
+        >{/if}
       {#if data.thread && data.cat.eligible}<a href={path}>{t.new}</a>{/if}
       {#each data.items as item (item.id)}
         {#if item.id !== data.thread}<a href={path + '/' + item.id}

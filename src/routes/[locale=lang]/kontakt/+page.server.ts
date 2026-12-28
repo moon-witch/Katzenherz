@@ -1,3 +1,4 @@
+import { receiveContact } from '$lib/server/supporters/contact'
 import { letter } from '$lib/server/email/layout'
 import { contactMail } from '$lib/server/supporters/mail'
 import { createHash } from 'node:crypto'
@@ -14,9 +15,16 @@ const contact = z.object({
   topic: z.enum(['3', '4', '5']),
   message: z.string().min(1).max(2000),
 })
-export const load: PageServerLoad = () => ({ testInbox: env.KH_STAGE !== 'production' })
+export const load: PageServerLoad = async ({ locals }) => {
+  const [person] = locals.member
+    ? await locals.db.$client<
+        { email: string; name: string }[]
+      >`select email,name from users where id=${locals.member}`
+    : []
+  return { testInbox: env.KH_STAGE !== 'production', person: person ?? null }
+}
 export const actions = {
-  default: async ({ locals, request, getClientAddress }) => {
+  default: async ({ locals, request, cookies, getClientAddress }) => {
     const sql = locals.db.$client
     const form = await request.formData()
     const field = (key: string) => String(form.get(key) ?? '').trim()
@@ -49,31 +57,50 @@ export const actions = {
     if (!proof) return fail(409, invalid)
     try {
       const binding = contactMail({ ...env, ORIGIN: locals.origin })
-      const sent = await createTransport({
-        ...binding.transport,
-        connectionTimeout: 3000,
-        socketTimeout: 5000,
-      }).sendMail({
-        from: binding.from,
-        to: binding.to,
-        replyTo: values.email,
-        ...letter({
-          locale: 'de-CH',
-          subject: association[locals.locale].form[Number(values.topic)],
-          intro: 'Neue Nachricht über das Kontaktformular von KatzenHerz.',
-          facts: [
-            ['Name', values.name],
-            ['E-Mail', values.email],
-            ['Sprache der Seite', locals.locale],
-          ],
-          message: values.message,
-          note: 'Die Adresse stammt aus dem Formular. Prüfe sie vor dem Antworten.',
-        }),
-      })
-      if (sent.accepted.length !== 1) throw Error('Contact not accepted')
+      const thread = await receiveContact(
+        sql,
+        cookies,
+        locals.member ?? null,
+        values,
+        locals.locale,
+        async (thread) => {
+          const sent = await createTransport({
+            ...binding.transport,
+            connectionTimeout: 3000,
+            socketTimeout: 5000,
+          }).sendMail({
+            from: binding.from,
+            to: binding.to,
+            replyTo: values.email,
+            ...letter({
+              locale: 'de-CH',
+              subject: association[locals.locale].form[Number(values.topic)],
+              intro: 'Neue Nachricht über das Kontaktformular von KatzenHerz.',
+              facts: [
+                ['Name', values.name],
+                ['E-Mail', values.email],
+                ['Sprache der Seite', locals.locale],
+              ],
+              message: values.message,
+              ...(thread
+                ? {
+                    action: {
+                      label: 'Im Posteingang antworten',
+                      url: locals.origin + '/de/admin/posteingang/' + thread,
+                    },
+                  }
+                : {}),
+              note: thread
+                ? 'Bitte im Posteingang antworten, damit die Antwort im Mitgliederbereich erscheint.'
+                : 'Die Adresse stammt aus dem Formular. Prüfe sie vor dem Antworten.',
+            }),
+          })
+          if (sent.accepted.length !== 1) throw Error('Contact not accepted')
+        },
+      )
+      return { state: 'sent', thread, values: null, token: '' }
     } catch {
       return fail(503, { ...invalid, state: 'failed' })
     }
-    return { state: 'sent', values: null, token: '' }
   },
 } satisfies Actions

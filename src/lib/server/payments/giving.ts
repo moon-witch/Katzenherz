@@ -194,11 +194,8 @@ export async function billing(event: AccountRequest) {
 export async function overview({ locals }: Pick<RequestEvent, 'locals'>) {
   const user = member(locals),
     sql = locals.db.$client
-  const [summary] = await sql<
-    { total: number; grace: boolean; gift: boolean; displayName: string }[]
-  >`
+  const [summary] = await sql<{ total: number; gift: boolean; displayName: string }[]>`
  select name "displayName",exists(select from gifts g join payment_orders o on o.id=g.contract where o.payer=u.id) gift,
- exists(select from payment_orders o join mandates m on m.contract=o.id where o.payer=u.id and m.state='active' and m.failure+interval '168 hours'>now()) grace,
  (select coalesce(sum(l."reportingChf"),0)::float8 from payment_orders o join ledger l on l.intent=o.id join payment_events e on e.id=l.event where o.payer=u.id and l.accepted and l.currency=o.currency) total
  from users u where u.id=${user}`
   return {

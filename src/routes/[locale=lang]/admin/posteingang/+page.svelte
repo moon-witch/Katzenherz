@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { association } from '$lib/association'
   import IdHint from '$lib/components/common/IdHint.svelte'
   import { when } from '$lib/giving'
   let { data } = $props()
@@ -11,7 +12,10 @@
   {#each data.items as item (item.id)}
     <div class="identifiable">
       <a class="paper" href={base + '/posteingang/' + item.id}
-        ><span>{item.name ?? 'Mitfutter-Katze'} · {item.location}<br />{item.email}</span><small
+        ><span
+          >{item.topic ? association['de'].form[item.topic] : (item.name ?? 'Mitfutter-Katze')} · {item.location}<br
+          />{item.email}</span
+        ><small
           >{item.closed ? 'Abgeschlossen' : item.answered ? 'Beantwortet' : 'Antwort offen'} · {when(
             data.locale,
             item.updated,

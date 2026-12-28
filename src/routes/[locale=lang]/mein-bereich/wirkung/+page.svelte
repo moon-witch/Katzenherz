@@ -11,164 +11,243 @@
     t = $derived(impact[locale]),
     g = $derived(giving[locale]),
     base = $derived(data.prefix)
+  import Icon from '$lib/Icon.svelte'
+  import { page } from '$app/state'
+  let custom = $derived(page.url.searchParams.has('from'))
+  let member = $derived(base + '/mein-bereich')
 </script>
 
 <h1>{t.title} <em>{t.accent}</em></h1>
-<div class="columns">
-  <section class="paper">
+<section class="paper soft summary">
+  <div>
     <h2>{money(locale, data.total)}</h2>
-    <p>{g.total} · {data.range ? data.range.from + ' – ' + data.range.to : t.all}</p>
-    <p>{t.paid} {money(locale, data.settled)} · {t.refunds} {money(locale, data.refunds)}</p>
-    <form method="GET" class="sage">
-      <div class="periods">
-        <a href={base + '/mein-bereich/wirkung'}>{t.month}</a>
-        <a href="?period=all">{t.all}</a>
+    <p>{g.total}</p>
+    <dl>
+      <div>
+        <dt>{t.paid}</dt>
+        <dd>{money(locale, data.settled)}</dd>
       </div>
-      <label
-        >{t.from}<input type="date" name="from" required value={data.range?.from ?? ''} /></label
+      <div>
+        <dt>{t.refunds}</dt>
+        <dd>{money(locale, data.refunds)}</dd>
+      </div>
+    </dl>
+  </div>
+  <div class="filter">
+    <div class="periods">
+      <a aria-current={!custom && data.range ? 'true' : undefined} href={member + '/wirkung'}
+        >{t.month}</a
       >
-      <label>{t.to}<input type="date" name="to" required value={data.range?.to ?? ''} /></label>
-      <button>{t.apply}</button>
-    </form>
-    <p class="note">{t.note}</p>
-    {#each data.payments as row (row.entry)}
-      <a class="record" href={base + '/beitrag/' + row.id}>
-        <span
-          ><strong
-            >{row.amount < 0 ? t.refunds + ' · ' : ''}{row.gift ? t.gift + ' · ' : ''}{row.name ??
-              (row.animal ? messages[locale].colony : g.association)} · {row.method}</strong
-          >
-          <small>{when(locale, row.booked)}</small></span
+      <a aria-current={!data.range ? 'true' : undefined} href="?period=all">{t.all}</a>
+    </div>
+    {#key page.url.search}
+      <form method="GET">
+        <label
+          >{t.from}<input type="date" name="from" required value={data.range?.from ?? ''} /></label
         >
-        <span>{money(locale, row.amount, row.currency)}</span>
+        <label>{t.to}<input type="date" name="to" required value={data.range?.to ?? ''} /></label>
+        <button>{t.apply}</button>
+      </form>
+    {/key}
+  </div>
+</section>
+<div class="member-columns">
+  <section class="paper">
+    <h3>{g.history}</h3>
+    {#each data.payments as row (row.entry)}
+      <a class="record member-link" href={base + '/beitrag/' + row.id}>
+        <Icon name={row.gift ? 'gift' : row.animal ? 'paw' : row.slug ? 'bowl' : 'heart'} />
+        <span
+          >{row.gift ? t.gift + ' · ' : ''}{row.name ??
+            (row.animal ? messages[locale].colony : g.association)}
+          <small>{when(locale, row.booked)} · {row.method}</small></span
+        >
+        <strong
+          >{money(locale, row.amount, row.currency)}{#if row.amount < 0}<small>{t.refunds}</small
+            >{/if}</strong
+        >
       </a>
     {:else}<p>{t.empty}</p>{/each}
     <HistoryLinks next={data.next} />
-    <p>{g.certificate}</p>
-    <a class="member-link" href={base + '/mein-bereich/bescheinigungen'}
-      >{documents[locale].title} →</a
-    >
-    <a href={base + '/mein-bereich/zahlungen'}>{g.billing}</a>
+    <p class="note">{t.note}</p>
+    <a href={member + '/zahlungen'}>{g.billing} →</a>
   </section>
   <aside>
-    <h2>{t.help}</h2>
-    <p>{t.together}</p>
-    {#if data.story}<Story item={data.story} {locale} card />{/if}
-    <a href={base + '/aktuelles'}>{t.news}</a>
-    {#if data.campaigns.length}
-      <h3>{t.campaigns} &amp; {t.results}</h3>
-      <p>
-        {locale === 'en'
-          ? 'All supporters · entire campaign'
-          : locale === 'el'
-            ? 'Όλοι οι υποστηρικτές · όλη η διάρκεια'
-            : 'Alle Unterstützenden · gesamte Laufzeit'}
-      </p>
-      {#each data.campaigns.slice(0, 3) as campaign (campaign.id)}<Campaign
-          {campaign}
-          {locale}
-        />{/each}
-      <a href={base + '/helfen#ergebnisse'}>{t.campaigns}</a>
-    {/if}
+    <div class="paper sage">
+      <h3>{locale.startsWith('de') ? 'Deine Jahresbelege' : documents[locale].title}</h3>
+      <p>{g.certificate}</p>
+      <a href={member + '/bescheinigungen'}>{documents[locale].title} →</a>
+    </div>
+    <div class="paper">
+      <h3>{t.help}</h3>
+      <p>{t.together}</p>
+      {#if data.story}<Story item={data.story} {locale} card />{/if}
+      <a href={base + '/aktuelles'}>{t.news} →</a>
+    </div>
   </aside>
 </div>
+{#if data.campaigns.length}
+  <div class="community">
+    <h2>{t.campaigns} &amp; {t.results}</h2>
+    <p>
+      {locale === 'en'
+        ? 'All supporters · entire campaign'
+        : locale === 'el'
+          ? 'Όλοι οι υποστηρικτές · όλη η διάρκεια'
+          : 'Alle Unterstützenden · gesamte Laufzeit'}
+    </p>
+    <div class="campaigns">
+      {#each data.campaigns.slice(0, 3) as campaign (campaign.id)}<div class="paper">
+          <Campaign {campaign} {locale} summaryOnly />
+        </div>{/each}
+    </div>
+    <a href={base + '/helfen#ergebnisse'}>{t.campaigns} →</a>
+  </div>
+{/if}
 
 <style>
+  .summary,
+  aside,
+  .campaigns {
+    display: grid;
+    gap: var(--member-gap);
+    align-items: start;
+  }
+  .summary {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.23fr);
+    align-items: center;
+    margin-bottom: var(--member-gap);
+  }
+  .summary h2 {
+    color: var(--kh-text-accent);
+    margin: 0;
+    font: 500 clamp(2.1rem, 5cqw, 3.8rem)/1.1 var(--kh-family-display);
+    overflow-wrap: anywhere;
+  }
+  p,
+  a,
+  form,
+  dl {
+    font-size: 1rem;
+  }
+  p {
+    line-height: 1.55;
+    margin: 8px 0 16px;
+  }
+  h3 {
+    margin: 0 0 12px;
+    font: 500 clamp(1.55rem, 3cqw, 2rem)/1.14 var(--kh-family-display);
+    overflow-wrap: anywhere;
+  }
+  dl,
+  form,
   .periods {
     display: flex;
-    gap: 14px;
     flex-wrap: wrap;
-    width: 100%;
-    color: var(--kh-text-accent);
-  }
-  .note {
-    color: var(--kh-text-secondary);
-    font-size: 1rem;
-  }
-  form {
-    padding: 14px;
-    border-radius: 18px;
-    font-size: 1rem;
-    margin-bottom: 18px;
-  }
-  form,
-  .record {
-    display: flex;
-    gap: 12px;
-    flex-wrap: wrap;
+    gap: 10px;
     align-items: end;
-  }
-  button,
-  input {
-    width: auto;
-    max-width: 100%;
-  }
-  form button {
-    flex-grow: 1;
-  }
-  label {
-    flex-grow: 1;
-    display: grid;
-    gap: 4px;
-    min-width: 0;
-  }
-  form a {
-    padding: 10px 0;
-  }
-  .columns {
-    display: grid;
-    gap: clamp(20px, 4vw, 48px);
-    align-items: start;
-    grid-template-columns: minmax(0, 1fr);
-  }
-  h2 {
-    font:
-      400 2rem Georgia,
-      serif;
-    color: inherit;
     margin: 0;
   }
-  .record {
-    width: 100%;
-    font-size: 1rem;
-    justify-content: space-between;
-    align-items: center;
-    color: inherit;
-    padding: 16px 0;
-    border-bottom: 1px solid var(--kh-palette-cream);
+  dl {
+    gap: 10px 24px;
   }
-  small {
-    display: block;
+  dd {
+    margin: 3px 0 0;
+    font-weight: 800;
   }
-  .record > span:first-child {
+  dt,
+  .note {
+    color: var(--kh-text-secondary);
+    font-size: 0.92rem;
+  }
+  .periods {
+    background: var(--kh-surface-raised);
+    padding: 4px;
+    gap: 3px;
+    border-radius: 22px;
+    align-items: stretch;
+  }
+  .periods a {
+    justify-content: center;
     flex: 1 1 8rem;
+    text-align: center;
+    padding: 9px 5px;
+    text-decoration: none;
+    border-radius: 20px;
   }
-  aside > a {
-    color: var(--kh-palette-rose);
+  .periods a[aria-current] {
+    background: var(--kh-surface-private);
+    color: var(--kh-text-accent);
   }
-  section > a:last-child {
-    display: inline-block;
-    margin-top: 1rem;
+  form {
+    margin-top: 16px;
   }
-  @container (max-width: 620px) {
-    form label {
-      width: 100%;
-    }
-    form button {
-      width: 100%;
-    }
-    form a {
-      flex: 1 1 auto;
-      justify-content: center;
-      text-align: center;
-    }
-    input {
-      width: 100%;
+  label {
+    flex: 1 1 9rem;
+    min-width: 0;
+    display: grid;
+    gap: 4px;
+  }
+  input {
+    width: 100%;
+    min-width: 0;
+    min-height: 46px;
+    padding: 8px;
+  }
+  button {
+    flex: 1 1 6rem;
+    min-height: 46px;
+    padding: 10px;
+  }
+  .record {
+    border-bottom: 1px solid var(--kh-border-divider);
+    border-radius: 0;
+    flex-wrap: wrap;
+    padding: 16px 4px;
+    gap: 8px;
+  }
+  .record span {
+    flex: 1 1 8rem;
+    overflow-wrap: anywhere;
+  }
+  .record strong {
+    margin-left: auto;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+  .record small {
+    margin-top: 4px;
+  }
+  .note {
+    margin-top: 20px;
+  }
+  .community {
+    margin-top: 44px;
+  }
+  .campaigns {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 285px), 1fr));
+    margin-bottom: 20px;
+  }
+  @container (max-width:820px) {
+    .summary {
+      grid-template-columns: 1fr;
     }
   }
-  @media (min-width: 960px) {
-    .columns {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
+  @container (max-width:500px) {
+    label {
+      flex-basis: 45%;
+    }
+    button {
+      flex-basis: 100%;
+    }
+    .periods a {
+      font-size: 0.9rem;
+      flex-basis: 7rem;
+    }
+  }
+  @container (max-width:345px) {
+    label {
+      flex-basis: 100%;
     }
   }
 </style>

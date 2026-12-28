@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { association } from '$lib/association'
   import IdHint from '$lib/components/common/IdHint.svelte'
   import ConfirmButton from '$lib/components/common/ConfirmButton.svelte'
   import { getContext } from 'svelte'
@@ -13,14 +14,20 @@
   let busy = $state(false)
 </script>
 
-{#if !data.assistant}<h1>Frage zu {row.name} · {row.location}</h1>
+{#if !data.assistant}<h1>
+    Frage zu {row.topic ? association['de'].form[row.topic] : row.name} · {row.location}
+  </h1>
   <IdHint value={data.thread} label="Gespräch" />
   <p>{row.closed ? 'Abgeschlossen' : 'Privates Gespräch'}</p>
   {#each data.entries as e (e.id)}<p class="paper">
       {e.answer ? 'Redaktion' : row.email} · {e.body}
     </p>{/each}{:else}
   <a href={base}>← Posteingang</a>
-  <h1>Frage zu <em>{row.name ?? 'Mitfutter-Katze'}</em></h1>
+  <h1>
+    Frage zu <em
+      >{row.topic ? association['de'].form[row.topic] : (row.name ?? 'Mitfutter-Katze')}</em
+    >
+  </h1>
   <p>Nur zwischen {row.email} und dem Team · {row.location} · {row.locale}</p>
   {#if form?.problem}<p role="alert">{form.problem}</p>{/if}
   <Conversation locale={data.locale} cat={row} entries={data.entries} asker={row.email}>

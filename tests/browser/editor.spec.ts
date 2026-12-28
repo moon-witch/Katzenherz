@@ -1536,6 +1536,22 @@ async function reply(
       })
     ).status(),
   ).toBe(409)
+  await first.goto('/de/kontakt')
+  await first.locator('[name=name]').fill('Karin')
+  await first.locator('[name=message]').fill('Darf ich beim Flohmarkt helfen?')
+  await first.locator('[value=preview]').click()
+  await first.locator('[value=send]').click()
+  await first.locator('main a[href*="/fragen/kontakt/"]').click()
+  await expect(first.getByText('Darf ich beim Flohmarkt helfen?')).toBeVisible()
+  await openTask(editor, inbox + '/' + first.url().split('/').pop())
+  await editor.locator('textarea').fill('Sehr gerne, wir freuen uns auf dich!')
+  await editor.getByText('Antwort prüfen').click()
+  await send.locator('[name=confirm]').check()
+  await send.locator('button').click()
+  await expect(editor.locator('.answer')).toContainText('Sehr gerne')
+  await first.reload()
+  await expect(first.locator('.answer')).toContainText('Sehr gerne')
+  expect((await second.request.get(first.url())).status()).toBe(404)
 }
 
 async function videoJourney(

@@ -68,12 +68,11 @@
   </a>
 </div>
 <Direct {data} overview problem={form?.directError} />
-{#if data.grace}<a class="action grace" href={base + '/zahlungen'}>{t.billing} · {t.refresh}</a
-  >{/if}
+
 {#if r}
-  <a class="reply member-link" href={base + '/fragen/' + r.animal + '/' + r.id}>
+  <a class="reply member-link" href={base + '/fragen/' + (r.animal ?? 'kontakt') + '/' + r.id}>
     <Icon name="mail" /><span
-      >{labels.messages} · {r.name ?? m.colony} · {r.location}<small
+      >{labels.messages} · {r.topic ? 'KatzenHerz' : (r.name ?? m.colony)} · {r.location}<small
         >{questions[l].answered} · {when(l, r.updated)}</small
       ></span
     ><Icon name="arrow" />
@@ -219,7 +218,7 @@
     background: var(--kh-palette-berry);
     color: white;
   }
-  .grace,
+
   .reply {
     margin-bottom: 20px;
   }

@@ -10,6 +10,12 @@ export const load: PageServerLoad = async ({ locals, params }) => {
   if (!thread) error(404)
   redirect(
     303,
-    root + '/mein-bereich/fragen/' + thread.animal + '/' + thread.id + '#message-' + target,
+    root +
+      '/mein-bereich/fragen/' +
+      (thread.animal ?? 'kontakt') +
+      '/' +
+      thread.id +
+      '#message-' +
+      target,
   )
 }

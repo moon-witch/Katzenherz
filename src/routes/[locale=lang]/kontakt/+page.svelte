@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { inbox } from '$lib/account/inbox'
   import SearchHead from '$lib/SearchHead.svelte'
   import { association } from '$lib/association'
   import PageIntro from '$lib/components/common/PageIntro.svelte'
@@ -31,6 +32,12 @@
   {#key form}
     <form method="POST" class={['paper', { 'workflow-enter': !!form }]}>
       {#if form?.state === 'sent'}<p role="status">{data.testInbox ? t.testSent : labels[12]}</p>
+        {#if form.thread}<a href={data.prefix + '/mein-bereich/fragen/kontakt/' + form.thread}
+            >{inbox[data.locale].saved} →</a
+          >
+        {:else if !data.member}<a href={data.prefix + '/anmelden?next=fragen'}
+            >{inbox[data.locale].guest} →</a
+          >{/if}
       {:else if form?.state === 'preview' && values}
         <h2>{labels[8]}</h2>
         <p>{values.name}<br />{values.email}<br />{labels[Number(values.topic)]}</p>
@@ -55,7 +62,7 @@
             autocomplete="name"
             maxlength="100"
             required
-            value={values?.name}
+            value={values?.name ?? data.person?.name}
           /></label
         >
         <label
@@ -65,7 +72,7 @@
             autocomplete="email"
             maxlength="254"
             required
-            value={values?.email}
+            value={values?.email ?? data.person?.email}
           /></label
         >
         <label
@@ -85,7 +92,8 @@
           ></textarea></label
         >
         <small
-          >{labels[7]}{#if data.testInbox}
+          >{labels[7]}
+          {#if data.member}{inbox[data.locale].hint}{/if}{#if data.testInbox}
             {t.testInbox}{/if}</small
         >
         <button name="step" value="preview">{labels[8]} →</button>

@@ -77,6 +77,7 @@ async function schedule() {
       .finally(() => {
         cleaning = undefined
       })
+  await sql`delete from pending_contacts where expires<=now()`
   await recoverInterrupted(sql)
   if (
     !process.argv.includes('--drain') &&
