@@ -108,7 +108,10 @@ test('EUR member checkout retains original sponsorship and gift prices after swi
     await expect(page.locator('main')).toContainText(/90,00\s*EUR/)
     await page.goto('/de/mein-bereich/zahlungen')
     await expect(page.locator('main')).toContainText(/25,00\s*EUR/)
-    await expect(page.locator('main')).toContainText('CHF')
+    await expect(page.locator('#verlauf .summary strong')).toHaveText(/^115,00\s*EUR$/)
+    await expect(page.locator('#verlauf .summary')).not.toContainText('CHF')
+    await page.goto('/de/mein-bereich')
+    await expect(page.locator('section.amount > strong')).toHaveText(/^115,00\s*EUR$/)
   } finally {
     await db.end()
   }
