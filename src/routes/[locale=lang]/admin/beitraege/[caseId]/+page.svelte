@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { paymentLabel } from '$lib/kai/paymentLabel'
   import IdHint from '$lib/components/common/IdHint.svelte'
   import { states } from '$lib/account/noticeStates'
   import { money, when } from '$lib/giving'
@@ -8,8 +9,9 @@
 <div class="finance">
   <h1>Vorgang <IdHint value={data.item.id} label="Vorgang" /></h1>
   <p>
-    {data.item.method} · Ursprünglich {money(data.locale, data.item.rappen, data.item.currency)} · {data
-      .item.status}
+    {data.item.method} · Ursprünglich {money(data.locale, data.item.rappen, data.item.currency)} · {paymentLabel(
+      data.item.status,
+    )}
   </p>
   {#if data.item.current_paid}<p>
       Zuletzt bezahlt · {money(data.locale, data.item.current_paid, data.item.currency)}
@@ -117,11 +119,16 @@
       <section>
         <IdHint value={event.reference} label="Referenz" />
         <p>
-          {when(data.locale, event.occurred)} · {event.kind} · {event.amount / 100}
-          {event.currency} · {event.result ?? 'Bestätigung ausstehend'}
+          {when(data.locale, event.occurred)} · {paymentLabel(event.kind)} · {money(
+            data.locale,
+            event.amount,
+            event.currency,
+          )}
+          {#if event.kind !== event.result}
+            · {paymentLabel(event.result ?? 'pending')}{/if}
         </p>
         {#if event.reason && !event.resolution}<p role="alert">
-            Manuelle Prüfung erforderlich · {event.reason}
+            Manuelle Prüfung erforderlich · {paymentLabel(event.reason)}
           </p>{/if}
         {#if event.checked}<p>Zuletzt geprüft · {when(data.locale, event.checked)}</p>{/if}
       </section>{/each}

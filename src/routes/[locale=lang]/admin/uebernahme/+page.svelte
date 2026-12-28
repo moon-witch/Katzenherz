@@ -1,4 +1,5 @@
 <script lang="ts">
+  import CatLookup from '$lib/components/kai/CatLookup.svelte'
   import FormSection from '$lib/components/common/FormSection.svelte'
   import { tick } from 'svelte'
   import { languages } from '$lib/association'
@@ -163,23 +164,22 @@
       </FormSection>
       <fieldset bind:this={assignments}>
         <legend>Bisherige Unterstützung</legend>
-        <p>
-          Erfasse vereinbarte Monatsbeiträge und bereits erhaltene Spenden. Bitte keine Bankdaten
-          eintragen.
-        </p>
+        <p>Füge mindestens eine Patenschaft oder Spende hinzu. Bitte keine Bankdaten eintragen.</p>
         {#each rows as row, i (row)}
           <FormSection
             open={!editing || !!row.added}
             title={sponsorship(row.animal) + (row.amount ? ' · CHF ' + row.amount : '')}
             ><div class="pair">
-              <label class="wide"
-                >Katze · Ort<select required name="animal" bind:value={row.animal}
-                  ><option value="">Bitte auswählen</option>
-                  {#each data.roster as cat (cat.id)}<option value={cat.id}
-                      >{cat.name} · {cat.location} · {cat.id.slice(-6)}</option
-                    >{/each}</select
-                ></label
-              >
+              <div class="wide">
+                <CatLookup cats={data.roster} choose={(id) => (row.animal = id)} /><label
+                  >Katze · Ort<select required name="animal" bind:value={row.animal}
+                    ><option value="">Bitte auswählen</option>
+                    {#each data.roster as cat (cat.id)}<option value={cat.id}
+                        >{cat.name} · {cat.location} · {cat.id.slice(-6)}</option
+                      >{/each}</select
+                  ></label
+                >
+              </div>
               <label
                 >CHF pro Monat<input
                   name="amount"
@@ -260,6 +260,11 @@
         </div>
       </fieldset>
       {#if rows.length || past.length}
+        <strong aria-live="polite"
+          >{rows.length}
+          {rows.length === 1 ? 'Patenschaft' : 'Patenschaften'} · {past.length}
+          {past.length === 1 ? 'Spende' : 'Spenden'}</strong
+        >
         <small
           >Keine Abbuchung. Onlinezahlungen und öffentliche Namensnennung bleiben freiwillig.</small
         >

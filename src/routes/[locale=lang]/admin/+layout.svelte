@@ -41,6 +41,7 @@
   import { enter, contextOf, followChat, type Message } from '$lib/kai/chat'
   import Icon from '$lib/Icon.svelte'
   import { scrollPanelTo } from '$lib/motion/scroll'
+  import { matchesWords } from '$lib/kai/capabilities'
   import TaskCard from '$lib/components/kai/TaskCard.svelte'
   import { when } from '$lib/giving'
   import { mediaURL, placeholderIcon } from '$lib/profile'
@@ -259,9 +260,7 @@
     data.roster.filter(
       (c) =>
         (!selected.length || selected.includes(c.id)) &&
-        (c.name + ' ' + c.location + ' ' + c.id.slice(-8))
-          .toLowerCase()
-          .includes(query.trim().toLowerCase()),
+        matchesWords(query, c.name, c.location, c.id.slice(-8)),
     ),
   )
 
@@ -584,7 +583,8 @@
       const q = lookupTitle(input)
       if (q) return start(tasks.lookup.path + '?' + new URLSearchParams({ q }))
     }
-    const next = id === 'reply' ? data.queue.find((q) => q.path.startsWith('/posteingang/')) : null
+    const next =
+      id === 'reply' && input ? data.queue.find((q) => q.path.startsWith('/posteingang/')) : null
     start(next?.path ?? tasks[id].path)
   }
   const addingPhoto = $derived(
@@ -1257,7 +1257,7 @@
                 ? hideProfile
                 : tasks[intent].label}
           </h2>
-          <p>Für welche Katze?</p>
+
           {#if selected.length}<button
               class="chip"
               onclick={() => {
@@ -1267,7 +1267,8 @@
               }}>Alle Katzen</button
             >{/if}
           <label
-            >Katze oder Standort<input
+            >Katze oder Standort <small aria-live="polite">{matches.length} Treffer</small><input
+              placeholder="z. B. Luna Chania"
               type="search"
               value={query}
               {@attach liveSearch((value) => (query = value))}
@@ -1276,7 +1277,11 @@
           {#each matches as c (c.id)}
             <div class="catOption">
               <button class="line" onclick={() => selectCat(c)}>
-                <img src={c.photo ? mediaURL(c.photo, false, 480) : placeholderIcon} alt="" />
+                <img
+                  loading="lazy"
+                  src={c.photo ? mediaURL(c.photo, false, 480) : placeholderIcon}
+                  alt=""
+                />
                 <span>
                   {c.name} · {c.location}
                   {#if intent === 'update' && !c.active}
@@ -1377,6 +1382,19 @@
 </dialog>
 
 <style>
+  .choiceWidget label small {
+    font-weight: 500;
+    color: var(--kh-text-secondary);
+  }
+  .choiceWidget .catOption .line {
+    padding: 6px 4px;
+    gap: 10px;
+  }
+  .choiceWidget .catOption .line img {
+    width: 44px;
+    height: 44px;
+    object-fit: cover;
+  }
   .catOption {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;

@@ -22,10 +22,7 @@
 {#if !cat.died}
   <section class="paper">
     <strong>Kein Todesfall erfasst</strong>
-    <p>
-      Hier koordiniert das Team nach einem bestätigten Todesfall die Kündigungen, offene Geschenke
-      und persönliche Gespräche mit den Paten.
-    </p>
+    <p>Bitte prüfe zuerst, ob Name und Ort stimmen. Erfasse nur einen bestätigten Todesfall.</p>
     {#if !data.assistant}<p>
         Nur wenn der Tod bestätigt ist, öffne „{assistantName}“ und wähle „Hier weiterarbeiten“. Das
         Öffnen dieser Seite ändert nichts.

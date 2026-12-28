@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { matchesWords } from '$lib/kai/capabilities'
   import IdHint from '$lib/components/common/IdHint.svelte'
   import { liveSearch } from '$lib/navigation/liveSearch'
   import { when } from '$lib/giving'
@@ -7,10 +8,7 @@
   let query = $state('')
   let matches = $derived(
     data.drafts.filter((item) =>
-      [item.name ?? 'Mitfutter-Katze', item.location, item.excerpt]
-        .join(' ')
-        .toLowerCase()
-        .includes(query.trim().toLowerCase()),
+      matchesWords(query, item.name ?? 'Mitfutter-Katze', item.location, item.excerpt),
     ),
   )
 </script>
@@ -25,10 +23,7 @@
     </p>
   {:else}
     <h1>Deine <em>Paten-Entwürfe</em></h1>
-    <p>
-      Hier findest du deine gespeicherten, noch nicht veröffentlichten Paten-Updates. Öffne einen
-      Entwurf für Notizen, Änderungen oder die Freigabe.
-    </p>
+    <p>Öffne ein Update, um es zu ändern oder freizugeben. Entwürfe bleiben privat.</p>
   {/if}
   {#if data.drafts.length}
     <label
@@ -39,7 +34,7 @@
       /></label
     >
     <p role="status">{matches.length} Treffer</p>
-    <section class="paper">
+    <section class="drafts">
       {#each matches as item (item.id)}
         <a
           class="paper"
@@ -84,9 +79,18 @@
 </div>
 
 <style>
-  section.paper {
-    margin-bottom: 28px;
+  .drafts a.paper p {
+    display: -webkit-box;
+    line-clamp: 2;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
   }
+  .drafts a.paper {
+    margin-block: 4px;
+    padding: 10px;
+  }
+
   section a.paper {
     box-shadow: none;
     background: transparent;

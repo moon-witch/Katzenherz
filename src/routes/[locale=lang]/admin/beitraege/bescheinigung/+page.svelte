@@ -41,9 +41,17 @@
           >Account wechseln</button
         >
       </div>
-      {#if form?.uploads?.length}<p>
-          Bereits hochgeladen · {form.uploads.map((item) => item.year).join(', ')}
-        </p>{/if}
+      {#if form?.uploads?.length}<div class="years">
+          Bereits hochgeladen
+          {#each form.uploads as upload (upload.year)}
+            <button
+              type="button"
+              class="chip"
+              aria-pressed={selected === upload.year}
+              onclick={() => (year = upload.year)}>{upload.year}</button
+            >
+          {/each}
+        </div>{/if}
       <label
         >Spendenjahr<input
           type="number"
@@ -100,6 +108,18 @@
 </section>
 
 <style>
+  .years {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    align-items: center;
+    font-size: var(--kh-size-label);
+  }
+  .years button[aria-pressed='true'] {
+    background: var(--kh-palette-mist);
+    color: var(--kh-palette-pine);
+  }
+
   .certificate {
     max-width: 38rem;
     overflow-wrap: anywhere;

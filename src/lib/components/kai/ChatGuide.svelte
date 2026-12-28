@@ -21,7 +21,7 @@
   } from '$lib/kai/workspace'
   import InlineFields from './InlineFields.svelte'
   import { receipt } from '$lib/kai/workflow'
-  import ChatLine from './ChatLine.svelte'
+  import TaskHistory from './TaskHistory.svelte'
   import { fieldLanguage } from '$lib/editorial/editorial'
   import StoryChanges from '$lib/components/editorial/StoryChanges.svelte'
   import { onDestroy, onMount, tick, untrack } from 'svelte'
@@ -673,7 +673,7 @@
           : path.startsWith('/entwuerfe/')
             ? form.dataset.timelineOnly === 'true'
               ? 'Keine aktiven Paten. Nach deiner Freigabe sehen künftige Paten das Update in der privaten Timeline. Es wird keine E-Mail verschickt.'
-              : 'Das Update erscheint nach deiner Freigabe in der privaten Timeline. Wähle alle Paten oder eine einzelne Person. E-Mails richten sich nach den persönlichen Einstellungen.'
+              : 'Das Update erscheint nach deiner Freigabe in der privaten Timeline. Wähle alle Paten oder eine Person. E-Mails gehen nur an Paten, die das wünschen.'
             : path.startsWith('/posteingang')
               ? 'Deine Antwort bleibt privat. Prüfe vor dem Senden den Empfänger.'
               : kind === 'clarify'
@@ -682,9 +682,7 @@
       </p>
     </div>
     {#if conversation}<MessageBubbles locale={language} {...conversation} />{/if}
-    {#each lines as line, i (i)}
-      <ChatLine {line} />
-    {/each}
+    <TaskHistory {lines} />
     {#if media && !gallery && !(list && supportsGallery)}{#if video}<video
           src={media}
           muted
@@ -773,7 +771,12 @@
       {#key current}
         <section class="questionWidget kaiWidget" aria-label={label(current)}>
           <div class="bubble" aria-live="polite">
-            <small>{label(current)}</small><b>{question(current)}</b>
+            <small
+              >{#if choices.includes(current) && choices.length > 1}Frage {choices.indexOf(
+                  current,
+                ) + 1} von {choices.length} ·
+              {/if}{label(current)}</small
+            ><b>{question(current)}</b>
             {#if valueOf(current) && !['checkbox', 'file', 'select-one'].includes(current.type)}
               <p>{valueOf(current)}</p>{/if}
           </div>
@@ -915,7 +918,7 @@
         class="choice"
         ><input type="checkbox" bind:checked={previous} />Aktuellen Wortlaut an OpenAI mitsenden</label
       >{/if}
-    {#if aiHere || offer || !current || !['file', 'checkbox', 'select-one'].includes(current.type)}
+    {#if !gallery && (aiHere || offer || !current || !['file', 'checkbox', 'select-one'].includes(current.type))}
       <form onsubmit={send}>
         {#if current?.type === 'date'}<input type="date" aria-label="Datum" bind:value={answer} />
         {:else}<textarea
@@ -925,7 +928,7 @@
               : current
                 ? 'Deine Antwort …'
                 : 'Welche Angabe möchtest du ändern?'}
-            rows="2"
+            rows={list ? 1 : 2}
             bind:value={answer}
             readonly={waiting}
             onkeydown={enter}
@@ -937,7 +940,22 @@
         >
       </form>
     {/if}
-    <button class="plain" disabled={waiting} onclick={details}>Felder im Detail</button>
+    <div class="tools">
+      {#if current && !offer && !followup && !gallery && !hiding && choices.length > 1}
+        <button
+          type="button"
+          class="plain"
+          disabled={waiting || busy || !!answer.trim()}
+          onclick={() => {
+            current = undefined
+            list = true
+            problem = ''
+            dirty()
+          }}>Alle Angaben bearbeiten</button
+        >
+      {/if}
+      <button class="plain" disabled={waiting} onclick={details}>Felder im Detail</button>
+    </div>
   </div>
 </div>
 
@@ -1132,6 +1150,15 @@
     width: 100%;
     max-height: 200px;
     object-fit: contain;
+  }
+  .tools {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0 12px;
+  }
+  .tools .plain {
+    font-size: var(--kh-size-small);
   }
   .foot {
     padding: 8px 12px 0;

@@ -2,11 +2,15 @@
 
 [Existing workflows](#existing-workflows) · [Task and action matrix](#task-and-action-matrix) · [Proposed workflows](#proposed-workflows) · [CMS comparison](#comparison-with-a-conventional-cms)
 
-Updated on 26 December 2026. The German labels match the [task registry](../src/lib/kai/workspace.ts). The [admin routes](../src/routes/%5Blocale=lang%5D/admin/) enforce permissions and approvals.
+Updated on 28 December 2026. The German labels match the [task registry](../src/lib/kai/workspace.ts). The [admin routes](../src/routes/%5Blocale=lang%5D/admin/) enforce permissions and approvals.
 
 ## Existing workflows
 
-Open **Kai (介) → Start → Alle Aufgabenbereiche** to browse 26 entries by topic. Expand **Katzen & Profile**, **Patenschaften & Nachrichten**, **Website & Medien**, **Spenden & Zahlungen**, **Entwürfe & Freigaben** or **Geräte & Offline**. Some guide the editor through a conversation. Others open a record, a list or a protected action. Only a verified editor can complete these workflows.
+Open **Kai (介) → Start → Alle Aufgabenbereiche** to browse 31 entries by topic. Expand **Katzen & Profile**, **Patenschaften & Nachrichten**, **Website & Medien**, **Spenden & Zahlungen**, **Entwürfe & Freigaben** or **Geräte & Offline**. Some guide the editor through a conversation. Others open a record, a list or a protected action. Only a verified editor can complete these workflows.
+
+Search by purpose as well as task name. For example, “frühere Spenden” finds donor invitations. During guided entry, use **Alle Angaben bearbeiten** after confirming a field to finish in the same form. Open **Bisheriger Chat** to check previous answers. The missing-field shortcut opens the relevant section in the selected language. Only the explicit release or send step publishes content or contacts a recipient.
+
+Use **Nur offene Fragen** in the inbox to focus on unanswered conversations. In the annual review, search by email or name, open the individual record and review its evidence before approval. **Nachricht kopieren** copies the current personal thank-you draft without sending it.
 
 **Media rights** are requested when you add a photo or video, use an unverified import or change its audience. Text-only work skips this step. Previously confirmed media can stay in place during text edits.
 
@@ -72,7 +76,7 @@ The [MCP server](../src/lib/server/kai/operations.ts) lives inside each request.
 
 ### Standard chat interaction
 
-All 26 entries use the same conversation pattern. Show the current choice, input, review or protected action in a widget inside Kai. After a successful step, leave a short muted confirmation above the next widget. Keep earlier messages available when opening a record from a list. A saved editorial change can be expanded to inspect the submitted fields. Completed conversations retain the outcome without replaying controls.
+All 31 entries use the same conversation pattern. Show the current choice, input, review or protected action in a widget inside Kai. After a successful step, leave a short muted confirmation above the next widget. Keep earlier messages available when opening a record from a list. A saved editorial change can be expanded to inspect the submitted fields. Completed conversations retain the outcome without replaying controls.
 
 When adding a workflow, use the [shared task card](../src/lib/components/kai/TaskCard.svelte) and [step confirmations](../src/lib/kai/workflow.ts). Keep the existing server checks. A selection or text suggestion is provisional. Record a successful save, publication or send only after the server confirms it. Never put device codes, payment references or recipient lists into confirmations. Keep device-local offline captures on that device until the editor transfers them.
 

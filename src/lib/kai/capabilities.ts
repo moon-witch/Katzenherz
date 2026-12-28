@@ -44,6 +44,40 @@ export const examples = {
   'Geräte & Offline': ['Wie richte ich ein zweites Gerät ein?', 'Ich möchte offline erfassen.'],
 } satisfies Record<(typeof taskTopics)[number]['title'], string[]>
 
+export const guidance = {
+  newCat: 'Name und Ort prüfen, Profil und Fotos ergänzen.',
+  profile: 'Text, Fotos oder Sichtbarkeit einer Katze ändern.',
+  hiddenCats: 'Verborgene Profile finden und wieder anzeigen.',
+  options: 'Orte und Eigenschaften für alle Profile ändern.',
+  memorial: 'Todesfall erfassen und Paten begleiten.',
+  eraseProfile: 'Nur für Katzen ohne Patenschaften oder Zahlungen.',
+  update: 'Neuigkeiten für alle Paten oder eine Person schreiben.',
+  drafts: 'Ein begonnenes Update öffnen und fertigstellen.',
+  timeline: 'Ein veröffentlichtes Paten-Update zurückziehen.',
+  planner: 'Für Katzen ohne Nachricht seit mindestens 30 Tagen.',
+  reply: 'Offene Fragen lesen und persönlich beantworten.',
+  story: 'Eine neue Geschichte für Aktuelles schreiben.',
+  lookup: 'Bestehende Geschichten und Spendenaktionen bearbeiten.',
+  homepage: 'Galerie, Hauptaktion und Empfehlungen auswählen.',
+  page: 'Texte auf den einzelnen Seiten ändern.',
+  media: 'Freigegebene Bilder in einem Entwurf verwenden.',
+  instagram: 'Beiträge zuordnen oder von Hand hochladen.',
+  campaign: 'Beschreiben, wofür und wie viel Geld nötig ist.',
+  campaigns: 'Spendenstand ansehen oder eine Aktion beenden.',
+  payment: 'Eine Zahlung anhand ihrer Referenz finden.',
+  certificate: 'Person auswählen und das PDF für ein Jahr hinterlegen.',
+  migration: 'Patenschaften und frühere Spenden erfassen, dann einladen.',
+  invitations: 'Status prüfen, erneut senden oder zurückziehen.',
+  exceptions: 'Unstimmigkeiten mit dem Zahlungsanbieter klären.',
+  backlog: 'Angefangene Beiträge öffnen, prüfen oder verwerfen.',
+  translationQueue: 'Fehlende Übersetzungen ergänzen und prüfen.',
+  restore: 'Änderungen ansehen und frühere Fassungen vergleichen.',
+  recover: 'Einen früheren Seitentext als Entwurf übernehmen.',
+  withdrawal: 'Einen veröffentlichten Beitrag aus dem Verkehr ziehen.',
+  capture: 'Updates ohne Empfang vorbereiten und später übertragen.',
+  device: 'Die Anmeldung auf einem weiteren Gerät bestätigen.',
+} satisfies Record<Intent, string>
+
 const keywords: Partial<Record<Intent, string>> = {
   profile: 'Fellfarbe Galerie Fotos Bilder Steckbrief Katze bearbeiten',
   homepage: 'Galerie Titelbilder Geschichten Hauptaktion',
@@ -57,8 +91,14 @@ const keywords: Partial<Record<Intent, string>> = {
   invitations: 'erneut senden zurückziehen',
   media: 'Fotos Bilder Mediathek',
 }
-function normalize(text: string) {
+export function normalize(text: string) {
   return text.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').replace(/ß/g, 'ss')
+}
+export function matchesWords(query: string, ...parts: (string | null | undefined)[]) {
+  const value = normalize(parts.join(' '))
+  return normalize(query.trim())
+    .split(/\s+/)
+    .every((word) => value.includes(word))
 }
 export function findCapabilities(query: string) {
   const terms = normalize(query.trim()).split(/\s+/)
@@ -68,7 +108,9 @@ export function findCapabilities(query: string) {
         terms.every((t) => normalize(topic.title + ' ' + value).includes(t))
       return {
         ...topic,
-        items: topic.items.filter((id) => matches(tasks[id].label + ' ' + (keywords[id] ?? ''))),
+        items: topic.items.filter((id) =>
+          matches([tasks[id].label, guidance[id], keywords[id]].join(' ')),
+        ),
         questions: examples[topic.title].filter(matches),
       }
     })

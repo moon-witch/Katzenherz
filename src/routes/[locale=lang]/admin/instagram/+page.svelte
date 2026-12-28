@@ -1,4 +1,5 @@
 <script lang="ts">
+  import CatLookup from '$lib/components/kai/CatLookup.svelte'
   import IdHint from '$lib/components/common/IdHint.svelte'
   import AreaSplit from '$lib/components/common/AreaSplit.svelte'
   import Postcard from '$lib/Postcard.svelte'
@@ -45,7 +46,7 @@
     {#if data.account.denied && (data.sample || data.live)}<p role="alert">
         Zugriff verweigert. {data.sample
           ? 'Lokale Testverbindung erneut herstellen.'
-          : 'Bitte Zugang serverseitig erneuern und erneut verbinden.'}
+          : 'Bitte das Team, den Zugang zu erneuern. Verbinde Instagram danach erneut.'}
       </p>
       <form method="POST" action="?/sync">
         <button name="reconnect">Erneut verbinden</button>
@@ -57,7 +58,9 @@
         >Nur neue Beiträge ab Verbindung. Nichts wird automatisch veröffentlicht.</small
       >
     </form>
-  {:else if !data.live && !data.sample}<p>Live-Abruf ist nicht eingerichtet.</p>{/if}
+  {:else if data.account && !data.live && !data.sample}<p>
+      Bitte lade den Beitrag von Hand hoch.
+    </p>{/if}
   {#if form?.problem}<p role="alert">{form.problem}</p>{/if}
   <details>
     <summary>Manuell hochladen</summary>
@@ -156,7 +159,7 @@
                   >{/each}</select
               ></label
             >{/if}
-          <label
+          <CatLookup cats={data.cats} choose={(id) => (selected = id)} /><label
             >Katze<select
               name="match"
               value={chosen}

@@ -19,6 +19,9 @@
       ]),
     ),
   )
+  import { matchesWords } from '$lib/kai/capabilities'
+  let plannerQuery = $state('')
+  const waitingCats = $derived(data.plan.filter((cat) => matchesWords(plannerQuery, cat.title)))
   let limit = $state(3)
   $effect(() => {
     void data.q
@@ -35,8 +38,7 @@
   let results = $derived(
     data.translations.filter(
       (row) =>
-        (!filter || row.gaps.some((g) => g.lang === filter)) &&
-        row.title.toLowerCase().includes(search.trim().toLowerCase()),
+        (!filter || row.gaps.some((g) => g.lang === filter)) && matchesWords(search, row.title),
     ),
   )
   let requests = $state<
@@ -88,14 +90,7 @@
     suppressed: 'Unterdrückt',
     failed: 'Fehlgeschlagen',
   }
-  const reasons: Record<string, string> = {
-    unmatched: 'Ohne Zuordnung',
-    mismatch: 'Betrag oder Konto abweichend',
-    refund: 'Erstattung',
-    dispute: 'Einspruch',
-    'conflicting-reference': 'Referenzkonflikt',
-    'late-or-unexpected': 'Unerwartete Zahlung',
-  }
+  import { paymentLabel } from '$lib/kai/paymentLabel'
 </script>
 
 <section class="work" aria-label="Aufgabe in Kai">
@@ -375,11 +370,14 @@
           >Mehr anzeigen ({results.length - visible})</button
         >{/if}
     {:else if data.tool === 'wochenplan'}
-      <p>
-        Hier warten Patinnen und Paten seit mindestens 30 Tagen auf Neuigkeiten. Die längste
-        Wartezeit steht oben.
-      </p>
-      {#each data.plan as cat (cat.id)}
+      <p>Seit mindestens 30 Tagen ohne Update. Wer am längsten wartet, steht oben.</p>
+      {#if data.plan.length > 3}<input
+          type="search"
+          aria-label="Wartende Katzen suchen"
+          placeholder="Katze suchen"
+          bind:value={plannerQuery}
+        />{/if}
+      {#each waitingCats as cat (cat.id)}
         <article class="waiting">
           <a href={base + '/entwuerfe/neu?animal=' + cat.id}>
             <img src={portraits.get(cat.id) ?? placeholderIcon} loading="lazy" alt="" />
@@ -399,11 +397,15 @@
             {#each cat.waiting as email (email)}<p>{email}</p>{/each}
           </details>
         </article>
-      {:else}<p>Im Moment wartet niemand seit 30 Tagen auf ein Paten-Update.</p>{/each}
+      {:else}<p>
+          {data.plan.length
+            ? 'Keine passende Katze.'
+            : 'Im Moment wartet niemand seit 30 Tagen auf ein Paten-Update.'}
+        </p>{/each}
     {:else if data.tool === 'zahlungen'}
       <p>
-        Testbetrieb · Keine Geldbewegung durch Kai. Nur bestätigte Anbieterereignisse können einen
-        Fall abschließen.
+        Kai löst keine Zahlung aus. Schliesse den Fall erst ab, wenn der Zahlungsanbieter ihn
+        bestätigt hat.
       </p>
       {#each data.cases as c (c.source)}
         <article>
@@ -415,7 +417,7 @@
                 ? 'Übergeben'
                 : 'Offen'}</small
           >
-          <strong>{reasons[c.reason] ?? c.reason}</strong>
+          <strong>{paymentLabel(c.reason)}</strong>
           <small>Referenz <IdHint value={c.reference} label="Referenz" /></small>
           {#if !data.entity}<a href={path + '?entity=' + c.source}>Fall öffnen</a>
           {:else}
@@ -592,17 +594,17 @@
   .chat {
     display: grid;
     min-width: 0;
-    gap: 0.55rem;
+    gap: 0.4rem;
     overflow-wrap: anywhere;
   }
   .work {
-    gap: 1rem;
+    gap: 0.6rem;
   }
   article,
   .chat {
     border: 1px solid var(--line, #ded7cd);
     border-radius: 1rem;
-    padding: 0.85rem;
+    padding: 0.65rem;
     background: white;
     text-align: left;
     color: inherit;

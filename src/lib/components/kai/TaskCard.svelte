@@ -7,6 +7,7 @@
   import { revealTab } from '$lib/navigation/tabMotion'
   import { planTranslation } from '$lib/editorial/translation'
   import Thinking from './Thinking.svelte'
+  import TaskHistory from './TaskHistory.svelte'
   import ChatLine from './ChatLine.svelte'
   import { inputs, assign, label as fieldLabel, valueOf, scopeFor } from '$lib/kai/guide'
   import type { ChatRecord, Progress } from '$lib/kai/chatRecord'
@@ -106,7 +107,7 @@
         region.scrollTop +
         active.getBoundingClientRect().top -
         region.getBoundingClientRect().top -
-        95,
+        16,
       behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
     })
   }
@@ -846,7 +847,7 @@
     >
   {/if}
   {#if done}
-    {#each lines as line, i (i)}<ChatLine {line} />{/each}
+    <TaskHistory {lines} />
     <div class="activeStep kaiWidget" role="status">
       {#if outcome}<a class="action" href={outcome} target="_blank" rel="noopener"
           >Ergebnis ansehen</a
@@ -860,10 +861,10 @@
         Deine früheren Angaben wurden nicht übertragen. Öffne die aktuelle Fassung über Aufgaben.
       </p>
     </section>
-    {#each lines as line, i (i)}<ChatLine {line} />{/each}
+    <TaskHistory {lines} />
   {:else if card}
     {#if !guide || detail || reviewingPage}
-      {#each lines as line, i (i)}<ChatLine {line} />{/each}
+      <TaskHistory {lines} />
     {/if}
     {#key card}
       <div
@@ -984,10 +985,38 @@
     container-type: inline-size;
     overflow: auto;
     overscroll-behavior: contain;
-    padding: 16px;
+    padding: 8px 12px;
     flex: 1;
     min-height: 0;
     scroll-padding-bottom: 60px;
+  }
+  .activeStep :global(:is(h1, h2, h3)) {
+    line-height: 1.24;
+    margin-block: 4px 8px;
+  }
+  .activeStep :global(p) {
+    line-height: 1.45;
+    margin-block: 6px;
+  }
+  .activeStep
+    :global(:is(input:not([type='checkbox'], [type='radio'], [type='hidden']), select, textarea)) {
+    font-size: max(16px, var(--kh-size-body));
+    padding-block: 8px;
+    min-height: 44px;
+  }
+  .activeStep :global(details:not(.form-section, .work details) > summary) {
+    display: list-item;
+    list-style-position: inside;
+    color: var(--kh-palette-berry);
+    padding-block: 8px;
+  }
+  .activeStep :global(summary) {
+    cursor: pointer;
+    min-height: 44px;
+    align-content: center;
+  }
+  .activeStep :global(:is([role='alert'], [role='status'])) {
+    overflow-wrap: anywhere;
   }
   .taskcard :global(h1),
   .taskcard :global(h1 em) {
@@ -998,7 +1027,7 @@
     font-size: var(--kh-size-entry);
   }
   .taskcard :global(.paper) {
-    padding: 14px;
+    padding: 10px;
   }
   .taskcard :global(.columns),
   .taskcard :global(.split),

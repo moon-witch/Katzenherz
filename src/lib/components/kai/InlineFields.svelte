@@ -92,8 +92,12 @@
   $effect(() => {
     const form = fields[0]?.form
     const refresh = () => revision++
+    form?.addEventListener('input', refresh)
     form?.addEventListener('change', refresh)
-    return () => form?.removeEventListener('change', refresh)
+    return () => {
+      form?.removeEventListener('input', refresh)
+      form?.removeEventListener('change', refresh)
+    }
   })
   let visible = $derived(
     fields
@@ -114,6 +118,10 @@
   const collapsible = $derived(
     groups.filter((g) => g.members.length).length + Number(visible.some(secondary)) > 1,
   )
+  const missing = $derived.by(() => {
+    void revision
+    return visible.filter((f) => f.willValidate && !f.validity.valid)
+  })
   let editor: HTMLElement
   export function revealField(field: Entry) {
     const control = editor.querySelector<HTMLElement>(`[data-entry="${CSS.escape(field.name)}"]`)
@@ -162,6 +170,17 @@
   {#if targeted.length}<small
       >Nur offene Texte · {language} · Alle anderen Fassungen bleiben erhalten.</small
     >{:else if translated}<LanguagePicker bind:value={language} />{/if}
+  {#if missing.length}
+    <button class="missing" type="button" disabled={busy} onclick={() => revealField(missing[0])}>
+      <span
+        >{missing.length}
+        {missing.length === 1
+          ? 'Angabe fehlt oder ist ungültig'
+          : 'Angaben fehlen oder sind ungültig'}</span
+      >
+      <strong>{label(missing[0])} →</strong>
+    </button>
+  {/if}
   {#key language}
     <fieldset disabled={busy} {@attach revealTab}>
       {#snippet control(f: Entry)}
@@ -271,6 +290,47 @@
 </section>
 
 <style>
+  .missing {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 4px;
+    padding: 8px 12px;
+    min-height: 44px;
+    text-align: left;
+    background: var(--kh-palette-mist);
+    color: var(--kh-palette-pine);
+    border: 0;
+    box-shadow: none;
+    border-radius: 12px;
+    font-size: var(--kh-size-label);
+  }
+  .missing strong {
+    color: var(--kh-palette-berry);
+  }
+  @container (min-width: 540px) {
+    .fields {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .fields > :global(*) {
+      grid-column: 1/-1;
+    }
+    .fields
+      > label:is(
+        [data-entry='name'],
+        [data-entry='sex'],
+        [data-entry='coat'],
+        [data-entry='birth'],
+        [data-entry='day'],
+        [data-entry='target'],
+        [data-entry='listed'],
+        [data-entry='available']
+      ) {
+      grid-column: auto;
+      align-content: start;
+    }
+  }
   .help {
     display: block;
     font: 500 var(--kh-size-small)/1.4 var(--kh-family-body, sans-serif);

@@ -120,7 +120,7 @@ export function fieldHelp(name: string) {
   const key = name.replace(/^(de|en|el|de-CH)-/, '')
   const help: Record<string, string> = {
     campaign:
-      'Verknüpft die Geschichte mit einer Spendenaktion. Der Bericht bleibt unter Aktuelles und kann beim Ergebnis auf der Helfen-Seite verlinkt werden. Für einen normalen Beitrag wähle „Ohne Aktion“.',
+      'Wähle die passende Aktion für einen Ergebnisbericht. Für andere Geschichten lass „Ohne Aktion“ stehen.',
     byline: 'Dieser Name steht öffentlich beim Beitrag.',
     source: 'Optionaler Link zur Originalquelle. Bei eigenen Texten leer lassen.',
     alt: 'Beschreibe kurz das Bild für Menschen, die es nicht sehen können.',

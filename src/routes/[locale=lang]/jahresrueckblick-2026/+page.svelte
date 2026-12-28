@@ -59,7 +59,6 @@
       {@render stat(t.over, 3, t.dry)}
       <Icon name="bowl" size={28} />
       {@render stat(t.over, 1, t.wet)}
-      <small>{t.note}</small>
     </div>
   </div>
   <footer>
@@ -257,11 +256,6 @@
   .food :global(svg) {
     color: var(--kh-palette-fern);
   }
-  small {
-    grid-column: 1/-1;
-    color: var(--kh-palette-fern);
-    font-size: max(0.78em, 13px);
-  }
   footer {
     grid-column: 1/-1;
     display: grid;
@@ -383,9 +377,6 @@
     .food strong {
       font-size: 1.55em;
     }
-    small {
-      font-size: 12px;
-    }
     footer {
       display: flex;
       flex-direction: column;
@@ -474,9 +465,6 @@
     }
     .milestones p {
       padding-inline: 1px;
-    }
-    small {
-      line-height: 1.15;
     }
     footer {
       padding: 4px;

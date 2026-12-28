@@ -24,7 +24,7 @@
 
 <style>
   .receipt {
-    margin: 12px 0;
+    margin: 5px 0;
     max-width: 95%;
     overflow-wrap: anywhere;
   }
@@ -72,7 +72,7 @@
     background: white;
     border: 1px solid var(--kh-border-divider);
     padding: 11px 15px;
-    margin-block: 12px;
+    margin-block: 6px;
   }
   .me {
     margin-left: auto;

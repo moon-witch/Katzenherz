@@ -72,6 +72,10 @@ test('Kai release widgets and protected transitions', async ({ page, browserName
       await first.press('Space')
       await expect(topics.getByText('Profil bearbeiten')).toBeHidden()
     }
+    const taskSearch = topics.getByRole('searchbox')
+    await taskSearch.fill('frühere Spenden')
+    await expect(topics.getByText('Bestehende Spender einladen')).toBeVisible()
+    await taskSearch.clear()
     await buttons.nth(2).click()
     await topics.getByText('Startseite gestalten').click()
     const pick = async (name: string, term: string) => {
@@ -946,6 +950,21 @@ test('Kai release widgets and protected transitions', async ({ page, browserName
           .evaluate((el: HTMLImageElement) => el.naturalWidth),
       )
       .toBeGreaterThan(0)
+    await page.goto('/de/admin?assistant=1')
+    await panel.getByText('Alle Aufgabenbereiche').click()
+    await topics.getByRole('searchbox').fill('Posteingang')
+    await topics.getByText('Privat antworten').click()
+    await expect(panel.getByRole('heading', { name: 'Privater Posteingang' })).toBeVisible()
+    await page.goto('/de/admin/katzen/neu?assistant=1')
+    const answer = panel.getByLabel('Deine Antwort im Chat')
+    await answer.fill('Lumi')
+    await answer.press('Enter')
+    await expect(panel.getByText('Welchen Ort soll ich angeben?')).toBeVisible()
+    await panel.getByRole('button', { name: 'Alle Angaben bearbeiten' }).click()
+    await expect(panel.locator('.inlineEditor [data-mirror=name]')).toHaveValue('Lumi')
+    await expect(panel.getByText('Bisheriger Chat')).toBeVisible()
+    await panel.locator('.inlineEditor .missing').click()
+    await expect(panel.locator('.inlineEditor details[open]')).toHaveCount(1)
   } finally {
     await sql.end()
     operator('revoke', Buffer.from(key.credentialId, 'base64').toString('base64url'))

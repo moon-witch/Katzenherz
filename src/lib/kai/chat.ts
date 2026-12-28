@@ -13,13 +13,13 @@ export function contextOf(lines: Message[]) {
 export function followChat(node: HTMLElement) {
   const end = () => {
     const widget = node.querySelector<HTMLElement>('.inlineEditor')
-    if (widget?.contains(document.activeElement)) return
+    if (node.querySelector('.earlier[open]') || widget?.contains(document.activeElement)) return
     node.scrollTo({
       top: widget
         ? node.scrollTop +
           widget.getBoundingClientRect().top -
           node.getBoundingClientRect().top -
-          98
+          12
         : node.scrollHeight,
       behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
     })

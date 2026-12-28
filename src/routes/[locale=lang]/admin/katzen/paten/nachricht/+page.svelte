@@ -1,6 +1,18 @@
 <script lang="ts">
   import IdHint from '$lib/components/common/IdHint.svelte'
   let { data } = $props()
+  let draft = $state<HTMLTextAreaElement>()
+  let copied = $state('')
+  async function copy() {
+    if (!draft) return
+    try {
+      await navigator.clipboard.writeText(draft.value)
+      copied = 'Nachricht kopiert.'
+    } catch {
+      draft.select()
+      copied = 'Der Text ist markiert. Bitte kopiere ihn von Hand.'
+    }
+  }
   const p = $derived(data.preview)
 </script>
 
@@ -12,12 +24,17 @@
     aktiv.
   </p>
   <label
-    >Nachricht als Vorlage<textarea rows="12" maxlength="4000" value={p.draft}></textarea></label
+    >Nachricht als Vorlage<textarea
+      bind:this={draft}
+      oninput={() => (copied = '')}
+      rows="6"
+      maxlength="4000"
+      value={p.draft}
+    ></textarea></label
   >
-  <p>
-    Nur Vorschau. Kopiere deinen Text vor dem Schliessen. Hier wird nichts gespeichert oder
-    verschickt.
-  </p>
+  <p>Nur eine Vorlage. Hier wird nichts gespeichert oder verschickt.</p>
+  <button type="button" onclick={copy}>Nachricht kopieren</button>
+  {#if copied}<p role="status">{copied}</p>{/if}
 {:else}
   <p>Für welche Katze möchtest du die Nachricht vorbereiten?</p>
   {#each data.choices as c (c.id)}

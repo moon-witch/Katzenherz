@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { paymentLabel } from '$lib/kai/paymentLabel'
   import HistoryLinks from '$lib/components/account/HistoryLinks.svelte'
   import IdHint from '$lib/components/common/IdHint.svelte'
   import { liveSearch } from '$lib/navigation/liveSearch'
@@ -9,12 +10,46 @@
   let chosen = $derived(data.trend.at(-1)?.day ?? '')
 </script>
 
+{#snippet search()}
+  <form class="workflow-actions" method="get" data-sveltekit-keepfocus data-sveltekit-noscroll>
+    <label
+      >Referenz suchen<input
+        type="search"
+        {@attach liveSearch()}
+        name="q"
+        value={data.query}
+      /></label
+    ><button>Suchen</button>
+  </form>
+{/snippet}
+{#snippet results()}
+  {#each data.items as item (item.id)}<p class="paper">
+      <a href={data.prefix + '/admin/beitraege/' + item.id}>Vorgang ansehen →</a><IdHint
+        value={item.id}
+        label="Vorgang"
+      />{#if item.reference}<IdHint value={item.reference} label="Referenz" />{/if}<br />
+      {item.method} · {money(data.locale, item.rappen, item.currency)} · {paymentLabel(
+        item.status,
+      )}{#if item.status !== item.result}
+        · {paymentLabel(item.result)}{/if}
+    </p>{:else}<p>
+      {data.query ? 'Keine passende Zahlung. Prüfe die Referenz.' : 'Noch keine Zahlungen.'}
+    </p>{/each}
+  <HistoryLinks next={data.next} />
+{/snippet}
 <div class="finance">
   <h1>Beiträge &amp; <em>Zahlungen</em></h1>
-  <a href={data.prefix + '/admin/uebernahme'}>Bestehende Spender einladen →</a>
-  <a href={data.prefix + '/admin/uebernahme?verwaltung=1'}>Einladungen verwalten →</a>
-  <a href={data.prefix + '/admin/beitraege/jahresabschluss'}>Jahresabschluss →</a>
-  <a href={data.prefix + '/admin/beitraege/bescheinigung'}>Spendenbescheinigung hochladen →</a>
+  {#if data.assistant}{@render search()}{#if data.query}{@render results()}{/if}{/if}
+  {#snippet links()}
+    <a href={data.prefix + '/admin/uebernahme'}>Bestehende Spender einladen →</a>
+    <a href={data.prefix + '/admin/uebernahme?verwaltung=1'}>Einladungen verwalten →</a>
+    <a href={data.prefix + '/admin/beitraege/jahresabschluss'}>Jahresabschluss →</a>
+    <a href={data.prefix + '/admin/beitraege/bescheinigung'}>Spendenbescheinigung hochladen →</a>
+  {/snippet}
+  {#if data.assistant}<details>
+      <summary>Einladungen und Bescheinigungen</summary>
+      <div class="related">{@render links()}</div>
+    </details>{:else}{@render links()}{/if}
   <p>Lokale Simulation · Nur Redaktion</p>
   <details>
     <summary>Stand des Zahlungsabgleichs</summary>
@@ -54,7 +89,7 @@
         {#each report.issues as issue, i (i)}
           <p role="alert">
             <a href={'?q=' + encodeURIComponent(issue.reference)}>Fall prüfen</a>
-            <IdHint value={issue.reference} label="Referenz" /> · {issue.reason} · {money(
+            <IdHint value={issue.reference} label="Referenz" /> · {paymentLabel(issue.reason)} · {money(
               data.locale,
               issue.amount,
               issue.currency,
@@ -122,30 +157,18 @@
         /> · {gift.delivery}
         · bis {gift.expires}
       </p>{/each}{/if}
-  <form class="workflow-actions" method="get" data-sveltekit-keepfocus data-sveltekit-noscroll>
-    <label
-      >Referenz suchen<input
-        type="search"
-        {@attach liveSearch()}
-        name="q"
-        value={data.query}
-      /></label
-    ><button>Suchen</button>
-  </form>
   {#each data.unmatched as item (item)}<p role="alert">
       Nicht zugeordnet <IdHint value={item.intent} label="Referenz" />
     </p>{/each}
-  {#each data.items as item (item.id)}<p class="paper">
-      <a href={data.prefix + '/admin/beitraege/' + item.id}>Vorgang ansehen →</a><IdHint
-        value={item.id}
-        label="Vorgang"
-      />{#if item.reference}<IdHint value={item.reference} label="Referenz" />{/if}<br />
-      {item.method} · {money(data.locale, item.rappen, item.currency)} · {item.status} · {item.result}
-    </p>{/each}
-  <HistoryLinks next={data.next} />
+  {#if !data.assistant}{@render search()}{/if}
+  {#if !data.assistant || !data.query}{@render results()}{/if}
 </div>
 
 <style>
+  .related {
+    display: grid;
+    gap: 8px;
+  }
   .reconciliation {
     border-top: 1px solid var(--kh-border-divider);
     margin-top: 16px;
@@ -162,6 +185,22 @@
     grid-template-columns: repeat(auto-fit, minmax(min(126px, 100%), 1fr));
     gap: 10px;
     margin: 12px 0;
+  }
+  @container (max-width: 430px) {
+    dl {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 6px;
+    }
+    dl > div:last-child {
+      grid-column: 1/-1;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 8px;
+      background: var(--kh-palette-mist);
+      border-radius: 10px;
+      padding: 5px;
+    }
   }
   dt,
   small {

@@ -7,21 +7,31 @@
   let { data } = $props()
   let base = $derived(data.prefix + '/admin/aktionen/')
   const managing = $derived(data.assistant && data.manage)
+  import { matchesWords } from '$lib/kai/capabilities'
+  let query = $state('')
   let rows = $derived(
-    data.items.map((item) => ({
-      item,
-      src: item.live
-        ? appeal(item.live, 'de').src
-        : item.image
-          ? '/api/campaigns/' + item.version + '?preview=1'
-          : '',
-    })),
+    data.items
+      .filter((item) => matchesWords(query, item.title, item.purpose))
+      .map((item) => ({
+        item,
+        src: item.live
+          ? appeal(item.live, 'de').src
+          : item.image
+            ? '/api/campaigns/' + item.version + '?preview=1'
+            : '',
+      })),
   )
 </script>
 
 <h1>Spendenaktionen <em>· {data.items.length}</em></h1>
 {#if data.assistant && !managing}<a class="action" href={base + 'neu'}>Neue Aktion →</a>{/if}
-<div class="funds">
+{#if data.items.length > 3}<input
+    type="search"
+    aria-label="Aktionen durchsuchen"
+    placeholder="Titel oder Zweck suchen"
+    bind:value={query}
+  />{/if}
+<div class={['funds', { compact: data.assistant }]}>
   {#each rows as { item, src } (item.id)}
     <div class="identifiable">
       <a class="fund" href={base + item.id + (managing ? '?manage=1' : '')}>
@@ -53,11 +63,27 @@
       </a><IdHint label="Aktion" value={item.id} />
     </div>
   {:else}
-    <p>Noch keine Spendenaktionen.</p>
+    <p>{data.items.length ? 'Keine passende Aktion.' : 'Noch keine Spendenaktionen.'}</p>
   {/each}
 </div>
 
 <style>
+  .compact .intro p {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  .compact .intro img {
+    width: 68px;
+    height: 68px;
+    object-fit: cover;
+  }
+  .compact .fund {
+    padding: 10px;
+    gap: 6px;
+  }
   .identifiable {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
@@ -119,6 +145,7 @@
     display: -webkit-box;
     line-clamp: 2;
     -webkit-line-clamp: 2;
+    line-clamp: 2;
     -webkit-box-orient: vertical;
     overflow: hidden;
   }

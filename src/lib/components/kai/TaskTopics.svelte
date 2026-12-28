@@ -3,7 +3,7 @@
   import { slide } from 'svelte/transition'
   import { prefersReducedMotion } from 'svelte/motion'
   import Icon from '$lib/Icon.svelte'
-  import { findCapabilities, examples } from '$lib/kai/capabilities'
+  import { findCapabilities, examples, guidance } from '$lib/kai/capabilities'
   import { tasks, type Intent } from '$lib/kai/workspace'
   let {
     choose,
@@ -27,9 +27,7 @@
 
 <section class="capabilities" aria-label="Alle Aufgabenbereiche">
   <h3>Alle Aufgabenbereiche</h3>
-  <p>
-    Wähle eine Aufgabe oder tippe auf ein Beispiel. Du kannst die Frage vor dem Senden anpassen.
-  </p>
+  <p>Wähle eine Aufgabe. Beispielfragen kannst du vor dem Senden anpassen.</p>
   <input
     type="search"
     aria-label="Funktionen und Beispiele durchsuchen"
@@ -64,7 +62,9 @@
           >
             {#each topic.items as id (id)}
               <button onclick={() => choose(id)}
-                >{tasks[id].label}<Icon name="arrow" size={16} /></button
+                ><span
+                  ><strong>{tasks[id].label}</strong><span class="hint">{guidance[id]}</span></span
+                ><Icon name="arrow" size={16} /></button
               >
             {/each}
             {#if topic.questions.length}
@@ -208,8 +208,16 @@
   .items {
     padding: 4px 6px;
   }
+  .hint {
+    display: block;
+    font-weight: 500;
+    line-height: 1.35;
+    color: var(--kh-text-secondary);
+    font-size: var(--kh-size-small);
+    margin-top: 2px;
+  }
   .items button {
-    padding: 10px;
+    padding: 7px 10px;
     font-weight: 700;
   }
   .items button:hover {

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import CatLookup from '$lib/components/kai/CatLookup.svelte'
   import IdHint from '$lib/components/common/IdHint.svelte'
   import { confirmAction } from '$lib/navigation/confirmAction'
   import { partSize } from '$lib/offline/transfer'
@@ -336,7 +337,11 @@
       {#if receipt}<a href={data.prefix + '/admin/entwuerfe/' + receipt}>Entwurf öffnen →</a>{/if}
       {#if selected}
         {#if !replacement && text === selected.text}
-          {#if !selected.transfer}<label
+          {#if !selected.transfer}<CatLookup
+              cats={data.animals}
+              disabled={busy}
+              choose={(id) => (animal = id)}
+            /><label
               >Ziel für den privaten Entwurf
               <select bind:value={animal} disabled={busy || !!selected.transfer}>
                 <option value="">Katze auswählen</option>

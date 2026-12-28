@@ -1,7 +1,13 @@
 <script lang="ts">
   import type { PageProps } from './$types'
+  import { matchesWords } from '$lib/kai/capabilities'
   import { money } from '$lib/giving'
   let { data, form }: PageProps = $props()
+  let query = $state('')
+  let flagged = $state(false)
+  const rows = $derived(
+    data.rows.filter((r) => (!flagged || r.flags.length) && matchesWords(query, r.name, r.email)),
+  )
   const labels: Record<string, string> = {
     queued: 'Vorgemerkt',
     sending: 'Versand läuft',
@@ -46,9 +52,27 @@
       {h.name} · {h.recipient} · {money(data.locale, Number(h.amount))} · {labels[h.state]} · {h.id}
     </p>{/each}
 </details>
-{#each data.rows as row (row.evidence)}
-  <section>
-    <h2>{row.email ?? 'Ohne Adresse'} · {money(data.locale, row.total)}</h2>
+{#if data.rows.length}
+  <input
+    type="search"
+    placeholder="Name oder E-Mail suchen"
+    aria-label="Bescheinigungen durchsuchen"
+    bind:value={query}
+  />
+  <label><input type="checkbox" bind:checked={flagged} /> Nur Fälle mit Prüfhinweisen</label>
+{/if}
+{#each rows as row (row.evidence)}
+  <details>
+    <summary
+      >{row.email ?? 'Ohne Adresse'} · {money(data.locale, row.total)}
+      <small
+        >{row.flags.length
+          ? 'Bitte prüfen'
+          : row.state
+            ? labels[row.state]
+            : row.items.length + ' Belege'}</small
+      ></summary
+    >
     {#each row.items as item (item.id)}<p>
         {item.paid} · {item.kind} · {money(data.locale, item.amount)} · {item.reference}
       </p>{/each}
@@ -82,15 +106,28 @@
         <button>Freigeben und per E-Mail senden</button>
       </form>
     {/if}
-  </section>
-{:else}<p>Keine Beiträge für dieses Jahr.</p>{/each}
+  </details>
+{:else}<p>
+    {data.rows.length ? 'Keine passenden Einträge.' : 'Keine Beiträge für dieses Jahr.'}
+  </p>{/each}
 
 <style>
-  section,
+  summary {
+    display: list-item;
+    list-style-position: inside;
+    cursor: pointer;
+    font-weight: 750;
+    min-height: 44px;
+    align-content: center;
+  }
+  summary small {
+    display: block;
+    color: var(--kh-text-secondary);
+  }
   details {
-    margin-block: 1.5rem;
-    padding: 1rem;
-    border: 1px solid currentColor;
+    margin-block: 8px;
+    padding: 8px 12px;
+    border: 1px solid var(--kh-border-divider);
     border-radius: 1rem;
     overflow-wrap: anywhere;
   }

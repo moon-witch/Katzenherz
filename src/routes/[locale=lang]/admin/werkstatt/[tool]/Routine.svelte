@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { matchesWords } from '$lib/kai/capabilities'
   import { routePrefix } from '$lib/routePrefix'
   import { liveSearch } from '$lib/navigation/liveSearch'
   import FormSection from '$lib/components/common/FormSection.svelte'
@@ -42,11 +43,7 @@
     '?w=480' +
     (p.slot ? '&shot=' + p.slot : '')
   let photos = $derived(info.tool === 'medien' ? info.photos : [])
-  let results = $derived(
-    photos.filter((p) =>
-      (p.title + ' ' + p.alt).toLocaleLowerCase().includes(search.trim().toLocaleLowerCase()),
-    ),
-  )
+  let results = $derived(photos.filter((p) => matchesWords(search, p.title, p.alt)))
   let current = $derived(photos.find((p) => p.version === target && p.slot === position))
   let placements = $derived(photos.filter((p) => p.version === target))
   let home = $derived(info.tool === 'startseite' ? info.home : undefined)
@@ -150,10 +147,7 @@
               {/each}
             </select>
           </label>
-          <small
-            >Die Hauptaktion erscheint direkt nach der Wirkung des Monatsbeitrags und vor dem Team.
-            Nach Aktionsende übernimmt automatisch die nächste aktive Aktion.</small
-          >
+          <small>Nach Ablauf zeigen wir automatisch die nächste aktive Aktion.</small>
         {:else}
           <p>Derzeit ist keine Spendenaktion aktiv.</p>
         {/if}
@@ -164,7 +158,7 @@
         slots={storySlots}
         initial={home.stories.map((s) => s.version)}
         choices={info.choices.filter((c) => c.kind === 'story')}
-        hint="Wähle bis zu drei veröffentlichte Geschichten für „Im Mittelpunkt“ unterhalb von „Unsere Arbeit“. Hat die erste Geschichte ein Foto, steht sie auch auf „Aktuelles“ ganz oben."
+        hint="Wähle bis zu drei Geschichten. Hat die erste ein Foto, steht sie auch auf „Aktuelles“ ganz oben."
       />
       <FormSection
         title="Katzen im Mittelpunkt"

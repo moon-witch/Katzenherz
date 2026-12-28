@@ -314,9 +314,13 @@ test('Kai links a verified direct donor without charging and only switches after
     expect((await donor.request.get(year)).status()).toBe(403)
     await page.goto(year)
     const review = page
-      .locator('section')
-      .filter({ has: page.getByRole('heading', { name: new RegExp(email) }) })
+      .locator('details')
+      .filter({ has: page.locator('summary').filter({ hasText: email }) })
       .last()
+    await expect(review.locator('[name=approve]')).toBeHidden()
+    await page.getByRole('searchbox', { name: 'Bescheinigungen durchsuchen' }).fill(email)
+    await review.locator('summary').click()
+    await expect(review.locator('[name=approve]')).toBeVisible()
     await expect(review).toContainText('Überweisung')
     await expect(review).toContainText(/44[.,]50/)
     for (const width of [390, 820, 1440]) {

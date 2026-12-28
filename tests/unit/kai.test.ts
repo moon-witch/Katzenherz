@@ -1,5 +1,10 @@
 import { test, expect } from 'vitest'
-import { asksForHelp, examples, findCapabilities } from '../../src/lib/kai/capabilities'
+import {
+  asksForHelp,
+  examples,
+  findCapabilities,
+  matchesWords,
+} from '../../src/lib/kai/capabilities'
 import { operationPath } from '../../src/lib/kai/operations'
 import { pending } from '../../src/lib/kai/kaiWork'
 import {
@@ -125,6 +130,9 @@ test('Kai recognises capability questions without capturing operational requests
   expect(findCapabilities('Galerie').flatMap((group) => group.items)).toEqual(
     expect.arrayContaining(['profile', 'homepage']),
   )
+  expect(findCapabilities('frühere Spenden').flatMap((group) => group.items)).toContain('migration')
+  expect(matchesWords('  ZURICH  luna ', 'Lúna', 'Zürich')).toBe(true)
+  expect(matchesWords('Luna Chania', 'Luna', 'Peristeri')).toBe(false)
   expect(findCapabilities('unbekanntesstichwort')).toEqual([])
 })
 test('Kai examples have working routes and regional searches for cats without sponsors use a threshold of one', () => {
