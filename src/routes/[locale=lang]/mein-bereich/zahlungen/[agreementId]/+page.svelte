@@ -4,13 +4,6 @@
   let { data, form } = $props()
   let t = $derived(giving[data.locale]),
     plan = $derived(data.plan)
-  let info = $derived(
-    data.locale === 'en'
-      ? 'Checking your payment status won’t extend access to new posts.'
-      : data.locale === 'el'
-        ? 'Ο έλεγχος της πληρωμής δεν παρατείνει την πρόσβαση σε νέες αναρτήσεις.'
-        : 'Wenn du den Zahlungsstatus prüfst, verlängert sich der Zugang zu neuen Beiträgen dadurch nicht.',
-  )
 </script>
 
 <div class="finance">
@@ -33,7 +26,13 @@
       <h2>{money(data.locale, plan.amount, plan.currency)} · {plan.method}</h2>
       {#if plan.deadline && plan.recoverable}
         <p>{t.grace} {when(data.locale, plan.deadline)}</p>
-        <p>{info}</p>
+        <button type="button" disabled
+          >{data.locale === 'en'
+            ? 'Pay now and resume sponsorship · coming soon'
+            : data.locale === 'el'
+              ? 'Πληρωμή και συνέχιση αναδοχής · σύντομα'
+              : 'Jetzt bezahlen und Patenschaft fortsetzen · bald verfügbar'}</button
+        >
         <p>{t.overdue}</p>
         {#if plan.expired}<strong>{t.failed}</strong>{/if}
         <form method="post">

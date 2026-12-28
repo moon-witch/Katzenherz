@@ -154,7 +154,18 @@ test('Approved journey · source publication, stack, catalogue, login and benefi
       '/de/patenschaft/' + ids[1],
     )
     await expect(page.locator('.closing .action')).toContainText('Onkel')
-    await expect(page.locator('.letter')).toContainText('Jaron')
+    await expect(page.locator('.interactive-paper .letter')).toHaveCount(0)
+    await expect(page.locator('.mission + #hauptaktion')).toBeVisible()
+    for (const width of [390, 820, 1440]) {
+      await page.setViewportSize({ width, height: 960 })
+      const campaign = page.locator('#hauptaktion')
+      await campaign.scrollIntoViewIfNeeded()
+      await expect(campaign.locator('figure')).toBeVisible()
+      expect(await campaign.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(
+        1,
+      )
+      await campaign.screenshot({ path: info.outputPath('appeal' + width + '.png') })
+    }
     await expect(page.locator('#menu a').nth(1)).toHaveAttribute('href', '/de/aktuelles')
     await expect(page.locator('.rapid')).toHaveCount(0)
     await expect(page.locator('.mission .catalogue')).toBeVisible()

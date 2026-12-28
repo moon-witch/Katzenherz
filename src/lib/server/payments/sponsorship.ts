@@ -29,7 +29,7 @@ export async function recognitionSettings(sql: Sql, person: string) {
       }[]
     >`
  select choices.animal,coalesce((select o.currency from payment_orders o where o.payer=${person} and o.animal=choices.animal and not exists(select from gifts where contract=o.id) order by (o.id=n.pending) desc nulls last,o.created desc limit 1),'CHF') currency,coalesce(v.version::text,'new') as version,coalesce(a.name,'Mitfutter-Katze')||' · '||l.name label,n.display,n.pending is not null pending,q.person is not null earned
- from (select animal from qualified_sponsors where person=${person}
+ from (select animal from account_animals where person=${person} union select animal from qualified_sponsors where person=${person}
  union select animal from sponsor_names where person=${person}
  union select v.animal from recognition_versions v join open_sponsorships o on o.payer=v.person and o.animal=v.animal where v.person=${person}) choices
  join animals a on a.id=choices.animal join locations l on l.id=a."locationId"

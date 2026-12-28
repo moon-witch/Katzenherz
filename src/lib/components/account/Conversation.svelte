@@ -18,14 +18,14 @@
     cat: { photo: string | null; alt: string | null; name: string | null; location: string }
     asker?: string
     children: Snippet
-    aside: Snippet
+    aside?: Snippet
   } = $props()
 </script>
 
-<div class="split">
+<div class={aside ? 'split' : 'thread'}>
   <section>
     {#if entries.length}
-      <div class="paper">
+      <div class={{ paper: !!aside }}>
         {#each entries as entry (entry.id)}
           <div id={'message-' + entry.id} class={entry.answer ? 'answer' : 'speech'}>
             <strong>{entry.answer ? 'KatzenHerz' : (asker ?? questions[locale].you)}</strong>
@@ -37,18 +37,37 @@
     {/if}
     {@render children()}
   </section>
-  <aside>
-    {#if cat.photo}<Postcard
-        src={mediaURL(cat.photo)}
-        caption={(cat.name ?? messages[locale].colony) + ' · ' + cat.location}
-        city={cat.location}
-        alt={cat.alt ?? ''}
-      />{:else}<p>{cat.location}</p>{/if}
-    {@render aside()}
-  </aside>
+  {#if aside}<aside>
+      {#if cat.photo}<Postcard
+          src={mediaURL(cat.photo)}
+          caption={(cat.name ?? messages[locale].colony) + ' · ' + cat.location}
+          city={cat.location}
+          alt={cat.alt ?? ''}
+        />{:else}<p>{cat.location}</p>{/if}
+      {@render aside()}
+    </aside>{/if}
 </div>
 
 <style>
+  .thread {
+    max-width: 720px;
+    margin: auto;
+  }
+  .thread :is(.answer, .speech) {
+    width: fit-content;
+    max-width: 85%;
+    overflow-wrap: anywhere;
+  }
+  .thread .speech {
+    margin-left: auto;
+    margin-right: 0;
+    border-radius: 22px 22px 4px 22px;
+  }
+  .thread .answer {
+    margin-left: 0;
+    margin-right: auto;
+    border-radius: 22px 22px 22px 4px;
+  }
   .split {
     align-items: start;
   }

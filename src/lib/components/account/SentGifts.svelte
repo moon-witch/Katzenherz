@@ -1,20 +1,20 @@
 <script lang="ts">
-  import Invitation from '$lib/components/account/Invitation.svelte'
-  import { memberCopy } from '$lib/account/member'
+  import type { sentGifts } from '$lib/server/payments/sent'
+  import type { Locale } from '$lib/i18n'
   import ConfirmButton from '$lib/components/common/ConfirmButton.svelte'
   import GiftCard from '$lib/components/giving/GiftCard.svelte'
   import { gifts } from '$lib/donations/gifts'
   import { money } from '$lib/giving'
-  import { messages } from '$lib/i18n'
-  let { data } = $props()
+
+  let {
+    data,
+  }: { data: { items: Awaited<ReturnType<typeof sentGifts>>; locale: Locale; prefix: string } } =
+    $props()
   let t = $derived(gifts[data.locale])
 </script>
 
-<div class="finance">
-  <a href={data.prefix + '/mein-bereich'}>← {messages[data.locale].login}</a>
-  <h1>
-    {#if data.locale.startsWith('de')}Meine <em>Geschenke</em>{:else}{t.mine}{/if}
-  </h1>
+<div class="sent">
+  <h2 id="geschenke">{t.mine}</h2>
   {#if data.items.length}<a href={data.prefix + '/schenken'}>{t.give}</a>{/if}
   {#each data.items as item (item.id)}
     <section class="split">
@@ -26,7 +26,7 @@
         {#if item.link}<label>{t.link}<input readonly value={item.link} /></label>
           <p>{t.share}</p>{/if}
         {#if item.replaceable}
-          <form method="POST">
+          <form method="POST" action={data.prefix + '/mein-bereich/geschenke'}>
             <input type="hidden" name="id" value={item.id} />
             <input type="hidden" name="generation" value={item.generation} />
             <ConfirmButton
@@ -39,17 +39,27 @@
         {/if}
       </div>
     </section>
-  {:else}<Invitation
-      image="/photos/pirate.webp"
-      alt="Pirate"
-      title={t.give}
-      text={memberCopy[data.locale].gift}
-      href={data.prefix + '/schenken'}
-      label={t.give}
-    />{/each}
+  {:else}<p>
+      {data.locale === 'en'
+        ? 'You haven’t given a sponsorship yet.'
+        : data.locale === 'el'
+          ? 'Δεν έχεις χαρίσει αναδοχή ακόμη.'
+          : 'Du hast noch keine Patenschaften verschenkt.'}
+    </p>
+    <a class="action" href={data.prefix + '/schenken'}>{t.give}</a>{/each}
 </div>
 
 <style>
+  .sent {
+    padding-top: 18px;
+    border-top: 1px solid var(--kh-border-divider);
+    margin-top: 28px;
+  }
+  .sent .action {
+    width: fit-content;
+    padding-inline: 24px;
+  }
+
   .split {
     margin: 1rem 0;
   }

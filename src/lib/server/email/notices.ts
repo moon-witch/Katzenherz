@@ -174,7 +174,7 @@ export function noticeLetter(n: Notice, origin: string, production: boolean) {
       : receipt && n.gift
         ? { label: gifts[locale].mine, url: account + 'geschenke' }
         : receipt && !n.animal
-          ? { label: impact[locale].link, url: account + 'wirkung?period=all' }
+          ? { label: impact[locale].link, url: account + 'zahlungen?period=all' }
           : { label: purpose === 'failure' ? t.check : t.payments, url: account + 'zahlungen' },
     note: receipt ? t.annual : undefined,
     contact: n.guest ? undefined : contact,

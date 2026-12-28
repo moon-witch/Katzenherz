@@ -264,7 +264,7 @@ test('Kai links a verified direct donor without charging and only switches after
     expect(
       await sql`select from account_animals where animal=${cat} and person=${user.id}`,
     ).toHaveLength(1)
-    await donor.goto('/de-CH/mein-bereich/patenschaften')
+    await donor.goto('/de-CH/mein-bereich/zahlungen')
     await expect(donor.locator('.direct')).toContainText('Futteraktion')
     await donor.getByText(/Auf monatliche Onlinezahlung/).click()
     await expect(donor.locator('[name=monthly]')).toHaveValue('52.50')
@@ -308,7 +308,7 @@ test('Kai links a verified direct donor without charging and only switches after
     expect(await access()).toBe(false)
     expect(await snapshot()).toEqual(before)
     expect((await sql`select has_access(${user.id},${cat},null,now()) ok`)[0].ok).toBe(true)
-    await donor.goto('/de-CH/mein-bereich/patenschaften')
+    await donor.goto('/de-CH/mein-bereich/zahlungen')
     await expect(donor.locator('.direct')).toContainText('Auf Onlinezahlung umgestellt')
     const year = '/de/admin/beitraege/jahresabschluss?year=2023'
     expect((await donor.request.get(year)).status()).toBe(403)

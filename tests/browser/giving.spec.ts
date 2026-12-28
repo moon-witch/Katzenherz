@@ -55,7 +55,7 @@ test('D3 D4 checkout, owner-only pending return and independent cancellation', a
   await page.reload()
   await expect(page.getByText('Zahlung bestätigt')).toBeVisible()
   await page.goto('/de/mein-bereich/zahlungen')
-  await expect(page.locator('main section')).toContainText('Luna')
+  await expect(page.locator('.plan')).toContainText('Luna')
   const sql = postgres(process.env.DATABASE_URL!)
   try {
     await test.step('S1 timeline and dashboard pagination', async () => {
@@ -78,7 +78,8 @@ test('D3 D4 checkout, owner-only pending return and independent cancellation', a
       const entries = page.locator('#updates article .text p:last-child')
       for (const path of [timeline, dashboard]) {
         await page.goto(path)
-        await expect(entries).toHaveText(stories.slice(0, path === dashboard ? 1 : 5))
+        if (path === dashboard) await expect(page.locator('#updates p')).toHaveText(stories[0])
+        else await expect(entries).toHaveText(stories.slice(0, 5))
         await expect(page.getByText('Geheim')).toHaveCount(0)
         await expect(page.locator('[rel=prev]')).toHaveCount(0)
         expect((await page.request.get(path + '?older=' + hidden.id)).status()).toBe(404)
@@ -146,7 +147,7 @@ test('D3 D4 checkout, owner-only pending return and independent cancellation', a
       await outsider.goto(link)
       await expect(outsider).toHaveURL(/anmelden\?next=(zahlungen|wirkung)$/)
       await page.goto(link)
-      await expect(page.locator('main section')).toContainText(id.slice(-8))
+      await expect(page.locator('.plan')).toContainText(id.slice(-8))
     })
     await sql`update mandates set anchor=now()-interval '1 month 2 days',due=now()-interval '1 day' where contract=${id}`
     provider(id, 'failed')
@@ -162,8 +163,9 @@ test('D3 D4 checkout, owner-only pending return and independent cancellation', a
       'href',
       '/de/mein-bereich/zahlungen/' + id,
     )
-    await expect(page.getByText(/Bei ausbleibender Zahlung/)).toBeVisible()
-    await page.locator('section .action').click()
+    await expect(page.getByText(/Ohne Zahlung endet/)).toBeVisible()
+    await page.locator('.member .reminder').click()
+    await expect(page.getByText(/Jetzt bezahlen und Patenschaft/)).toBeDisabled()
     await expect(page.getByText(/Zugang zu neuen Beiträgen bis/)).toBeVisible()
     await expect(page.getByText(/14 Tage nach dieser E-Mail/)).toBeVisible()
     await inspectLayout(page, 'recovery')
@@ -182,7 +184,7 @@ test('D3 D4 checkout, owner-only pending return and independent cancellation', a
     await expect(page.locator('.member .reminder')).toHaveCount(0)
     expect(await sql`select from ledger where intent=${id} and accepted`).toHaveLength(2)
     const queued = await queueReminder(sql, id)
-    await page.getByText('← Zahlungen und Laufzeiten').click()
+    await page.getByText('← Spendenübersicht').click()
     await expect(page).toHaveURL(/zahlungen$/)
     // WebKit can otherwise replay the recovery POST when refreshing billing.
     const refreshed = await page.reload()
@@ -202,7 +204,7 @@ test('D3 D4 checkout, owner-only pending return and independent cancellation', a
   await expect(page.getByText(/Gekündigt/)).toBeVisible()
   await expect(page.getByText(/Vom Anbieter bestätigt/)).toBeVisible()
   await test.step('S4 signed donation and period totals', async () => {
-    const path = '/de/mein-bereich/wirkung'
+    const path = '/de/mein-bereich/zahlungen'
     await outsider.goto(path)
     await expect(outsider).toHaveURL(/anmelden\?next=(zahlungen|wirkung)$/)
     await page.goto('/de/spenden')
@@ -218,18 +220,18 @@ test('D3 D4 checkout, owner-only pending return and independent cancellation', a
     await page.locator('.impact').click()
     await expect(page).toHaveURL(origin + path + '?period=all')
     await page.getByText('Dieser Monat', { exact: true }).click()
-    await expect(page).toHaveURL(origin + path)
+    await expect(page).toHaveURL(origin + path + '?month=1#verlauf')
     await page.getByText('Gesamtzeitraum', { exact: true }).click()
     const rows = page.locator('.record')
     await expect(rows).toHaveCount(2)
     provider(donation, 'paid')
     await page.reload()
     await expect(rows).toHaveCount(3)
-    await expect(page.locator('main section h2')).toContainText('38,25')
+    await expect(page.locator('.summary strong')).toContainText('38,25')
     provider(donation, 'refund')
     await page.reload()
     await expect(rows).toHaveCount(4)
-    await expect(page.locator('main section h2')).toContainText('30,00')
+    await expect(page.locator('.summary strong')).toContainText('30,00')
     for (const width of [1440, 320, 768, 1024, 390]) {
       await page.setViewportSize({ width, height: width === 1440 ? 960 : 844 })
       await page.evaluate(() => document.fonts.ready)
@@ -441,33 +443,26 @@ async function mixed(
  where not exists(select from supporter_updates where animal=${animal} and content->>'story'=title) returning id`
     expect([0, 4]).toContain(rows.length)
     await page.goto(base)
-    const choices = page.locator('a.cat')
-    await expect(choices).toHaveCount(2)
-    const specific = page.locator('#updates a[href="' + base + '/nachrichten/' + latest.id + '"]')
-    const pick = async (id: string) => {
-      await choices.and(page.locator('[href="' + base + '?cat=' + id + '"]')).click()
-      await expect(page).toHaveURL(new URL(base + '?cat=' + id, page.url()).href)
-      await expect(page.locator('#updates a[href="' + base + '/katzen/' + id + '"]')).toBeVisible()
-    }
-    await pick(cat)
-    await expect(specific).toHaveCount(0)
+    await expect(page.locator('.animals')).toHaveCount(0)
+    await page.goto(base + '?cat=' + cat)
+    await expect(page.locator('#updates')).toHaveCount(0)
+    expect((await page.request.get(base + '?cat=' + cat + '&older=' + latest.id)).status()).toBe(
+      404,
+    )
     expect((await page.request.get(base + '?cat=' + cat + '&older=' + latest.id)).status()).toBe(
       404,
     )
     expect((await page.request.get(base + '?cat=' + crypto.randomUUID())).status()).toBe(404)
     expect((await page.request.get(base + '?cat=' + cat + '&cat=' + animal)).status()).toBe(400)
-    await pick(animal)
-    await page.reload()
-    await expect(specific).toBeVisible()
+    await page.goto(base + '?cat=' + animal)
+    await expect(page.locator('#updates a[href="' + timeline + '"]')).toBeVisible()
     await capture(page, 'dashboardMulti')
-    await expect(choices.first().locator('small')).toBeVisible()
-    await expect(choices.last().locator('small')).toBeVisible()
-    await pick(cat)
-    await expect(specific).toHaveCount(0)
+    await page.goto(base + '/patenschaften')
+    await expect(page.locator('.animals a')).toHaveCount(2)
     await sql`update coverage set starts='2021-08-01',ends='2021-09-01' where contract=${month}`
     await page.goto(base + '/patenschaften')
-    await expect(page.getByText(/Laufzeit beendet/)).toBeVisible()
-    await expect(page.locator('.animals a[href="' + timeline + '"]')).toContainText('Aktiv')
+    await expect(page.locator('.animals a')).toHaveCount(2)
+    await expect(page.locator('.animals a[href="' + timeline + '"]')).toContainText('Pate seit')
     const direct = base + '/nachrichten/' + latest.id
     expect((await page.request.get(direct)).status()).toBe(200)
     const billing = base + '/zahlungen'
@@ -535,7 +530,7 @@ async function mixed(
         /Vor dem Geschenk|In der Lücke|Luna aus Patras/,
       )
     await page.goto(base + '/fragen/' + animal)
-    await expect(page.locator('textarea')).toHaveCount(0)
+    await expect(page.locator('textarea')).not.toBeVisible()
     await page.locator('a[href^="' + base + '/fragen/' + animal + '/"]').click()
     await expect(page.getByText('Wie geht es Luna?')).toBeVisible()
     await page.goto(base + '/katzen/' + cat)

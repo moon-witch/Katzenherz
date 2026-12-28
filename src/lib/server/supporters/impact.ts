@@ -48,6 +48,7 @@ export async function contributions(
   payer: string,
   range: ReturnType<typeof period> = null,
   before: string | null = null,
+  once = false,
 ) {
   // Use the same event day as reconciliation, including for a delayed refund.
   const bounds = range
@@ -58,7 +59,7 @@ export async function contributions(
  with entries as (
  select o.id,l.id entry,l.amount,l.currency,l."reportingChf",e.occurred booked,o.method,o.animal,o.campaign
  from payment_orders o join ledger l on l.intent=o.id join payment_events e on e.id=l.event
- where o.payer=${payer} and l.accepted and l.currency=o.currency ${bounds}
+ where o.payer=${payer} and l.accepted and l.currency=o.currency ${bounds} ${once ? sql`and o.animal is null` : sql``}
  ), totals as (
  select coalesce(sum(greatest("reportingChf",0)),0)::text settled,(-coalesce(sum(least("reportingChf",0)),0))::text refunds from entries
  ), page as (

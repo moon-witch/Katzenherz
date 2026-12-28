@@ -85,7 +85,7 @@ test('receipt actions match the contribution and contact input stays text', () =
   const guest = noticeLetter({ ...one, guest: true }, origin, true)
   expect(guest.html).not.toContain('mein-bereich')
   expect(guest.html).toContain('&lt;img onerror=alert()&gt; &amp; Futter')
-  expect(noticeLetter(one, origin, true).html).toContain('/wirkung?period=all')
+  expect(noticeLetter(one, origin, true).html).toContain('/zahlungen?period=all')
   expect(noticeLetter({ ...sample, gift: true }, origin, true).html).toContain('/geschenke')
   const mail = letter({ locale: 'de', subject: 'Kontakt', message: 'Hi\n<a href="fake">click</a>' })
   expect(mail.html).toContain('Hi<br>&lt;a')

@@ -1,3 +1,4 @@
+import { recognitionSettings } from '$lib/server/payments/sponsorship'
 import { preferences, readPreferences, savePreferences } from '$lib/server/supporters/preferences'
 import { rememberLanguage } from '$lib/server/auth/language'
 import { member } from '$lib/server/auth/member'
@@ -12,6 +13,7 @@ export const load: PageServerLoad = async ({ locals, url }) => {
   >`select email,name,"websiteLocale" from users where id=${id}`
   return {
     profile,
+    credits: await recognitionSettings(locals.db.$client, id),
     emailChanged: url.searchParams.has('emailChanged'),
     preferences: await preferences(locals.db.$client, id, locals.locale),
     saved: url.searchParams.has('saved'),

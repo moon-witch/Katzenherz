@@ -1,24 +1,24 @@
 import type { Locale } from '../i18n'
 const de = {
   intro:
-    'Schreib uns über das Kontaktformular oder wähle deine Patenkatze für eine private Frage. Hier findest du deine Nachrichten und unsere Antworten.',
+    'Schreib uns direkt oder wähle deine Patenkatze für eine private Frage. Hier findest du deine Nachrichten und unsere Antworten.',
   write: 'Dem Team schreiben',
-  contact: 'Kontaktformular',
+  contact: 'KatzenHerz',
   guest:
     'Schon einen Account? Melde dich innerhalb einer Stunde in diesem Browser mit derselben E-Mail-Adresse an, um die Nachricht unter „Nachrichten“ zu speichern.',
   saved: 'Nachricht im Mitgliederbereich ansehen',
   hint: 'Mit deiner Account-Adresse findest du den Austausch auch unter „Nachrichten“.',
-  failed: 'Dein Beitrag ist diesmal nicht angekommen. Danke, dass du an unsere Katzen denkst!',
-  details: 'Zahlung ansehen',
+  failed: 'Deine Spendenzahlung ist diesmal nicht angekommen.',
+  details: 'Klicke hier, um das direkt zu beheben',
 }
 export const inbox: Record<Locale, typeof de> = {
   de,
   'de-CH': de,
   en: {
     intro:
-      'Use the contact form or choose a cat you sponsor to ask a private question. Your messages and our replies appear here.',
+      'Write to the team or choose a cat you sponsor to ask a private question. Your messages and our replies appear here.',
     write: 'Write to the team',
-    contact: 'Contact form',
+    contact: 'KatzenHerz',
     guest:
       'Already have an account? Sign in within an hour in this browser with the same email address to save this message in Messages.',
     saved: 'View message in your account',
@@ -28,9 +28,9 @@ export const inbox: Record<Locale, typeof de> = {
   },
   el: {
     intro:
-      'Γράψε μας μέσω της φόρμας επικοινωνίας ή επίλεξε τη γάτα που στηρίζεις για μια ιδιωτική ερώτηση. Εδώ θα βρεις τα μηνύματα και τις απαντήσεις μας.',
+      'Γράψε μας απευθείας ή επίλεξε τη γάτα που στηρίζεις για μια ιδιωτική ερώτηση. Εδώ θα βρεις τα μηνύματα και τις απαντήσεις μας.',
     write: 'Γράψε στην ομάδα',
-    contact: 'Φόρμα επικοινωνίας',
+    contact: 'KatzenHerz',
     guest:
       'Έχεις λογαριασμό; Συνδέσου εντός μίας ώρας από το ίδιο πρόγραμμα περιήγησης με το ίδιο email για να αποθηκεύσεις το μήνυμα στα Μηνύματα.',
     saved: 'Δες το μήνυμα',

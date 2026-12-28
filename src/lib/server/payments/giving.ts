@@ -1,6 +1,6 @@
 import { receivedGifts } from './received'
 import { member } from '../auth/member'
-import { recognitionSettings } from './sponsorship'
+
 import { minimum } from '../../contribution'
 import { memberRecord } from '../supporters/direct'
 import { accountAnimals } from '../supporters/coverage'
@@ -9,7 +9,7 @@ import { results } from '../content/campaigns'
 import type { Story } from '../../editorial/story'
 import { error, fail, redirect, type RequestEvent } from '@sveltejs/kit'
 import { z } from 'zod'
-import { contributions, cursor } from '../supporters/impact'
+import { contributions, cursor, period } from '../supporters/impact'
 import { localSimulation, CheckoutPaused, checkoutRoutes } from './routes'
 import { checkout, PaymentConflict } from './payments'
 import { donationAmount, selectedMonthly } from './quote'
@@ -169,7 +169,6 @@ async function agreements({ locals, url }: AccountRequest) {
  left join collection_holds h on h.contract=m.contract left join overdue_notices d on d.contract=m.contract join ledger paid on paid.id=c.entry join animals a on o.animal=a.id join locations l on l.id=a."locationId"
  where o.payer=${user} order by o.created desc`
   return {
-    credits: await recognitionSettings(sql, user),
     direct: await memberRecord(sql, user, cursor(url.searchParams, 'transfer')),
     plans: Array.from(plans),
   }
@@ -178,17 +177,34 @@ export async function sponsorships(event: AccountRequest) {
   const { locals } = event,
     user = member(locals),
     sql = locals.db.$client
+  const [cats, received, latest] = await Promise.all([
+    accountAnimals(sql, user),
+    receivedGifts(sql, user),
+    sql<{ animal: string; teaser: string }[]>`
+    select s.animal, left(coalesce(u.content->'translations'->${locals.locale}::text->>'story',u.content->>'story'),125) teaser
+    from account_animals s join lateral (
+      select content from supporter_updates p where p.animal=s.animal and p.published<=now() and may_read_update(${user},p)
+      order by p.published desc,p.id desc limit 1
+    ) u on true where s.person=${user}`,
+  ])
   return {
-    ...(await agreements(event)),
-    cats: await accountAnimals(sql, user),
-    received: Array.from(await receivedGifts(sql, user)),
+    cats: cats.map((cat) => ({ ...cat, teaser: latest.find((p) => p.animal === cat.id)?.teaser })),
+    received: Array.from(received),
   }
 }
 export async function billing(event: AccountRequest) {
   const { locals, url } = event
+  const sql = locals.db.$client,
+    user = member(locals)
+  const [clock] = await sql`select (now() at time zone 'Europe/Zurich')::date::text today`
+  const filters = new URLSearchParams(url.searchParams)
+  if (!['from', 'to', 'period', 'month'].some((k) => filters.has(k))) filters.set('period', 'all')
+  const range = period(filters, clock.today)
   return {
+    range,
     ...(await agreements(event)),
-    ...(await contributions(locals.db.$client, member(locals), null, cursor(url.searchParams))),
+    singles: await contributions(sql, user, null, cursor(url.searchParams, 'once'), true),
+    ...(await contributions(sql, user, range, cursor(url.searchParams))),
   }
 }
 export async function overview({ locals }: Pick<RequestEvent, 'locals'>) {
@@ -196,7 +212,7 @@ export async function overview({ locals }: Pick<RequestEvent, 'locals'>) {
     sql = locals.db.$client
   const [summary] = await sql<{ total: number; gift: boolean; displayName: string }[]>`
  select name "displayName",exists(select from gifts g join payment_orders o on o.id=g.contract where o.payer=u.id) gift,
- (select coalesce(sum(l."reportingChf"),0)::float8 from payment_orders o join ledger l on l.intent=o.id join payment_events e on e.id=l.event where o.payer=u.id and l.accepted and l.currency=o.currency) total
+ (select coalesce(sum(l."reportingChf"),0)::float8 from payment_orders o join ledger l on l.intent=o.id join payment_events e on e.id=l.event where o.payer=u.id and l.accepted and l.currency=o.currency) + (select coalesce(sum(t.amount),0)::float8 from current_transfers t join direct_donors d on d.id=t.donor where d.member=u.id and t.amount>0) total
  from users u where u.id=${user}`
   return {
     ...summary,

@@ -1,6 +1,12 @@
 import type { LayoutServerLoad } from './$types'
 export const load: LayoutServerLoad = async ({ locals, url }) => {
-  if (!locals.member || url.pathname.endsWith('/favoriten')) return { paymentIssue: null }
+  if (!locals.member || url.pathname.endsWith('/favoriten'))
+    return { paymentIssue: null, unread: 0 }
+  const [badge] = await locals.db.$client<
+    { count: number }[]
+  >`select count(*)::int from questions q join question_messages m on m.question=q.id
+ left join question_messages seen on seen.id=q."readVersion"
+ where q.asker=${locals.member} and m.answer and (seen.id is null or (m.sent,m.id)>(seen.sent,seen.id))`
   const [problem] = await locals.db.$client<{ id: string; recurring: boolean }[]>`
  select o.id,m.contract is not null recurring from payment_orders o
  left join mandates m on m.contract=o.id
@@ -11,5 +17,5 @@ export const load: LayoutServerLoad = async ({ locals, url }) => {
  and paid.animal is not distinct from o.animal and paid.campaign is not distinct from o.campaign
  and exists(select from gifts where contract=o.id)=exists(select from gifts where contract=paid.id))))
  order by recurring desc,o.created desc limit 1`
-  return { paymentIssue: problem ?? null }
+  return { unread: badge.count, paymentIssue: problem ?? null }
 }

@@ -40,12 +40,12 @@
       </form>
     {:else if d}
       {#if overview}
-        <a href={base + '/mein-bereich/patenschaften'}>{d.terms.length ? t.plans : t.history} →</a>
+        <a href={base + '/mein-bereich/zahlungen'}>{d.terms.length ? t.plans : t.history} →</a>
       {:else}
         {#if d.terms.length}<h2>{t.plans}</h2>
           {#each d.terms as term (term.animal)}
             <div class="term">
-              <strong>{term.label}</strong>
+              <a href={base + '/mein-bereich/katzen/' + term.animal}>{term.label}</a>
               <span
                 >{money(data.locale, term.amount)}
                 {t.month} · {t.since}
@@ -69,19 +69,33 @@
         {/if}
         {#if d.history.length}
           <h2>{t.history}</h2>
-          {#each d.history as item, i (i)}<p>
-              {date(item.date)} · <strong>{money(data.locale, item.amount)}</strong>
-              {item.purpose}
-            </p>{/each}
+          <div class="transfers">
+            {#each d.history as item, i (i)}<p>
+                {date(item.date)} · <strong>{money(data.locale, item.amount)}</strong>
+                {item.purpose}
+              </p>{/each}
+          </div>
         {/if}
         <HistoryLinks next={d.next} param="transfer" />
       {/if}
     {/if}
-    {#if !overview || d?.pending || problem}<a href={base + '/kontakt'}>{t.contact} →</a>{/if}
+    {#if !overview || d?.pending || problem}<a href={base + '/mein-bereich/fragen?compose=team'}
+        >{t.contact} →</a
+      >{/if}
   </section>
 {/if}
 
 <style>
+  .transfers {
+    width: 100%;
+    max-height: 17rem;
+    overflow: auto;
+  }
+  .transfers p {
+    padding: 10px 0;
+    border-bottom: 1px solid var(--kh-border-divider);
+  }
+
   .direct,
   .term {
     display: grid;

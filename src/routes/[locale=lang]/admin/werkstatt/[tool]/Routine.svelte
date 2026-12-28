@@ -151,8 +151,8 @@
             </select>
           </label>
           <small
-            >Deine Auswahl steht auf dem Handy und am Computer an erster Stelle. Nach Aktionsende
-            übernimmt automatisch die nächste aktive Aktion.</small
+            >Die Hauptaktion erscheint direkt nach der Wirkung des Monatsbeitrags und vor dem Team.
+            Nach Aktionsende übernimmt automatisch die nächste aktive Aktion.</small
           >
         {:else}
           <p>Derzeit ist keine Spendenaktion aktiv.</p>
@@ -164,7 +164,7 @@
         slots={storySlots}
         initial={home.stories.map((s) => s.version)}
         choices={info.choices.filter((c) => c.kind === 'story')}
-        hint="Wähle bis zu drei veröffentlichte Geschichten. Hat die erste Geschichte ein Foto, steht sie auch auf „Aktuelles“ ganz oben."
+        hint="Wähle bis zu drei veröffentlichte Geschichten für „Im Mittelpunkt“ unterhalb von „Unsere Arbeit“. Hat die erste Geschichte ein Foto, steht sie auch auf „Aktuelles“ ganz oben."
       />
       <FormSection
         title="Katzen im Mittelpunkt"

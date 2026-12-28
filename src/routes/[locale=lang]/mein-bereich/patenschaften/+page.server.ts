@@ -1,8 +1,12 @@
 import { fail, redirect, type RequestEvent } from '@sveltejs/kit'
 import { z } from 'zod'
-import { changeSponsorship } from '$lib/server/payments/sponsorship'
+import { changeSponsorship, recognitionSettings } from '$lib/server/payments/sponsorship'
 export const actions = { update: updateSponsorship }
-export { sponsorships as load } from '$lib/server/payments/giving'
+import { sponsorships } from '$lib/server/payments/giving'
+import { sentGifts } from '$lib/server/payments/sent'
+export async function load(event: RequestEvent) {
+  return { ...(await sponsorships(event)), items: await sentGifts(event.locals) }
+}
 
 async function updateSponsorship({ locals, request }: RequestEvent) {
   const payer = locals.member
@@ -23,5 +27,10 @@ async function updateSponsorship({ locals, request }: RequestEvent) {
     expected: data.get('expected'),
   })
   if (!ok) return fail(409, { invalid: true })
-  redirect(303, locals.prefix + '/mein-bereich/patenschaften?updated=' + animal)
+  if (data.get('op') !== 'amount')
+    return {
+      saved: true,
+      credit: (await recognitionSettings(sql, payer)).find((c) => c.animal === animal),
+    }
+  redirect(303, locals.prefix + '/mein-bereich/zahlungen?updated=' + animal)
 }

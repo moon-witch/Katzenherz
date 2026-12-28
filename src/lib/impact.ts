@@ -1,6 +1,6 @@
 import type { Locale } from './i18n'
 const de = {
-  link: 'Spenden & Wirkung',
+  link: 'Spendenübersicht',
   title: 'Was du',
   accent: 'beiträgst',
   from: 'Von',
@@ -8,7 +8,7 @@ const de = {
   apply: 'Anzeigen',
   all: 'Gesamtzeitraum',
   month: 'Dieser Monat',
-  note: 'Hier siehst du bestätigte Onlinezahlungen und Erstattungen nach dem Datum in Zürich. Überweisungen, die Pascale erfasst hat, findest du separat unter „Zahlungen und Laufzeiten“.',
+  note: 'Hier siehst du bestätigte Onlinezahlungen und Erstattungen nach dem Datum in Zürich. Überweisungen, die Pascale erfasst hat, findest du separat in deiner Spendenübersicht.',
   empty: 'In diesem Zeitraum hast du keine bestätigten Zahlungen oder Erstattungen.',
   paid: 'Bestätigt',
   refunds: 'Erstattungen',

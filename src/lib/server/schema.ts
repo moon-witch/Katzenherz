@@ -467,6 +467,7 @@ export const questions = pgTable(
   {
     id: id(),
     contactTopic: integer(),
+    readVersion: uuid(),
     animal: uuid().references(() => animals.id),
     asker: owner(),
     locale: text().notNull(),

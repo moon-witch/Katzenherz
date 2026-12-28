@@ -1,12 +1,11 @@
 <script lang="ts">
   import { priceText } from '$lib/giving'
-  import { campaignMoney } from '$lib/giving'
   import '$lib/motion/hover.css'
   import { pressFeedback } from '$lib/motion/press'
   import { reveal } from '$lib/motion/reveal'
   import { onMount } from 'svelte'
   import { journal } from '$lib/homeJournal'
-  import HomeLetter from '$lib/HomeLetter.svelte'
+  import HomeCampaign from '$lib/components/giving/HomeCampaign.svelte'
   import HomeCat from '$lib/HomeCat.svelte'
   import HomePhotos from '$lib/HomePhotos.svelte'
   import SearchHead from '$lib/SearchHead.svelte'
@@ -15,11 +14,10 @@
   import HomeSelection from '$lib/HomeSelection.svelte'
   import Work from '$lib/Work.svelte'
   import Deck from '$lib/Deck.svelte'
-  import { journey, appeal, day } from '$lib/journey'
+  import { journey, appeal } from '$lib/journey'
   import { messages } from '$lib/i18n'
   import { association } from '$lib/association'
   import { homeCopy } from '$lib/homeCopy'
-  import '$lib/motion/appeal.css'
   import { mission } from '$lib/mission'
   import Icon from '$lib/Icon.svelte'
   import { giving } from '$lib/giving'
@@ -41,7 +39,6 @@
     },
   }
   let c = $derived(data.appeals.find((a) => a.id === data.home.campaign?.id) ?? data.appeals[0]),
-    item = $derived(c && appeal(c, l, base)),
     other = $derived(
       data.appeals
         .filter((a) => a.id !== c?.id)
@@ -86,7 +83,7 @@
   class="interactive-paper"
   {@attach pressFeedback}
   {@attach reveal(
-    '.letter, .current, .mission h2, .points > div, .people figure, .people blockquote, #arbeit h2, .places a, .picks a, .recovery, .closing h2',
+    '.current, .mission h2, .points > div, .people figure, .people blockquote, #arbeit h2, .places a, .picks a, .recovery, .closing h2',
   )}
 >
   {#if companion}<HomeCat locale={l} />{/if}
@@ -140,38 +137,8 @@
       >
     {/if}
   </section>
-  <HomeLetter locale={l} />
-  {#if item}
-    <article class="current" id="hauptaktion">
-      {#if item.src}<figure>
-          <img src={item.src} alt={item.alt ?? ''} lang={item.lang} />
-        </figure>{/if}
-      <div>
-        <small><b>{j.project}</b>{item.lang !== l ? ' · ' + t.fallback : ''}</small>
-        <h2 lang={item.lang}>{item.title}</h2>
-        <p lang={item.demo ? l : item.lang}>{item.demo ? note.winter : item.purpose}</p>
-        <small>{giving[l].by} {day(c, l)}{item.demo ? ' · ' + j.demo : ''}</small>
-      </div>
-      <div class="target">
-        <div>
-          <strong>{campaignMoney(l, c.total, data)}</strong>
-          <span>{giving[l].goal} {campaignMoney(l, c.target, data)}</span>
-        </div>
-        <div
-          class="appeal-track"
-          role="progressbar"
-          aria-label={giving[l].goal}
-          aria-valuenow={Math.round(Math.min(100, (100 * c.total) / c.target))}
-          style:--raised={Math.min(100, (100 * c.total) / c.target) + '%'}
-        >
-          <div><span><Icon name="paw" size={16} /></span></div>
-        </div>
-        {#if c.total > 0}<small class="thanks"
-            >{c.total >= c.target ? note.reached : copy.thanks}</small
-          >{/if}
-        <a class="action" href={item.href}>{item.demo ? copy.shelter : j.give}</a>
-      </div>
-    </article>
+  {#if c}
+    <HomeCampaign campaign={c} locale={l} settings={data} />
     {#if other.length}<div class="more">
         {#each other as a (a.href)}<a href={a.href}
             >{#if a.src}<img src={a.src} alt="" />{/if}<span lang={a.lang}>{a.title}</span>{a.demo
@@ -306,9 +273,6 @@
     border-radius: 22px;
     margin-bottom: 24px;
   }
-  .current small b {
-    color: var(--kh-text-accent);
-  }
   .intro h1 em {
     display: inline-block;
     font-size: 1.14em;
@@ -363,18 +327,6 @@
     }
   }
 
-  .current {
-    display: grid;
-    grid-template-columns: 20% minmax(0, 1fr) 29%;
-    gap: 3%;
-    align-items: center;
-    padding: 16px 3%;
-    background: #edf1e8;
-    border-radius: 22px;
-  }
-  .current:not(:has(figure)) {
-    grid-template-columns: minmax(0, 1fr) 29%;
-  }
   figure {
     margin: 0;
     transform: rotate(-3deg);
@@ -393,35 +345,17 @@
       serif;
     letter-spacing: -0.04em;
   }
-  .current h2 {
-    font-size: clamp(24px, 2.1vw, 32px);
-    line-height: 1.18;
-    margin: 5px 0;
-  }
-  .current p {
-    margin: 4px 0;
-    text-wrap: pretty;
-  }
-  .target > div:first-child,
   .more {
     display: flex;
     flex-wrap: wrap;
     justify-content: space-between;
     align-items: center;
   }
-  .target span,
-  .target strong {
-    white-space: nowrap;
-  }
   .action {
     width: auto;
     font-size: 16px;
     padding: 10px 24px;
     min-height: 44px;
-  }
-  .current .action {
-    width: 100%;
-    padding: 10px;
   }
   .mission,
   .interactive-paper :global(#arbeit) {
@@ -458,7 +392,7 @@
   .points {
     text-align: left;
   }
-  .current,
+  .interactive-paper :global(.current),
   .people,
   .journal {
     margin-top: clamp(48px, 6vw, 88px);
@@ -505,8 +439,7 @@
     object-fit: cover;
   }
   .people strong,
-  .recovery figcaption,
-  .thanks {
+  .recovery figcaption {
     display: block;
     text-align: center;
     color: var(--kh-text-accent);
@@ -579,10 +512,6 @@
   }
   .intro-links .action {
     text-align: center;
-  }
-  .thanks {
-    margin-bottom: 10px;
-    font-size: 21px;
   }
   @media (max-width: 1020px) {
     .people {
@@ -675,23 +604,6 @@
     border-radius: 50%;
     margin-right: 6px;
   }
-  @media (min-width: 1151px) and (max-height: 940px) {
-    .current {
-      padding: var(--kh-space-8) 3%;
-    }
-    .target {
-      align-self: start;
-    }
-  }
-  @media (max-width: 1150px) {
-    .current {
-      grid-template-columns: 26% auto;
-      row-gap: 12px;
-    }
-    .target {
-      grid-column: 1/-1;
-    }
-  }
   @media (min-width: 761px) and (max-width: 1020px) {
     .intro {
       grid-template-columns: 47% 1fr;
@@ -720,15 +632,8 @@
       width: 48px;
       height: 48px;
     }
-    .current {
-      display: block;
-      padding: 18px;
-    }
     figure {
       margin: 4px 5px 20px;
-    }
-    .target {
-      margin-top: 18px;
     }
     .mission {
       margin: 58px 0 0;

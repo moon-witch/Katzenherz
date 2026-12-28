@@ -52,7 +52,7 @@
               : '/spenden?donation=verein')}>{t.retry}</a
     >{/if}
   {#if gift}<p>{gifts[data.locale].once}</p>
-    {#if o.status === 'paid'}<a class="action" href={base + '/mein-bereich/geschenke'}
+    {#if o.status === 'paid'}<a class="action" href={base + '/mein-bereich/patenschaften#geschenke'}
         >{gifts[data.locale].mine} →</a
       >{/if}{:else if o.animal}<a href={base + '/mein-bereich/zahlungen'}>{t.billing} →</a>{/if}
 </section>

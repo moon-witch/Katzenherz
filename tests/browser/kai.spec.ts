@@ -467,7 +467,9 @@ test('Kai release widgets and protected transitions', async ({ page, browserName
     const previewPage = await page.context().newPage()
     await previewPage.goto((await work.getByText('Ganze Startseite ansehen').getAttribute('href'))!)
     await expect(previewPage.locator('.front')).toContainText('Eros')
-    await expect(previewPage.locator('.current h2')).toHaveText('Fixture Hauptaktion')
+    await expect(previewPage.locator('.mission + #hauptaktion h2')).toHaveText(
+      'Fixture Hauptaktion',
+    )
     await previewPage.goto('/de')
     await expect(previewPage.locator('.current h2')).not.toHaveText('Fixture Hauptaktion')
     await previewPage.close()

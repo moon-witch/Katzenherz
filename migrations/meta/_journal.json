@@ -421,6 +421,13 @@
       "when": 1798451733481,
       "tag": "0059_contact_threads",
       "breakpoints": true
+    },
+    {
+      "idx": 60,
+      "version": "7",
+      "when": 1798461575218,
+      "tag": "0060_message_read_version",
+      "breakpoints": true
     }
   ]
 }

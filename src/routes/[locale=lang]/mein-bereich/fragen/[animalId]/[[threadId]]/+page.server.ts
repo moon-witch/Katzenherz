@@ -33,6 +33,10 @@ export const load: PageServerLoad = async ({ locals, params }) => {
       ]
   const items = (await conversations(sql, owner, animal)).filter((item) => item.animal === animal)
   if (!animal && !thread) error(404)
+  if (!thread && cat && !cat.eligible && items.length)
+    redirect(303, locals.prefix + '/mein-bereich/fragen')
+  if (!thread && cat?.eligible)
+    redirect(303, locals.prefix + '/mein-bereich/fragen?compose=' + animal)
   const selected = items.find((item) => item.id === thread)
   if (!cat || (!cat.eligible && !items.length) || (thread && !selected)) error(404)
   return {
@@ -51,8 +55,12 @@ export const actions = {
     const owner = member(locals),
       animal = params.animalId === 'kontakt' ? null : id(params.animalId),
       sql = locals.db.$client
-    const fields = await request.formData(),
-      body = message.safeParse(fields.get('message'))
+    const fields = await request.formData()
+    if (fields.has('read') && params.threadId) {
+      await sql`update questions set "readVersion"=version where id=${id(params.threadId)} and asker=${owner} and version=${id(fields.get('read'))} and "readVersion" is distinct from version`
+      return { invalid: false, read: true }
+    }
+    const body = message.safeParse(fields.get('message'))
     if (!body.success) return fail(422, { invalid: true })
     if ((await limit(sql, 'question', owner, 30, 600)).blocked) error(429)
     let thread: string

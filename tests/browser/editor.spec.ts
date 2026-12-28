@@ -1118,7 +1118,7 @@ async function journey(
     if (name === 'plans')
       await expect(first.locator('.animals a[href="' + timeline + '"]')).toBeVisible()
     if (name === 'dashboard')
-      await expect(first.locator('main .actions a.action')).toHaveCSS('color', 'rgb(255, 255, 255)')
+      await expect(first.locator('#updates a')).toHaveAttribute('href', timeline)
     for (const width of [1440, 320, 768, 1024, 390]) {
       await first.setViewportSize({ width, height: width === 1440 ? 960 : 844 })
       await first.evaluate(() => document.fonts.ready)
@@ -1826,7 +1826,7 @@ async function storyJourney(
   expect((await visitor.request.get(story)).status()).toBe(404)
   expect(await (await visitor.request.get('/de/aktuelles')).text()).not.toContain(title)
   expect(await (await visitor.request.get('/de/aktionen/winter')).text()).not.toContain(title)
-  expect(await (await payer.request.get('/de/mein-bereich/wirkung')).text()).not.toContain(title)
+  expect(await (await payer.request.get('/de/mein-bereich')).text()).not.toContain(title)
   for (const suffix of ['', '?preview=1'])
     expect((await visitor.request.get('/api/stories/' + stale.version + suffix)).status()).toBe(404)
   await editor.getByText('Bearbeiten', { exact: true }).click()
@@ -1857,7 +1857,7 @@ async function storyJourney(
   expect((await visitor.request.get('/api/stories/' + ready.version + '?preview=1')).status()).toBe(
     404,
   )
-  await payer.goto('/de/mein-bereich/wirkung')
+  await payer.goto('/de/mein-bereich')
   await payer.locator('main a[href="/de/aktionen/winter"]').first().click()
   await payer.getByText('Zum Bericht', { exact: true }).click()
   await editor.goto('/de/aktionen/winter')

@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test'
 import { execFileSync } from 'node:child_process'
 import postgres from 'postgres'
+import { inspectLayout } from './journeys/responsive'
 import { login } from './login'
 
 test('custom monthly amount, next renewal, public thank-you and withdrawal', async ({
@@ -44,13 +45,17 @@ test('custom monthly amount, next renewal, public thank-you and withdrawal', asy
     await page.goto('/de/patenschaft/' + cat)
     await expect(page).toHaveURL(/patenschaften$/)
     const plan = page.locator('[data-contract]')
-    await plan.locator('summary').click()
-    await plan.locator('[name=tier][value="5000"]').check()
-    await expect(plan.locator('[name=publish]')).not.toBeChecked()
-    await plan.locator('[name=publish]').check()
-    await plan.locator('[name=display]').fill(name)
-    await plan.locator('[name=consent]').check()
-    await plan.getByText('Änderung bestätigen').click()
+    await page.goto('/de/mein-bereich/zahlungen')
+    const change = async (value: string) => {
+      await plan.locator('.edit').click()
+      await plan.locator('[name=monthly]').fill(value)
+      if (value === '50') await inspectLayout(page, 'memberAmount')
+      await plan.locator('button[aria-label="Änderung bestätigen"]').click()
+      await expect(page.locator('dialog.decision')).toContainText(value + ',00')
+      await page.locator('dialog.decision button').last().click()
+      await expect(plan).toContainText('Ab der nächsten Zahlung')
+    }
+    await change('50')
     await expect(page.getByText('Änderung gespeichert.')).toBeVisible()
     await expect(plan).toContainText('Ab der nächsten Zahlung')
     await visitor.goto(profile)
@@ -65,23 +70,31 @@ test('custom monthly amount, next renewal, public thank-you and withdrawal', asy
         (e) => e.amount,
       ),
     ).toEqual([4500, 5000])
+    await page.goto('/de/mein-bereich/konto')
+    const credit = page.locator('.acknowledgement')
+    await credit.locator('summary').click()
+    await credit.locator('input[type=checkbox]').check()
+    await credit.locator('input[maxlength]').fill(name)
+    await credit.locator('input[maxlength]').blur()
+    await inspectLayout(page, 'memberRecognition')
+    await expect(credit.getByRole('status')).toContainText('Gespeichert')
+    const version = (
+      await sql`select version from recognition_versions v join payment_orders o on o.payer=v.person and v.animal=o.animal where o.id=${id}`
+    )[0].version
     await visitor.reload()
     const catName = await visitor.locator('article h1 em').innerText()
     await expect(visitor.locator('.thanks h2')).toHaveText(
       'Ein besonderes Dankeschön von ' + catName + ' geht an:',
     )
     await expect(visitor.locator('.thanks')).toContainText(name)
-    await page.goto('/de/mein-bereich/patenschaften')
-    await plan.locator('summary').click()
-    await plan.locator('[name=tier][value="1500"]').check()
-    await plan.locator('[name=consent]').check()
-    await plan.getByText('Änderung bestätigen').click()
-    await expect(plan).toContainText('Ab der nächsten Zahlung')
+    await page.goto('/de/mein-bereich/zahlungen')
+    await change('15')
     await visitor.reload()
     await expect(visitor.locator('.thanks')).toContainText(name)
-    const version = await page.locator('.acknowledgement [name=consentVersion]').inputValue()
-    await page.getByText('Namen entfernen').click()
-    await expect(page.getByText('Namen entfernen')).toHaveCount(0)
+    await page.goto('/de/mein-bereich/konto')
+    await credit.locator('summary').click()
+    await credit.locator('input[type=checkbox]').uncheck()
+    await expect(credit.getByRole('status')).toContainText('Gespeichert')
     const stale = await page.request.post('/de/mein-bereich/patenschaften?/update', {
       headers: { Origin: new URL(page.url()).origin, Accept: 'text/html' },
       form: { animal: cat, publish: 'yes', op: 'name', display: name, consentVersion: version },

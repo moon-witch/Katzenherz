@@ -6,7 +6,7 @@
   import EditorialReview from '$lib/components/editorial/EditorialReview.svelte'
   import { page } from '$app/state'
   import PreviewFrame from '$lib/components/editorial/PreviewFrame.svelte'
-  import { journey, appeal } from '$lib/journey'
+  import HomeCampaign from '$lib/components/giving/HomeCampaign.svelte'
   import FinalReview from '$lib/components/editorial/FinalReview.svelte'
   import WritingHelp from '$lib/components/editorial/WritingHelp.svelte'
   import Campaign from '$lib/components/giving/Campaign.svelte'
@@ -42,7 +42,6 @@
         }
       : null,
   )
-  let item = $derived(preview && appeal(preview, data.lang))
 </script>
 
 <svelte:window onoffline={() => (offline = true)} ononline={() => (offline = false)} />
@@ -223,7 +222,7 @@
           preview
         />
       </details>{/if}
-    {#if data.step === 'preview' && item}
+    {#if data.step === 'preview'}
       <details>
         <summary>Helfen · Aktionskarte</summary><Campaign
           campaign={preview}
@@ -234,12 +233,7 @@
       {#if p.featured}
         <details>
           <summary>Startseite · Hauptaktion</summary>
-          {#if item.src}<img src={item.src + '?preview=1'} alt={item.alt ?? ''} />{/if}
-          <small>{journey[data.lang].project}</small>
-          <h2 lang={item.lang}>{item.title}</h2>
-          <p lang={item.lang}>{item.purpose}</p>
-          <Campaign campaign={preview} locale={data.lang} preview meterOnly />
-          <strong>{journey[data.lang].open}</strong>
+          <HomeCampaign campaign={preview} locale={data.lang} settings={data} preview />
         </details>
       {/if}
       <h2>Aktionsseite</h2>

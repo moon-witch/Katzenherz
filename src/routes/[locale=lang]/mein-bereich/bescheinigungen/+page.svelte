@@ -40,8 +40,10 @@
     {:else}<p>{t.empty}</p>{/each}
   </div>
   <div class="links">
-    <a href={data.prefix + '/mein-bereich/wirkung?period=all'}>{impact[data.locale].link}</a>
-    <a href={data.prefix + '/kontakt'}>{t.missing}<Icon name="arrow" size={16} /></a>
+    <a href={data.prefix + '/mein-bereich/zahlungen?period=all'}>{impact[data.locale].link}</a>
+    <a href={data.prefix + '/mein-bereich/fragen?compose=team'}
+      >{t.missing}<Icon name="arrow" size={16} /></a
+    >
   </div>
 </div>
 

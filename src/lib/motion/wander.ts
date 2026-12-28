@@ -74,7 +74,7 @@ export function wander(cat: HTMLElement) {
     }
     const obstacles = Array.from(
       page.querySelectorAll(
-        '#deck, .companion-toggle, .identity, .letter, .letter figure, .portrait, .photos, .photos button, .intro h1, .intro p, .intro a, .current, .more a, .mission h2, .mission > p, .points, .mission a, .people > div, .people figure, .journal, .keepsake, .closing h2, .closing p, .closing .intro-links, #arbeit h2, #arbeit > p, .places a, :scope > a, :scope > p',
+        '#deck, .companion-toggle, .identity, .portrait, .photos, .photos button, .intro h1, .intro p, .intro a, .current, .more a, .mission h2, .mission > p, .points, .mission a, .people > div, .people figure, .journal, .keepsake, .closing h2, .closing p, .closing .intro-links, #arbeit h2, #arbeit > p, .places a, :scope > a, :scope > p',
       ),
       local,
     ).filter((box) => box.width && box.height)
@@ -214,14 +214,13 @@ export function wander(cat: HTMLElement) {
     }
 
     if (position && photo?.parentElement && photo.naturalWidth) {
-      const edge =
-        photo.closest('.letter') ?? (photo.closest('.people') ? photo : photo.parentElement)
+      const edge = photo.closest('.people') ? photo : photo.parentElement
       const box = edge.getBoundingClientRect()
       const y = box.top - pageBox.top - height - 4
       if (y >= top && y <= bottom) {
         // Align the outer paw with the start of the straight edge at either corner.
         const left = Math.random() < 0.5
-        const style = getComputedStyle(photo.closest('.letter') ?? photo)
+        const style = getComputedStyle(photo)
         const radius = parseFloat(left ? style.borderTopLeftRadius : style.borderTopRightRadius)
         const inset = radius + (24.5 / 120) * width // half the paw span in SVG units
         const center = left ? box.left + inset : box.right - inset
@@ -369,9 +368,7 @@ export function wander(cat: HTMLElement) {
     },
     { threshold: 0.15 },
   )
-  page
-    .querySelectorAll('.places img, .letter img, .people figure > img')
-    .forEach((img) => photos.observe(img))
+  page.querySelectorAll('.places img, .people figure > img').forEach((img) => photos.observe(img))
   window.addEventListener('scroll', scroll, { passive: true })
   reduced.addEventListener('change', reset)
   document.addEventListener('visibilitychange', reset)

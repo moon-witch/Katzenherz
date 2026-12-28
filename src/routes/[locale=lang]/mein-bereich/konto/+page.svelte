@@ -2,18 +2,18 @@
   import FormSection from '$lib/components/common/FormSection.svelte'
   import { page } from '$app/state'
   import { access } from '$lib/account/access'
-  import { memberCopy } from '$lib/account/member'
+  import Recognition from '$lib/components/account/Recognition.svelte'
+  import { contributionsCopy } from '$lib/contribution'
+  import { priceText } from '$lib/giving'
   import { locales, messages } from '$lib/i18n'
   import { install } from '$lib/navigation/install'
   import { giving } from '$lib/giving'
   import EmailSettings from '$lib/components/account/EmailSettings.svelte'
   import { documents } from '$lib/account/documents'
-  import { impact } from '$lib/impact'
-  import { gifts } from '$lib/donations/gifts'
   import Icon from '$lib/Icon.svelte'
   let { data, form } = $props()
   let locale = $derived(data.locale)
-  let a = $derived(memberCopy[locale])
+
   let m = $derived(messages[locale])
   let t = $derived(
     locale === 'en'
@@ -57,64 +57,62 @@
 </p>
 {#if data.emailChanged}<p role="status">{access[locale].changed}</p>{/if}
 <div class="member-columns">
-  <a class="member-link archive-link" href={base + '/bescheinigungen'}
-    ><Icon name="save" /><span
-      >{#if locale.startsWith('de')}Spenden&shy;bescheinigungen{:else}{d.title}{/if}</span
-    ><Icon name="arrow" /></a
-  >
-
-  <form method="POST" class="paper" oninput={() => (changed = true)}>
-    {#if form}<p role="alert">
-        {form.conflict ? d.conflict : t[5]}
-      </p>{:else if data.saved && !changed}<p role="status">
-        <Icon name="check" size={18} />{t[4]}
-      </p>{/if}
-    <FormSection title={d.profile} open={!!form || page.url.searchParams.get('profile') === '1'}>
-      <div class="fields">
-        <label
-          >{t[2]}<input
-            name="displayName"
-            autocomplete="nickname"
-            value={form?.name ?? data.profile.name}
-            required={!!data.profile.name}
-            maxlength="60"
-          /></label
-        >
-        <label
-          >{t[3]}<select
-            name="language"
-            value={form?.language ?? data.profile.websiteLocale ?? locale}
+  <div class="settings">
+    <form method="POST" class="paper" oninput={() => (changed = true)}>
+      {#if form}<p role="alert">
+          {form.conflict ? d.conflict : t[5]}
+        </p>{:else if data.saved && !changed}<p role="status">
+          <Icon name="check" size={18} />{t[4]}
+        </p>{/if}
+      <FormSection title={d.profile} open={!!form || page.url.searchParams.get('profile') === '1'}>
+        <div class="fields">
+          <label
+            >{t[2]}<input
+              name="displayName"
+              autocomplete="nickname"
+              value={form?.name ?? data.profile.name}
+              required={!!data.profile.name}
+              maxlength="60"
+            /></label
           >
-            {#each locales as lang (lang)}<option {lang} value={lang}
-                >{{ de: 'Deutsch', 'de-CH': 'Deutsch (Schweiz)', en: 'English', el: 'Ελληνικά' }[
-                  lang
-                ]}</option
-              >{/each}
-          </select></label
-        >
-      </div>
-    </FormSection><FormSection title={d.notifications} open={!!form}>
-      <EmailSettings
-        {locale}
-        settings={form?.settings ?? data.preferences}
-        version={data.preferences.version}
-        language="emailLanguage"
-      />
-    </FormSection><button>{giving[locale].save}</button>
-  </form>
+          <label
+            >{t[3]}<select
+              name="language"
+              value={form?.language ?? data.profile.websiteLocale ?? locale}
+            >
+              {#each locales as lang (lang)}<option {lang} value={lang}
+                  >{{ de: 'Deutsch', 'de-CH': 'Deutsch (Schweiz)', en: 'English', el: 'Ελληνικά' }[
+                    lang
+                  ]}</option
+                >{/each}
+            </select></label
+          >
+        </div>
+      </FormSection><FormSection title={d.notifications} open={!!form}>
+        <EmailSettings
+          {locale}
+          settings={form?.settings ?? data.preferences}
+          version={data.preferences.version}
+          language="emailLanguage"
+        />
+      </FormSection><button>{giving[locale].save}</button>
+    </form>
+    {#if data.credits.length}
+      <section class="paper acknowledgement">
+        <FormSection title={contributionsCopy[locale].public}>
+          <p>{priceText(contributionsCopy[locale].explain, data.credits[0].currency)}</p>
+          <table>
+            <tbody
+              >{#each data.credits as row (row.animal)}
+                <Recognition {row} {locale} {base} />
+              {/each}</tbody
+            >
+          </table>
+        </FormSection>
+      </section>
+    {/if}
+  </div>
   <aside>
-    <section class="paper sage">
-      <h2>{a.support}</h2>
-      <a class="member-link" href={base + '/zahlungen'}
-        ><Icon name="settings" />{giving[locale].billing}<Icon name="arrow" /></a
-      >
-      <a class="member-link" href={base + '/wirkung'}
-        ><Icon name="heart" />{impact[locale].link}<Icon name="arrow" /></a
-      >
-      <a class="member-link" href={base + '/geschenke'}
-        ><Icon name="gift" />{gifts[locale].mine}<Icon name="arrow" /></a
-      >
-    </section>
     <a class="member-link" href={data.prefix + '/installieren'}
       ><Icon name="home" />{install[locale].link}<Icon name="arrow" /></a
     >
@@ -127,31 +125,18 @@
 </div>
 
 <style>
-  .archive-link {
+  .settings {
+    display: grid;
+    gap: 14px;
+    min-width: 0;
+  }
+  .acknowledgement {
+    font-size: 1rem;
+  }
+  table {
     width: 100%;
-    background: var(--kh-surface-selected);
+    border-collapse: collapse;
   }
-  .member-columns {
-    row-gap: 16px;
-  }
-  @container (min-width:801px) {
-    .member-columns {
-      grid-template-rows: auto 1fr;
-    }
-    .archive-link {
-      grid-column: 2;
-      grid-row: 1;
-    }
-    form.paper {
-      grid-row: 1/3;
-      grid-column: 1;
-    }
-    aside {
-      grid-row: 2;
-      grid-column: 2;
-    }
-  }
-
   form.paper {
     align-self: start;
     gap: 12px;
@@ -170,7 +155,6 @@
   select {
     margin-top: 5px;
   }
-  h2,
   [role='status'] {
     display: flex;
     align-items: center;

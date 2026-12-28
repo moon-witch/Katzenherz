@@ -4,11 +4,25 @@
   import Conversation from '$lib/components/account/Conversation.svelte'
   import { questions } from '$lib/account/questions'
   import { messages } from '$lib/i18n'
-  import { when } from '$lib/giving'
+  import { invalidateAll } from '$app/navigation'
   let { data, form } = $props()
   let t = $derived(questions[data.locale]),
-    base = $derived(data.prefix + '/mein-bereich'),
-    path = $derived(base + '/fragen/' + (data.animal ?? 'kontakt'))
+    base = $derived(data.prefix + '/mein-bereich')
+  $effect(() => {
+    const last = data.entries.at(-1)
+    if (!last || !data.items.some((item) => item.id === data.thread && item.unread)) return
+    const body = new FormData()
+    body.set('read', last.id)
+    void fetch(location.pathname, {
+      method: 'POST',
+      body,
+      headers: { accept: 'application/json', 'x-sveltekit-action': 'true' },
+    })
+      .then((r) => {
+        if (r.ok) return invalidateAll()
+      })
+      .catch(() => {})
+  })
   let busy = $state(false)
 </script>
 
@@ -25,7 +39,7 @@
     {#if form}<p role="alert">{form.invalid ? t.invalid : t.stale}</p>{/if}
     {#if data.closed}<p role="status">{t.closed}</p>
     {:else if data.thread || data.cat.eligible}
-      <form class="paper" method="POST" aria-busy={busy} onsubmit={() => (busy = true)}>
+      <form class="reply" method="POST" aria-busy={busy} onsubmit={() => (busy = true)}>
         <input name="key" type="hidden" value={data.key} />
         <label
           >{t.label}<textarea name="message" rows="4" maxlength="4000" required></textarea></label
@@ -33,27 +47,19 @@
         <button disabled={busy}>{t.send} →</button>
       </form>
     {/if}
-    {#snippet aside()}
-      {#if data.animal}<a class="member-link" href={base + '/katzen/' + data.animal}
-          ><Icon name="paw" />{t.back}<Icon name="arrow" /></a
-        >
-      {:else}<a class="member-link" href={data.prefix + '/kontakt'}>{t.new}<Icon name="arrow" /></a
-        >{/if}
-      {#if data.thread && data.cat.eligible}<a href={path}>{t.new}</a>{/if}
-      {#each data.items as item (item.id)}
-        {#if item.id !== data.thread}<a href={path + '/' + item.id}
-            >{when(data.locale, item.updated)} · {item.closed
-              ? t.closed
-              : item.answered
-                ? t.answered
-                : t.open}</a
-          >{/if}
-      {/each}
-    {/snippet}
   </Conversation>
 </div>
 
 <style>
+  .reply {
+    border-top: 1px solid var(--kh-border-divider);
+    padding-top: 20px;
+    display: grid;
+    gap: 12px;
+  }
+  .reply button {
+    justify-self: end;
+  }
   .member-lead {
     display: flex;
     align-items: center;

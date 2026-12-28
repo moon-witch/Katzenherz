@@ -18,21 +18,29 @@
   let section = $derived(data.path.split('/')[2] ?? '')
   let tabs = $derived(
     locale === 'en'
-      ? [giving[locale].overview, 'Sponsorships', 'Messages', 'Account']
+      ? [giving[locale].overview, 'Sponsorships', giving[locale].billing, 'Account', 'Messages']
       : locale === 'el'
-        ? [giving[locale].overview, 'Αναδοχές', 'Μηνύματα', 'Λογαριασμός']
-        : [giving[locale].overview, 'Patenschaften', 'Nachrichten', 'Account'],
+        ? [giving[locale].overview, 'Αναδοχές', giving[locale].billing, 'Λογαριασμός', 'Μηνύματα']
+        : [
+            giving[locale].overview,
+            'Patenschaften',
+            giving[locale].billing,
+            'Account',
+            'Nachrichten',
+          ],
   )
-  const paths = ['', '/patenschaften', '/fragen', '/konto']
-  const icons = ['home', 'heart', 'chat', 'person'] as const
+  const paths = ['', '/patenschaften', '/zahlungen', '/konto', '/fragen']
+  const icons = ['home', 'heart', 'bowl', 'person', 'mail'] as const
   let current = $derived(
     !section
       ? 0
-      : ['patenschaften', 'katzen', 'medien'].includes(section)
+      : ['patenschaften', 'katzen', 'medien', 'geschenke', 'nachrichten'].includes(section)
         ? 1
-        : ['fragen', 'nachrichten', 'antwort'].includes(section)
-          ? 2
-          : 3,
+        : ['fragen', 'antwort'].includes(section)
+          ? 4
+          : ['zahlungen', 'bescheinigungen'].includes(section)
+            ? 2
+            : 3,
   )
   const tabTitle = $derived.by(() => {
     const t = giving[locale]
@@ -86,17 +94,20 @@
     >
       {#each paths as path, i (path)}
         <a
+          aria-label={tabs[i] + (i === 4 && data.unread ? ' (' + data.unread + ')' : '')}
           href={data.prefix + '/mein-bereich' + path}
           aria-current={current === i
             ? section === path.slice(1)
               ? 'page'
               : 'location'
-            : undefined}><Icon name={icons[i]} size={18} />{tabs[i]}</a
+            : undefined}
+          ><Icon name={icons[i]} size={19} />{#if i === 4}{#if data.unread}<b>{data.unread}</b
+              >{/if}{:else}<span>{tabs[i]}</span>{/if}</a
         >
       {/each}
     </nav>
   {/if}
-  {#if data.paymentIssue}
+  {#if data.paymentIssue && page.params.agreementId !== data.paymentIssue.id}
     <a
       class="reminder"
       href={data.prefix +
@@ -164,7 +175,7 @@
   }
   nav a {
     flex: auto;
-    padding: 10px clamp(12px, 2vw, 26px);
+    padding: 10px clamp(8px, 1.4vw, 22px);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -199,14 +210,68 @@
       border-radius: 16px;
     }
   }
-  @container (max-width:335px) {
-    nav {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
+
+  nav a {
+    position: relative;
+    min-width: 44px;
+    min-height: 44px;
+  }
+  nav b {
+    position: absolute;
+    top: -3px;
+    right: 0;
+    padding: 2px 6px;
+    font-size: 0.78rem;
+    color: white;
+    background: var(--kh-text-accent);
+    border-radius: 24px;
+  }
+  @container (max-width:860px) {
     nav a {
-      flex-direction: row;
-      gap: 5px;
+      flex-direction: column;
+      font-size: 0.88rem;
+    }
+  }
+  @container (max-width:530px) {
+    nav a {
+      font-size: 0.77rem;
+      flex: 1;
+      padding-inline: 1px;
+    }
+    nav a:last-child {
+      flex: 0 0 44px;
+    }
+    nav span {
+      overflow-wrap: anywhere;
+    }
+    nav a:nth-child(2) span,
+    nav a:nth-child(3) span {
+      font-size: 0;
+    }
+    nav a:nth-child(2) span:after {
+      content: 'Paten';
+      font-size: 0.77rem;
+    }
+    nav a:nth-child(3) span:after {
+      content: 'Spenden';
+      font-size: 0.77rem;
+    }
+    nav a:nth-child(2):lang(en) span:after {
+      content: 'Sponsors';
+    }
+    nav a:nth-child(3):lang(en) span:after {
+      content: 'Giving';
+    }
+    nav a:nth-child(2):lang(el) span:after {
+      content: 'Αναδοχές';
+    }
+    nav a:nth-child(3):lang(el) span:after {
+      content: 'Δωρεές';
+    }
+  }
+  @container (max-width:335px) {
+    nav span {
+      display: none;
     }
   }
 </style>
