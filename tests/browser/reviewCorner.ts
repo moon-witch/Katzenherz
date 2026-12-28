@@ -20,6 +20,10 @@ export async function checkCorner(page: Page, info: TestInfo, area: string) {
     await expect(control).toBeInViewport()
     await control.click({ trial: true })
     await expect(corner).toBeInViewport()
+    const edge = width <= 540 ? 120 : Math.min(158, Math.max(134, width * 0.105))
+    const bounds = await corner.boundingBox()
+    expect(bounds?.width).toBeCloseTo(edge, 1)
+    expect(bounds?.height).toBeCloseTo(edge, 1)
     await page.screenshot({
       path: info.outputPath(area + width + '.png'),
       clip: { x: 0, y: 0, width, height: 185 },
@@ -31,4 +35,5 @@ export async function checkCorner(page: Page, info: TestInfo, area: string) {
   await expect(page).toHaveURL(/\/de\/jahresrueckblick-2026$/)
   await expect(page.locator('html.turning-page')).toHaveCount(0)
   await expect(page.locator('article.review')).toBeVisible()
+  await expect(corner).toHaveCount(0)
 }

@@ -5,13 +5,11 @@
   let {
     locale,
     base,
-    home,
     office,
     onclick,
   }: {
     locale: Locale
     base: string
-    home: boolean
     office: boolean
     onclick: (event: MouseEvent) => void
   } = $props()
@@ -19,7 +17,7 @@
 </script>
 
 <a
-  class={['year-note', { compact: !home, office }]}
+  class={['year-note', { office }]}
   {onclick}
   href={base + '/jahresrueckblick-2026'}
   aria-label={title}
@@ -72,9 +70,6 @@
     font-weight: 800;
     line-height: 1.15;
     text-decoration: none;
-  }
-  .year-note.compact {
-    --edge: clamp(96px, 9vw, 128px);
   }
   /* The editor header scrolls with the document. Keep the corner clear of its navigation. */
   @media (max-width: 1500px) {

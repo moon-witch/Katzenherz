@@ -99,6 +99,7 @@ test('The review fits above the navigation in every language', async ({ page }) 
   await page.emulateMedia({ reducedMotion: 'reduce' })
   for (const lang of ['de', 'de-CH', 'en', 'el']) {
     await page.goto('/' + lang + '/jahresrueckblick-2026')
+    await expect(page.locator('.year-note')).toHaveCount(0)
     await page.evaluate(() => document.fonts.ready)
     for (const [width, height] of [
       [320, 690],

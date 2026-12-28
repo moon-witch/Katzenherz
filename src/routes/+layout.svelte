@@ -56,7 +56,7 @@
     if (data.editor && dirty) void confirmLeave(event, t.discardForm)
   }
   let area = $derived(data.path.split('/')[1] ?? '')
-  let corner = $derived(data.showReview)
+  let corner = $derived(data.showReview && area !== 'jahresrueckblick-2026')
   let office = $derived(data.editor && area === 'admin')
   let mast: HTMLElement
   let resetHeader: ReturnType<typeof scrollHeader>['reset'] | undefined
@@ -226,14 +226,8 @@
   {:else}<meta name="robots" content="max-image-preview:large" />{/if}
 </svelte:head>
 <a class="skip" href="#main">{t.skip}</a>
-{#if corner}<ReviewCorner
-    locale={data.locale}
-    {base}
-    {office}
-    home={!area}
-    onclick={leaveEditor}
-  />{/if}
-<header bind:this={mast} class={{ moving, office, corner, home: !area }}>
+{#if corner}<ReviewCorner locale={data.locale} {base} {office} onclick={leaveEditor} />{/if}
+<header bind:this={mast} class={{ moving, office, corner }}>
   <a class="brand" aria-current={!area ? 'page' : undefined} href={base || '/'}
     ><img width="185" src="/logo.png" alt="KatzenHerz" /></a
   >
@@ -774,16 +768,16 @@
     margin-left: max(0px, 112px - (100vw - 100%) / 2);
   }
   @media (max-width: 1150px) {
-    header.corner:not(.home) .brand,
     header.corner.office .toggle {
-      margin-left: max(0px, 94px - (100vw - 100%) / 2);
+      margin-left: max(0px, 112px - (100vw - 100%) / 2);
     }
   }
   @media (max-width: 540px) {
-    header.corner.home {
+    header.corner {
       min-height: 88px;
     }
-    header.corner.home .brand {
+    header.corner .brand,
+    header.corner.office .toggle {
       margin-left: 84px;
     }
   }
