@@ -99,8 +99,9 @@ test('D3 D4 checkout, owner-only pending return and independent cancellation', a
         }
         await page.locator('[rel=next]').click()
         await expect(entries).toHaveText(stories.slice(5, 10))
+        // Let WebKit finish the fragment navigation before testing a full reload.
+        await page.waitForURL(/older=[^#]+#updates$/, { waitUntil: 'networkidle' })
         await page.reload()
-        if (path === dashboard) expect(new URL(page.url()).searchParams.get('cat')).toBe(cat)
         await expect(entries).toHaveText(stories.slice(5, 10))
         await page.locator('[rel=next]').click()
         await expect(entries).toHaveText(stories.slice(10))

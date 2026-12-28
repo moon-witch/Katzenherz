@@ -187,7 +187,8 @@ test('W2 install guide stays optional and keyboard accessible in all locales', a
     await page.evaluate(() => (document.documentElement.style.fontSize = '200%'))
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(844)
     await page.evaluate(() => (document.documentElement.style.fontSize = ''))
-    await page.locator('main .action').click()
+    await expect(page.locator('main .action')).toHaveCount(0)
+    await page.locator('header .brand').click()
     await expect(page).toHaveURL(new RegExp('/' + lang + '$'))
   }
 })

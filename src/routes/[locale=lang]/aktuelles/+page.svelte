@@ -411,14 +411,13 @@
     font-weight: 750;
     font-size: 0.88rem;
   }
-  :global(html[data-header-hidden]) #stories,
-  #stories:focus-within {
+  /* Keep the links stationary between pointer down and click when focus changes. */
+  :global(html[data-header-hidden]) #stories {
     position: sticky;
+    top: var(--site-inset);
   }
   #stories {
     position: relative;
-    top: var(--site-inset);
-    transition: top var(--bar-duration) ease-out;
     background: var(--kh-palette-paper);
     z-index: 5;
     display: flex;

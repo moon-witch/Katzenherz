@@ -28,7 +28,7 @@ test('Crete review keeps its measurements as the figures roll and links to help'
     const note = page.locator('.year-note')
     if (Date.now() < Date.parse('2027-02-01T00:00:00+01:00')) {
       await page.locator('html[data-hydrated=true]').waitFor()
-      expect(await note.boundingBox()).toMatchObject({ x: 0, y: 0 })
+      await expect.poll(() => note.boundingBox()).toMatchObject({ x: 0, y: 0 })
       await expect(note.locator('.paper-corner')).toHaveCSS('animation-name', 'paper-curl')
       await expect(note).toHaveAccessibleName('Jahresrückblick 2026')
       await expect(page.locator('.brand')).toBeInViewport()
