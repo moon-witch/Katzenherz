@@ -21,7 +21,7 @@ test('Favourites keep their card width as the list shrinks', async ({ page }) =>
     await expect(cards).toHaveCount(count)
     for (const width of [390, 820, 1440]) {
       await page.setViewportSize({ width, height: 900 })
-      const size = await cards.first().evaluate((card) => card.offsetWidth)
+      const size = await cards.first().evaluate((card) => card.getBoundingClientRect().width)
       if (count === 3) widths.set(width, size)
       else expect(size).toBe(widths.get(width))
     }
