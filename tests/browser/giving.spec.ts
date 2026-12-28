@@ -10,6 +10,25 @@ function provider(id: string, state: string) {
   if (!process.env.DATABASE_URL?.match(/\/kh_test_[a-f0-9]{32}$/)) throw Error('Use pnpm e2e')
   execFileSync('pnpm', ['provider', id, state], { stdio: 'pipe' })
 }
+// SvelteKit renders the new entries before WebKit commits the fragment jump.
+// A reload or a second navigation during that jump can cancel the document load.
+async function followTimelineLink(page: Page, selector: string) {
+  const link = page.locator(selector)
+  const destination = new URL((await link.getAttribute('href'))!, page.url())
+  await link.click()
+  await page.waitForURL(destination.href)
+  await expect(page.locator(destination.hash)).toBeInViewport()
+  await page.evaluate(async () => {
+    await document.fonts.ready
+    let unchanged = 0
+    while (unchanged < 3) {
+      const y = window.scrollY
+      await new Promise(requestAnimationFrame)
+      unchanged = window.scrollY === y ? unchanged + 1 : 0
+    }
+  })
+}
+
 test('D3 D4 checkout, owner-only pending return and independent cancellation', async ({
   browser,
   page,
@@ -97,23 +116,21 @@ test('D3 D4 checkout, owner-only pending return and independent cancellation', a
           await sql`insert into supporter_updates(animal,author,recipient,content,published)
       values(${cat},${author},${order.payer},'{"story":"Neuer Beitrag","translations":{}}',now())`
         }
-        await page.locator('[rel=next]').click()
+        await followTimelineLink(page, '[rel=next]')
         await expect(entries).toHaveText(stories.slice(5, 10))
-        // Let WebKit finish the fragment navigation before testing a full reload.
-        await page.waitForURL(/older=[^#]+#updates$/, { waitUntil: 'networkidle' })
         await page.reload()
         await expect(entries).toHaveText(stories.slice(5, 10))
-        await page.locator('[rel=next]').click()
+        await followTimelineLink(page, '[rel=next]')
         await expect(entries).toHaveText(stories.slice(10))
         await expect(page.locator('[rel=next]')).toHaveCount(0)
-        await page.locator('[rel=prev]').click()
+        await followTimelineLink(page, '[rel=prev]')
         await expect(entries).toHaveText(stories.slice(5, 10))
-        await page.locator('[rel=prev]').click()
+        await followTimelineLink(page, '[rel=prev]')
         await expect(entries).toHaveText(stories.slice(0, 5))
         if (path === timeline) {
           stories.unshift('Neuer Beitrag')
           await page.goto(timeline.replace('/de/', '/el/'))
-          await page.locator('[rel=next]').click()
+          await followTimelineLink(page, '[rel=next]')
           await expect(entries).toHaveText(stories.slice(5, 10))
           await page.setViewportSize({ width: 320, height: 844 })
           expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320)
@@ -566,7 +583,7 @@ async function mixed(
       )
     await page.goto(base + '/fragen/' + animal)
     await expect(page.locator('textarea')).not.toBeVisible()
-    await page.locator('a[href^="' + timeline + '?thread="]').click()
+    await followTimelineLink(page, 'a[href^="' + timeline + '?thread="]')
     await expect(page.getByText('Wie geht es Luna heute?')).toBeVisible()
     await page.goto(base + '/katzen/' + cat)
     await expect(page.getByText('Neue Nachricht senden', { exact: true })).toBeVisible()
