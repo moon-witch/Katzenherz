@@ -2207,7 +2207,7 @@ async function campaignJourney(
   ).toBe(409)
   simulate(late, 'paid')
   await openTask(editor, '/de/admin/beitraege/' + late)
-  await expect(editor.locator('.taskcard [role=alert]')).toContainText('late-or-unexpected')
+  await expect(editor.locator('.taskcard [role=alert]')).toContainText('Unerwartete Zahlung')
   const ref = crypto.randomUUID()
   simulate(paid, 'refund', ref, '250')
   simulate(paid, 'refund', ref, '250')
