@@ -29,7 +29,7 @@
         <img src={photo} {alt} />
         <img src="/photos/dora-aizac.webp" alt={journal[data.locale].dora} />
       </div>
-      <figcaption class="ink">{t.place} <Icon name="heart" size={16} /></figcaption>
+      <figcaption><Icon name="heart" size={16} /></figcaption>
     </figure>
     <p>{t.intro}</p>
   </div>
@@ -155,12 +155,13 @@
   img + img {
     object-position: 84% center;
   }
-  figcaption.ink {
-    font-size: 18px;
+  figcaption {
+    color: var(--accent);
+    display: grid;
+    place-items: center;
     margin-top: 5px;
   }
   figcaption :global(svg) {
-    vertical-align: middle;
     transform: rotate(12deg);
   }
   .numbers {
@@ -360,13 +361,6 @@
       grid-row: 1;
       padding: 4px;
     }
-    figcaption.ink,
-    figcaption.ink:lang(el) {
-      font-size: 14px;
-    }
-    figcaption :global(svg) {
-      display: none;
-    }
     .lead {
       font-size: clamp(19px, 5.6vw, 25px);
       gap: 5%;
@@ -468,10 +462,8 @@
     .portraits {
       aspect-ratio: 1.25;
     }
-    figcaption.ink,
-    figcaption.ink:lang(el) {
+    figcaption {
       margin-top: 2px;
-      font-size: 12px;
     }
     .food {
       grid-template-columns: 1fr 1fr;

@@ -3,7 +3,7 @@ const de = {
   place: 'Chania · Kreta',
   heading: 'Ein Jahr mit unseren Katzen',
   intro:
-    'Piroska auf Kreta und Dora in Athen füllen täglich die Näpfe. Das habt ihr auf Kreta bewirkt.',
+    'Piroska auf Kreta und Dora in Athen. Mit eurer Unterstützung, können unsere Helden täglich Leben retten.',
   around: 'Rund',
   cats: 'Straßenkatzen wurden jeden Tag versorgt.',
   operations: 'Kastrationen',
