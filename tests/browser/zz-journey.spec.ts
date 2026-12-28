@@ -214,7 +214,7 @@ test('Approved journey · source publication, stack, catalogue, login and benefi
       await language.click()
       await page.locator('#languages [hreflang=' + lang + ']').click()
       await expect(page).toHaveURL(new RegExp('/' + lang + '/katzen\\?location=Peristeri$'))
-      await expect(page.locator('.chips')).toContainText('Peristeri')
+      await expect(page.locator('.chips')).toContainText(lang === 'el' ? 'Περιστέρι' : 'Peristeri')
       await expect(page.locator('#cat-' + ids[0])).toBeVisible()
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390)
     }
