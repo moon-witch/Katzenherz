@@ -94,7 +94,7 @@
 </script>
 
 <section class="work" aria-label="Aufgabe in Kai">
-  <h2>{tools[data.tool]}</h2>
+  {#if !data.assistant || data.tool !== 'wochenplan'}<h2>{tools[data.tool]}</h2>{/if}
   {#if !data.assistant}
     <a class="action" href={path + '?assistant=1'}>Mit Kai öffnen</a>
   {:else}
@@ -370,7 +370,9 @@
           >Mehr anzeigen ({results.length - visible})</button
         >{/if}
     {:else if data.tool === 'wochenplan'}
-      <p>Seit mindestens 30 Tagen ohne Update. Wer am längsten wartet, steht oben.</p>
+      {#if data.plan.length}<p>
+          Für diese Katzen warten Paten seit mindestens 30 Tagen auf Neuigkeiten.
+        </p>{/if}
       {#if data.plan.length > 3}<input
           type="search"
           aria-label="Wartende Katzen suchen"

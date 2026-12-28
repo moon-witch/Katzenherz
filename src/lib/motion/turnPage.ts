@@ -1,12 +1,13 @@
 import type { OnNavigate } from '@sveltejs/kit'
 import './turnPage.css'
 
-// Only a normal link activation from the public corner should turn a page.
+// Only a normal link activation from the review corner should turn a page.
 // Let SvelteKit own history, focus, scroll restoration and modified clicks.
-export function turnPage({ type, to, complete }: OnNavigate) {
+export function turnPage({ type, from, to, complete }: OnNavigate) {
   const corner = document.querySelector<HTMLAnchorElement>('a.year-note')
   if (
     type !== 'link' ||
+    from?.url.pathname === to?.url.pathname ||
     !corner ||
     corner.href !== to?.url.href ||
     !document.startViewTransition ||

@@ -31,6 +31,7 @@ export const record = z.strictObject({
         role: z.enum(['user', 'assistant']),
         text: z.string().max(25000),
         local: z.boolean().optional(),
+        tasks: z.literal(true).optional(),
         step: z.string().max(180).optional(),
         entries: z
           .array(z.object({ label: z.string().max(240), value: str }))

@@ -20,14 +20,14 @@ Use **Nur offene Fragen** in the inbox to focus on unanswered conversations. In 
 
 ### Internal MCP operations
 
-Open **Kai → Aufgaben → Übersicht und Prüfungen** or ask **Welche Aufgaben sind offen?** to see workload by area and urgency. Use **Bereite den Jahresabschluss für 2025 vor** to open the corresponding review. The association still approves each statement individually.
+Ask **Welche Aufgaben sind offen?** to see the current count and a link to each task in priority order. Choose a link to start that task in Kai. **Kai → Aufgaben** also shows the date for each item. Use **Bereite den Jahresabschluss für 2025 vor** to open the corresponding review. The association still approves each statement individually.
 
 | Workflow | Registered operations | How to use it |
 | --- | --- | --- |
 | Cats | `search_cats`, `get_cat`, `create_cat_draft`, `prepare_profile_update` | Ask “Welche Katzen auf Kreta haben momentan weniger als drei Paten?” Select a cat by name and location. Save a draft from the new or existing profile. |
 | Sponsorships | `list_sponsors`, `get_sponsorship` | Ask “Wie viele Paten hat Luna?” or choose **Patenschaften** on a profile row or **Patenschaften ansehen** in the results. Counts refer to supporters. More than one agreement can belong to a person. Choose a reference for details. |
 | Invitations | `prepare_invitation`, `send_reviewed_invitation` | Use **Bestehende Spender einladen** for a new invitation and **Einladungen verwalten** for an existing record. Verify the destination, agreements, amounts, language and message. Only a confirmed form can request delivery. Check the original attempt if delivery is unclear. |
-| Payments | `get_payment_history`, `investigate_payment` | Open a payment from **Beiträge** to compare accepted totals and up to twelve posting months with the expected amounts for each period. A discrepancy needs review. |
+| Payments | `get_payment_history`, `investigate_payment` | Expand **Beiträge → Vorgänge** or search by reference, then open a payment to compare accepted totals and up to twelve posting months with the expected amounts for each period. A discrepancy needs review. |
 | Content | `create_article_draft`, `translate_content`, `preview_publication` | Save a story, request language drafts and check the revision against the previous publication. Private replies and personal updates cannot be translated through this workflow. Check all content and media rights before final release. |
 | Administration | `list_pending_tasks`, `prepare_annual_certificates` | Review tasks, then open the Zurich payment year and resolve exceptions in **Jahresabschluss**. |
 | Farewells and outreach | `preview_affected_sponsors`, `prepare_farewell` | Ask “Bereite für alle bisherigen Paten von Luna eine persönliche Nachricht vor.” Select the matching cat. Copy the temporary draft before closing it. **Abschied & Nachsorge** estimates tasks for today. Recording the actual date is a separate confirmation. |
@@ -111,7 +111,7 @@ Kai derives the preview from the public wording in profiles, stories, campaigns 
 
 ### First customer release
 
-Open the following widgets in **Kai → Start → Alle Aufgabenbereiche**. The protected lists run locally in the application. Opening a writing step can enable the usual editorial tools. The [server actions](../src/lib/server/kai/kaiWork.ts) check the editor and current revision again before a change.
+Find the following workflows in **Kai → Start → Alle Aufgabenbereiche**. The protected lists run locally in the application. Opening a writing step can enable the usual editorial tools. The [server actions](../src/lib/server/kai/kaiWork.ts) check the editor and current revision again before a change.
 
 | Kai entry | What to do | Result and limits |
 | --- | --- | --- |

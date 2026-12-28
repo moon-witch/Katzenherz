@@ -2,11 +2,28 @@
   import type { Locale } from '$lib/i18n'
   import { review } from '$lib/review2026'
   import '$lib/motion/paperCorner.css'
-  let { locale, base }: { locale: Locale; base: string } = $props()
+  let {
+    locale,
+    base,
+    home,
+    office,
+    onclick,
+  }: {
+    locale: Locale
+    base: string
+    home: boolean
+    office: boolean
+    onclick: (event: MouseEvent) => void
+  } = $props()
   const title = $derived(review[locale].title)
 </script>
 
-<a class="year-note" href={base + '/jahresrueckblick-2026'} aria-label={title}>
+<a
+  class={['year-note', { compact: !home, office }]}
+  {onclick}
+  href={base + '/jahresrueckblick-2026'}
+  aria-label={title}
+>
   <span class="paper-corner" aria-hidden="true">
     <svg viewBox="0 0 140 140" fill="none">
       <defs>
@@ -55,6 +72,20 @@
     font-weight: 800;
     line-height: 1.15;
     text-decoration: none;
+  }
+  .year-note.compact {
+    --edge: clamp(96px, 9vw, 128px);
+  }
+  /* The editor header scrolls with the document. Keep the corner clear of its navigation. */
+  @media (max-width: 1500px) {
+    .year-note.office {
+      position: absolute;
+    }
+  }
+  @media print {
+    .year-note {
+      display: none;
+    }
   }
   .paper-corner {
     position: absolute;

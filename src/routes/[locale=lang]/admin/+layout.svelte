@@ -36,9 +36,10 @@
   import { ChatStorage } from '$lib/kai/chatStorage'
   import { ConversationJobs, ConversationJournal } from '$lib/kai/lifecycle'
   import type { ChatRecord, Summary, Saved } from '$lib/kai/chatRecord'
+  import OpenTasks from '$lib/components/kai/OpenTasks.svelte'
   import ChatLine from '$lib/components/kai/ChatLine.svelte'
   import Thinking from '$lib/components/kai/Thinking.svelte'
-  import { enter, contextOf, followChat, type Message } from '$lib/kai/chat'
+  import { enter, contextOf, followChat, taskCount, type Message } from '$lib/kai/chat'
   import Icon from '$lib/Icon.svelte'
   import { scrollPanelTo } from '$lib/motion/scroll'
   import { matchesWords } from '$lib/kai/capabilities'
@@ -450,10 +451,17 @@
   let ended = $state(false)
   let stopping = $state(false)
   let stopError = $state('')
+  const taskAnswer = $derived(mode === 'clarify' && lines.at(-1)?.tasks)
+  const showSaveStatus = $derived(
+    saved &&
+      mode !== 'history' &&
+      !(taskAnswer && (saved === 'Gespeichert' || saved === 'Speichert …')),
+  )
   let canStop = $derived(
     mode === 'work'
       ? !ended
-      : ['select', 'pages', 'clarify'].includes(mode) || (mode === 'all' && lines.length > 0),
+      : !taskAnswer &&
+          (['select', 'pages', 'clarify'].includes(mode) || (mode === 'all' && lines.length > 0)),
   )
   async function abandon(anchor: HTMLButtonElement) {
     const work = mode === 'work'
@@ -694,6 +702,31 @@
       if (name >= 0) input?.setSelectionRange(name, name + 4)
     })
   }
+  async function answerTasks(input: string) {
+    const job = jobs.begin()
+    proposal = undefined
+    message = ''
+    const question: Message = { role: 'user', text: input, local: true }
+    lines = mode === 'clarify' ? [...lines, question] : [question]
+    mode = 'clarify'
+    thinking = true
+    try {
+      if (!offline) await invalidate('workspace:queue')
+      if (!jobs.current(job)) return
+      // Store only the summary. Resolve links from the signed-in editor's current queue.
+      lines.push({
+        role: 'assistant',
+        local: true,
+        tasks: true,
+        text: taskCount(data.queue.length),
+      })
+    } catch {
+      if (jobs.current(job))
+        message = 'Ich konnte die Aufgaben nicht laden. Bitte versuche es erneut.'
+    } finally {
+      if (jobs.current(job)) cancel()
+    }
+  }
   function send(e: SubmitEvent) {
     e.preventDefault()
     const input = text.trim()
@@ -701,6 +734,7 @@
     text = ''
     if (asksForHelp(input)) return showCapabilities(input)
     const operation = operationPath(input)
+    if (operation === '/werkstatt/auskunft') return void answerTasks(input)
     if (operation) {
       lines = [{ role: 'user', text: input, local: true }]
       return start(operation)
@@ -757,7 +791,7 @@
       void generate(input)
       return
     }
-    if (id === 'queue') mode = 'queue'
+    if (id === 'queue') void answerTasks(input)
     else if (id) choose(id, input)
     else if (mode === 'select' && input) {
       proposal = undefined
@@ -1068,7 +1102,7 @@
     >
     <button aria-pressed={mode === 'history'} onclick={historyList}>Chats</button>
   </div>
-  {#if canStop || (saved && mode !== 'history')}
+  {#if canStop || showSaveStatus}
     <div class="progress">
       {#if canStop}
         <button
@@ -1078,7 +1112,7 @@
           >{stopping ? 'Wird abgebrochen …' : 'Aufgabe abbrechen'}</button
         >
       {/if}
-      {#if saved && mode !== 'history'}
+      {#if showSaveStatus}
         {#if saved === 'Gespeichert' || saved === 'Speichert …'}
           <span class="sync" role="status" title={status}>
             <span class="syncLabel">{status}</span>
@@ -1166,9 +1200,13 @@
         </button>
       {/if}
       {#if mode === 'clarify'}<div {@attach followChat} class="stream">
-          {#each lines as line, i (i)}<p class={line.role === 'user' ? 'userline' : 'prompt'}>
-              {line.text}
-            </p>{/each}
+          {#each lines as line, i (i)}
+            {#if line.tasks && i === lines.length - 1}
+              <OpenTasks queue={data.queue} {base} {start} />
+            {:else}
+              <p class={line.role === 'user' ? 'userline' : 'prompt'}>{line.text}</p>
+            {/if}
+          {/each}
           {#if thinking}<Thinking /><button class="chip" onclick={cancel}>Antwort stoppen</button>
           {:else if lines.at(-1)?.text === unavailable}
             <button class="chip" onclick={() => showCapabilities('Was kannst du?')}
@@ -1184,7 +1222,7 @@
               }}>{hideProfile}</button
             >
           {:else if removalTarget(lastRequest) === 'clarify'}
-            <div class="kaiWidget choiceWidget">
+            <div class="choiceWidget">
               <p>Welchen Beitrag meinst du?</p>
               <button class="chip" onclick={() => openRemoval('campaigns')}>Spendenaktion</button>
               <button class="chip" onclick={() => openRemoval('withdrawal')}
@@ -1210,9 +1248,6 @@
           </div>
         {:else}
           <h2>Offene <em>Aufgaben</em></h2>
-          <button class="chip" onclick={() => start('/werkstatt/auskunft')}
-            >Übersicht und Prüfungen</button
-          >
         {/if}
         {#each mode === 'start' ? data.queue.slice(0, 1) : data.queue as item (item.path)}
           <button
@@ -1228,7 +1263,7 @@
         {:else}{#if mode === 'queue' && !offline}<p>Keine offenen Aufgaben</p>{/if}{/each}
       {/if}
       {#if mode === 'pages'}
-        <section class="choiceWidget kaiWidget" aria-label="Webseite auswählen">
+        <section class="choiceWidget" aria-label="Webseite auswählen">
           {#each sections as section (section)}
             <button
               class="line"
@@ -1618,21 +1653,19 @@
   .userline {
     width: fit-content;
     max-width: var(--message-width);
-    background: white;
-    border-radius: 18px 18px 18px 4px;
     line-height: 1.5;
-    padding: 14px 16px;
     overflow-wrap: anywhere;
-    border: 1px solid var(--kh-border-divider);
     margin: 8px 0;
   }
   .userline {
+    padding: 14px 16px;
+    border: 1px solid var(--kh-border-divider);
     background: var(--kh-palette-mist);
     border-radius: 18px 18px 4px 18px;
     margin-left: auto;
   }
   .greeting {
-    padding: 9px 14px;
+    padding: 9px 0;
     margin: 0 0 12px;
   }
   .line.task {

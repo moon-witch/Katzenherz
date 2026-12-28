@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { page } from '$app/state'
+  import FormSection from '$lib/components/common/FormSection.svelte'
   import { paymentLabel } from '$lib/kai/paymentLabel'
   import HistoryLinks from '$lib/components/account/HistoryLinks.svelte'
   import IdHint from '$lib/components/common/IdHint.svelte'
@@ -161,7 +163,11 @@
       Nicht zugeordnet <IdHint value={item.intent} label="Referenz" />
     </p>{/each}
   {#if !data.assistant}{@render search()}{/if}
-  {#if !data.assistant || !data.query}{@render results()}{/if}
+  {#if !data.assistant || !data.query}
+    <FormSection title="Vorgänge" open={Boolean(data.query) || page.url.searchParams.has('before')}>
+      {@render results()}
+    </FormSection>
+  {/if}
 </div>
 
 <style>

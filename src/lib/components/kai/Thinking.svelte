@@ -10,9 +10,7 @@
     gap: 5px;
     align-items: center;
     width: fit-content;
-    padding: 14px 18px;
-    background: var(--kh-palette-mist);
-    border-radius: 18px 18px 18px 5px;
+    padding: 10px 0;
     margin: 10px 0;
   }
   i {

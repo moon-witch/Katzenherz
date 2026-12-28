@@ -48,5 +48,7 @@ test('selection confirmations omit identifiers and query values', () => {
     expect(line?.step).toBeTruthy()
     expect(JSON.stringify(line)).not.toContain('secret')
   }
+  expect(selection('/katzen/paten?region=crete&below=1')).toBeUndefined()
+  expect(selection('/katzen/paten/details?name=Luna')).toBeUndefined()
   expect(selection('/inhalte/neu')).toBeUndefined()
 })

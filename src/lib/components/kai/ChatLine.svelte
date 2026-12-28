@@ -39,10 +39,7 @@
   }
   details {
     display: block;
-    border: 1px solid var(--kh-border-divider);
-    border-radius: 16px;
-    background: white;
-    padding: 10px 14px;
+    padding-block: 4px;
   }
   summary {
     font-weight: 800;
@@ -68,14 +65,13 @@
     overflow-wrap: anywhere;
     width: fit-content;
     max-width: 83%;
-    border-radius: 17px 17px 17px 4px;
-    background: white;
-    border: 1px solid var(--kh-border-divider);
-    padding: 11px 15px;
+    line-height: 1.5;
     margin-block: 6px;
   }
   .me {
     margin-left: auto;
+    border: 1px solid var(--kh-border-divider);
+    padding: 11px 15px;
     background: var(--kh-palette-mist);
     border-radius: 17px 17px 4px;
   }

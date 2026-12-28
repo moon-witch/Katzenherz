@@ -15,6 +15,7 @@ export const load: LayoutServerLoad = async ({ locals, url, cookies }) => {
   const open = campaigns?.filter((c) => c.open) ?? []
   return {
     currency: locals.currency,
+    showReview: Date.now() < Date.parse('2027-02-01T00:00:00+01:00'),
     automatic: !cookies.get('kh-currency'),
     eurRate: rates[0]?.rate ?? null,
     pages,

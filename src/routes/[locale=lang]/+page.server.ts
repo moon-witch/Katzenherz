@@ -23,7 +23,6 @@ export const load: PageServerLoad = async ({ depends, locals, url }) => {
       highlights[key] = { ...pick, alt: cat.alt, language: cat.language }
   }
   return {
-    showReview: Date.now() < Date.parse('2027-02-01T00:00:00+01:00'),
     canSponsor:
       deck.length > 0 || (await catalogue(locals, { availableOnly: true, limit: 1 })).length > 0,
     home: { campaign, stories, highlights },

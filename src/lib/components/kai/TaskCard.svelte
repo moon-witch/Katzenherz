@@ -74,6 +74,21 @@
   let stale = $state(false)
   let baseVersion = ''
   let rememberedFiles: ChatRecord['files'] = {}
+  // Read-only lists and short choices stay in the conversation. Keep forms and reviews grouped.
+  const reply = $derived.by(() => {
+    if (!card || guide || detail || reviewingPage || linkToPreview) return false
+    const path = card.url.pathname.slice(base.length)
+    if (path === '/katzen/paten/nachricht') return !card.data.preview
+    if (path === '/entwuerfe') return Array.isArray(card.data.drafts) && !card.data.drafts.length
+    if (path === '/posteingang') return Array.isArray(card.data.items) && !card.data.items.length
+    return [
+      '/werkstatt/auskunft',
+      '/werkstatt/wochenplan',
+      '/katzen/paten',
+      '/katzen/paten/details',
+      '/inhalte',
+    ].includes(path)
+  })
   function trackStep(active: HTMLElement) {
     // At a breakpoint the transcript can reflow above the active widget.
     // Keep the widget in view without interrupting an editor reading earlier messages.
@@ -848,10 +863,9 @@
   {/if}
   {#if done}
     <TaskHistory {lines} />
-    <div class="activeStep kaiWidget" role="status">
-      {#if outcome}<a class="action" href={outcome} target="_blank" rel="noopener"
-          >Ergebnis ansehen</a
-        >{:else}{done}{/if}
+    <div class="activeStep reply" role="status">
+      {done}
+      {#if outcome}<a href={outcome} target="_blank" rel="noopener">Ergebnis ansehen</a>{/if}
     </div>
   {/if}
   {#if stale}
@@ -872,7 +886,8 @@
         class={[
           'activeStep',
           {
-            kaiWidget: !guide || detail || reviewingPage,
+            reply,
+            kaiWidget: !reply && (!guide || detail || reviewingPage),
             embedded: guide && !detail && !reviewingPage,
             manual: guide && detail && !reviewingPage,
           },
@@ -952,6 +967,17 @@
     margin-block: 8px;
     box-shadow: none;
   }
+  .activeStep.reply {
+    margin-block: 10px;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+  }
+  .taskcard .reply :global(.paper) {
+    padding: 0;
+    background: none;
+    border: 0;
+    box-shadow: none;
+  }
   .original[hidden] {
     display: none;
   }
@@ -967,9 +993,7 @@
   .next {
     display: grid;
     gap: 8px;
-    background: var(--kh-palette-mist);
-    border-radius: 16px;
-    padding: 14px;
+    padding-block: 8px;
     margin-bottom: 12px;
   }
   .next a,

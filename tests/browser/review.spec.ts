@@ -1,3 +1,5 @@
+import { checkCorner } from './reviewCorner'
+import { login } from './login'
 import { test, expect } from '@playwright/test'
 
 test('External links keep the help page open', async ({ page, context }) => {
@@ -125,4 +127,14 @@ test('The review fits above the navigation in every language', async ({ page }) 
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width)
     }
   }
+})
+
+test('Review corner works across public and member pages', async ({ page }, info) => {
+  await page.goto('/de/helfen')
+  await checkCorner(page, info, 'public')
+  await page.goto('/de/anmelden')
+  await login(page, crypto.randomUUID() + '@example.test')
+  await expect(page).toHaveURL(/mein-bereich$/)
+  await page.goto('/de/mein-bereich/konto')
+  await checkCorner(page, info, 'member')
 })

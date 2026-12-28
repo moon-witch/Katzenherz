@@ -1,3 +1,4 @@
+import { checkCorner } from './reviewCorner'
 import { test, expect } from '@playwright/test'
 import { blank } from '../../src/lib/profile'
 import { operator, begin, register, verify, device } from './editorLogin'
@@ -25,6 +26,8 @@ test('Kai release widgets and protected transitions', async ({ page, browserName
   }
   try {
     await page.setViewportSize({ width: 1440, height: 960 })
+    await page.goto('/de/admin/beitraege')
+    await checkCorner(page, info, 'admin')
     await page.goto('/de/admin')
     await page.locator('html[data-hydrated=true]').waitFor()
     const widthBefore = await page.locator('.workspace .surface').evaluate((el) => el.clientWidth)
@@ -112,6 +115,18 @@ test('Kai release widgets and protected transitions', async ({ page, browserName
     await page.goto('/de/admin/beitraege')
     const trend = page.locator('.trend')
     await page.locator('html[data-hydrated=true]').waitFor()
+    const transactions = page.locator('.finance details').filter({ hasText: 'Vorgänge' })
+    const summary = transactions.locator('summary')
+    const transaction = transactions.getByText('Vorgang ansehen →').first()
+    await expect(summary).toBeVisible()
+    await expect(transaction).toBeHidden()
+    await summary.click()
+    await expect(transaction).toBeVisible()
+    await summary.click()
+    await expect(transaction).toBeHidden()
+    await page.getByLabel('Referenz suchen').fill(order)
+    await expect(transaction).toBeVisible()
+    await expect(transaction).toHaveAttribute('href', '/de/admin/beitraege/' + order)
     await trend.getByLabel('Tag auswählen').selectOption({ index: 27 })
     await expect(trend.locator('.reconciliation')).toContainText('Keine Abweichungen')
     await expect(trend.locator('.reconciliation dd').first()).toContainText('34')
@@ -610,10 +625,47 @@ test('Kai release widgets and protected transitions', async ({ page, browserName
       await request.press('Enter')
     }
     await askKai('Welche Aufgaben sind offen?')
-    await expect(panel.getByRole('heading', { name: 'Was steht an?' })).toBeVisible()
+    const taskAnswer = panel.locator('.task-answer')
+    await expect(taskAnswer).toBeVisible()
+    await expect(panel.getByRole('button', { name: 'Aufgabe abbrechen' })).toHaveCount(0)
+    const taskLinks = taskAnswer.getByRole('link')
+    const count = Number(
+      (await panel.getByRole('button', { name: /Aufgaben \(/ }).innerText()).match(/\d+/)?.[0],
+    )
+    expect(count).toBeGreaterThan(0)
+    await expect(taskLinks).toHaveCount(count)
+    await expect(taskAnswer.getByRole('status')).toHaveText(
+      count === 1
+        ? 'Aktuell ist eine Aufgabe offen.'
+        : 'Aktuell sind ' + count + ' Aufgaben offen.',
+    )
+    await expect(panel.locator('.ask textarea')).toBeVisible()
+    await expect(panel.locator('.kaiWidget:visible')).toHaveCount(0)
+    await expect(taskAnswer).not.toContainText(/Prüfen und vorbereiten|dringend|Einladungen prüfen/)
+    for (const width of [390, 768, 1440]) {
+      await page.setViewportSize({ width, height: width === 390 ? 844 : 960 })
+      await expect(taskLinks.first()).toBeInViewport()
+      expect(await taskAnswer.evaluate((node) => node.scrollWidth - node.clientWidth)).toBeLessThan(
+        2,
+      )
+      await panel.screenshot({
+        path: info.outputPath('tasks' + width + '.png'),
+        animations: 'disabled',
+      })
+    }
+    await page.setViewportSize(original)
+    const targetPath = await taskLinks.first().getAttribute('href')
+    await taskLinks.first().click()
+    await expect(panel.locator('.taskcard')).toHaveAttribute('data-path', targetPath!)
     await page.goto('/de/admin?assistant=1')
     await askKai('Welche Katzen auf Kreta haben momentan weniger als drei Paten?')
     await expect(panel.getByRole('heading', { name: 'Patenschaften · Kreta' })).toBeVisible()
+    await expect(panel.locator('.activeStep.kaiWidget')).toHaveCount(0)
+    await expect(panel.getByText('Katzenprofil ausgewählt')).toHaveCount(0)
+    await expect(panel.locator('.taskcard .paper')).toHaveCSS(
+      'background-color',
+      'rgba(0, 0, 0, 0)',
+    )
     await panel.getByRole('link', { name: 'Patenschaften ansehen' }).first().click()
     await expect(panel.getByText(/aktive und .* ehemalige Patinnen/)).toBeVisible()
     await sql`insert into animals(name,sex,"locationId",listed) select 'LunaPilot','w',id,true from locations where name in ('Chania','Peristeri')`
@@ -667,6 +719,10 @@ test('Kai release widgets and protected transitions', async ({ page, browserName
     await expect(request).toHaveValue(exampleQuestion)
     await request.press('Enter')
     await expect(panel.getByText('Öffentliche Profile ohne aktive Patenschaft.')).toBeVisible()
+    await expect(panel.locator('.taskcard .paper a').first()).toBeVisible()
+    await expect(panel.locator('.taskcard')).not.toContainText(
+      /0 aktiv|Patenschaften ansehen|Dank vorbereiten/,
+    )
     expect(helpCalls).toBe(0)
     await page.goto('/de/admin?assistant=1')
     await askKai('ich möchte das profil von eros löschen')

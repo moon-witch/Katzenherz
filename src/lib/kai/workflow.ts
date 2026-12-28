@@ -23,6 +23,7 @@ export function selection(path: string) {
   const [route, query] = path.split('?')
   const params = new URLSearchParams(query)
   const [, area, id, sub] = route.split('/')
+  if (area === 'katzen' && id === 'paten') return
   if (area === 'werkstatt' && id === 'auswahl' && params.has('field')) return
   if (area === 'werkstatt' && params.has('entity'))
     return receipt('Eintrag ausgewählt', 'Prüfe die Angaben vor dem nächsten Schritt.')

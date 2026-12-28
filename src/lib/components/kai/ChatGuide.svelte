@@ -769,7 +769,7 @@
       <button class="pill" onclick={() => select(current)}>Zurück zur Eingabe</button>
     {:else if current}
       {#key current}
-        <section class="questionWidget kaiWidget" aria-label={label(current)}>
+        <section class="questionWidget" aria-label={label(current)}>
           <div class="bubble" aria-live="polite">
             <small
               >{#if choices.includes(current) && choices.length > 1}Frage {choices.indexOf(
@@ -1099,10 +1099,7 @@
     max-width: var(--message-width, 84%);
     white-space: pre-wrap;
     overflow-wrap: anywhere;
-    border-radius: 17px 17px 17px 4px;
-    background: white;
-    border: 1px solid var(--kh-border-divider);
-    padding: 12px 15px;
+    line-height: 1.5;
     margin: 6px 0 14px;
   }
   .intro {

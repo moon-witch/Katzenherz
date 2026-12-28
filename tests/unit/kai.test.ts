@@ -1,4 +1,5 @@
 import { test, expect } from 'vitest'
+import { taskCount } from '../../src/lib/kai/chat'
 import {
   asksForHelp,
   examples,
@@ -16,6 +17,11 @@ import {
   taskTopics,
   intents,
 } from '../../src/lib/kai/workspace'
+test('Kai describes the open task count in one sentence', () => {
+  expect(taskCount(0)).toBe('Aktuell sind keine Aufgaben offen.')
+  expect(taskCount(1)).toBe('Aktuell ist eine Aufgabe offen.')
+  expect(taskCount(5)).toBe('Aktuell sind 5 Aufgaben offen.')
+})
 test('unsupported requests and hiding profiles stay distinct from field edits', () => {
   expect(unsupportedRequest('Versende einen Newsletter zur Startseite')).toBe(true)
   expect(unsupportedRequest('Aktion auf der Startseite ändern')).toBe(false)

@@ -2,8 +2,14 @@ import { tick } from 'svelte'
 import { sensitive, type Line } from './dialog'
 export type Message = Line & {
   local?: boolean
+  tasks?: true
   step?: string
   entries?: { label: string; value: string }[]
+}
+export function taskCount(count: number) {
+  if (!count) return 'Aktuell sind keine Aufgaben offen.'
+  if (count === 1) return 'Aktuell ist eine Aufgabe offen.'
+  return 'Aktuell sind ' + count + ' Aufgaben offen.'
 }
 export function contextOf(lines: Message[]) {
   return lines
@@ -12,7 +18,7 @@ export function contextOf(lines: Message[]) {
 }
 export function followChat(node: HTMLElement) {
   const end = () => {
-    const widget = node.querySelector<HTMLElement>('.inlineEditor')
+    const widget = node.querySelector<HTMLElement>('.inlineEditor, .task-answer')
     if (node.querySelector('.earlier[open]') || widget?.contains(document.activeElement)) return
     node.scrollTo({
       top: widget

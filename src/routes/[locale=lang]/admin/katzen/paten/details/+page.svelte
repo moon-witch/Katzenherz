@@ -20,8 +20,9 @@
   <h1>{data.cat.name} · {data.cat.location}</h1>
   <p>{data.list.active} aktive und {data.list.past} ehemalige Patinnen und Paten</p>
   <p>
-    <a href={root + 'katzen/' + data.cat.id}>{data.cat.draft ? 'Zum Entwurf' : 'Zum Profil'}</a> ·
-    <a href={root + 'gedenken/' + data.cat.id}>Abschied vorbereiten</a>
+    <a href={root + 'katzen/' + data.cat.id}>{data.cat.draft ? 'Zum Entwurf' : 'Zum Profil'}</a>
+    {#if !data.assistant}
+      · <a href={root + 'gedenken/' + data.cat.id}>Abschied vorbereiten</a>{/if}
   </p>
   {#each data.list.items as row (row.relationship)}
     <div class="paper">
