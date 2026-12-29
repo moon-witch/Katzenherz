@@ -170,14 +170,14 @@ async function pageJourney(page: Page, visitor: Page) {
   await discard.click()
   await decision.getByText('Verwerfen', { exact: true }).click()
   await expect(page.locator('.reply')).toHaveCount(0)
+  const publicSection = (section: string) => (section === 'arbeit' ? '#arbeit' : '/' + section)
   for (const section of sections) {
     const path = base + section
     await openTask(page, path + '?lang=en')
     await propose('Public text for ' + section)
-    expect((await visitor.request.get('/en/' + section)).status()).toBe(200)
-    expect(await (await visitor.request.get('/en/' + section)).text()).not.toContain(
-      'Public text for',
-    )
+    const preview = await visitor.request.get('/en' + publicSection(section))
+    expect(preview.status()).toBe(200)
+    expect(await preview.text()).not.toContain('Public text for')
   }
   for (const section of sections) {
     const path = base + section
@@ -195,11 +195,9 @@ async function pageJourney(page: Page, visitor: Page) {
     if (section === 'verein') expect(await send(base + 'arbeit', 'publish', ready)).toBe(409)
     await page.locator('.final button').click()
     await outcome(page)
-    await expect(page).toHaveURL(
-      new RegExp('/de' + (section === 'arbeit' ? '#arbeit' : '/' + section) + '$'),
-    )
+    await expect(page).toHaveURL(new RegExp('/de' + publicSection(section) + '$'))
     expect(await page.locator('main').innerText()).not.toContain(text)
-    await visitor.goto('/en/' + section)
+    await visitor.goto('/en' + publicSection(section))
     await expect(visitor.locator('main')).toContainText(text)
     expect(await send(path, 'publish', ready)).toBe(409)
   }
