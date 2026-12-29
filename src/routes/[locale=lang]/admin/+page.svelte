@@ -7,9 +7,6 @@
   const refreshTask = getContext<(note: boolean) => Promise<void>>('refreshTask')
   let { data, form } = $props()
   let base = $derived(data.prefix + '/admin')
-  let letters = $derived(data.queue.filter((q) => q.path.startsWith('/posteingang/')).length)
-  let plan = $derived(data.queue.find((q) => q.path === '/werkstatt/wochenplan'))
-  let photos = $derived(data.queue.filter((q) => q.path.startsWith('/instagram')).length)
   let active = $derived(data.drafts[0])
   let offline = $state(false)
   import { association } from '$lib/association'
@@ -75,9 +72,6 @@
             ? 'offene Aufgaben'
             : 'offenen Aufgaben'}
       </h2>
-      {#if data.queue.length}<p role={data.queue[0].priority === 1 ? 'alert' : undefined}>
-          {data.queue[0].title}
-        </p>{/if}
     </div>
     {#if photo?.photo}<img src={mediaURL(photo.photo, false, 480)} alt={photo.name} />{/if}
   </div>
@@ -87,9 +81,6 @@
       >
     </p>{/each}
   <nav class="briefing" aria-label="Heute für dich">
-    {#if letters}<a href={base + '/posteingang?offen=1'}>Post beantworten · {letters} →</a>{/if}
-    {#if plan}<a href={base + plan.path + '?assistant=1'}>{plan.title} →</a>{/if}
-    {#if photos}<a href={base + '/instagram?assistant=1'}>Instagram prüfen · {photos} →</a>{/if}
     <a href={base + '/beitraege/personen'}>Spender finden →</a>
     <a href={base + '/werkstatt/entwuerfe?assistant=1'}>Entwürfe fortsetzen →</a>
   </nav>
@@ -100,8 +91,17 @@
         <a
           class="line"
           href={base +
-            (item.path.startsWith('?task=') ? '/entwuerfe/' + item.path.slice(6) : item.path)}
-          ><Icon name="chat" /><span>{item.title}<small>{when(data.locale, item.at)}</small></span
+            (item.path.startsWith('?task=')
+              ? '/entwuerfe/' + item.path.slice(6)
+              : item.path === '/werkstatt/wochenplan'
+                ? item.path + '?assistant=1'
+                : item.path)}
+          ><Icon name="chat" /><span
+            >{#if item.priority === 1}<strong
+                >Dringend ·
+              </strong>{/if}{item.title}{#if item.path !== '/werkstatt/wochenplan'}<small
+                >{when(data.locale, item.at)}</small
+              >{/if}</span
           ></a
         >
       {:else}<p>Alles erledigt. Danke für deine Zeit! ♡</p>{/each}
@@ -183,6 +183,10 @@
     border: 6px solid white;
     box-shadow: var(--kh-shadow-entry);
     transform: rotate(5deg);
+  }
+  .line span {
+    min-width: 0;
+    overflow-wrap: anywhere;
   }
   .line {
     padding-block: 14px;

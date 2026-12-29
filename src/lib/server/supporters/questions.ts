@@ -73,3 +73,20 @@ export async function ask(
     return thread ?? key
   })
 }
+
+// Close only the exact team reply the member saw. A concurrent follow-up must stay open.
+export async function resolveAnswer(
+  sql: Sql,
+  owner: string,
+  animal: string | null,
+  thread: string,
+  answer: string,
+) {
+  const closed =
+    await sql`update questions q set closed=now(),"closedBy"=${owner},updated=now(),"readVersion"=q.version
+    where q.id=${thread} and q.asker=${owner} and q.animal is not distinct from ${animal}
+    and q.closed is null and q.version=${answer}
+    and exists(select from question_messages m where m.question=q.id and m.id=q.version and m.answer)
+    returning q.id`
+  return closed.length === 1
+}

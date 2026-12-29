@@ -1,3 +1,4 @@
+import { contributions } from '../../src/lib/server/supporters/impact'
 import { afterAll, test, expect } from 'vitest'
 import postgres from 'postgres'
 import { local } from '../../ops/local/config'
@@ -60,6 +61,23 @@ test('F8 corrections, transfer identity, gap and confirmed switch retain the old
   expect(await sql`select from direct_past_terms where donor=${d.id} and amount=1500`).toHaveLength(
     1,
   )
+  const combined = await contributions(sql, member, null, null, false, 'de', true)
+  expect(combined.total).toBe(5650)
+  expect(combined.payments.map((r) => r.amount)).toEqual([2500, 1300, 1850])
+  expect(
+    (
+      await contributions(
+        sql,
+        member,
+        { from: '2021-02-02', to: '2021-02-02' },
+        null,
+        false,
+        'de',
+        true,
+      )
+    ).total,
+  ).toBe(1850)
+  expect((await contributions(sql, member)).total).toBe(2500)
   expect(await sql`select from open_sponsorships where payer=${member}`).toHaveLength(1)
 })
 test('normalized transfer history is scoped and bounded', async () => {
@@ -68,6 +86,12 @@ test('normalized transfer history is scoped and bounded', async () => {
     email = id + '@example.test'
   await sql`insert into users(id,name,email,"emailVerified")values(${id},'Member',${email},true)`
   await sql`insert into direct_donors(email,name,language,address,phone,history,member,accepted,delivery) values(${email},'Original','de','','',(select jsonb_agg(jsonb_build_object('date','2021-01-01','amount',i,'purpose','Gift')) from generate_series(1,40)i),${id},now(),'accepted')`
+  const part = await contributions(sql, id, null, null, false, 'de', true)
+  expect(part.total).toBe(820)
+  expect(part.next).toBeTruthy()
+  const rest = await contributions(sql, id, null, part.next, false, 'de', true)
+  expect(rest.payments).toHaveLength(15)
+  expect(new Set([...part.payments, ...rest.payments].map((p) => p.entry)).size).toBe(40)
   const first = await memberRecord(sql, id)
   if (!first || first.pending || !first.next) throw Error('missing transfer page')
   const last = await memberRecord(sql, id, first.next)

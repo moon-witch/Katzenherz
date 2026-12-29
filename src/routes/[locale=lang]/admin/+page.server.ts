@@ -56,7 +56,7 @@ export const load: PageServerLoad = async ({ locals, url }) => {
     thanks: Array.from(
       await locals.db.$client<
         { id: string; name: string; n: number }[]
-      >`select u.id,a.name,count(*)::int n from update_feedback f join supporter_updates u on u.id=f.post join animals a on a.id=u.animal where f.heart and u.author=${locals.editor} and u.published>now()-interval '30 days' group by u.id,a.name order by u.published desc limit 3`,
+      >`select u.id,concat_ws(' · ',a.name,l.name) name,count(*)::int n from update_feedback f join supporter_updates u on u.id=f.post join animals a on a.id=u.animal join locations l on l.id=a."locationId" where f.heart and u.author=${locals.editor} and u.published>now()-interval '30 days' group by u.id,a.name,l.name order by u.published desc limit 3`,
     ),
     stalled: await locals.db.$client<
       { kind: string; interrupted: boolean; total: number }[]

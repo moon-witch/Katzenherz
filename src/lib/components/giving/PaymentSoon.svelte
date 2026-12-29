@@ -1,9 +1,7 @@
 <script lang="ts">
   import type { Locale } from '$lib/i18n'
-  let {
-    locale,
-    kind,
-  }: { locale: Locale; kind: 'gift' | 'monthly' | 'donation' | 'resume' | 'switch' } = $props()
+  let { locale, kind }: { locale: Locale; kind: 'gift' | 'monthly' | 'donation' | 'switch' } =
+    $props()
   const id = $props.id()
   const copy = $derived(
     locale === 'en'
@@ -12,7 +10,6 @@
           gift: 'Pay for the gift',
           monthly: 'Start sponsorship',
           donation: 'Donate now',
-          resume: 'Pay now and resume sponsorship',
           switch: 'Switch to online payments',
         }
       : locale === 'el'
@@ -21,7 +18,6 @@
             gift: 'Πληρωμή δώρου',
             monthly: 'Έναρξη αναδοχής',
             donation: 'Κάνε δωρεά τώρα',
-            resume: 'Πληρωμή και συνέχιση αναδοχής',
             switch: 'Μετάβαση σε ηλεκτρονικές πληρωμές',
           }
         : {
@@ -29,7 +25,6 @@
             gift: 'Geschenk bezahlen',
             monthly: 'Patenschaft abschliessen',
             donation: 'Jetzt spenden',
-            resume: 'Jetzt bezahlen und Patenschaft fortsetzen',
             switch: 'Auf Onlinezahlung umstellen',
           },
   )

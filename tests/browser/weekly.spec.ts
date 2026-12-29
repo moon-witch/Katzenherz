@@ -1,3 +1,4 @@
+import { inspectLayout } from './journeys/responsive'
 import { test, expect } from '@playwright/test'
 import { login } from './login'
 import { operator, begin, register, verify, device } from './editorLogin'
@@ -51,7 +52,14 @@ test('weekly visit', async ({ page: e, browser }) => {
     }
     await e.goto(admin)
     await expect(e.locator('main')).toContainText('Paten-Updates')
+    const planner = e.locator('main a[href*="wochenplan"]')
+    await expect(planner).toHaveCount(1)
+    await expect(planner).toContainText('Luna · Patras wartet seit 41 Tagen')
+    await expect(e.locator('main a[href*="instagram?post="]').first()).toContainText(
+      'Instagram prüfen ·',
+    )
     await fits(e)
+    await inspectLayout(e, 'dailyTasks')
     await e.locator('.launcher').click()
     const ask = e.locator('#assistant').getByLabel('Aufgabe', { exact: true })
     const panel = e.locator('#assistant')
@@ -91,6 +99,12 @@ test('weekly visit', async ({ page: e, browser }) => {
     await e.locator('.inlineEditor').getByText('Entwurf speichern und prüfen').click()
 
     await e.getByRole('checkbox', { name: /Alles ist korrekt/ }).check()
+    await expect(panel.getByText(story, { exact: true }).filter({ visible: true })).toHaveCount(1)
+    await inspectLayout(e, 'quickReview')
+    const details = panel.getByText(/Sprachfassungen prüfen/)
+    await details.click()
+    await expect(panel.locator('.reviewCopy')).toBeVisible()
+    await details.click()
     const quick = e.locator('button[name=quick]')
     await sql`insert into preferences(member,locale,shared) values(${person},'de',false) on conflict(member) do update set shared=false,version=gen_random_uuid()`
     await quick.click()
@@ -157,10 +171,19 @@ test('weekly visit', async ({ page: e, browser }) => {
     await d.goto(base + '/fragen')
     await d.locator('a[href*="?thread="]').first().click()
     await expect(d.locator('.message')).toContainText('Ja, am liebsten')
+    await expect(d.getByRole('button', { name: 'Danke, erledigt' })).toBeVisible()
+    await inspectLayout(d, 'resolveAnswer')
     await d.getByText('Antworten', { exact: true }).click()
     await d.locator('.message textarea').fill('Wie schön!')
     await d.locator('.message').getByText('Privat senden →').click()
     await expect(d.locator('.message')).toContainText('Wie schön!')
+    await expect(d.getByRole('button', { name: 'Danke, erledigt' })).toHaveCount(0)
+    const [thread] = await sql`select id from questions where asker=${person} and animal=${animal}`
+    await sql`insert into question_messages(id,question,author,answer,body) values(gen_random_uuid(),${thread.id},'00000000-0000-4000-8000-000000000001',true,'Liebe Grüsse!')`
+    await d.reload()
+    await d.getByRole('button', { name: 'Danke, erledigt' }).click()
+    await expect(d.locator('.message')).toContainText('Abgeschlossen')
+    await expect(d.locator('main [role=alert]')).toHaveCount(0)
     await e.goto(admin + '/beitraege/personen')
     await e.locator('main input[type=search]').fill(email)
     await e.locator('main a').filter({ hasText: email }).click()
@@ -192,6 +215,13 @@ test('weekly visit', async ({ page: e, browser }) => {
     await d.goto(base)
     await expect(d.locator('.direct a[href$="/katzen/' + second + '"]')).toBeVisible()
     expect(await sql`select from payment_orders where payer=${person}`).toHaveLength(1)
+    await e.goto(admin + '/beitraege/personen?person=' + person)
+    await expect(e.locator('main')).toContainText('Luna · Athen')
+    await expect(e.locator('main')).toContainText('Luna · Patras')
+    await expect(e.locator('main')).toContainText('32,00 CHF pro Monat · Überweisung')
+    await expect(e.locator('main')).toContainText('15,00 CHF pro Monat · TWINT')
+    await fits(e)
+    await inspectLayout(e, 'supporterLookup')
     expect(errors).toEqual([])
   } finally {
     await sql.end()

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import ResolveAnswer from '$lib/components/account/ResolveAnswer.svelte'
   import { placeName } from '$lib/places'
   import { enhance } from '$app/forms'
   import { goto, invalidateAll } from '$app/navigation'
@@ -225,7 +226,9 @@
           >{/if}
       </div>
     {/if}
-    {#if form && 'invalid' in form}<p role="alert">{form.invalid ? q.invalid : q.stale}</p>{/if}
+    {#if form && 'invalid' in form && !('resolved' in form)}<p role="alert">
+        {form.invalid ? q.invalid : q.stale}
+      </p>{/if}
     {#each data.items as item (item.id)}
       <section class={['moment', { message: !item.post }]} id={'thread-' + item.id}>
         <time datetime={item.stamp}
@@ -324,7 +327,11 @@
                   </form>
                 {:else}<button class="respond" onclick={() => (replying = item.id)}
                     >{l === 'en' ? 'Reply' : l === 'el' ? 'Απάντηση' : 'Antworten'}</button
-                  >{/if}
+                  >{#if item.entries.at(-1)?.answer}<ResolveAnswer
+                      thread={item.id}
+                      answer={item.version}
+                      locale={l}
+                    />{/if}{/if}
                 <a class="follow" href={base + '/fragen/' + cat.id + '/' + item.id}
                   >{l.startsWith('de')
                     ? 'Gespräch öffnen'

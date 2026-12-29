@@ -1,6 +1,5 @@
 <script lang="ts">
   import PaymentSoon from '$lib/components/giving/PaymentSoon.svelte'
-  import HistoryLinks from './HistoryLinks.svelte'
   import { directCopy } from '$lib/direct'
   import { minimum } from '$lib/contribution'
   import { money } from '$lib/giving'
@@ -84,16 +83,13 @@
             </div>
           {/each}
         {/if}
-        {#if d.history.length}
-          <h2>{t.history}</h2>
-          <div class="transfers">
-            {#each d.history as item, i (i)}<p>
-                {date(item.date)} · <strong>{money(data.locale, item.amount)}</strong>
-                {item.purpose}
-              </p>{/each}
-          </div>
-        {/if}
-        <HistoryLinks next={d.next} param="transfer" />
+        {#if d.history.length}<a href={base + '/mein-bereich/zahlungen?period=all#verlauf'}
+            >{data.locale === 'en'
+              ? 'See bank transfers in payment history'
+              : data.locale === 'el'
+                ? 'Δες τις τραπεζικές μεταφορές στο ιστορικό'
+                : 'Überweisungen im Zahlungsverlauf ansehen'} →</a
+          >{/if}
       {/if}
     {/if}
     {#if !overview || d?.pending || problem}<a href={base + '/mein-bereich/fragen?compose=team'}
@@ -103,16 +99,6 @@
 {/if}
 
 <style>
-  .transfers {
-    width: 100%;
-    max-height: 17rem;
-    overflow: auto;
-  }
-  .transfers p {
-    padding: 10px 0;
-    border-bottom: 1px solid var(--kh-border-divider);
-  }
-
   .direct,
   .term {
     display: grid;

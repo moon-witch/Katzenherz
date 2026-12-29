@@ -191,15 +191,15 @@
           </p>{/if}
       </form>
     {:else if d && p}
-      <p>
-        <strong
-          >{d.recipient
-            ? 'Persönlich · ' +
-              (data.sponsors.find((s) => s.id === d?.recipient)?.email ??
-                'Empfänger nicht mehr aktiv')
-            : 'Nur für Paten dieser Katze'}</strong
-        >
-      </p>
+      {#if !data.quick?.count || data.step !== 'review'}<p>
+          <strong
+            >{d.recipient
+              ? 'Persönlich · ' +
+                (data.sponsors.find((s) => s.id === d?.recipient)?.email ??
+                  'Empfänger nicht mehr aktiv')
+              : 'Nur für Paten dieser Katze'}</strong
+          >
+        </p>{/if}
       {#if data.step === 'review'}
         {#if d.video && !d.duration}<p role="status">
             {d.rejected
@@ -208,12 +208,12 @@
           </p>
           <a href={path + '?step=review'}>Status aktualisieren</a>{/if}
         {#if data.quick?.count}
-          <Update post={d} locale="de" preview />
           <p class="audience">
             Nur für {data.quick.count}
             {data.quick.count === 1 ? 'Person' : 'Personen'} · {data.quick.emails}
             {data.quick.emails === 1 ? 'E-Mail' : 'E-Mails'} nach Einstellungen
           </p>
+          <Update post={d} locale="de" preview compact />
         {:else if d.image || d.video}<details>
             <summary>Medien ansehen · {p.rights ? 'Rechte bestätigt' : 'Rechte fehlen'}</summary
             ><Update post={d} locale="de" preview />
@@ -223,12 +223,16 @@
           <input type="hidden" name="version" value={d.version} />
           {#if timelineOnly}<input type="hidden" name="timelineOnly" value="yes" />{/if}
           <EditorialReview
+            compact={!!data.quick?.count}
             kind="update"
             media={d.image || d.video}
             content={p}
             audience={d.recipient ?? 'shared'}
           />
-          <button disabled={offline || (d.video && !d.duration)}>Zur Vorschau</button>
+          <button
+            class={{ secondary: !!data.quick?.count }}
+            disabled={offline || (d.video && !d.duration)}>Zur Vorschau</button
+          >
           {#if data.quick?.count}
             <button name="quick" value={data.quick.stamp} disabled={offline}
               >Jetzt für {data.quick.count}
@@ -324,6 +328,12 @@
 {/if}
 
 <style>
+  button.secondary {
+    background: transparent;
+    color: var(--kh-palette-berry);
+    border: none;
+    box-shadow: none;
+  }
   .audience {
     padding: 12px;
     background: #eef2e8;

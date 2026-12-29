@@ -74,12 +74,21 @@
           <a href={base + '/katzen/' + row.animal}>{row.name ?? messages[l].colony}</a>
         {:else if row.slug}{labels[4]} ·
           <a href={data.prefix + '/aktionen/' + row.slug}>{row.name}</a>
-        {:else}{labels[2]}{/if}
+        {:else if row.method === 'transfer'}{row.name || labels[2]}{:else}{labels[2]}{/if}
         {#if row.amount < 0}<small>{i.refunds}</small>{/if}</span
       >
-      <a class="value" href={data.prefix + '/beitrag/' + row.id}
-        >{money(l, row.amount, row.currency)}<small>{method(row.method)}</small></a
-      >
+      {#if row.method === 'transfer'}<span class="value"
+          >{money(l, row.amount, row.currency)}<small
+            >{l === 'en'
+              ? 'Bank transfer'
+              : l === 'el'
+                ? 'Τραπεζική μεταφορά'
+                : 'Überweisung'}</small
+          ></span
+        >{:else}<a class="value" href={data.prefix + '/beitrag/' + row.id}
+          >{money(l, row.amount, row.currency)}<small>{method(row.method)}</small></a
+        >
+      {/if}
     </div>
   {:else}<p>{history ? i.empty : t.empty}</p>{/each}
 {/snippet}
@@ -177,7 +186,15 @@
     <Direct {data} />
   </section>
   <section class="paper">
-    <h2>{labels[1]}</h2>
+    <h2>
+      {data.direct?.history?.length
+        ? l === 'en'
+          ? 'One-time online donations'
+          : l === 'el'
+            ? 'Εφάπαξ διαδικτυακές δωρεές'
+            : 'Einmalige Online-Spenden'
+        : labels[1]}
+    </h2>
     <div class="scroll">
       {@render rows(data.singles.payments, false)}<HistoryLinks
         next={data.singles.next}

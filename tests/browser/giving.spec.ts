@@ -188,9 +188,10 @@ test('D3 D4 checkout, owner-only pending return and independent cancellation', a
     )
     await expect(page.getByText(/Ohne Zahlung endet/)).toBeVisible()
     await page.locator('.member .reminder').click()
-    await expect(page.getByText(/Jetzt bezahlen und Patenschaft/)).toBeDisabled()
+    await expect(page.getByText(/Jetzt bezahlen und Patenschaft/)).toHaveCount(0)
+    await expect(page.getByRole('link', { name: /Dem Team schreiben/ })).toBeVisible()
     await expect(page.getByText(/Zugang zu neuen Beiträgen bis/)).toBeVisible()
-    await expect(page.getByText(/14 Tage nach dieser E-Mail/)).toBeVisible()
+    await expect(page.getByText(/Die bisherigen Nachrichten/)).toBeVisible()
     await inspectLayout(page, 'recovery')
     for (const width of [1440, 320, 768, 1024, 390]) {
       await page.setViewportSize({ width, height: width === 1440 ? 960 : 844 })

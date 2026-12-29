@@ -11,6 +11,7 @@
     locale,
     timeline = false,
     preview = false,
+    compact = false,
     separateImage = false,
     letter = false,
   }: {
@@ -19,6 +20,7 @@
     separateImage?: boolean
     locale: Locale
     preview?: boolean
+    compact?: boolean
     letter?: boolean
   } = $props()
   function lightbox(node: HTMLDialogElement) {
@@ -87,13 +89,13 @@
       {/if}
     </figure>
   {/if}
-  <div class="metadata">
-    <strong>{post.name ?? messages[locale].colony}</strong>
-    <small><Icon name="lock" size={15} />{audience[post.personal ? 1 : 0]}</small>
-  </div>
-  {#if timeline}{:else if post.published}<time datetime={post.published}
-      >{when(locale, post.published)}</time
-    >{:else}{giving[locale].updates}{/if}
+  {#if !compact}<div class="metadata">
+      <strong>{post.name ?? messages[locale].colony}</strong>
+      <small><Icon name="lock" size={15} />{audience[post.personal ? 1 : 0]}</small>
+    </div>
+    {#if timeline}{:else if post.published}<time datetime={post.published}
+        >{when(locale, post.published)}</time
+      >{:else}{giving[locale].updates}{/if}{/if}
   <div class="text">
     {#if copy.language !== locale}<p>{messages[locale].fallback}</p>{/if}
     <p lang={copy.language}>{copy.story}</p>

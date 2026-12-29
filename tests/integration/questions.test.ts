@@ -2,7 +2,12 @@ import { afterAll, expect, test, vi } from 'vitest'
 import { deliver } from '../../src/lib/server/supporters/delivery'
 import postgres from 'postgres'
 import { local } from '../../ops/local/config'
-import { ask, history, conversations } from '../../src/lib/server/supporters/questions'
+import {
+  resolveAnswer,
+  ask,
+  history,
+  conversations,
+} from '../../src/lib/server/supporters/questions'
 import { checkout, reconcile } from '../../src/lib/server/payments/payments'
 if (!/\/kh_test_[a-f0-9]{32}$/.test(local.DATABASE_URL)) throw Error('Use pnpm integration')
 const sql = postgres(local.DATABASE_URL)
@@ -116,4 +121,28 @@ test('S3 verifies the recipient and settings again and records SMTP failures wit
   const [receipt] =
     await sql`select state from notices where recipient=${user} and purpose='receipt'`
   expect(receipt.state).toBe('queued')
+})
+
+test('only the owner can resolve the current team answer without adding mail or messages', async () => {
+  const { user } = await sponsor()
+  const thread = await ask(sql, user, animal, 'de', null, uuid(), 'Wie geht es ihr?')
+  expect(await resolveAnswer(sql, user, animal, thread, thread)).toBe(false)
+  async function answer() {
+    const key = uuid()
+    await sql`insert into question_messages(id,question,author,answer,body) values(${key},${thread},'00000000-0000-4000-8000-000000000001',true,'Gut!')`
+    return key
+  }
+  const first = await answer()
+  expect(await resolveAnswer(sql, uuid(), animal, thread, first)).toBe(false)
+  expect(await resolveAnswer(sql, user, null, thread, first)).toBe(false)
+  await ask(sql, user, animal, 'de', thread, uuid(), 'Und heute?')
+  const second = await answer()
+  expect(await resolveAnswer(sql, user, animal, thread, first)).toBe(false)
+  expect(await resolveAnswer(sql, user, animal, thread, second)).toBe(true)
+  expect(await resolveAnswer(sql, user, animal, thread, second)).toBe(false)
+  expect(await history(sql, user, animal, thread)).toHaveLength(4)
+  expect(await sql`select from notices where target=${second}`).toHaveLength(0)
+  await expect(ask(sql, user, animal, 'de', thread, uuid(), 'Test')).rejects.toMatchObject({
+    status: 409,
+  })
 })

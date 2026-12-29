@@ -21,6 +21,7 @@
     content,
     prior,
     audience,
+    compact = false,
     standalone = true,
     readonly = false,
   }: {
@@ -29,6 +30,7 @@
     content: unknown
     prior?: unknown
     audience?: string
+    compact?: boolean
     standalone?: boolean
     readonly?: boolean
   } = $props()
@@ -76,28 +78,34 @@
   let same = $derived(rows.filter((r) => !r.changed))
 </script>
 
-<LanguagePicker bind:value={lang} {changed} />
-{#key lang}
-  <section class="reviewCopy" {@attach revealTab}>
-    {#if !after[lang]}<p>Diese Sprache verwendet die deutsche Fassung mit Hinweis.</p>{/if}
-    {#each rows.filter((r) => r.changed) as row (row.key)}
-      <div class="revision">
-        <strong>{kind === 'campaign' && row.key === 'featured' ? 'Startseite' : row.label}</strong>
-        <div {lang}><StoryChanges before={row.before} after={row.after} compact /></div>
-      </div>
-    {/each}
-    {#if preview}<SearchPreview {...preview} />{/if}
-    {#if same.length}
-      <details>
-        <summary>Unveränderte Angaben ({same.length})</summary>
-        {#each same as row (row.key)}<strong
-            >{kind === 'campaign' && row.key === 'featured' ? 'Startseite' : row.label}</strong
+{#snippet languages()}
+  <LanguagePicker bind:value={lang} {changed} />
+  {#key lang}
+    <section class="reviewCopy" {@attach revealTab}>
+      {#if !after[lang]}<p>Diese Sprache verwendet die deutsche Fassung mit Hinweis.</p>{/if}
+      {#each rows.filter((r) => r.changed) as row (row.key)}
+        <div class="revision">
+          <strong>{kind === 'campaign' && row.key === 'featured' ? 'Startseite' : row.label}</strong
           >
-          <p {lang}>{row.after}</p>{/each}
-      </details>
-    {/if}
-  </section>
-{/key}
+          <div {lang}><StoryChanges before={row.before} after={row.after} compact /></div>
+        </div>
+      {/each}
+      {#if preview}<SearchPreview {...preview} />{/if}
+      {#if same.length}
+        <details>
+          <summary>Unveränderte Angaben ({same.length})</summary>
+          {#each same as row (row.key)}<strong
+              >{kind === 'campaign' && row.key === 'featured' ? 'Startseite' : row.label}</strong
+            >
+            <p {lang}>{row.after}</p>{/each}
+        </details>
+      {/if}
+    </section>
+  {/key}
+{/snippet}
+{#if compact}<details>
+    <summary>Sprachfassungen prüfen</summary>{@render languages()}
+  </details>{:else}{@render languages()}{/if}
 {#if !readonly}
   {#each locales as l (l)}
     <input

@@ -208,7 +208,15 @@ export async function billing(event: AccountRequest) {
       true,
       locals.locale,
     ),
-    ...(await contributions(sql, user, range, cursor(url.searchParams), false, locals.locale)),
+    ...(await contributions(
+      sql,
+      user,
+      range,
+      cursor(url.searchParams),
+      false,
+      locals.locale,
+      true,
+    )),
   }
 }
 export async function overview({ locals }: Pick<RequestEvent, 'locals'>) {

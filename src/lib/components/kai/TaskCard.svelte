@@ -902,7 +902,7 @@
           },
         ]}
       >
-        {#if linkToPreview && (!guide || detail || reviewingPage)}
+        {#if linkToPreview && !(card.data.quick as { count: number } | null)?.count && (!guide || detail || reviewingPage)}
           <section class="next">
             <strong>Entwurf · nur für die Redaktion</strong>
             <a href={linkToPreview} target="_blank" rel="noopener">Vorschau der Seite öffnen ↗</a>

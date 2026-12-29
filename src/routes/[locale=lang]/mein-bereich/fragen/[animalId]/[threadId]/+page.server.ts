@@ -1,3 +1,4 @@
+import { resolveAnswer } from '$lib/server/supporters/questions'
 import { error, fail, isHttpError, redirect } from '@sveltejs/kit'
 import { member } from '$lib/server/auth/member'
 import { ask, id, history, message, conversations } from '$lib/server/supporters/questions'
@@ -47,6 +48,13 @@ export const actions = {
       animal = params.animalId === 'kontakt' ? null : id(params.animalId),
       sql = locals.db.$client
     const fields = await request.formData()
+    if (fields.has('resolve')) {
+      if (
+        !(await resolveAnswer(sql, owner, animal, id(params.threadId), id(fields.get('resolve'))))
+      )
+        return fail(409, { invalid: false })
+      return { invalid: false, resolved: true }
+    }
     if (fields.has('read')) {
       await sql`update questions set "readVersion"=version where id=${id(params.threadId)} and asker=${owner} and version=${id(fields.get('read'))} and "readVersion" is distinct from version`
       return { invalid: false, read: true }

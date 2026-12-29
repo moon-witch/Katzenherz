@@ -1,3 +1,4 @@
+import { resolveAnswer } from '$lib/server/supporters/questions'
 import { z } from 'zod'
 import { error, fail } from '@sveltejs/kit'
 import { member } from '$lib/server/auth/member'
@@ -79,6 +80,19 @@ export const actions = {
       animal = id(params.animalId),
       sql = locals.db.$client
     const fields = await request.formData()
+    if (fields.has('resolve')) {
+      if (
+        !(await resolveAnswer(
+          sql,
+          owner,
+          animal,
+          id(fields.get('thread')),
+          id(fields.get('resolve')),
+        ))
+      )
+        return fail(409, { invalid: false })
+      return { invalid: false, resolved: true }
+    }
     if (fields.has('post')) {
       const post = id(fields.get('post'))
       const intent = fields.get('reaction')

@@ -1,3 +1,4 @@
+import { inspectLayout } from './journeys/responsive'
 import { test, expect } from '@playwright/test'
 import { execFileSync } from 'node:child_process'
 import { login } from './login'
@@ -269,7 +270,14 @@ test('Kai links a verified direct donor without charging and only switches after
       await sql`select from account_animals where animal=${cat} and person=${user.id}`,
     ).toHaveLength(1)
     await donor.goto('/de-CH/mein-bereich/zahlungen')
-    await expect(donor.locator('.direct')).toContainText('Futteraktion')
+    await donor.getByText('Überweisungen im Zahlungsverlauf ansehen', { exact: false }).click()
+    await expect(
+      donor.locator('#verlauf .record').filter({ hasText: 'Futteraktion' }),
+    ).toContainText('Überweisung')
+    await expect(
+      donor.locator('#verlauf .record').filter({ hasText: 'Futteraktion' }),
+    ).toContainText('44.50')
+    await inspectLayout(donor, 'bankHistory')
     await donor.getByText(/Auf monatliche Onlinezahlung/).click()
     await expect(donor.locator('[name=monthly]')).toHaveValue('52.50')
     await donor.locator('[name=consent]').check()

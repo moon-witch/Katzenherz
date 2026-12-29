@@ -1,4 +1,5 @@
 <script lang="ts">
+  import ResolveAnswer from '$lib/components/account/ResolveAnswer.svelte'
   import { association } from '$lib/association'
   import Icon from '$lib/Icon.svelte'
   import Conversation from '$lib/components/account/Conversation.svelte'
@@ -23,7 +24,8 @@
       })
       .catch(() => {})
   })
-  let busy = $state(false)
+  let busy = $state(false),
+    drafting = $state(false)
 </script>
 
 <svelte:window onpageshow={() => (busy = false)} />
@@ -36,13 +38,25 @@
   </h1>
   <p class="member-lead"><Icon name="lock" size={17} />{t.privacy} · {data.cat.location}</p>
   <Conversation cat={data.cat} entries={data.entries} locale={data.locale}>
-    {#if form}<p role="alert">{form.invalid ? t.invalid : t.stale}</p>{/if}
+    {#if form && !('resolved' in form)}<p role="alert">{form.invalid ? t.invalid : t.stale}</p>{/if}
     {#if data.closed}<p role="status">{t.closed}</p>
     {:else}
+      {#if data.entries.at(-1)?.answer}<ResolveAnswer
+          disabled={drafting || busy}
+          thread={data.thread}
+          answer={data.entries[data.entries.length - 1].id}
+          locale={data.locale}
+        />{/if}
       <form class="reply" method="POST" aria-busy={busy} onsubmit={() => (busy = true)}>
         <input name="key" type="hidden" value={data.key} />
         <label
-          >{t.label}<textarea name="message" rows="4" maxlength="4000" required></textarea></label
+          >{t.label}<textarea
+            oninput={(event) => (drafting = !!event.currentTarget.value.trim())}
+            name="message"
+            rows="4"
+            maxlength="4000"
+            required
+          ></textarea></label
         >
         <button disabled={busy}>{t.send} →</button>
       </form>

@@ -47,19 +47,21 @@
       <div>
         <h3>Patenschaften</h3>
         {#each p.cats as cat (cat.id)}<p>
-            {cat.name} · {cat.active ? 'Aktiv' : 'Beendet'}
+            <strong>{cat.name} · {cat.location}</strong> · {cat.active ? 'Aktiv' : 'Beendet'}
             {cat.startDay ?? ''}
             {!cat.active && cat.endDay ? '– ' + cat.endDay : ''}
+            {#each cat.agreements as agreement (agreement.key)}<br /><small
+                >{money('de', agreement.amount, agreement.currency)} pro Monat · {agreement.method}</small
+              >{/each}
           </p>{:else}Noch keine Patenschaft{/each}
         <h3>Nachrichten</h3>
         <div class="records">
           {#each p.threads as thread (thread.id)}<p>
               <a href={base + '/posteingang/' + thread.id}
-                >{thread.name ?? 'Kontakt'} · {when('de', thread.updated)} · {thread.closed
-                  ? 'Abgeschlossen'
-                  : thread.answered
-                    ? 'Beantwortet'
-                    : 'Offen'} →</a
+                >{thread.name ? thread.name + ' · ' + thread.location : 'Kontakt'} · {when(
+                  'de',
+                  thread.updated,
+                )} · {thread.closed ? 'Abgeschlossen' : thread.answered ? 'Beantwortet' : 'Offen'} →</a
               >
             </p>{:else}Keine Nachrichten{/each}
         </div>

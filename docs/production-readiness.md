@@ -13,11 +13,11 @@
 
 **Before the first real invitation**, ask Pascale to try the weekly flow on her phone using a test account. Check that the reminder, recipient count and reply preview make sense to her. Rehearse one donor match and check the dates together before inviting others.
 
-[Latest results](#latest-verification--29-december-2026) · [Access needed](#decisions-and-access-needed-first) · [Implementation details](#work-that-needs-the-inputs-above) · [Launch steps](#p0-final-gate--separate-release-approval-required)
+[Local improvements](#second-round--local-implementation-after-4fb4d8e) · [Latest staging results](#latest-verification--29-december-2026) · [Access needed](#decisions-and-access-needed-first) · [Implementation details](#work-that-needs-the-inputs-above) · [Launch steps](#p0-final-gate--separate-release-approval-required)
 
-## Weekly workflows · local changes after 198f612
+## Weekly workflows · staged in 4fb4d8e
 
-These changes require migration 0065 before serving the new build. The staging evidence below applies to the previous release.
+Apply [0065](../migrations/0065_weekly_care.sql) before serving this build. Staging has all 66 migrations.
 
 - **1 · Daily work.** The dashboard and Kai include the weekly update list. Inbox previews, direct replies, private draft saving and a next-question link reduce repeat navigation.
 - **2 · Weekly updates.** The planner offers the last shared post, draft continuation and a 24-hour reminder. Routine shared text and photo posts can publish from a single review with audience revalidation. Video, personal and correction flows retain full review.
@@ -41,9 +41,50 @@ The [weekly walkthrough](../tests/browser/weekly.spec.ts) used separate editor a
 
 ## Latest verification · 29 December 2026
 
-[Release 198f612](https://github.com/moon-witch/Katzenherz/commit/198f6121fbcd52b7708022dedd783de9f1b62364) is on [shared staging](https://katzenherz-staging.moonwitch.art/de). Production remains unchanged. The three follow-up packages are in the repository. Public redirects are verified on staging. The isolated mail and migration tools passed local rehearsals and still need a production-host rehearsal. No live payment, production import or donor invitation campaign took place.
+[Release 4fb4d8e](https://github.com/moon-witch/Katzenherz/commit/4fb4d8ee452761dcfa830af3172b7150476e8c88) is on [shared staging](https://katzenherz-staging.moonwitch.art/de). Production remains unchanged. Checkout is paused.
 
-### Evidence for 198f612
+| Scope | Results and limits |
+| --- | --- |
+| [GitHub Actions](https://github.com/moon-witch/Katzenherz/actions/runs/52511456356) | All seven jobs passed on attempt two. Slow Ubuntu downloads delayed the workspace job before browser tests began. A fresh runner completed it and final verification passed. |
+| Coolify | Image build `jmbib4xw35lza6zwdea2h65v` took 150 seconds. Web and worker were healthy on Node 26.15.1 and reported the exact expected revision. |
+| Migration | The first migration job failed to run and the initial schema check missed a missing table. Staging returned 502 and 503 during the restart. A guarded migration confirmed 66 migrations and 342 matching publications. Temporary migration access was removed. The homepage and health endpoint returned 200 about 3 minutes 40 seconds after restart. |
+| Shared staging | Chromium checked public pages and locales. Chromium and WebKit passed synthetic member login, five tabs, gift designs and 30 paused checkout checks. All six read-only runs reported zero errors, failed resources or writes. |
+| Isolated Coolify staging | All 45 Chromium admin and Kai checks passed on the same revision with synthetic accounts and a virtual passkey. They covered access controls, inbox, donor lookup, draft recovery, tasks, widgets, certificates and sign-out. |
+
+Widths were 390, 820 and 1440 pixels in emulation. Real devices, production mail, live payments and the production import still need verification.
+
+**Before the next cutover**, prove the migration completed against the target database. Check the migration receipt and required tables before restarting either service. Stop the release if the job cannot run or the evidence is missing. Rehearse this failure case on the target host before launch.
+
+### Second weekly walkthrough · 29 December 2026
+
+This was a compressed local Chromium simulation with synthetic people, Mailpit and simulated payment events. The days describe a scenario. Pascale and real donors have yet to try it. The walkthrough extended the [weekly](../tests/browser/weekly.spec.ts), [transfer](../tests/browser/direct.spec.ts) and [giving](../tests/browser/giving.spec.ts) tests with observations of the screens after each handoff.
+
+| When | Pascale | Donor |
+| --- | --- | --- |
+| Monday | Kai listed four tasks. Luna had waited 41 days for an update. Postponing it hid it until the simulated reminder expired. | An existing sponsor changed email preferences while the update was in review. |
+| Tuesday | The stale approval was rejected. A fresh review let Pascale publish privately without sending unwanted mail. | The badge led to Luna’s post. Reading cleared the badge. A heart reached the dashboard and a question reached the inbox. |
+| Wednesday | An interrupted reply survived a reload. Pascale reviewed the recipient and sent it privately. | The answer appeared in the timeline. The follow-up “Wie schön!” reopened the task as “Antwort offen”. |
+| Thursday | Pascale added an agreed CHF 32 monthly transfer for another Luna. No new payment order was created. | The two cats had distinct places on their cards. A separate imported donor saw the correct CHF 44.50 past donation and CHF 52.50 monthly agreement. |
+| Friday | The donor lookup showed two active Lunas with dates alone. The certificate workflow used a private PDF and a test mailbox. | A failed renewal produced one reminder. The recovery screen showed different access and cancellation dates, with immediate payment disabled. |
+
+## Second round · local implementation after 4fb4d8e
+
+1. **Cat identity.** Donor lookup shows location, current paid amounts and payment methods for online coverage and active transfer agreements. Message links, outstanding payments and dashboard hearts include location.
+2. **Renewal help.** Status refresh and a private team message come first. The two dates share a panel with an explanation of timeline access. Immediate repayment remains unavailable.
+3. **Donation history.** The date filter, totals and paginated history include positive current transfer evidence with a bank label and purpose. The online-only section is labelled for imported donors. Agreements stay separate.
+4. **Routine updates.** A single inline preview sits beside the audience count. Language comparisons open on demand. Detailed preview, explicit approval and publication checks remain available.
+5. **Conversation resolution.** The member can explicitly close an answered conversation in the timeline or message view without sending another message. The server checks ownership, cat, current reply and open state. Ordinary replies still reopen the inbox task.
+6. **Daily tasks.** A single linked row shows the longest wait and additional cats in the planner. Instagram rows use a short caption excerpt and date. The dashboard keeps task counts, donor search and draft access.
+
+### Local checks for the second round
+
+The production build, type checks, 127 unit tests and 132 integration tests passed locally. Coverage included corrected bank transfers, mixed payment sources, Zurich day filters, 40 same-day transfers across two pages, ownership, stale answers and duplicate resolution.
+
+Across the local runs, 32 distinct browser checks passed. Eight Chromium checks covered the weekly handoff, direct donor invitation, Kai, workspace and editor. The other 24 covered giving, membership, monthly changes and the public support journey in Chromium and WebKit. The contact test initially ran against a build without the new draft safeguard. After rebuilding, both engines confirmed that typing a reply disables closure, clearing it restores the option and closure persists after reloading. The weekly test confirmed separate Athens and Patras entries, one visible preview, a stale consent rejection, private replies and explicit resolution.
+
+Responsive checks sampled widths of 320, 390, 667, 768, 1024, 1151 and 1440 pixels. Screenshots were checked for the dashboard, lookup, review, timeline, transfers and renewal help. The existing year-review corner moves partly outside the viewport when the header hides. No horizontal page overflow was detected. These were local browser simulations using test accounts, Mailpit and simulated payment events. Formatting, lint and design-library validation passed. No new migration is needed for these six changes. Hosted CI and staging verification still refer to 4fb4d8e.
+
+## Earlier evidence for 198f612
 
 | Scope | Results and limits |
 | --- | --- |
@@ -57,7 +98,7 @@ The [weekly walkthrough](../tests/browser/weekly.spec.ts) used separate editor a
 
 Browser widths were 390, 820 and 1440 pixels. These were emulated viewports. Production SMTP, merchant callbacks, live charges, real donor migration, physical devices and recovery on the production host remain unverified.
 
-## Local verification
+### Earlier local verification
 
 Local checks used synthetic data and the frozen archive. Build, type checks, lint, 127 unit tests and 130 integration tests passed across the preparation runs. The URL cleanup passed 76 browser checks, followed by 18 targeted checks after the final route removal. Both local editor tests passed after updating the publication journey. These runs overlap. Use the final hosted CI run above for the complete revision. The private PDF restore preserved its checksum and member access restrictions. A separate disposable production backup drill recovered a post-backup write from archived PostgreSQL WAL. The host operator still needs to confirm why Coolify reported no container for the standalone staging job.
 
@@ -153,7 +194,7 @@ For P0.3 register each sandbox adapter through the same driver with synthetic ve
 ### P1.8 · Browser regression checks
 
 - With local Compose services, run `pnpm build` then `pnpm e2e --candidate`. The [runner](../ops/e2e.ts) uses separate disposable databases and Mailpit for account, member, sponsorship, gift, review, certificate and Kai journeys. Browser coverage includes empty and populated archives, editor denial and cross-account PDF access. Chromium runs the virtual passkey journeys. Public and member scenarios also run in WebKit. `pnpm test` checks the exact Zurich expiry boundary. Keep browser artifacts in ignored `test-results/`.
-- Provide `KH_STAGE_PASSWORD` through the private environment and run `pnpm exec tsx ops/checks/staging-browser.ts`. This [read-only check](../ops/checks/staging-browser.ts) targets shared staging only. It checks access, public layouts, review links, navigation and disabled guest checkout at three sizes in both engines. All six combinations passed on 198f612. Chromium and WebKit cancelled some preloads during rapid navigation. Only an observed abort followed by a successful nonempty CSS response for that same URL is classified separately. No writes or failed assets were recorded. Repeat on physical devices at handover.
+- Provide `KH_STAGE_PASSWORD` through the private environment and run `pnpm exec tsx ops/checks/staging-browser.ts`. This [read-only check](../ops/checks/staging-browser.ts) targets shared staging only. It checks access, public layouts, review links, navigation and disabled guest checkout at three sizes in both engines. All six combinations passed on 4fb4d8e. Chromium and WebKit cancelled some preloads during rapid navigation. Only an observed abort followed by a successful nonempty CSS response for that same URL is classified separately. No writes or failed assets were recorded. Repeat on physical devices at handover.
 
 ## Decisions and access needed first
 
