@@ -147,8 +147,8 @@ export async function memberRecord(
   overview = false,
 ) {
   const [row] = await sql<
-    { id: string; member: string | null; version: string }[]
-  >`select d.id,d.member,d.version from direct_donors d join users u on u.id=${member} and u."emailVerified"
+    { id: string; member: string | null; version: string; recent: boolean }[]
+  >`select d.id,d.member,d.version,d.accepted>now()-interval '7 days' recent from direct_donors d join users u on u.id=${member} and u."emailVerified"
  where d.member=u.id or (d.member is null and d.delivery='sent' and d.sent>now()-interval '14 days' and d.email=lower(u.email))
  order by d.member nulls last limit 1`
   if (!row) return null
@@ -160,6 +160,7 @@ export async function memberRecord(
       >`select id,paid::text date,amount,purpose from current_transfers where donor=${row.id} and amount>0 and (${before}::uuid is null or (paid,id)<(select paid,id from transfer_evidence where donor=${row.id} and id=${before})) order by paid desc,id desc limit 26`
   return {
     pending: false as const,
+    recent: row.recent,
     history: history.slice(0, 25),
     next: history.length > 25 ? history[24].id : null,
     terms: await terms(sql, row.id),

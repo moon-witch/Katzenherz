@@ -20,8 +20,15 @@
     ),
   )
   import { matchesWords } from '$lib/kai/capabilities'
-  let plannerQuery = $state('')
-  const waitingCats = $derived(data.plan.filter((cat) => matchesWords(plannerQuery, cat.title)))
+  let plannerQuery = $derived(data.tool === 'wochenplan' ? data.q : '')
+  const waitingCats = $derived(
+    data.plan
+      .filter((cat) => matchesWords(plannerQuery, cat.title))
+      .map((cat) => ({
+        ...cat,
+        details: data.plannerDetails.find((item) => item.animal === cat.id),
+      })),
+  )
   let limit = $state(3)
   $effect(() => {
     void data.q
@@ -82,14 +89,8 @@
       timeStyle: 'short',
       timeZone: 'Europe/Zurich',
     })
-  const delivery: Record<string, string> = {
-    sent: 'Gesendet',
-    queued: 'Vorgemerkt',
-    sending: 'Im Versand',
-    uncertain: 'Versand unklar',
-    suppressed: 'Unterdrückt',
-    failed: 'Fehlgeschlagen',
-  }
+  import { states } from '$lib/account/noticeStates'
+  const delivery: Record<string, string> = { ...states, sent: 'Gesendet' }
   import { paymentLabel } from '$lib/kai/paymentLabel'
 </script>
 
@@ -381,7 +382,7 @@
         />{/if}
       {#each waitingCats as cat (cat.id)}
         <article class="waiting">
-          <a href={base + '/entwuerfe/neu?animal=' + cat.id}>
+          <a href={base + '/entwuerfe/' + (cat.details?.draft ?? 'neu?animal=' + cat.id)}>
             <img src={portraits.get(cat.id) ?? placeholderIcon} loading="lazy" alt="" />
             <span
               ><strong>{cat.title}</strong>
@@ -390,9 +391,18 @@
                   ? '1 Person wartet'
                   : cat.waiting.length + ' von ' + cat.total + ' warten'}</small
               >
-              <b>Paten-Update schreiben →</b>
+              <b>{cat.details?.draft ? 'Entwurf fortsetzen' : 'Paten-Update schreiben'} →</b>
             </span>
           </a>
+          {#if cat.details?.last}<details>
+              <summary>Letztes Update</summary>
+              <p>{cat.details.last}</p>
+            </details>{:else}<small>Noch kein gemeinsames Update</small>{/if}
+          <form method="POST" action="?/remind">
+            <input type="hidden" name="animal" value={cat.id} /><button class="chip"
+              >In 24 Stunden erinnern</button
+            >
+          </form>
           <details>
             <summary>Wer wartet?</summary>
             <IdHint value={cat.id} label="Katze" />

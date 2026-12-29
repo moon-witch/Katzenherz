@@ -41,6 +41,14 @@ export const load: PageServerLoad = async ({ locals, url }) => {
         ).catch(() => null)
       : null
   return {
+    initial: z.uuid().safeParse(url.searchParams.get('person')).success
+      ? (
+          await sql<
+            import('$lib/direct').InvitationAccount[]
+          >`select id,name,lower(email) email,"websiteLocale" language,null donor from users u where id=${url.searchParams.get('person')} and "emailVerified" and not exists(select from staff s where s."userId"=u.id)`
+        )[0]
+      : null,
+    section: url.searchParams.get('section'),
     management,
     donors: Array.from(donors),
     selected,
@@ -88,6 +96,7 @@ export const actions = {
         'end',
         'confirmDelivery',
         'contact',
+        'assign',
         'term',
         'pause',
         'transfer',
@@ -138,7 +147,7 @@ export const actions = {
       >`select * from direct_donors where version=${version} for update`
       if (!row) return
 
-      if (['contact', 'term', 'pause', 'transfer'].includes(op)) {
+      if (['contact', 'assign', 'term', 'pause', 'transfer'].includes(op)) {
         if (!(await maintain(tx, actor, version, data))) return
       } else if (op === 'confirmDelivery') {
         if (!(await confirmAttempt(tx, row.id, version))) return
@@ -161,6 +170,11 @@ export const actions = {
       await log(tx, actor, row.id, op, locals.requestId)
       return { row }
     })
+    if (!result && op === 'assign')
+      return fail(409, {
+        problem:
+          'Bitte prüfe Katze, Beginn und Betrag. Besteht schon eine Patenschaft, öffne sie direkt in der Übersicht.',
+      })
     if (!result)
       return fail(409, {
         problem:

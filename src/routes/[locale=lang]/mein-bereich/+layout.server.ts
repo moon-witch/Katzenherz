@@ -1,7 +1,11 @@
 import type { LayoutServerLoad } from './$types'
 export const load: LayoutServerLoad = async ({ locals, url }) => {
   if (!locals.member || url.pathname.endsWith('/favoriten'))
-    return { paymentIssue: null, unread: 0 }
+    return {
+      paymentIssue: null,
+      unread: 0,
+      unreadUpdates: [] as { animal: string; post: string }[],
+    }
   const [badge] = await locals.db.$client<
     { count: number }[]
   >`select count(*)::int from questions q join question_messages m on m.question=q.id
@@ -17,5 +21,12 @@ export const load: LayoutServerLoad = async ({ locals, url }) => {
  and paid.animal is not distinct from o.animal and paid.campaign is not distinct from o.campaign
  and exists(select from gifts where contract=o.id)=exists(select from gifts where contract=paid.id))))
  order by recurring desc,o.created desc limit 1`
-  return { unread: badge.count, paymentIssue: problem ?? null }
+  const updates = await locals.db.$client<
+    { animal: string; post: string }[]
+  >`select distinct u.animal,u.id post from account_animals a join supporter_updates u on a.animal=u.animal where a.person=${locals.member} and u.published between now()-interval '30 days' and now() and may_read_update(a.person,u) and not exists(select from update_feedback f where f.post=u.id and f.person=a.person)`
+  return {
+    unreadUpdates: Array.from(updates),
+    unread: badge.count,
+    paymentIssue: problem ?? null,
+  }
 }

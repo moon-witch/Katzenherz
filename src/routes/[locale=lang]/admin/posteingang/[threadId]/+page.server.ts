@@ -12,6 +12,7 @@ export const load: PageServerLoad = async ({ locals, params, url }) => {
       animal: string | null
       topic: number | null
       asker: string
+      donor: string | null
       email: string
       name: string | null
       location: string
@@ -22,7 +23,7 @@ export const load: PageServerLoad = async ({ locals, params, url }) => {
       locale: string
     }[]
   >`
- select q.animal,q.asker,u.email,q."contactTopic" topic,a.name,coalesce(l.name,'Kontaktformular') location,p.photo,p.alt,q.version,q.closed,q.locale
+ select q.animal,q.asker,u.email,u.name donor,q."contactTopic" topic,a.name,coalesce(l.name,'Kontaktformular') location,p.photo,p.alt,q.version,q.closed,q.locale
  from questions q join users u on u.id=q.asker left join animals a on a.id=q.animal left join locations l on l.id=a."locationId"
  left join profiles p on p."animalId"=a.id and p.current and p.rights and a.listed and p."publishedAt" is not null
  where q.id=${thread}`
@@ -41,12 +42,17 @@ export const load: PageServerLoad = async ({ locals, params, url }) => {
         { state: string; sent: string }[]
       >`select n.state,m.sent from question_messages m join notices n on m.id=n.target and n.purpose='answer' and n.recipient=${row.asker} where m.question=${thread} and m.answer order by m.sent desc`,
     ),
+    note: (
+      await sql<
+        { body: string }[]
+      >`select body from reply_notes where editor=${locals.editor!} and question=${thread} and version=${row.version}`
+    )[0]?.body,
     draft: draft ?? null,
     review: !!draft?.current && url.searchParams.get('step') === 'review',
   }
 }
 
-function action(step: 'review' | 'send' | 'close'): Actions[string] {
+function action(step: 'note' | 'review' | 'send' | 'close'): Actions[string] {
   return async ({ locals, params, request, url }) => {
     const thread = id(params.threadId)
     const fields = await request.formData()
@@ -61,14 +67,25 @@ function action(step: 'review' | 'send' | 'close'): Actions[string] {
           ? await tx`select memorial from animals where id=${q.animal} for share`
           : []
         const approval = step === 'send' ? id(fields.get('approval')) : null
-        if (step !== 'review' && fields.get('confirm') !== step) error(422)
+        if (step !== 'note' && step !== 'review' && fields.get('confirm') !== step) error(422)
         if (approval) {
           const [sent] =
             await tx`select from question_messages where id=${approval} and question=${thread} and author=${actor} and answer`
           if (sent) return
         }
         if (q.closed || q.version !== fields.get('version')) error(409)
+        if (step === 'note') {
+          const body = fields.get('message')
+          if (typeof body !== 'string' || body.length > 4000) error(422)
+          if (!body.trim()) {
+            await tx`delete from reply_notes where editor=${actor} and question=${thread}`
+            return
+          }
+          await tx`insert into reply_notes(editor,question,version,body)values(${actor},${thread},${q.version},${body}) on conflict(editor,question) do update set version=excluded.version,body=excluded.body`
+          return
+        }
         if (step === 'review') {
+          await tx`delete from reply_notes where editor=${actor} and question=${thread}`
           const content = message.safeParse(fields.get('message'))
           if (!content.success) error(422)
           await tx`insert into answer_reviews(question,version,editor,recipient,address,body,edited)
@@ -91,6 +108,7 @@ function action(step: 'review' | 'send' | 'close'): Actions[string] {
         } else {
           await tx`update questions set closed=now(),"closedBy"=${actor},updated=now() where id=${thread}`
         }
+        await tx`delete from reply_notes where question=${thread}`
         await tx`delete from answer_reviews where question=${thread}`
         await tx`insert into audit(actor,action,target,request) values(${actor},${approval ? 'question-answered' : 'question-closed'},${approval ?? thread},${locals.requestId})`
       })
@@ -104,10 +122,12 @@ function action(step: 'review' | 'send' | 'close'): Actions[string] {
         })
       throw e
     }
+    if (step === 'note') return { saved: true }
     redirect(303, url.pathname + (step === 'review' ? '?step=review' : ''))
   }
 }
 export const actions = {
+  note: action('note'),
   review: action('review'),
   send: action('send'),
   close: action('close'),

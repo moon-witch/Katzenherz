@@ -118,6 +118,7 @@
   const collapsible = $derived(
     groups.filter((g) => g.members.length).length + Number(visible.some(secondary)) > 1,
   )
+  let attempted = $state(false)
   const missing = $derived.by(() => {
     void revision
     return visible.filter((f) => f.willValidate && !f.validity.valid)
@@ -172,12 +173,17 @@
     >{:else if translated}<LanguagePicker bind:value={language} />{/if}
   {#if missing.length}
     <button class="missing" type="button" disabled={busy} onclick={() => revealField(missing[0])}>
-      <span
-        >{missing.length}
-        {missing.length === 1
-          ? 'Angabe fehlt oder ist ungültig'
-          : 'Angaben fehlen oder sind ungültig'}</span
-      >
+      {#if attempted}<span
+          >{missing.length}
+          {missing.length === 1
+            ? 'Angabe fehlt oder ist ungültig'
+            : 'Angaben fehlen oder sind ungültig'}</span
+        >
+      {:else}<span
+          >{missing[0].name === 'story'
+            ? 'Schreib zuerst ein paar Worte.'
+            : 'Hier kannst du weitermachen.'}</span
+        >{/if}
       <strong>{label(missing[0])} →</strong>
     </button>
   {/if}
@@ -286,7 +292,14 @@
     </fieldset>
   {/key}
   {@render preview()}
-  <button type="button" disabled={busy} onclick={submit}>Entwurf speichern und prüfen</button>
+  <button
+    type="button"
+    disabled={busy}
+    onclick={() => {
+      attempted = true
+      submit()
+    }}>Entwurf speichern und prüfen</button
+  >
 </section>
 
 <style>

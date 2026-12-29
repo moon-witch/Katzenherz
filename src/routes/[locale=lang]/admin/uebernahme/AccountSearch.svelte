@@ -3,11 +3,13 @@
   let {
     path,
     choose,
+    profile,
     invitations = true,
   }: {
+    profile?: string
     invitations?: boolean
     path: string
-    choose: (account: InvitationAccount) => void
+    choose?: (account: InvitationAccount) => void
   } = $props()
   let query = $state('')
   let matches = $state<InvitationAccount[]>([])
@@ -67,12 +69,14 @@
       <strong>{account.name || 'Ohne Namen'}</strong>
       <span>{account.email}</span>
     {/snippet}
-    {#if invitations && account.donor}
+    {#if profile}<a href={profile + '?person=' + account.id}
+        >{@render identity()}<b>Spenderprofil ansehen →</b></a
+      >{:else if invitations && account.donor}
       <a href={path + '?id=' + account.donor}
         >{@render identity()}<b>Bereits erfasst · Einladung verwalten →</b></a
       >
     {:else}
-      <button type="button" onclick={() => choose(account)}
+      <button type="button" onclick={() => choose?.(account)}
         >{@render identity()}<b>Auswählen →</b></button
       >
     {/if}

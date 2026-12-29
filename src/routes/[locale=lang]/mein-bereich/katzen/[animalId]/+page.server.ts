@@ -10,6 +10,8 @@ import type { Actions, PageServerLoad } from './$types'
 
 type Entry = {
   id: string
+  seen: boolean
+  heart: boolean
   stamp: string
   post: Post | null
   entries: (Message & { edits: { previous: string; edited: string }[] })[]
@@ -39,12 +41,12 @@ union all select q.id,q.updated,false from questions q where ${filter !== 'updat
 ), slice as (select * from feed
 ${focus ? sql`where not news and id=${id(focus)}` : cursor ? sql`where (stamp,id) ${backwards ? sql`>` : sql`<`} (select stamp,id from feed where id=${id(cursor)})` : sql``}
 order by ${backwards ? sql`stamp,id` : sql`stamp desc,id desc`} limit ${size + 1})
-select s.id,s.stamp,q.version,q.closed is not null closed,
+select s.id,s.stamp,f.seen is not null seen,coalesce(f.heart,false) heart,q.version,q.closed is not null closed,
 case when s.news then json_build_object('id',u.id,'animal',u.animal,'name',${cat.name}::text,'content',u.content,'published',u.published,'personal',u.recipient is not null,'image',u.photo is not null,'video',u.video is not null,'duration',u.duration) end post,
 exists(select from question_messages r where r.question=q.id and r.answer and (seen.id is null or (r.sent,r.id)>(seen.sent,seen.id))) unread,
 (select json_agg(json_build_object('id',m.id,'body',m.body,'answer',m.answer,'sent',m.sent,'edits',
 coalesce((select json_agg(json_build_object('previous',e.previous,'edited',e.edited) order by e.edited desc) from question_message_edits e where e.message=m.id),'[]')) order by m.sent,m.id) from question_messages m where m.question=q.id) entries
-from slice s left join supporter_updates u on s.news and u.id=s.id left join questions q on not s.news and q.id=s.id left join question_messages seen on seen.id=q."readVersion"
+from slice s left join update_feedback f on f.post=s.id and f.person=${owner} left join supporter_updates u on s.news and u.id=s.id left join questions q on not s.news and q.id=s.id left join question_messages seen on seen.id=q."readVersion"
 order by ${backwards ? sql`s.stamp,s.id` : sql`s.stamp desc,s.id desc`}`
   if ((cursor || focus) && !rows.length) error(404)
   const items = Array.from(rows)
@@ -77,6 +79,16 @@ export const actions = {
       animal = id(params.animalId),
       sql = locals.db.$client
     const fields = await request.formData()
+    if (fields.has('post')) {
+      const post = id(fields.get('post'))
+      const intent = fields.get('reaction')
+      if (intent !== null && intent !== 'yes' && intent !== 'no') error(400)
+      const records = await sql`insert into update_feedback(person,post,heart)
+ select ${owner},u.id,${intent === 'yes'} from supporter_updates u where u.id=${post} and u.animal=${animal} and u.published<=now() and may_read_update(${owner},u)
+ on conflict(person,post) do update set heart=case when ${intent === null} then update_feedback.heart else excluded.heart end returning post`
+      if (!records.length) error(404)
+      return { ok: true }
+    }
     const body = message.safeParse(fields.get('message'))
     if (!body.success) return fail(422, { invalid: true })
     if ((await limit(sql, 'question', owner, 30, 600)).blocked) return fail(429, { invalid: true })
@@ -108,7 +120,15 @@ export const actions = {
       })
       if (!ok) return fail(409, { invalid: false })
     } else {
-      await ask(sql, owner, animal, locals.locale, null, id(fields.get('key')), body.data)
+      await ask(
+        sql,
+        owner,
+        animal,
+        locals.locale,
+        fields.has('thread') ? id(fields.get('thread')) : null,
+        id(fields.get('key')),
+        body.data,
+      )
     }
     return { ok: true }
   },

@@ -19,6 +19,7 @@
   const status = (d: Pick<Donor, 'expired' | 'delivery'>) =>
     d.expired ? 'Abgelaufen' : labels[d.delivery]
   const d = $derived(data.selected)
+  let newAnimal = $state('')
   let search = $state('')
   let category = $state('')
   const shown = $derived(
@@ -64,9 +65,10 @@
   }
   $effect(() => {
     void data.selected
+    newAnimal = ''
     editing = false
-    mode = null
-    account = null
+    mode = data.initial ? 'existing' : null
+    account = data.initial ?? null
     rows = []
     past = []
   })
@@ -304,7 +306,36 @@
           {@render confirmEdit(d, 'contact')}
         </form>
       </details>
-      <details>
+      <details open={data.section === 'assign'}>
+        <summary>Patenschaft hinzufügen</summary>
+        <p>
+          Nur vereinbarte Patenschaften per Überweisung eintragen. Ab dem gewählten Datum sind die
+          gemeinsamen Updates sichtbar. Es wird nichts abgebucht.
+        </p>
+        <form method="post" action="?/change">
+          <label
+            >Katze · Ort<select name="animal" required bind:value={newAnimal}
+              ><option value="">Bitte auswählen</option>
+              {#each data.roster.filter((cat) => !d?.terms.some((t) => t.animal === cat.id)) as cat (cat.id)}
+                <option value={cat.id}>{cat.name} · {cat.location} · {cat.id.slice(-6)}</option
+                >{/each}</select
+            ></label
+          >
+          <label
+            >Beginn<input
+              type="date"
+              name="date"
+              min="1900-01-01"
+              max={data.today}
+              value={data.today}
+              required
+            /></label
+          >
+          <label>CHF pro Monat<input name="value" value="15" inputmode="decimal" required /></label>
+          {@render confirmEdit(d, 'assign')}
+        </form>
+      </details>
+      <details open={data.section === 'transfer'}>
         <summary>Überweisungen prüfen und ergänzen</summary>
         <p>
           Nur tatsächlich eingegangene Zahlungen mit Bankreferenz erfassen. Eine Zusage allein zählt

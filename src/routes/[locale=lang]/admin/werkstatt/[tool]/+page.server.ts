@@ -133,7 +133,18 @@ export const load: PageServerLoad = async ({ locals, params, url }) => {
     releases: Array.from(releases),
     readers: Array.from(readers),
     cases: Array.from(cases),
-    plan: tool === 'wochenplan' ? await schedule(sql) : [],
+    plan: tool === 'wochenplan' ? await schedule(sql, actor) : [],
+    plannerDetails:
+      tool === 'wochenplan'
+        ? Array.from(
+            await sql<
+              { animal: string; last: string | null; draft: string | null }[]
+            >`select distinct s.animal,
+ (select left(content->>'story',155) from supporter_updates where animal=s.animal and recipient is null and published<=now() and discarded is null order by published desc limit 1) last,
+ (select id from supporter_updates where animal=s.animal and recipient is null and author=${actor} and "correctionOf" is null and published is null and discarded is null order by created desc limit 1) draft
+ from supporters s`,
+          )
+        : [],
   }
 }
 function toolsKeys() {
@@ -248,6 +259,15 @@ function command(action: keyof typeof commands): Actions[string] {
   }
 }
 export const actions = {
+  remind: async ({ locals, request, params }) => {
+    if (params.tool !== 'wochenplan') error(404)
+    const animal = z.uuid().safeParse((await request.formData()).get('animal')).data ?? error(400)
+    await locals.db.$client.begin(async (tx) => {
+      const actor = await requireEditor(tx, locals)
+      await tx`insert into update_reminders(editor,animal,until_at) select ${actor},id,now()+interval '24 hours' from animals where id=${animal} on conflict(editor,animal) do update set until_at=excluded.until_at`
+    })
+    redirect(303, locals.prefix + '/admin/werkstatt/wochenplan')
+  },
   compose: command('compose'),
   releaseHome: command('releaseHome'),
   addOption: command('addOption'),

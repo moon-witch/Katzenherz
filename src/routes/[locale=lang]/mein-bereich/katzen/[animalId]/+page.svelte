@@ -3,7 +3,7 @@
   import { enhance } from '$app/forms'
   import { goto, invalidateAll } from '$app/navigation'
   import { page } from '$app/state'
-  import { tick } from 'svelte'
+  import { getContext, tick } from 'svelte'
   import { slide } from 'svelte/transition'
   import { prefersReducedMotion } from 'svelte/motion'
   import { mediaURL } from '$lib/profile'
@@ -87,6 +87,11 @@
     await tick()
     field?.focus({ preventScroll: true })
   }
+  let replying = $state('')
+  function feedback(node: HTMLFormElement) {
+    const action = enhance(node)
+    return () => action.destroy()
+  }
   function submit(node: HTMLFormElement) {
     const action = enhance(node, ({ cancel, formData }) => {
       if (busy) return cancel()
@@ -95,6 +100,11 @@
         try {
           if (result.type === 'success') {
             editing = ''
+            if (formData.has('thread')) {
+              replying = ''
+              await update()
+              return
+            }
             if (!formData.has('edit')) {
               composing = false
 
@@ -109,6 +119,24 @@
       }
     })
     return () => action.destroy()
+  }
+  const postSeen = getContext<(id: string) => void>('postSeen')
+  function readPost(post: string) {
+    return (node: HTMLElement) => {
+      const observer = new IntersectionObserver(([entry]) => {
+        if (!entry.isIntersecting) return
+        observer.disconnect()
+        void fetch(path, {
+          method: 'POST',
+          body: new URLSearchParams({ post }),
+          headers: { accept: 'application/json', 'x-sveltekit-action': 'true' },
+        })
+          .then((r) => (r.ok ? postSeen(post) : undefined))
+          .catch(() => {})
+      })
+      observer.observe(node)
+      return () => observer.disconnect()
+    }
   }
   function seen(thread: string, version: string) {
     return (node: HTMLElement) => {
@@ -156,6 +184,15 @@
         >
       {/each}
     </nav>
+    {#if cat.active && cat.months > 0 && cat.months % 12 === 0 && cat.days === 0}
+      <p class="milestone">
+        {l === 'en'
+          ? 'Happy anniversary!'
+          : l === 'el'
+            ? 'Χρόνια πολλά!'
+            : 'Alles Liebe zum Jahrestag!'} ♡ {cat.name ?? messages[l].colony}
+      </p>
+    {/if}
     {#if cat.ask}
       <div class="composer">
         {#if composing}
@@ -202,7 +239,19 @@
         <div class="line">
           <i><Icon name={item.post ? 'paw' : 'chat'} size={17} /></i>
           <h2>{item.post ? words[7] : words[6]}</h2>
-          {#if item.post}<Update post={item.post} locale={l} timeline />
+          {#if item.post}<div {@attach item.seen ? undefined : readPost(item.id)}>
+              <Update post={item.post} locale={l} timeline />
+            </div>
+            <form class="thanks" method="POST" {@attach feedback}>
+              <input type="hidden" name="post" value={item.id} /><input
+                type="hidden"
+                name="reaction"
+                value={item.heart ? 'no' : 'yes'}
+              /><button aria-pressed={item.heart}
+                >{item.heart ? '♥' : '♡'}
+                {l === 'en' ? 'Thank you' : l === 'el' ? 'Ευχαριστώ' : 'Danke'}</button
+              >
+            </form>
           {:else}
             <div class="paper exchange">
               {#each item.entries as entry, i (entry.id)}
@@ -253,9 +302,30 @@
                 </div>
               {/each}
               {#if !item.entries.at(-1)?.answer}<small>{words[8]}</small>{/if}
-              {#if item.closed}<small>{q.closed}</small>{:else}<a
-                  class="follow"
-                  href={base + '/fragen/' + cat.id + '/' + item.id}
+              {#if item.closed}<small>{q.closed}</small>{:else}
+                {#if replying === item.id}
+                  <form
+                    method="POST"
+                    {@attach submit}
+                    transition:slide={{ duration: prefersReducedMotion.current ? 0 : 180 }}
+                  >
+                    <input name="key" type="hidden" value={data.key} /><input
+                      name="thread"
+                      type="hidden"
+                      value={item.id}
+                    />
+                    <textarea name="message" aria-label={q.send} maxlength="4000" required rows="3"
+                    ></textarea>
+                    <button disabled={busy}>{q.send} →</button><button
+                      type="button"
+                      onclick={() => (replying = '')}
+                      >{l === 'en' ? 'Cancel' : l === 'el' ? 'Άκυρο' : 'Abbrechen'}</button
+                    >
+                  </form>
+                {:else}<button class="respond" onclick={() => (replying = item.id)}
+                    >{l === 'en' ? 'Reply' : l === 'el' ? 'Απάντηση' : 'Antworten'}</button
+                  >{/if}
+                <a class="follow" href={base + '/fragen/' + cat.id + '/' + item.id}
                   >{l.startsWith('de')
                     ? 'Gespräch öffnen'
                     : l === 'en'
@@ -267,6 +337,14 @@
         </div>
       </section>
     {:else}<p>{words[15]}</p>{/each}
+    {#if !data.older && data.filter === 'all' && !data.focus && cat.startDay}
+      <p class="milestone">
+        ♡ {cat.startDay} · {l === 'en'
+          ? 'Your journey together began'
+          : l === 'el'
+            ? 'Η αρχή της αναδοχής σας'
+            : 'Der Beginn eurer gemeinsamen Zeit'}
+      </p>{/if}
   </div>
   <nav>
     {#if data.newer}<a
@@ -281,6 +359,22 @@
 </div>
 
 <style>
+  .milestone,
+  .thanks button {
+    background: var(--kh-palette-petal);
+    border-radius: 2rem;
+    padding: 0.6rem 1rem;
+    color: var(--kh-text-accent);
+    text-align: center;
+  }
+  .thanks {
+    display: flex;
+    justify-content: flex-end;
+  }
+  .thanks [aria-pressed='true'] {
+    background: var(--kh-text-accent);
+    color: white;
+  }
   header,
   nav {
     display: flex;
@@ -420,6 +514,13 @@
   }
   .exchange > small {
     color: var(--kh-text-secondary);
+  }
+  .exchange .respond {
+    justify-self: start;
+    background: var(--kh-palette-mist);
+    color: var(--kh-palette-pine);
+    padding: 0.5rem 1rem;
+    border-radius: 2rem;
   }
   .exchange .follow {
     justify-self: start;

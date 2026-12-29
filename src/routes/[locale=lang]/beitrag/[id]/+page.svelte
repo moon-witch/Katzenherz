@@ -30,6 +30,21 @@
       )}{#if o.upcoming && o.upcoming !== o.rappen}
         · {money(data.locale, o.upcoming, o.currency)}{/if}
     </p>{/if}
+  {#if o.status === 'paid' && o.animal && !gift && o.state === 'active'}
+    <div class="welcome">
+      <strong>♡ {o.name ?? messages[data.locale].colony}</strong>
+      <p>
+        {data.locale === 'en'
+          ? 'Thank you for being here. You can already leave us a message. We’ll share photos and news on your timeline.'
+          : data.locale === 'el'
+            ? 'Ευχαριστούμε που είσαι δίπλα μας! Στείλε μας ένα μήνυμα. Θα βρεις φωτογραφίες και νέα στο χρονολόγιό σου.'
+            : 'Danke, dass du an meiner Seite bist! Du kannst dem Team schon jetzt schreiben. Fotos und Neuigkeiten findest du in meiner Timeline.'}
+      </p>
+      <a href={base + '/mein-bereich/katzen/' + o.animal}
+        >{data.locale === 'el' ? 'Χρονολόγιο' : 'Timeline'} →</a
+      >
+    </div>
+  {/if}
   {#if o.status === 'paid'}{#if !o.animal && !gift}<p>{t.receipt}</p>{/if}
     <p>{t.certificate}</p>{/if}
   {#if o.slug}<a href={base + '/aktionen/' + o.slug}>{impact[data.locale].results} →</a>{/if}
@@ -57,6 +72,16 @@
 </section>
 
 <style>
+  .welcome {
+    background: #f9eee2;
+    padding: 1rem;
+    border-radius: 20px;
+    margin-block: 1rem;
+  }
+  .welcome strong {
+    font: 600 1.65rem var(--kh-family-hand);
+    color: var(--kh-palette-rose);
+  }
   section {
     max-width: 720px;
     margin: auto;

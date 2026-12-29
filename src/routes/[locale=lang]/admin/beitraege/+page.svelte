@@ -43,16 +43,42 @@
   <h1>Beiträge &amp; <em>Zahlungen</em></h1>
   {#if data.assistant}{@render search()}{#if data.query}{@render results()}{/if}{/if}
   {#snippet links()}
+    <a href={data.prefix + '/admin/beitraege/personen'}>Spender finden →</a>
     <a href={data.prefix + '/admin/uebernahme'}>Bestehende Spender einladen →</a>
     <a href={data.prefix + '/admin/uebernahme?verwaltung=1'}>Einladungen verwalten →</a>
     <a href={data.prefix + '/admin/beitraege/jahresabschluss'}>Jahresabschluss →</a>
     <a href={data.prefix + '/admin/beitraege/bescheinigung'}>Spendenbescheinigung hochladen →</a>
   {/snippet}
+  <div class="overview">
+    <h2>
+      {data.unmatched.length ||
+      data.diagnostics.differences ||
+      data.sync.failed ||
+      data.stops.some((s) => s.failed)
+        ? 'Bitte prüfen'
+        : 'Auf einen Blick'}
+    </h2>
+    {#if data.unmatched.length}<p>{data.unmatched.length} Zahlungen ohne Zuordnung</p>{/if}
+    {#if data.diagnostics.differences}<p>
+        {data.diagnostics.differences} Tage mit unterschiedlichen Beträgen · im Tagesabgleich prüfen
+      </p>{/if}
+    {#if data.sync.failed}<p>Der Abgleich ist unvollständig.</p>{/if}
+    {#if data.stops.length}<a href="#stops"
+        >{data.stops.length} Bestätigungen ausstehend · {data.stops.filter((s) => s.failed).length} zu
+        prüfen →</a
+      >{/if}
+    <p>
+      Heute gebucht · {money(data.locale, data.trend.at(-1)?.paid ?? 0)} · {data.gifts.length} offene
+      Geschenke
+    </p>
+    <small>Lokale Simulation · Nur Redaktion</small>
+  </div>
   {#if data.assistant}<details>
-      <summary>Einladungen und Bescheinigungen</summary>
+      <summary>Spender, Einladungen und Bescheinigungen</summary>
       <div class="related">{@render links()}</div>
-    </details>{:else}{@render links()}{/if}
-  <p>Lokale Simulation · Nur Redaktion</p>
+    </details>{:else}<nav class="finance-actions" aria-label="Spender verwalten">
+      {@render links()}
+    </nav>{/if}
   <details>
     <summary>Stand des Zahlungsabgleichs</summary>
     <p>
@@ -142,7 +168,7 @@
     {#if data.assistant}<form method="POST"><button>Jetzt abgleichen</button></form>{/if}
     {#if form?.checked}<p role="status">Abgleich abgeschlossen</p>{/if}
   </div>
-  {#if data.stops.length}<h2>Offene Bestätigungen</h2>
+  {#if data.stops.length}<h2 id="stops">Offene Bestätigungen</h2>
     {#each data.stops as stop (stop.id)}
       <p>
         <a href={data.prefix + '/admin/beitraege/' + stop.id}
@@ -171,6 +197,21 @@
 </div>
 
 <style>
+  .finance-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.45rem 1rem;
+    margin-block: 1rem;
+  }
+  .overview {
+    background: var(--kh-palette-mist);
+    border-radius: 1rem;
+    padding: 1rem;
+    margin-block: 1rem;
+  }
+  .overview p {
+    margin: 0.4rem 0;
+  }
   .related {
     display: grid;
     gap: 8px;

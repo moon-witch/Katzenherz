@@ -10,7 +10,14 @@
   import type { sponsorships } from '$lib/server/payments/giving'
   import { giving } from '$lib/giving'
   import { messages, type Locale } from '$lib/i18n'
-  let { data }: { data: Awaited<ReturnType<typeof sponsorships>> & { locale: Locale } } = $props()
+  let {
+    data,
+  }: {
+    data: Awaited<ReturnType<typeof sponsorships>> & {
+      locale: Locale
+      unreadUpdates: { animal: string }[]
+    }
+  } = $props()
   let a = $derived(memberCopy[data.locale]),
     t = $derived(giving[data.locale]),
     base = $derived(routePrefix() + '/mein-bereich')
@@ -20,22 +27,29 @@
       new Intl.NumberFormat(data.locale, { style: 'unit', unit, unitDisplay: 'long' }).format(
         amount,
       )
-    if (data.locale.startsWith('de'))
+    const en = data.locale === 'en',
+      el = data.locale === 'el'
+    if (!months && !days)
+      return en ? 'Together from today ♡' : el ? 'Μαζί από σήμερα ♡' : 'Pate seit heute ♡'
+    if (months > 0 && months % 12 === 0 && !days)
       return (
-        'Pate seit ' +
-        months +
-        ' ' +
-        (months === 1 ? 'Monat' : 'Monaten') +
-        ' und ' +
-        days +
-        ' ' +
-        (days === 1 ? 'Tag' : 'Tagen')
+        (en ? 'Together for ' : el ? 'Μαζί εδώ και ' : 'Gemeinsam seit ') +
+        (en || el
+          ? units(months / 12, 'year')
+          : months === 12
+            ? 'einem Jahr'
+            : months / 12 + ' Jahren') +
+        ' ♡'
       )
+    const de = !en && !el
     return (
-      (data.locale === 'en' ? 'You’ve been a sponsor for ' : 'Αναδοχή εδώ και ') +
-      units(months, 'month') +
-      (data.locale === 'en' ? ' and ' : ' και ') +
-      units(days, 'day')
+      (en ? 'Sponsor for ' : el ? 'Αναδοχή εδώ και ' : 'Pate seit ') +
+      [
+        months && (de ? months + (months === 1 ? ' Monat' : ' Monaten') : units(months, 'month')),
+        days && (de ? days + (days === 1 ? ' Tag' : ' Tagen') : units(days, 'day')),
+      ]
+        .filter(Boolean)
+        .join(en ? ' and ' : el ? ' και ' : ' und ')
     )
   }
 </script>
@@ -63,6 +77,9 @@
           />{/if}
         <strong
           >{cat.name ?? messages[data.locale].colony}
+          {#if data.unreadUpdates.some((update) => update.animal === cat.id)}<span class="fresh"
+              >{data.locale === 'en' ? 'New' : data.locale === 'el' ? 'Νέο' : 'Neu'}</span
+            >{/if}
           <small><Icon name="pin" size={15} />{placeName(cat.location, data.locale)}</small></strong
         >
         <span
@@ -77,7 +94,11 @@
               : coverage[data.locale].history}</span
         >
         {#if cat.teaser}<span class="teaser"
-            >{cat.teaser}{cat.teaser.length === 125 ? '…' : ''}</span
+            >{#if cat.published}<small
+                >{new Date(cat.published).toLocaleDateString(data.locale, {
+                  timeZone: 'Europe/Zurich',
+                })} ·
+              </small>{/if}{cat.teaser}{cat.teaser.length === 125 ? '…' : ''}</span
           >{/if}
         <b>{timeline} <Icon name="arrow" size={18} /></b>
       </a>
@@ -108,6 +129,13 @@
 {/each}
 
 <style>
+  .animals a .fresh {
+    font: 700 0.82rem var(--kh-family-body, sans-serif);
+    border-radius: 1em;
+    background: #fae3e1;
+    padding: 3px 9px;
+    vertical-align: middle;
+  }
   .animals {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(min(240px, 100%), 1fr));

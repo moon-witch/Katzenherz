@@ -28,7 +28,7 @@ const browser = ['exec', 'playwright', 'test']
 // Each invocation gets its own database. The workspace also launches WebKit
 // from Chromium. Keep it separate from tests that consume editor write budgets.
 const suites = {
-  workspace: ['workspace', 'direct', 'kai'],
+  workspace: ['workspace', 'direct', 'kai', 'weekly'],
   editor: ['editor'],
   chromium: ['site-chromium'],
   webkit: ['site-webkit'],

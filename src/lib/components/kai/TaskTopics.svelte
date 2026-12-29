@@ -8,7 +8,14 @@
   let {
     choose,
     tryExample,
-  }: { choose: (id: Intent) => void; tryExample: (question: string) => void } = $props()
+    favorites = [],
+    favorite,
+  }: {
+    favorites?: Intent[]
+    favorite?: (id: Intent) => void
+    choose: (id: Intent) => void
+    tryExample: (question: string) => void
+  } = $props()
   let query = $state('')
   let topics = $derived(findCapabilities(query))
   let searching = $derived(!!query.trim())
@@ -27,7 +34,10 @@
 
 <section class="capabilities" aria-label="Alle Aufgabenbereiche">
   <h3>Alle Aufgabenbereiche</h3>
-  <p>Wähle eine Aufgabe. Beispielfragen kannst du vor dem Senden anpassen.</p>
+  <p>
+    Mit dem Stern heftest du bis zu vier Aufgaben an den Start. Fragen kannst du vor dem Senden
+    anpassen.
+  </p>
   <input
     type="search"
     aria-label="Funktionen und Beispiele durchsuchen"
@@ -61,12 +71,20 @@
             }}
           >
             {#each topic.items as id (id)}
-              <button onclick={() => choose(id)}
-                ><span
-                  ><strong>{tasks[id].label}</strong><span class="hint">{guidance[id]}</span></span
-                ><Icon name="arrow" size={16} /></button
-              >
-            {/each}
+              <div class="choice">
+                {#if favorite}<button
+                    class="pin"
+                    aria-label={'Anheften · ' + tasks[id].label}
+                    aria-pressed={favorites.includes(id)}
+                    onclick={() => favorite?.(id)}>{favorites.includes(id) ? '★' : '☆'}</button
+                  >{/if}
+                <button onclick={() => choose(id)}
+                  ><span
+                    ><strong>{tasks[id].label}</strong><span class="hint">{guidance[id]}</span
+                    ></span
+                  ><Icon name="arrow" size={16} /></button
+                >
+              </div>{/each}
             {#if topic.questions.length}
               <div class="examples">
                 <strong>Frag mich zum Beispiel</strong>
@@ -98,6 +116,17 @@
 </section>
 
 <style>
+  .choice {
+    display: flex;
+    align-items: center;
+  }
+  .choice .pin {
+    flex: none;
+    width: 44px;
+    min-height: 44px;
+    color: var(--kh-text-accent);
+    font-size: 1.35rem;
+  }
   p {
     margin: 0 0 4px;
     line-height: 1.45;

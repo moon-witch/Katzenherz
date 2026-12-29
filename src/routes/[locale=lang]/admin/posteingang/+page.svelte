@@ -6,13 +6,14 @@
   let { data } = $props()
   let base = $derived(data.prefix + '/admin')
   let query = $state('')
-  let pending = $state(false)
+  let pending = $derived(data.openOnly)
   const unanswered = $derived(data.items.filter((item) => !item.closed && !item.answered))
   const results = $derived(
     (pending ? unanswered : data.items).filter((item) =>
       matchesWords(
         query,
         item.email,
+        item.donor ?? '',
         item.name,
         item.location,
         item.topic ? association.de.form[item.topic] : '',
@@ -42,7 +43,7 @@
       <a class="paper" href={base + '/posteingang/' + item.id}
         ><span
           >{item.topic ? association['de'].form[item.topic] : (item.name ?? 'Mitfutter-Katze')} · {item.location}<br
-          />{item.email}</span
+          />{item.donor || item.email}<small class="preview">{item.preview}</small></span
         ><small class={{ waiting: !item.closed && !item.answered }}
           >{item.closed ? 'Abgeschlossen' : item.answered ? 'Beantwortet' : 'Antwort offen'} · {when(
             data.locale,
@@ -65,6 +66,14 @@
 </div>
 
 <style>
+  .preview {
+    display: block;
+    color: var(--kh-text-secondary);
+    overflow-wrap: anywhere;
+    line-height: 1.45;
+    font-weight: 450;
+    margin-top: 0.25rem;
+  }
   .filter {
     display: flex;
     align-items: center;

@@ -3,7 +3,7 @@ export const actions = { connect: acceptDirect }
 import { error } from '@sveltejs/kit'
 import { visible } from '$lib/server/supporters/updates'
 
-import { results } from '$lib/server/content/campaigns'
+import { results, campaignReports } from '$lib/server/content/campaigns'
 import { publishedSelection } from '$lib/server/kai/routine'
 import { catalogue } from '$lib/server/catalogue'
 import { overview } from '$lib/server/payments/giving'
@@ -26,6 +26,7 @@ export const load: PageServerLoad = async ({ locals, url }) => {
   const featured =
     campaigns.find((c) => c.open && c.id === pin?.selection.campaign) ??
     campaigns.find((c) => c.open)
+  const reports = info.participation.length ? await campaignReports(sql, locals.locale) : []
   const amounts = Map.groupBy(info.participation, (row) => row.campaign)
   return {
     ...info,
@@ -33,6 +34,11 @@ export const load: PageServerLoad = async ({ locals, url }) => {
     campaigns: campaigns
       .filter((c) => c === featured || amounts.has(c.id))
       .sort((a, b) => Number(b === featured) - Number(a === featured))
-      .map((c) => ({ ...c, featured: c === featured, donated: amounts.get(c.id) })),
+      .map((c) => ({
+        ...c,
+        report: amounts.has(c.id) ? reports.find((row) => row.campaign === c.id) : undefined,
+        featured: c === featured,
+        donated: amounts.get(c.id),
+      })),
   }
 }

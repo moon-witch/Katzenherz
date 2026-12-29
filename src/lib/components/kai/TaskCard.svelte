@@ -209,9 +209,11 @@
           )
             .toString()
             .replace(/^(.+)/, '?$1')
-        : route.startsWith('/beitraege?')
-          ? '/beitraege'
-          : route,
+        : route.startsWith('/beitraege/personen')
+          ? '/beitraege/personen'
+          : route.startsWith('/beitraege?')
+            ? '/beitraege'
+            : route,
       title: topic.slice(0, 160),
       version: baseVersion,
       lines,
@@ -673,14 +675,21 @@
         return
       }
       if (next.type === 'error') throw Error()
-      const command = action.search.match(/^\?\/(\w+)/)?.[1] ?? 'default'
+      const command =
+        body.has('quick') && action.search === '?/review'
+          ? 'publish'
+          : (action.search.match(/^\?\/(\w+)/)?.[1] ?? 'default')
       const area = card.url.pathname.slice(base.length).split('/')[1] ?? ''
       if (command === 'review' && area === 'posteingang') priorCopy = card.data.draft
       if (savedStep) {
         priorCopy =
           card.data.content ?? (card.data.draft as { content?: unknown } | undefined)?.content
         lines.push(savedStep)
-      } else if (action.search === '?/review' && form.querySelector('.approval')) {
+      } else if (
+        command === 'review' &&
+        action.search === '?/review' &&
+        form.querySelector('.approval')
+      ) {
         lines.push({
           role: 'assistant',
           step: 'Prüfung abgeschlossen',

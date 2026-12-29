@@ -89,7 +89,7 @@ export async function withdraw(
 }
 // Consecutive renewals and changes of payment method form one waiting period.
 // A gap resets it. A personal post only resets the recipient's clock.
-export async function schedule(sql: Sql) {
+export async function schedule(sql: Sql | TransactionSql, actor?: string) {
   return Array.from(
     await sql<{ id: string; title: string; days: number; waiting: string[]; total: number }[]>`
     with terms as (
@@ -127,7 +127,7 @@ export async function schedule(sql: Sql) {
       array_agg(u.email order by s.since,u.email) waiting,s.total
     from ranked s join users u on u.id=s.person
     join animals a on a.id=s.animal join locations l on l.id=a."locationId"
-    where not a.memorial and s.since<=now()-interval '720 hours'
+    where not exists(select from update_reminders r where r.animal=a.id and r.editor=${actor ?? null} and r.until_at>now()) and not a.memorial and s.since<=now()-interval '720 hours'
     group by a.id,l.name,s.total order by min(s.since),title,a.id`,
   )
 }

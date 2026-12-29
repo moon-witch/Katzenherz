@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { setContext } from 'svelte'
   import { placeName } from '$lib/places'
   import '$lib/components/account/member.css'
   import '$lib/motion/member.css'
@@ -13,6 +14,12 @@
   import { messages } from '$lib/i18n'
   import { page } from '$app/state'
   let { data, children } = $props()
+  // Read receipts must not invalidate an in-flight timeline navigation.
+  let pending = $derived(data.unreadUpdates)
+  let newCats = $derived(new Set(pending.map((item) => item.animal)).size)
+  setContext('postSeen', (id: string) => {
+    pending = pending.filter((item) => item.post !== id)
+  })
   let locale = $derived(data.locale)
   let section = $derived(data.path.split('/')[2] ?? '')
   let tabs = $derived(
@@ -87,7 +94,9 @@
     >
       {#each paths as path, i (path)}
         <a
-          aria-label={tabs[i] + (i === 4 && data.unread ? ' (' + data.unread + ')' : '')}
+          aria-label={tabs[i] +
+            (i === 1 && newCats ? ' (' + newCats + ')' : '') +
+            (i === 4 && data.unread ? ' (' + data.unread + ')' : '')}
           href={data.prefix + '/mein-bereich' + path}
           aria-current={current === i
             ? section === path.slice(1)
@@ -95,7 +104,8 @@
               : 'location'
             : undefined}
           ><Icon name={icons[i]} size={19} />{#if i === 4}{#if data.unread}<b>{data.unread}</b
-              >{/if}{:else}<span>{tabs[i]}</span>{/if}</a
+              >{/if}{:else}<span>{tabs[i]}</span>{#if i === 1 && newCats}<b>{newCats}</b
+              >{/if}{/if}</a
         >
       {/each}
     </nav>

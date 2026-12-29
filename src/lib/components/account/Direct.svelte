@@ -41,6 +41,22 @@
       </form>
     {:else if d}
       {#if overview}
+        {#if d.recent}<h2>
+            {data.locale === 'en'
+              ? 'So glad you’re here!'
+              : data.locale === 'el'
+                ? 'Χαιρόμαστε που είσαι εδώ!'
+                : 'Schön, dass du da bist!'} ♡
+          </h2>
+          {#if !d.terms.some((term) => term.switched)}<p>{t.unchanged}</p>{/if}
+          {#each d.terms as term (term.animal)}
+            <p>
+              <a href={base + '/mein-bereich/katzen/' + term.animal}
+                >{term.label} · {t.since}
+                {date(term.starts)}{term.ends ? ' – ' + date(term.ends) : ''} →</a
+              >
+            </p>
+          {/each}{/if}
         <a href={base + '/mein-bereich/zahlungen'}>{d.terms.length ? t.plans : t.history} →</a>
       {:else}
         {#if d.terms.length}<h2>{t.plans}</h2>

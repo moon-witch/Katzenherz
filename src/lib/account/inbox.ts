@@ -9,7 +9,7 @@ const de = {
   saved: 'Nachricht im Mitgliederbereich ansehen',
   hint: 'Mit deiner Account-Adresse findest du den Austausch auch unter „Nachrichten“.',
   failed: 'Deine Spendenzahlung ist diesmal nicht angekommen.',
-  details: 'Klicke hier, um das direkt zu beheben',
+  details: 'Zahlungsstatus und nächste Schritte ansehen',
 }
 export const inbox: Record<Locale, typeof de> = {
   de,

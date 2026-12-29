@@ -47,6 +47,8 @@ test('custom monthly amount, next renewal, public thank-you and withdrawal', asy
     const plan = page.locator('[data-contract]')
     await page.goto('/de/mein-bereich/zahlungen')
     const change = async (value: string) => {
+      if (!(await plan.locator('.controls[open]').count()))
+        await plan.locator('.controls > summary').click()
       await plan.locator('.edit').click()
       await plan.locator('[name=monthly]').fill(value)
       if (value === '50') await inspectLayout(page, 'memberAmount')

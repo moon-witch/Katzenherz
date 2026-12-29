@@ -213,6 +213,12 @@
         <a href={data.prefix + '/aktionen/' + c.slug}
           >{(l !== 'de' && c.translations?.[l]?.title) || c.title} →</a
         >
+        {#if c.report}<p>
+            <a href={data.prefix + '/aktuelles/' + c.report.entry}
+              >{l === 'en' ? 'What happened next' : l === 'el' ? 'Η συνέχεια' : 'Was daraus wurde'} ·
+              <span lang={c.report.language}>{c.report.title}</span> →</a
+            >
+          </p>{/if}
         {#if c.donated}<p>
             {words[5]} <b>{c.donated.map((a) => money(l, a.amount, a.currency)).join(' + ')}</b>
           </p>{/if}

@@ -53,6 +53,11 @@ export const load: PageServerLoad = async ({ locals, url }) => {
   const messages = await locals.db.$client<{ id: string; task: string; body: string }[]>`
      select n.id,n.task,n.body from editor_task_notes n where n.author=${locals.editor} and n.task=any(${drafts.map((d) => d.id)}::uuid[]) order by n.created,n.id`
   return {
+    thanks: Array.from(
+      await locals.db.$client<
+        { id: string; name: string; n: number }[]
+      >`select u.id,a.name,count(*)::int n from update_feedback f join supporter_updates u on u.id=f.post join animals a on a.id=u.animal where f.heart and u.author=${locals.editor} and u.published>now()-interval '30 days' group by u.id,a.name order by u.published desc limit 3`,
+    ),
     stalled: await locals.db.$client<
       { kind: string; interrupted: boolean; total: number }[]
     >`select kind,failure is distinct from 'handler failed' interrupted,count(*)::int total from jobs where done is null and attempts>=5 and (lease is null or due<=now()) group by 1,2 order by 1,2`,

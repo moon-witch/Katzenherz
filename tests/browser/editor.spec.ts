@@ -1183,19 +1183,22 @@ async function journey(
   const log = '/de/admin/verlauf?revision='
   expect((await second.request.get(log + shared)).status()).toBe(403)
   await editor.goto(log + shared)
-  await expect(editor.locator('ol li')).toHaveText([/Vorgemerkt/])
+  await expect(editor.locator('ol li')).toHaveText([/E-Mail für den Versand vorbereitet/])
   await expect(editor.locator('.surface form')).toHaveCount(0)
   execFileSync('pnpm', ['worker', '--drain'], {
     env: { ...process.env, ORIGIN: new URL(thread).origin },
   })
   await editor.reload()
   await expect(editor.locator('ol li')).toHaveText([
-    /Vorgemerkt/,
+    /E-Mail für den Versand vorbereitet/,
     /Wird gesendet/,
     /An Mailserver übergeben/,
   ])
   await editor.goto(log + personal)
-  await expect(editor.locator('ol li')).toHaveText([/Vorgemerkt/, /Kein Versand/])
+  await expect(editor.locator('ol li')).toHaveText([
+    /E-Mail für den Versand vorbereitet/,
+    /Kein Versand/,
+  ])
   await editor.goto('/de/admin/verlauf?entity=' + muted)
   await expect(editor.locator('.record')).toHaveCount(2)
   await editor.locator('.record').first().getByText('Ansehen →').click()
@@ -1287,7 +1290,9 @@ async function farewell(
     const detail = '/de/admin/beitraege/' + order.contract
     expect((await sponsor.request.get(detail)).status()).toBe(403)
     await openTask(editor, detail)
-    await expect(editor.locator('.taskcard').getByText('Vorgemerkt')).toBeVisible()
+    await expect(
+      editor.locator('.taskcard').getByText('E-Mail für den Versand vorbereitet'),
+    ).toBeVisible()
     await inspectLayout(editor, 'admin-case')
     await capture('renewalCase')
   } finally {

@@ -255,6 +255,10 @@ test('Kai links a verified direct donor without charging and only switches after
     await donor.reload()
     await connect.click()
     await expect(donor.locator('.direct a').first()).toBeVisible()
+    await expect(donor.locator('.direct a[href$="/katzen/' + cat + '"]')).toBeVisible()
+    await expect(donor.locator('.direct')).toContainText(
+      'Deine bisherigen Zahlungen bleiben unverändert',
+    )
     expect(await access()).toBe(true)
     expect(await snapshot()).toEqual(before)
     expect(await sql`select from payment_orders where payer=${user.id}`).toHaveLength(0)

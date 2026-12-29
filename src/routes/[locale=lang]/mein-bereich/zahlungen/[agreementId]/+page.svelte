@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { inbox } from '$lib/account/inbox'
   import PaymentSoon from '$lib/components/giving/PaymentSoon.svelte'
   import { enhance } from '$app/forms'
   function refresh(node: HTMLFormElement) {
@@ -33,6 +34,19 @@
         <p>{t.grace} {when(data.locale, plan.deadline)}</p>
         <PaymentSoon locale={data.locale} kind="resume" />
         <p>{t.overdue}</p>
+        {#if plan.cancelAt}<p>
+            {data.locale === 'en'
+              ? 'Ends if unpaid'
+              : data.locale === 'el'
+                ? 'Λήξη χωρίς πληρωμή'
+                : 'Ohne Zahlung endet die Patenschaft am'}
+            {when(data.locale, plan.cancelAt)}
+          </p>{/if}
+        <p>
+          <a href={data.prefix + '/mein-bereich/fragen?compose=team'}
+            >{inbox[data.locale].write} →</a
+          >
+        </p>
         {#if plan.expired}<strong>{t.failed}</strong>{/if}
         <form method="post" {@attach refresh}>
           <input type="hidden" name="period" value={plan.period} /><button>{t.refresh} →</button>

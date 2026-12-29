@@ -1187,7 +1187,11 @@ test('workspace', async ({ page, browserName }) => {
   const profileLink = (await draftLink.getAttribute('href'))!
   await review.getByText('Zur Freigabe').click()
   await expect(panel.getByText('✓ Prüfung abgeschlossen')).toBeVisible()
+  const previous = panel.locator('.earlier')
+  await expect(previous.getByText('✓ Entwurf gespeichert')).toBeHidden()
+  await previous.locator(':scope > summary').click()
   await expect(panel.getByText('✓ Entwurf gespeichert')).toBeVisible()
+  await previous.locator(':scope > summary').click()
   await expect(panel.getByRole('button', { name: 'Profil freigeben' })).toBeVisible()
   const details = await page.context().newPage()
   await details.goto('/de/admin/katzen/00000000-0000-4000-8000-000000000013')

@@ -1,6 +1,13 @@
 import { error, fail, isHttpError, redirect } from '@sveltejs/kit'
 import type { Actions, PageServerLoad } from './$types'
-import { approveUpdate, readDraft, saveUpdate, uuid } from '$lib/server/supporters/updates'
+import { schedule } from '$lib/server/kai/kaiWork'
+import {
+  shortReview,
+  approveUpdate,
+  readDraft,
+  saveUpdate,
+  uuid,
+} from '$lib/server/supporters/updates'
 import { translationsFrom } from '$lib/profile'
 import { updateContent } from '$lib/account/updates'
 import { isLocale, locales } from '$lib/i18n'
@@ -17,10 +24,40 @@ export const load: PageServerLoad = async ({ locals, params, url }) => {
   >`select distinct u.id,u.email from users u join supporters o on o.person=u.id where o.animal=${animal} and has_access(u.id,${animal},null,now()) order by u.email`
   const step = url.searchParams.get('step')
   const lang = url.searchParams.get('lang') ?? 'de'
+  const next = draft?.published
+    ? (await schedule(sql, locals.editor!)).find((t) => t.id !== animal)
+    : null
   const delivery = await sql<
     { state: string; total: number }[]
   >`select state,count(*)::int as total from notices where target=${draft?.id ?? null} group by state`
   return {
+    hearts: draft?.published
+      ? (
+          await sql<
+            { n: number }[]
+          >`select count(*)::int n from update_feedback where post=${params.id} and heart`
+        )[0].n
+      : 0,
+    quick:
+      step === 'review' &&
+      draft &&
+      !draft.video &&
+      !draft.published &&
+      !draft.recipient &&
+      !draft.correctionOf
+        ? await shortReview(sql, animal, draft.version)
+        : null,
+    nextCat: next
+      ? {
+          title: next.title,
+          path:
+            (
+              await sql<
+                { id: string }[]
+              >`select id from supporter_updates where author=${locals.editor!} and animal=${next.id} and "correctionOf" is null and recipient is null and published is null and discarded is null order by created desc limit 1`
+            )[0]?.id ?? 'neu?animal=' + next.id,
+        }
+      : null,
     draft,
     cat,
     animal,
@@ -84,7 +121,7 @@ export const actions = {
     } catch (e) {
       return issue(e)
     }
-    redirect(303, url.pathname + '?step=preview')
+    redirect(303, url.pathname + (fields.has('quick') ? '' : '?step=preview'))
   },
   publish: async ({ locals, params, request, url }) => {
     const fields = await request.formData()

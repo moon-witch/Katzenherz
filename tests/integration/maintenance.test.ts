@@ -76,3 +76,28 @@ test('normalized transfer history is scoped and bounded', async () => {
   expect(first.history).toHaveLength(25)
   expect([...first.history, ...last.history].reduce((n, r) => n + r.amount, 0)).toBe(820)
 })
+
+test('a linked donor can add a distinct manual sponsorship once, without a new charge', async () => {
+  const member = uuid(),
+    email = member + '@example.test'
+  await sql`insert into users(id,name,email,"emailVerified")values(${member},'Member',${email},true)`
+  const [row] =
+    await sql`insert into direct_donors(email,name,language,address,phone,history,member,accepted,delivery) values(${email},'Member','de','','','[]',${member},now(),'accepted') returning id,version`
+  const form = new FormData()
+  for (const [key, value] of Object.entries({
+    op: 'assign',
+    animal,
+    date: '2025-01-01',
+    value: '25',
+  }))
+    form.set(key, value)
+  const apply = (version: string) => sql.begin((tx) => maintain(tx, actor, version, form))
+  expect(await apply(row.version)).toBe(true)
+  expect(await apply(row.version)).toBe(false)
+  const [current] = await sql`select version from direct_donors where id=${row.id}`
+  expect(await apply(current.version)).toBe(false)
+  expect(await sql`select amount from direct_sponsorships where donor=${row.id}`).toMatchObject([
+    { amount: 2500 },
+  ])
+  expect(await sql`select from payment_orders where payer=${member}`).toHaveLength(0)
+})

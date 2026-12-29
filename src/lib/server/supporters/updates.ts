@@ -78,6 +78,18 @@ export async function readDraft(sql: Sql | TransactionSql, author: string, id: s
  where u.discarded is null and u.author=${author} and u.id=${id}`
   return draft ?? error(404)
 }
+import { createHash } from 'node:crypto'
+function stamp(snapshot: Audience, version: string) {
+  return createHash('sha256')
+    .update(JSON.stringify([snapshot, version]))
+    .digest('hex')
+}
+export async function shortReview(sql: Sql, animal: string, version: string) {
+  return sql.begin(async (tx) => {
+    const s = await audience(tx, animal, null)
+    return { count: s.readers.length, emails: s.emails.length, stamp: stamp(s, version) }
+  })
+}
 async function audience(
   tx: TransactionSql,
   animal: string,
@@ -241,7 +253,15 @@ export async function approveUpdate(
         playback: u.playback,
       }
       await tx`update supporter_updates set approval=gen_random_uuid(),review=${JSON.stringify(review)}::jsonb where id=${id}`
-      return
+      if (!fields.has('quick')) return
+      if (
+        u.recipient ||
+        u.video ||
+        u.correctionOf ||
+        !snapshot.readers.length ||
+        fields.get('quick') !== stamp(snapshot, version)
+      )
+        error(409)
     }
     const [same] =
       await tx`select from supporter_updates where id=${id} and review->'snapshot'=${JSON.stringify(snapshot)}::jsonb`

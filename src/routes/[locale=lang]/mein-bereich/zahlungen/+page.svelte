@@ -111,7 +111,7 @@
             >
           </div>
           <div>
-            {#key plan.upcoming}<Amount {plan} locale={l} {base} />{/key}
+            {money(l, plan.current, plan.currency)}
             <small
               >{method(plan.method)} ·
               <a href={data.prefix + '/beitrag/' + plan.id}>{plan.id.slice(-8)}</a></small
@@ -133,28 +133,43 @@
               >{/if}
           </div>
           {#if plan.state === 'active'}
-            <div class="controls">
-              {#each ['cancel', 'revoke'] as action (action)}
-                <form method="POST" action={base + '/zahlungen'}>
-                  <input type="hidden" name="contract" value={plan.id} />
-                  <ConfirmButton
-                    label={action === 'cancel' ? t.stop : c.revoke}
-                    action={action === 'cancel' ? t.confirm : c.confirm}
-                    locale={l}
-                    value={action}
-                    question={(plan.name ?? messages[l].colony) +
-                      ' · ' +
-                      placeName(plan.location, l) +
-                      '\n\n' +
-                      c.effect +
-                      '\n\n' +
-                      t.until +
-                      ' · ' +
-                      when(l, plan.paidEnd)}
-                  />
-                </form>
-              {/each}
-            </div>
+            <details class="controls" {@attach disclosure}>
+              <summary>{l === 'en' ? 'Manage' : l === 'el' ? 'Διαχείριση' : 'Verwalten'}</summary>
+              <div>
+                {#if plan.editable}{#key plan.upcoming}<Amount
+                      {plan}
+                      locale={l}
+                      {base}
+                    />{/key}{/if}
+                <small
+                  >{l === 'en'
+                    ? 'Cancellation ends your sponsorship. Revoking the mandate also withdraws permission to collect payments. Both stop future charges.'
+                    : l === 'el'
+                      ? 'Η ακύρωση τερματίζει την αναδοχή. Η ανάκληση αφαιρεί και την άδεια χρέωσης. Και οι δύο επιλογές σταματούν τις επόμενες χρεώσεις.'
+                      : 'Bei einer Kündigung endet die Patenschaft. Beim Widerruf entziehst du zusätzlich die Einzugserlaubnis. Beides stoppt künftige Abbuchungen.'}</small
+                >
+                {#each ['cancel', 'revoke'] as action (action)}
+                  <form method="POST" action={base + '/zahlungen'}>
+                    <input type="hidden" name="contract" value={plan.id} />
+                    <ConfirmButton
+                      label={action === 'cancel' ? t.stop : c.revoke}
+                      action={action === 'cancel' ? t.confirm : c.confirm}
+                      locale={l}
+                      value={action}
+                      question={(plan.name ?? messages[l].colony) +
+                        ' · ' +
+                        placeName(plan.location, l) +
+                        '\n\n' +
+                        c.effect +
+                        '\n\n' +
+                        t.until +
+                        ' · ' +
+                        when(l, plan.paidEnd)}
+                    />
+                  </form>
+                {/each}
+              </div>
+            </details>
           {/if}
         </div>
       {:else}{#if !data.direct}<a href={data.prefix + '/patenschaft'}>{t.sponsor} →</a>{/if}{/each}
@@ -328,6 +343,28 @@
   }
   .plan small {
     margin-top: 4px;
+  }
+  .controls summary {
+    color: var(--kh-text-accent);
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .controls[open] {
+    grid-column: 1/-1;
+    width: 100%;
+  }
+  .controls > div {
+    background: var(--kh-palette-mist);
+    border-radius: 1rem;
+    padding: 1rem;
+    display: flex;
+    align-items: center;
+    gap: 0.8rem;
+    flex-wrap: wrap;
+    text-align: left;
+  }
+  .controls small {
+    flex: 1 1 16rem;
   }
   .controls {
     text-align: right;

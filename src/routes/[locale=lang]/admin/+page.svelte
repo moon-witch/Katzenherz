@@ -7,6 +7,9 @@
   const refreshTask = getContext<(note: boolean) => Promise<void>>('refreshTask')
   let { data, form } = $props()
   let base = $derived(data.prefix + '/admin')
+  let letters = $derived(data.queue.filter((q) => q.path.startsWith('/posteingang/')).length)
+  let plan = $derived(data.queue.find((q) => q.path === '/werkstatt/wochenplan'))
+  let photos = $derived(data.queue.filter((q) => q.path.startsWith('/instagram')).length)
   let active = $derived(data.drafts[0])
   let offline = $state(false)
   import { association } from '$lib/association'
@@ -78,10 +81,22 @@
     </div>
     {#if photo?.photo}<img src={mediaURL(photo.photo, false, 480)} alt={photo.name} />{/if}
   </div>
+  {#each data.thanks as post (post.id)}<p>
+      <a href={base + '/entwuerfe/' + post.id}
+        >♥ {post.n} Mal Danke für das Update von {post.name}</a
+      >
+    </p>{/each}
+  <nav class="briefing" aria-label="Heute für dich">
+    {#if letters}<a href={base + '/posteingang?offen=1'}>Post beantworten · {letters} →</a>{/if}
+    {#if plan}<a href={base + plan.path + '?assistant=1'}>{plan.title} →</a>{/if}
+    {#if photos}<a href={base + '/instagram?assistant=1'}>Instagram prüfen · {photos} →</a>{/if}
+    <a href={base + '/beitraege/personen'}>Spender finden →</a>
+    <a href={base + '/werkstatt/entwuerfe?assistant=1'}>Entwürfe fortsetzen →</a>
+  </nav>
   <div class="pair">
     <section class="paper">
       <h2>Offen</h2>
-      {#each data.queue.slice(0, 6) as item (item.path)}
+      {#each data.queue as item (item.path)}
         <a
           class="line"
           href={base +
@@ -89,7 +104,7 @@
           ><Icon name="chat" /><span>{item.title}<small>{when(data.locale, item.at)}</small></span
           ></a
         >
-      {:else}<p>Keine offenen Aufgaben</p>{/each}
+      {:else}<p>Alles erledigt. Danke für deine Zeit! ♡</p>{/each}
     </section>
     <section class="paper">
       <h2>Zuletzt passiert</h2>
@@ -111,6 +126,27 @@
 {/if}
 
 <style>
+  .briefing {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 0 0 20px;
+  }
+  .briefing a {
+    padding: 10px 14px;
+    border-radius: 20px;
+    background: #eef2e8;
+    color: #284738;
+    font-weight: 700;
+    transition: background 0.2s;
+  }
+  .briefing a:hover {
+    background: #f9e3df;
+  }
+  .pair section:first-child {
+    max-height: 30rem;
+    overflow: auto;
+  }
   .recent span {
     flex: 1;
   }

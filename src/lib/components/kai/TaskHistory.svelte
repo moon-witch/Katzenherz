@@ -4,9 +4,11 @@
   let { lines }: { lines: Message[] } = $props()
   // Keep the latest exchange visible. Folding is presentational only.
   const cut = $derived(
-    lines.length > 3 || (lines.length === 3 && lines.at(-1)?.step)
-      ? lines.length - (lines.at(-1)?.step && !lines.at(-2)?.step ? 1 : 2)
-      : 0,
+    lines.at(-1)?.step && (lines.at(-2)?.step || lines.length >= 3)
+      ? lines.length - 1
+      : lines.length > 3
+        ? lines.length - 2
+        : 0,
   )
 </script>
 

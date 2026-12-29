@@ -8,6 +8,7 @@ const completed: Record<string, string> = {
   'direct-withdraw': 'Einladung zurückgezogen',
   'direct-remove': 'Einladungsentwurf gelöscht',
   'direct-contact': 'Kontaktdaten aktualisiert',
+  'direct-assign': 'Direkte Patenschaft hinzugefügt',
   'direct-term': 'Direkte Patenschaft aktualisiert',
   'direct-pause': 'Direkte Patenschaft pausiert',
   'direct-transfer': 'Überweisung erfasst',

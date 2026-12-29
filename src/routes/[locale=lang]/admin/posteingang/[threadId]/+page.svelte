@@ -1,9 +1,64 @@
 <script lang="ts">
   import { association } from '$lib/association'
-  import IdHint from '$lib/components/common/IdHint.svelte'
+  import { deserialize } from '$app/forms'
+  let status = $state('')
+  function saveDraft(node: HTMLTextAreaElement) {
+    let timer: ReturnType<typeof setTimeout>,
+      dirty = false,
+      submitted = false
+    const path = base + '/' + data.thread + '?/note',
+      version = row.version
+    let saving = Promise.resolve()
+    function save() {
+      if (!dirty || submitted) return
+      dirty = false
+      const message = node.value
+      saving = saving
+        .then(async () => {
+          const result = deserialize(
+            await (
+              await fetch(path, {
+                method: 'POST',
+                body: new URLSearchParams({ message, version }),
+                headers: { accept: 'application/json', 'x-sveltekit-action': 'true' },
+                keepalive: true,
+              })
+            ).text(),
+          )
+          if (node.isConnected && message === node.value)
+            status = result.type === 'success' ? 'Entwurf gespeichert' : 'Bitte erneut prüfen'
+        })
+        .catch(() => {
+          if (node.isConnected) status = 'Entwurf nicht gespeichert'
+        })
+    }
+    function change() {
+      submitted = false
+      dirty = true
+      status = ''
+      clearTimeout(timer)
+      timer = setTimeout(save, 650)
+    }
+    function submit() {
+      submitted = true
+      clearTimeout(timer)
+    }
+    const form = node.form!
+    window.addEventListener('pagehide', save)
+    node.addEventListener('input', change)
+    form.addEventListener('submit', submit)
+    return () => {
+      clearTimeout(timer)
+      save()
+      window.removeEventListener('pagehide', save)
+      node.removeEventListener('input', change)
+      form.removeEventListener('submit', submit)
+    }
+  }
   import ConfirmButton from '$lib/components/common/ConfirmButton.svelte'
   import { getContext } from 'svelte'
   import StoryChanges from '$lib/components/editorial/StoryChanges.svelte'
+  const active = getContext<() => string | null>('activeKaiTask')
   const previous = getContext<() => { body?: string } | undefined>('previousCopy')
   import { when } from '$lib/giving'
   import { states } from '$lib/account/noticeStates'
@@ -14,18 +69,24 @@
   let busy = $state(false)
 </script>
 
-{#if !data.assistant}<h1>
-    Frage zu {row.topic ? association['de'].form[row.topic] : row.name} · {row.location}
-  </h1>
-  <IdHint value={data.thread} label="Gespräch" />
-  <p>{row.closed ? 'Abgeschlossen' : 'Privates Gespräch'}</p>
-  <Conversation locale={data.locale} cat={row} entries={data.entries} asker={row.email} />{:else}
+{#if !data.assistant && active?.() === '/posteingang/' + data.thread}
+  <h1>Privates Gespräch</h1>
+  <p>Du bearbeitest diese Nachricht gerade mit Kai.</p>
+{:else}
   <a class="back-link" href={base}>Posteingang</a>
   <h1>
     Frage zu <em
       >{row.topic ? association['de'].form[row.topic] : (row.name ?? 'Mitfutter-Katze')}</em
     >
   </h1>
+  {#if row.donor}<strong>{row.donor}</strong>{/if}
+  {#if data.entries.at(-1)?.answer || row.closed}
+    {#each (data.queue ?? [])
+      .filter((q) => q.path.startsWith('/posteingang/') && !q.path.endsWith(data.thread))
+      .slice(0, 1) as next (next.path)}<a class="action" href={data.prefix + '/admin' + next.path}
+        >Nächste Nachricht beantworten →</a
+      >{/each}
+  {/if}
   <p>Nur zwischen {row.email} und dem Team · {row.location} · {row.locale}</p>
   {#if form?.problem}<p role="alert">{form.problem}</p>{/if}
   <Conversation locale={data.locale} cat={row} entries={data.entries} asker={row.email}>
@@ -55,10 +116,11 @@
             name="message"
             maxlength="4000"
             required
-            value={data.draft?.body ?? ''}
+            {@attach saveDraft}
+            value={data.note ?? data.draft?.body ?? ''}
           ></textarea></label
         >
-        <button>Antwort prüfen</button>
+        <small role="status">{status}</small><button>Antwort prüfen</button>
       </form>
     {/if}
     {#snippet aside()}

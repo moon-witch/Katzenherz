@@ -195,6 +195,8 @@
     margin: 0;
   }
   .timeline:not(.letter) button.zoom img {
+    max-height: 72vh;
+    object-fit: contain;
     border-radius: 16px;
   }
   .metadata {

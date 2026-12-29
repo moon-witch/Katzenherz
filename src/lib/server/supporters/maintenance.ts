@@ -45,6 +45,17 @@ export async function maintain(tx: TransactionSql, actor: string, version: strin
         await tx`insert into transfer_evidence(donor,reference,paid,amount,purpose,actor,replaces)
  values(${d.id},${reference},${date},${value},${text('purpose')},${actor},${id || null}) on conflict do nothing returning id`
       if (!saved) return false
+    } else if (op === 'assign') {
+      const animal = z.uuid().safeParse(text('animal')).data
+      if (!animal || !amount || !d.member) return false
+      // Match the invitation acceptance lock. A recorded agreement must never initiate a debit.
+      if (!(await tx`select id from animals where id=${animal} and not memorial for update`).length)
+        return false
+      const [added] = await tx`insert into direct_sponsorships(donor,animal,amount,starts)
+        select ${d.id},${animal},${amount},${date}
+        where not exists(select from open_sponsorships where payer=${d.member} and animal=${animal})
+        on conflict do nothing returning animal`
+      if (!added) return false
     } else if (op === 'term' || op === 'pause') {
       const animal = z.uuid().safeParse(text('animal')).data
       if (!animal) return false

@@ -61,3 +61,13 @@ export async function results(sql: Sql, slug?: string) {
     refunds: Number(returned),
   }))
 }
+
+export async function campaignReports(sql: Sql, locale: string) {
+  return await sql<{ campaign: string; entry: string; title: string; language: string }[]>`
+    select distinct on (s.campaign) s.campaign,s.entry,
+     coalesce(s.content->'translations'->${locale}::text->>'title',s.content->>'title') title,
+     case when s.content->'translations' ? ${locale}::text then ${locale}::text else 'de' end as language
+    from localized_stories s join campaigns c on c.id=s.campaign
+    where c.released is not null and (not c.open or c.closes<=now())
+    order by s.campaign,s.published desc,s.entry`
+}

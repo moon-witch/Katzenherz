@@ -14,6 +14,7 @@ async function agreement(locals: App.Locals, raw: string) {
       amount: number
       currency: string
       method: string
+      cancelAt: string | null
       deadline: string | null
       expired: boolean
       due: string
@@ -23,8 +24,8 @@ async function agreement(locals: App.Locals, raw: string) {
       recoverable: boolean
     }[]
   >`
-select o.id,o.currency,a.name,o.method,coalesce(m."nextAmount",o.rappen) as amount,m.failure+interval '168 hours' deadline,now()>=m.failure+interval '168 hours' expired,c.ends as due,m.state,m."stopKind",m.period,(m.failure is not null and not a.memorial and m.state='active') as recoverable
-from payment_orders o join mandates m on m.contract=o.id join coverage c on c.contract=m.contract and c.period=m.period join animals a on a.id=o.animal where o.payer=${user} and o.id=${id}`
+select d.cancel_at "cancelAt",o.id,o.currency,a.name,o.method,coalesce(m."nextAmount",o.rappen) as amount,m.failure+interval '168 hours' deadline,now()>=m.failure+interval '168 hours' expired,c.ends as due,m.state,m."stopKind",m.period,(m.failure is not null and not a.memorial and m.state='active') as recoverable
+from payment_orders o join mandates m on m.contract=o.id left join overdue_notices d on d.contract=m.contract join coverage c on c.contract=m.contract and c.period=m.period join animals a on a.id=o.animal where o.payer=${user} and o.id=${id}`
   return plan ?? error(404)
 }
 export const load: PageServerLoad = async ({ locals, params }) => ({

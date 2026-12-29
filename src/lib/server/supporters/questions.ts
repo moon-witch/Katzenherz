@@ -14,12 +14,13 @@ export type Summary = {
   updated: string
   closed: string | null
   unread: boolean
+  preview: string
   answered: boolean
 }
 export async function conversations(sql: Sql, owner: string, animal: string | null = null) {
   const rows = await sql<
     Summary[]
-  >`select q.id,q.animal,q."contactTopic" topic,a.name,coalesce(l.name,'Kontakt') location,q.updated,q.closed,m.answer answered,exists(select from question_messages reply where reply.question=q.id and reply.answer and (seen.id is null or (reply.sent,reply.id)>(seen.sent,seen.id))) unread
+  >`select q.id,q.animal,q."contactTopic" topic,a.name,coalesce(l.name,'Kontakt') location,q.updated,q.closed,left(m.body,90) preview,m.answer answered,exists(select from question_messages reply where reply.question=q.id and reply.answer and (seen.id is null or (reply.sent,reply.id)>(seen.sent,seen.id))) unread
  from questions q left join animals a on a.id=q.animal left join locations l on l.id=a."locationId"
  join question_messages m on m.id=q.version left join question_messages seen on seen.id=q."readVersion" where q.asker=${owner} and (${animal}::uuid is null or q.animal=${animal}) order by q.updated desc`
   return Array.from(rows)

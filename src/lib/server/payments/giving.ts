@@ -173,15 +173,19 @@ export async function sponsorships(event: AccountRequest) {
   const [cats, received, latest] = await Promise.all([
     accountAnimals(sql, user, locals.locale),
     receivedGifts(sql, user),
-    sql<{ animal: string; teaser: string }[]>`
-    select s.animal, left(coalesce(u.content->'translations'->${locals.locale}::text->>'story',u.content->>'story'),125) teaser
+    sql<{ animal: string; published: string; teaser: string }[]>`
+    select s.animal,u.published, left(coalesce(u.content->'translations'->${locals.locale}::text->>'story',u.content->>'story'),125) teaser
     from account_animals s join lateral (
-      select content from supporter_updates p where p.animal=s.animal and p.published<=now() and may_read_update(${user},p)
+      select content,published from supporter_updates p where p.animal=s.animal and p.published<=now() and may_read_update(${user},p)
       order by p.published desc,p.id desc limit 1
     ) u on true where s.person=${user}`,
   ])
   return {
-    cats: cats.map((cat) => ({ ...cat, teaser: latest.find((p) => p.animal === cat.id)?.teaser })),
+    cats: cats.map((cat) => ({
+      ...cat,
+      published: latest.find((p) => p.animal === cat.id)?.published,
+      teaser: latest.find((p) => p.animal === cat.id)?.teaser,
+    })),
     received: Array.from(received),
   }
 }

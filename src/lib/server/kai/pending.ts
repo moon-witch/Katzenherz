@@ -1,6 +1,7 @@
 import type { Sql, TransactionSql } from 'postgres'
-export function pendingTasks(sql: Sql | TransactionSql, actor: string) {
-  return sql<{ path: string; title: string; priority: number; at: string }[]>`
+import { schedule } from './kaiWork'
+export async function pendingTasks(sql: Sql | TransactionSql, actor: string) {
+  const tasks = await sql<{ path: string; title: string; priority: number; at: string }[]>`
  select * from (
  select '/gedenken/'||f.animal path,'Abschied · '||coalesce(a.name,'Mitfutter-Katze')||' · '||l.name title,1 priority,f.recorded at
  from farewells f join animals a on a.id=f.animal join locations l on l.id=a."locationId" where not farewell_ready(f.animal)
@@ -14,4 +15,15 @@ export function pendingTasks(sql: Sql | TransactionSql, actor: string) {
  union all select '/inhalte/'||entry,'Geschichte · '||coalesce(content->>'title','Entwurf'),4,created from kai_stories r where author=${actor} and published is null and not exists(select from kai_stories n where n.previous=r.version)
  union all select '/aktionen/'||campaign,'Aktion · '||coalesce(content->>'title','Entwurf'),4,created from kai_campaigns r where author=${actor} and published is null and not exists(select from kai_campaigns n where n.previous=r.version)
  ) work order by priority,at,path`
+  const plan = await schedule(sql, actor)
+  const items = Array.from(tasks)
+  if (plan.length)
+    items.push({
+      path: '/werkstatt/wochenplan',
+      title:
+        'Paten-Updates · ' + plan.length + (plan.length === 1 ? ' Katze wartet' : ' Katzen warten'),
+      priority: 2,
+      at: new Date(Date.now() - plan[0].days * 86400000).toISOString(),
+    })
+  return items.sort((a, b) => a.priority - b.priority)
 }

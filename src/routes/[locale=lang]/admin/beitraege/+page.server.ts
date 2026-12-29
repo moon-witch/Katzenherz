@@ -31,7 +31,7 @@ export const load: PageServerLoad = async ({ locals, url }) => {
   const orders = await paymentSearch(locals.db.$client, url.searchParams)
   const unmatched = await locals.db.$client<
     { intent: string; reason: string }[]
-  >`select e.intent,c.reason from payment_cases c join payment_events e on c.event=e.id where c.reason='unmatched'`
+  >`select e.intent,c.reason from payment_cases c join payment_events e on c.event=e.id where c.reason='unmatched' and c.resolution is null`
   const reports = await locals.db.$client<
     {
       day: string

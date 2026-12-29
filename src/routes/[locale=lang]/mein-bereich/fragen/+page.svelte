@@ -105,7 +105,7 @@
                     data.locale,
                     item.updated,
                   )}</small
-                ></span
+                ><small class="preview">{item.preview}</small></span
               ><Icon name="arrow" /></a
             >
           {:else}<p>{t.empty}</p>{/each}
@@ -186,6 +186,13 @@
 </dialog>
 
 <style>
+  .preview {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    display: block;
+    max-width: min(45vw, 22rem);
+  }
   section + section {
     margin-top: 18px;
   }

@@ -265,6 +265,44 @@
     ),
   )
 
+  let favorites = $state<Intent[]>([])
+  const keyForPins = $derived('kh-favorites:' + data.preferenceKey)
+  $effect(() => {
+    try {
+      const ids: unknown = JSON.parse(localStorage.getItem(keyForPins) ?? '[]')
+      if (Array.isArray(ids))
+        favorites = [
+          ...new Set(ids.filter((id) => typeof id === 'string' && Object.hasOwn(tasks, id))),
+        ].slice(0, 4)
+    } catch {
+      favorites = []
+    }
+  })
+  function favorite(id: Intent) {
+    favorites = favorites.includes(id)
+      ? favorites.filter((value) => value !== id)
+      : [id, ...favorites].slice(0, 4)
+    try {
+      localStorage.setItem(keyForPins, JSON.stringify(favorites))
+    } catch {
+      /* Session only */
+    }
+  }
+  let resumeItem = $state<Summary>()
+  $effect(() => {
+    if (!shown || mode !== 'start') return
+    let active = true
+    resumeItem = undefined
+    void journal
+      .list()
+      .then((rows) => {
+        if (active) resumeItem = rows.find((row) => !row.done)
+      })
+      .catch(() => {})
+    return () => {
+      active = false
+    }
+  })
   let starters = $derived<Intent[]>(
     cat
       ? ['update', 'profile', 'capture']
@@ -591,6 +629,8 @@
       const q = lookupTitle(input)
       if (q) return start(tasks.lookup.path + '?' + new URLSearchParams({ q }))
     }
+    if (id === 'reply' && segment === 'posteingang' && data.path.split('/')[3])
+      return start(context)
     const next =
       id === 'reply' && input ? data.queue.find((q) => q.path.startsWith('/posteingang/')) : null
     start(next?.path ?? tasks[id].path)
@@ -692,6 +732,7 @@
       if (body && topics) scrollPanelTo(body, topics)
     })
   }
+  setContext('activeKaiTask', () => (shown && mode === 'work' ? actual.split('?')[0] : null))
   setContext('showKaiCapabilities', showCapabilities)
   function tryExample(question: string) {
     text = question
@@ -872,7 +913,7 @@
     if (
       params.has('assistant') ||
       params.has('task') ||
-      params.has('step') ||
+      (params.has('step') && segment !== 'posteingang') ||
       data.path.endsWith('/neu')
     ) {
       open()
@@ -1241,6 +1282,9 @@
       {#if message}<p class="prompt" role="status">{message}</p>{/if}
       {#if mode === 'start' || mode === 'queue'}
         {#if mode === 'start'}
+          {#if resumeItem}<button class="line" onclick={() => resumeItem && resume(resumeItem.id)}
+              >Weitermachen · {historyTitle(resumeItem.title)} →</button
+            >{/if}
           <div class="prompt greeting">
             <strong
               >Meow! Ich bin {assistantName}, dein KatzenHerz-Assistent. Was machen wir heute?</strong
@@ -1329,10 +1373,10 @@
             </div>{:else}<p>Keine passende Katze.</p>{/each}
         </section>
       {:else if mode === 'all'}
-        <TaskTopics {choose} {tryExample} />
+        <TaskTopics {choose} {tryExample} {favorites} {favorite} />
       {:else if mode !== 'queue' && mode !== 'clarify'}
         <div class="suggestions" role="group" aria-label="Vorschläge">
-          {#each starters as id (id)}
+          {#each [...new Set([...favorites, ...starters])].slice(0, 5) as id (id)}
             <button class="chip" onclick={() => choose(id)}>{tasks[id].label}</button>
           {/each}
         </div>
@@ -1389,7 +1433,7 @@
   {/if}
   {#if pinned}
     <div class="work" inert={stopping} hidden={mode !== 'work'}>
-      {#if mode === 'work' && pinnedLines.length && !locked && (actual.startsWith('/beitraege') || actual.includes('?manage=1') || actual.startsWith('/werkstatt/ruecknahme'))}
+      {#if mode === 'work' && pinnedLines.length && !locked && !ended}
         <button class="chip returnChat" onclick={returnToChat}>← Zurück zum Gespräch</button>
       {/if}
       {#key generation}<TaskCard

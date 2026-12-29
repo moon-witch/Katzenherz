@@ -375,7 +375,7 @@ test('Kai release widgets and protected transitions', async ({ page, browserName
     await open('wochenplan')
     const cat = work.locator('article.waiting').filter({ hasText: 'kai-reader@example.test' })
     await expect(cat).toContainText('Seit 41 Tagen')
-    await cat.locator('summary').click()
+    await cat.locator('summary').filter({ hasText: 'Wer wartet?' }).click()
     await expect(cat.getByText('kai-reader@example.test')).toBeVisible()
     await cat.getByRole('link').click()
     await content.click()
