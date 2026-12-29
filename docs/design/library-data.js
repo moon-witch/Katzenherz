@@ -843,7 +843,7 @@ window.katzenherzDesign = {
       "/#arbeit",
       "Public",
       "StoryTiles, Article",
-      "Redirect the former work overview here. Link both published locations to their own stories. Preserve reading order when stacked.",
+      "Link both published locations to their own stories. Preserve reading order when stacked.",
       "site.html?view=work"
     ],
     [
@@ -870,7 +870,7 @@ window.katzenherzDesign = {
       "/helfen",
       "Public",
       "StoryTiles, Offer, Disclosure",
-      "Link Spenden to #hilfe for all three ways to help. Show open projects at #aktionen. Show past reports at #ergebnisse. Redirect the former /aktionen overview and archive links here. Existing contributors reach contact before a second agreement.",
+      "Link Spenden to #hilfe for all three ways to help. Show open projects at #aktionen. Show past reports at #ergebnisse. Existing contributors reach contact before a second agreement.",
       "site.html?view=help"
     ],
     [
@@ -1020,10 +1020,10 @@ window.katzenherzDesign = {
     [
       "Supporter area",
       "questions",
-      "/mein-bereich/fragen/[animalId]",
+      "/mein-bereich/fragen/[animalId]/[threadId]",
       "Thread participant",
       "Thread, Field, Feedback",
-      "List own conversations or start one with eligible access. Validate ownership on every message. Closed threads become read-only.",
+      "Read and reply to a conversation. Start new sponsorship questions from the cat timeline. Validate ownership on every message. Closed threads become read-only.",
       "site.html?view=questions"
     ],
     [
@@ -1038,7 +1038,7 @@ window.katzenherzDesign = {
     [
       "Supporter area",
       "impact",
-      "/mein-bereich/wirkung",
+      "/mein-bereich/zahlungen#verlauf",
       "Payer",
       "Impact, RecordList, Article",
       "Selected period, settled amounts and refunds. Pending excluded. Link an independent impact story. Zero state on no payments.",
@@ -1047,7 +1047,7 @@ window.katzenherzDesign = {
     [
       "Supporter area",
       "gifts",
-      "/mein-bereich/geschenke",
+      "/mein-bereich/patenschaften#geschenke",
       "Gift buyer",
       "GiftCard, Invitation, RecordList",
       "List or select owned gift, show delivery and claim status, download card and replace invitation with confirmation. Buyer alone cannot read private updates.",
@@ -1074,7 +1074,7 @@ window.katzenherzDesign = {
     [
       "Supporter area",
       "alerts",
-      "/mein-bereich/benachrichtigungen",
+      "/mein-bereich/konto?notifications=1",
       "Member",
       "Preferences, Choice, Feedback",
       "Save optional message categories and email language. Essential notices remain. Recheck preferences at delivery.",
