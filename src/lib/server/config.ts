@@ -12,6 +12,7 @@ const service = database.extend({
   KH_MAIL_FROM: z.string().optional(),
   KH_MAIL_PASSWORD: z.string().optional(),
   KH_CONTACT_INBOX: z.string().optional(),
+  KH_PAUSED_CHECKOUTS: z.string().optional(),
   KH_MAIL_APPROVED: z.string().optional(),
   S3_STAGED_KEY: z.string().min(1),
   S3_STAGED_SECRET: z.string().min(32),
@@ -24,6 +25,22 @@ const service = database.extend({
 })
 function configured(value: z.infer<typeof service>) {
   try {
+    if (value.KH_MAIL_APPROVED === 'rehearsal') {
+      return (
+        value.KH_STAGE === 'production' &&
+        value.KH_PAUSED_CHECKOUTS === 'all' &&
+        ['https://katzenherz.ch', 'https://www.katzenherz.ch'].includes(value.ORIGIN) &&
+        ![
+          value.SMTP_HOST,
+          value.SMTP_PORT,
+          value.KH_MAIL_HOST,
+          value.KH_MAIL_USER,
+          value.KH_MAIL_PASSWORD,
+          value.KH_CONTACT_INBOX,
+          value.KH_MAIL_FROM,
+        ].some(Boolean)
+      )
+    }
     if (value.KH_STAGE === 'production') {
       const { SMTP_PORT, ...env } = value
       contactMail({ ...env, SMTP_PORT: SMTP_PORT?.toString() })

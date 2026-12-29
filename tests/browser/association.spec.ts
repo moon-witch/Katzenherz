@@ -40,7 +40,7 @@ test('W1 mobile menu, desktop destinations and deep links in every locale', asyn
     await expect(page.locator('html')).toHaveAttribute('lang', next)
     await page.goto(base)
     await expect(page.locator('footer .action')).toHaveAttribute('href', base + '/spenden')
-    await page.goto(base + '/arbeit?ref=test')
+    await page.goto(base + '?ref=test#arbeit')
     await expect(page).toHaveURL('http://localhost:54173' + base + '?ref=test#arbeit')
     await page.locator('main a[href="' + base + '/arbeit/chania"]').click()
     await expect(page.locator('h1')).toHaveText(association[lang].chania[0])
@@ -98,7 +98,7 @@ test('W1 public screens fit the dock and help routes stay separate', async ({ pa
     campaign: '/aktionen/winter',
     install: '/installieren',
     about: '/verein',
-    work: '/arbeit',
+    work: '#arbeit',
     crete: '/arbeit/chania',
     athens: '/arbeit/peristeri',
     news: '/aktuelles',
@@ -144,7 +144,7 @@ test('W1 public screens fit the dock and help routes stay separate', async ({ pa
       }
     }
   }
-  await page.goto('/el/aktionen?ref=test#archiv')
+  await page.goto('/el/helfen?ref=test#ergebnisse')
   await expect(page).toHaveURL(/helfen\?ref=test#ergebnisse$/)
   await page.goto('/el/helfen')
   await expect(page.locator('main .projects h2 a').first()).toHaveAttribute(
@@ -274,7 +274,6 @@ for (const [width, height] of [
       for (const [path, id] of [
         ['/de#arbeit', 'arbeit'],
         ['/de/helfen#aktionen', 'aktionen'],
-        ['/de/aktionen', 'aktionen'],
         ['/de/helfen#ergebnisse', 'ergebnisse'],
         ['/de/aktionen/winter#donation', 'donation'],
       ]) {

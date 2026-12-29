@@ -116,13 +116,18 @@ export function inspectHost(e: Evidence, web: string, worker: string, inspect = 
   }
   const ids = new Set<string>()
   let mailEnabled = e.mailEnabled
+  let paymentsEnabled = e.paymentsEnabled
   function service(name: string, entry: string) {
     if (!/^[a-zA-Z0-9][a-zA-Z0-9_.-]*$/.test(name)) throw Error('Invalid container')
     const c = inspect('container', name)
     if (!c.Id || ids.has(c.Id)) throw Error('Repeated container')
     ids.add(c.Id)
     const env = c.Config.Env as string[]
-    if (env.includes('KH_MAIL_APPROVED=yes')) mailEnabled = true
+    const exact = (key: string, value: string) =>
+      env.filter((v) => v.startsWith(key + '=')).length === 1 && env.includes(key + '=' + value)
+    if (!exact('KH_STAGE', 'production') || !exact('KH_MAIL_APPROVED', 'rehearsal'))
+      mailEnabled = true
+    if (!exact('KH_PAUSED_CHECKOUTS', 'all')) paymentsEnabled = true
     const rev = env.find((x) => x.startsWith('KH_IMAGE_REVISION='))?.split('=')[1]
     return running.parse({
       revision: rev,
@@ -140,7 +145,7 @@ export function inspectHost(e: Evidence, web: string, worker: string, inspect = 
     web: service(web, 'build/index.js'),
     worker: service(worker, 'build/worker.mjs'),
   }
-  return { ...e, ...current, mailEnabled }
+  return { ...e, ...current, mailEnabled, paymentsEnabled }
 }
 if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) {
   try {

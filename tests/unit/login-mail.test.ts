@@ -68,12 +68,15 @@ test('only the staging web container can opt into SMTP for codes', () => {
 test('live donor mail requires the production binding and a single recipient', () => {
   const env = {
     KH_STAGE: 'production',
+    KH_MAIL_APPROVED: 'yes',
     ORIGIN: 'https://www.katzenherz.ch',
     KH_MAIL_HOST: 'smtp.example.org',
     KH_MAIL_FROM: 'team@example.org',
     KH_MAIL_USER: 'test',
     KH_MAIL_PASSWORD: 'example',
   }
+  for (const approval of [undefined, 'no', 'rehearsal'])
+    expect(() => loginMail({ ...env, KH_MAIL_APPROVED: approval }, 'member@example.org')).toThrow()
   expect(loginMail(env, 'member@example.org').transport).toMatchObject({
     host: env.KH_MAIL_HOST,
     secure: true,

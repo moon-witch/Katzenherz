@@ -38,7 +38,7 @@
   <Conversation cat={data.cat} entries={data.entries} locale={data.locale}>
     {#if form}<p role="alert">{form.invalid ? t.invalid : t.stale}</p>{/if}
     {#if data.closed}<p role="status">{t.closed}</p>
-    {:else if data.thread || data.cat.eligible}
+    {:else}
       <form class="reply" method="POST" aria-busy={busy} onsubmit={() => (busy = true)}>
         <input name="key" type="hidden" value={data.key} />
         <label

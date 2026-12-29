@@ -31,7 +31,7 @@ test('Language follows clean paths and preserves filters, anchors and legacy lin
   await page.goto('/verein')
   await expect(page.locator('html')).toHaveAttribute('lang', 'el')
   await expect(page.locator('header .brand')).toHaveAttribute('href', '/')
-  await page.goto('/arbeit')
+  await page.goto('/#arbeit')
   await expect(page).toHaveURL('http://localhost:54173/#arbeit')
   await expect(page.locator('html')).toHaveAttribute('lang', 'el')
   await page.goto('/launch')

@@ -26,7 +26,7 @@
         {#if item.link}<label>{t.link}<input readonly value={item.link} /></label>
           <p>{t.share}</p>{/if}
         {#if item.replaceable}
-          <form method="POST" action={data.prefix + '/mein-bereich/geschenke'}>
+          <form method="POST" action={data.prefix + '/mein-bereich/patenschaften?/replaceGift'}>
             <input type="hidden" name="id" value={item.id} />
             <input type="hidden" name="generation" value={item.generation} />
             <ConfirmButton

@@ -3,18 +3,29 @@ import { pathToFileURL } from 'node:url'
 import { webConfig, workerConfig } from '../../src/lib/server/config'
 
 export function render(env: NodeJS.ProcessEnv) {
+  const isolated = env.KH_MAIL_APPROVED === 'rehearsal'
+  if (
+    isolated &&
+    ['KH_MAIL_FROM', 'KH_MAIL_HOST', 'KH_MAIL_USER', 'KH_MAIL_PASSWORD', 'KH_CONTACT_INBOX'].some(
+      (k) => env[k],
+    )
+  )
+    throw Error('Remove delivery bindings')
   const args = [
     'compose',
     '--env-file',
     '/dev/null',
     '--profile',
     'live',
-    ...['database', 'runtime', 'activate'].flatMap((x) => ['-f', 'ops/production/' + x + '.yaml']),
+    ...['database', 'runtime', isolated ? 'rehearsal' : 'activate'].flatMap((x) => [
+      '-f',
+      'ops/production/' + x + '.yaml',
+    ]),
     'config',
     '--format',
     'json',
   ]
-  const { services } = JSON.parse(
+  const { services, networks } = JSON.parse(
     execFileSync('docker', args, {
       encoding: 'utf8',
       env: { ...env, PATH: process.env.PATH, HOME: process.env.HOME },
@@ -29,6 +40,11 @@ export function render(env: NodeJS.ProcessEnv) {
     const keys = ['STAGED', 'PRIVATE', 'PUBLIC'].map((scope) => e['S3_' + scope + '_KEY'])
     const secrets = ['STAGED', 'PRIVATE', 'PUBLIC'].map((scope) => e['S3_' + scope + '_SECRET'])
     if (
+      !networks.private.internal ||
+      !Object.hasOwn(service.networks, 'private') ||
+      (isolated
+        ? Object.keys(service.networks).length !== 1
+        : !Object.hasOwn(service.networks, 'default')) ||
       db.username !== 'kh_runtime' ||
       !db.password ||
       db.hostname !== 'postgres' ||
@@ -82,7 +98,20 @@ function rehearsal() {
     dummy['S3_' + scope + '_SECRET'] = scope.repeat(9)
   }
   render(dummy)
+  const isolated: NodeJS.ProcessEnv = { ...dummy, KH_MAIL_APPROVED: 'rehearsal' }
+  for (const key of [
+    'KH_MAIL_FROM',
+    'KH_MAIL_HOST',
+    'KH_MAIL_USER',
+    'KH_MAIL_PASSWORD',
+    'KH_CONTACT_INBOX',
+  ])
+    delete isolated[key]
+  render(isolated)
   const invalid = [
+    { ...isolated, KH_PAUSED_CHECKOUTS: 'none' },
+    { ...isolated, KH_MAIL_HOST: 'bad' },
+    { ...isolated, KH_MAIL_APPROVED: 'yes' },
     ...Object.keys(dummy).map((k) => ({ ...dummy, [k]: '' })),
     { ...dummy, KH_MAIL_APPROVED: 'no' },
     { ...dummy, KH_PAUSED_CHECKOUTS: 'none' },

@@ -3,7 +3,7 @@ x-process: &process
   image: ${KH_IMAGE:?Set the digest-pinned application image}
   profiles: [live]
   restart: unless-stopped
-  networks: [private, default]
+  networks: [private]
   environment:
     DATABASE_URL: ${DATABASE_URL:?Set the runtime database URL}
     ORIGIN: ${ORIGIN:?Set the production origin}

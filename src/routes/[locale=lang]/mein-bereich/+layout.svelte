@@ -8,9 +8,7 @@
   import { inbox } from '$lib/account/inbox'
   import Icon from '$lib/Icon.svelte'
   import { giving } from '$lib/giving'
-  import { gifts } from '$lib/donations/gifts'
   import { documents } from '$lib/account/documents'
-  import { impact } from '$lib/impact'
   import { questions } from '$lib/account/questions'
   import { messages } from '$lib/i18n'
   import { page } from '$app/state'
@@ -35,7 +33,7 @@
   let current = $derived(
     !section
       ? 0
-      : ['patenschaften', 'katzen', 'medien', 'geschenke', 'nachrichten'].includes(section)
+      : ['patenschaften', 'katzen', 'medien', 'nachrichten'].includes(section)
         ? 1
         : ['fragen', 'antwort'].includes(section)
           ? 4
@@ -48,16 +46,10 @@
     switch (section) {
       case 'favoriten':
         return messages[locale].saved
-      case 'benachrichtigungen':
-        return t.preferences
       case 'zahlungen':
         return page.params.agreementId ? t.history : t.billing
       case 'bescheinigungen':
         return documents[locale].title
-      case 'wirkung':
-        return impact[locale].link
-      case 'geschenke':
-        return gifts[locale].mine
       case 'medien':
       case 'nachrichten':
         return t.updates

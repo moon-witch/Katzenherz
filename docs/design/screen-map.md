@@ -15,10 +15,10 @@ Access terms describe server decisions. Public allows approved content only. Mem
 | profile | /katzen/[id] | Public | PhotoRail, Favourite, Offer, Article | Facts, needs, story, public news and availability by ID. Closed, withdrawn and deceased records cannot enter payment. |
 | checkout | /patenschaft/[animalId] | Public selection, member payment | SignIn, PaymentMethod, PaymentSummary, PaymentState, Choice, Sheet | Start at /patenschaft. Preserve the selected animal, amount and currency across sign-in. Validate availability, minimum amount and consent. Refresh during pending and confirm only once. |
 | about | /verein | Public | StoryHero, Article | Team roles and locations. Preserve the contact route when pictures are unavailable. |
-| work | /#arbeit | Public | StoryTiles, Article | Redirect the former work overview here. Link both published locations to their own stories. Preserve reading order when stacked. |
+| work | /#arbeit | Public | StoryTiles, Article | Link both published locations to their own stories. Preserve reading order when stacked. |
 | crete | /arbeit/chania | Public | StoryHero, Article | Chania, Piroska, colonies and feeding. Only link eligible local cats and current campaigns. |
 | athens | /arbeit/peristeri | Public | StoryHero, Article | Peristeri, Dora and care. Keep stable location distinct from legacy URL spelling. |
-| help | /helfen | Public | StoryTiles, Offer, Disclosure | Link Spenden to #hilfe for all three ways to help. Show open projects at #aktionen. Show past reports at #ergebnisse. Redirect the former /aktionen overview and archive links here. Existing contributors reach contact before a second agreement. |
+| help | /helfen | Public | StoryTiles, Offer, Disclosure | Link Spenden to #hilfe for all three ways to help. Show open projects at #aktionen. Show past reports at #ergebnisse. Existing contributors reach contact before a second agreement. |
 | news | /aktuelles | Public | StoryTiles, Feedback | Lead with current stories or label an archive-only collection. Append older stories and memorials on scroll. Show the total. Keep historic appeals in archive context and restricted previews private. |
 | story | /aktuelles/[slug] | Public | StoryHero, Article, MediaViewer | Approved revision, byline, date and source. Display labelled German fallback for missing translation. |
 | memorial | /erinnerung/[slug] | Public | StoryHero, Article | Only after release. Preserve private history, omit animal sponsorship actions and avoid automatic suggestions. |
@@ -42,13 +42,13 @@ The four member destinations apply throughout the protected tree. Übersicht own
 | timeline | /mein-bereich/katzen/[animalId] | Sponsor | Timeline, Update, MediaViewer, AnimalSwitcher | Shared posts by original publication time. Check active, grace, gap, expired, overlapping periods and no updates. |
 | video | /mein-bereich/medien/[attachmentId] | Permitted viewer | MediaViewer, Disclosure | Reauthorise media and range requests. Check captions, transcript, network failure and revoked access. Capture depicts unavailable video. |
 | note | /mein-bereich/nachrichten/[entryId] | Named recipient | Update, PhotoPrint, Article | Individual note. Another sponsor of the same animal must not see the post, title or thumbnail. |
-| questions | /mein-bereich/fragen/[animalId] | Thread participant | Thread, Field, Feedback | List own conversations or start one with eligible access. Validate ownership on every message. Closed threads become read-only. |
+| questions | /mein-bereich/fragen/[animalId]/[threadId] | Thread participant | Thread, Field, Feedback | Read and reply to a conversation. Start new sponsorship questions from the cat timeline. Validate ownership on every message. Closed threads become read-only. |
 | saved | /mein-bereich/favoriten | Member | AnimalCard, Favourite, Feedback | Save and remove across devices. Empty state links to gallery. Sign-out clears cached user data. |
-| impact | /mein-bereich/wirkung | Payer | Impact, RecordList, Article | Selected period, settled amounts and refunds. Pending excluded. Link an independent impact story. Zero state on no payments. |
-| gifts | /mein-bereich/geschenke | Gift buyer | GiftCard, Invitation, RecordList | List or select owned gift, show delivery and claim status, download card and replace invitation with confirmation. Buyer alone cannot read private updates. |
+| impact | /mein-bereich/zahlungen#verlauf | Payer | Impact, RecordList, Article | Selected period, settled amounts and refunds. Pending excluded. Link an independent impact story. Zero state on no payments. |
+| gifts | /mein-bereich/patenschaften#geschenke | Gift buyer | GiftCard, Invitation, RecordList | List or select owned gift, show delivery and claim status, download card and replace invitation with confirmation. Buyer alone cannot read private updates. |
 | billing | /mein-bereich/zahlungen | Payer | Agreement, RecordList, Dialog | Per-contract provider, cadence, next charge and paid end. Confirm cancellation or revocation and track provider acknowledgement. |
 | retry | /mein-bereich/zahlungen/[agreementId] | Payer | Agreement, PaymentMethod, PaymentState | Deadline from first failed renewal only. Confirm authoritative recovery once. No extra grace from repeated failures. |
-| alerts | /mein-bereich/benachrichtigungen | Member | Preferences, Choice, Feedback | Save optional message categories and email language. Essential notices remain. Recheck preferences at delivery. |
+| alerts | /mein-bereich/konto?notifications=1 | Member | Preferences, Choice, Feedback | Save optional message categories and email language. Essential notices remain. Recheck preferences at delivery. |
 | settings | /mein-bereich/konto | Member | Preferences, Field, Choice, Action | Profile and interface language. Confirm save, restore failed input, sign out and recheck browser back navigation. |
 
 ## Administration

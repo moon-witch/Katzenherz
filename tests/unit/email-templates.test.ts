@@ -86,7 +86,9 @@ test('receipt actions match the contribution and contact input stays text', () =
   expect(guest.html).not.toContain('mein-bereich')
   expect(guest.html).toContain('&lt;img onerror=alert()&gt; &amp; Futter')
   expect(noticeLetter(one, origin, true).html).toContain('/zahlungen?period=all')
-  expect(noticeLetter({ ...sample, gift: true }, origin, true).html).toContain('/geschenke')
+  expect(noticeLetter({ ...sample, gift: true }, origin, true).html).toContain(
+    '/patenschaften#geschenke',
+  )
   const mail = letter({ locale: 'de', subject: 'Kontakt', message: 'Hi\n<a href="fake">click</a>' })
   expect(mail.html).toContain('Hi<br>&lt;a')
   expect(mail.html).not.toContain('href="fake"')

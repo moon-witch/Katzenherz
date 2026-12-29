@@ -1,3 +1,4 @@
+import { previousDestination } from '$lib/server/publicLinks'
 import { visitorCurrency } from '$lib/server/country'
 import { indexPolicy } from '$lib/search'
 import { timingSafeEqual } from 'node:crypto'
@@ -10,6 +11,15 @@ import { services } from '$lib/server/services'
 import { isLocale } from '$lib/i18n'
 let instance: ReturnType<typeof services>
 export const handle: Handle = async ({ event, resolve }) => {
+  // A restored database must never receive traffic during a production drill.
+  if (
+    env.KH_MAIL_APPROVED === 'rehearsal' &&
+    (event.url.pathname !== '/healthz' || event.request.method !== 'GET')
+  )
+    return new Response('Maintenance', {
+      status: 503,
+      headers: { 'cache-control': 'no-store', 'x-robots-tag': 'noindex' },
+    })
   if (env.KH_STAGE === 'staging') {
     event.setHeaders({ 'x-robots-tag': 'noindex, nofollow' })
     if (event.url.pathname !== '/healthz') {
@@ -76,6 +86,14 @@ export const handle: Handle = async ({ event, resolve }) => {
     event.setHeaders({ 'x-robots-tag': 'noindex, nofollow' })
   const locals = event.locals
   Object.assign(locals, (instance ??= services(env)))
+  if (!event.route.id && !event.isDataRequest && ['GET', 'HEAD'].includes(event.request.method)) {
+    const destination = await previousDestination(locals.db.$client, pathname)
+    if (destination)
+      return new Response(null, {
+        status: 301,
+        headers: { location: destination, 'cache-control': 'private, no-store' },
+      })
+  }
   const selected = searchParams.get('waehrung')
   if (
     localized &&

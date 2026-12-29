@@ -1,3 +1,4 @@
+import { previousPages } from '../../src/lib/server/publicLinks'
 import { createHash, randomUUID } from 'node:crypto'
 import { readFile } from 'node:fs/promises'
 import { pathToFileURL } from 'node:url'
@@ -55,7 +56,7 @@ export async function originals(manifest: unknown, input: unknown) {
   )
     throw Error('Invalid decisions')
   const today = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Zurich' }).format(new Date())
-  const redirects = new Map<string, string>()
+  const redirects = new Map(previousPages)
   const items = approved.map((r) => {
     const date = r.original ?? undated[r.id]
     if (!date || (date !== 'unknown' && date > today)) throw Error('Review publication date')
@@ -64,11 +65,7 @@ export async function originals(manifest: unknown, input: unknown) {
         ? (catalogue.find((x) => x.id === r.id) ?? selection.find((x) => x.id === r.id))
         : (regional.find((x) => x.entry === r.id) ?? selection[0])
     if (!row || digest(row) !== r.sha256) throw Error('Changed original')
-    const url = new URL(r.source)
-    const path = url.pathname + url.hash
-    // The Pirate profile and story share an old URL. Prefer the profile.
-    if (!redirects.has(path) || r.kind === 'profile')
-      redirects.set(path, '/de/' + (r.kind === 'profile' ? 'katzen/' : 'aktuelles/') + r.id)
+    if (r.kind === 'profile') redirects.set(new URL(r.source).pathname, '/de/katzen/' + r.id)
     if (r.kind === 'story') {
       const regionalStory = 'entry' in row
       const source = regionalStory

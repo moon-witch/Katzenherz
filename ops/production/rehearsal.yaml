@@ -1,0 +1,18 @@
+# Use instead of activate.yaml on a private rehearsal stack. Only health checks are served.
+x-live: &live
+  profiles: [live]
+  environment:
+    KH_STAGE: production
+    KH_EXPECTED_REVISION: ${KH_EXPECTED_REVISION:?Set the verified release commit}
+    KH_PAUSED_CHECKOUTS: ${KH_PAUSED_CHECKOUTS:-all}
+    KH_MAIL_APPROVED: rehearsal
+  volumes:
+    - media-history:/media
+  depends_on:
+    base-backup:
+      condition: service_healthy
+services:
+  web:
+    <<: *live
+  worker:
+    <<: *live

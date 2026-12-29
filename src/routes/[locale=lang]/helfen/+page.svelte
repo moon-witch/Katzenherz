@@ -5,8 +5,6 @@
   import { archiveText } from '$lib/editorial/story'
   import { journey, appeal, day } from '$lib/journey'
   import { page } from '$app/state'
-  import { goto } from '$app/navigation'
-  import { onMount } from 'svelte'
   import Association from '$lib/components/public/Association.svelte'
   import { association } from '$lib/association'
   import { giving } from '$lib/giving'
@@ -27,15 +25,7 @@
   }
   let open = $derived(data.campaigns?.filter((c) => c.open) ?? [])
   let past = $derived(data.campaigns?.filter((c) => !c.open) ?? [])
-  let results = $derived(['#ergebnisse', '#archive', '#archiv', '#results'].includes(page.url.hash))
-  onMount(() => {
-    const url = new URL(location.href)
-    if (url.searchParams.has('legacyCampaigns')) {
-      url.searchParams.delete('legacyCampaigns')
-      url.hash = results ? 'ergebnisse' : 'aktionen'
-      void goto(url, { replaceState: true })
-    }
-  })
+  let results = $derived(page.url.hash === '#ergebnisse')
   let metaFields = $derived(data.pages.helfen?.fields ?? association[data.locale].helfen)
 </script>
 

@@ -43,3 +43,32 @@ test('separate environment requirements', () => {
     expect(workerConfig.safeParse({ ...env, KH_RENEWAL_LEAD_HOURS: value }).success).toBe(false)
   expect(workerConfig.safeParse({}).success).toBe(false)
 })
+
+test('production rehearsal requires checkout paused and no relay configuration', () => {
+  const env = {
+    KH_STAGE: 'production',
+    KH_MAIL_APPROVED: 'rehearsal',
+    KH_PAUSED_CHECKOUTS: 'all',
+    ORIGIN: 'https://www.katzenherz.ch',
+    DATABASE_URL: 'postgres://postgres/kh',
+    BETTER_AUTH_SECRET: 's'.repeat(32),
+    S3_ENDPOINT: 'https://objects.example.invalid',
+    ...Object.fromEntries(
+      ['PRIVATE', 'PUBLIC', 'STAGED'].flatMap((s) => [
+        ['S3_' + s + '_KEY', s],
+        ['S3_' + s + '_SECRET', s.repeat(10)],
+      ]),
+    ),
+  }
+  for (const schema of [webConfig, workerConfig]) {
+    expect(schema.safeParse(env).success).toBe(true)
+    for (const change of [
+      { KH_MAIL_APPROVED: '' },
+      { KH_STAGE: 'staging' },
+      { KH_PAUSED_CHECKOUTS: '' },
+      { KH_MAIL_HOST: 'other' },
+      { SMTP_HOST: 'mailpit' },
+    ])
+      expect(schema.safeParse({ ...env, ...change }).success).toBe(false)
+  }
+})

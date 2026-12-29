@@ -877,7 +877,7 @@ async function journey(
     return page.locator('code').innerText()
   }
   async function optOut(page: Page, category: string) {
-    await page.goto(area + 'benachrichtigungen')
+    await page.goto(area + 'konto?notifications=1')
     await page.locator('[name=' + category + ']').uncheck()
     if (category === 'personal') await page.locator('[name=emailLanguage]').selectOption('en')
     await page.locator('form.paper button').click()
@@ -1111,7 +1111,7 @@ async function journey(
     ['note', direct],
     ['timeline', timeline],
     ['dashboard', area.slice(0, -1)],
-    ['alerts', area + 'benachrichtigungen'],
+    ['alerts', area + 'konto?notifications=1'],
     ['plans', area + 'patenschaften'],
     ['billing', area + 'zahlungen'],
   ]) {
@@ -1131,7 +1131,7 @@ async function journey(
         await first.screenshot({ path: info.outputPath(name + width + '.png') })
     }
   }
-  await second.goto(area + 'fragen/' + animal)
+  await second.goto(area + 'katzen/' + animal + '?compose=1#updates')
   await second.locator('[name=message]').fill('Was spielt Elio gerne?')
   await second.getByText('Privat senden →').click()
   await expect(second.getByText('Was spielt Elio gerne?')).toBeVisible()
@@ -1333,7 +1333,7 @@ async function farewell(
   await expect(
     editor.locator('.taskcard').getByText('Bestätigung ausstehend', { exact: false }),
   ).toHaveCount(2)
-  const buyerPage = await sponsor.request.get('/de/mein-bereich/geschenke')
+  const buyerPage = await sponsor.request.get('/de/mein-bereich/patenschaften')
   expect(buyerPage.status()).toBe(200)
   expect(await buyerPage.text()).not.toMatch(/memorial|Einladung ersetzen|Todesfall/)
   const draft = path + '/seite'

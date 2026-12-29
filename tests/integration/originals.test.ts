@@ -1,3 +1,4 @@
+import { previousDestination } from '../../src/lib/server/publicLinks'
 import { expect, test } from 'vitest'
 import postgres from 'postgres'
 import { local } from '../../ops/local/config'
@@ -30,7 +31,7 @@ test('reviewed originals replay without duplicating media, pages or revisions', 
     expect(plan.items.length).toBe(2)
     expect(plan.excluded).toBe(330)
     expect(plan.redirects[new URL(cat.source).pathname]).toBe('/de/katzen/' + cat.id)
-    expect(Object.values(plan.redirects)).toContain('/de/aktuelles/' + story.id)
+    expect(Object.keys(plan.redirects).some((k) => k.includes('#'))).toBe(false)
     cat.images[0].sha256 = '0'.repeat(64)
     expect((await originals(archive, review)).items.length).toBe(1)
     const rollback = Error('rollback')
@@ -75,6 +76,10 @@ test('reviewed originals replay without duplicating media, pages or revisions', 
             await tx`select ("publishedAt" at time zone 'Europe/Zurich')::date::text as day from profiles where id=${ids[0]}`
           )[0].day,
         ).toBe(cat.original)
+        const oldPath = new URL(cat.source).pathname
+        expect(await previousDestination(tx, oldPath)).toBe('/de/katzen/' + cat.id)
+        await tx`delete from publication_manifest where entity=${cat.id}`
+        expect(await previousDestination(tx, oldPath)).toBeUndefined()
         throw rollback
       })
       .catch((e) => {

@@ -239,7 +239,7 @@ test('W2 disconnected cold start gives only a neutral retry and never replays a 
   page,
   context,
 }) => {
-  await page.goto('/el/arbeit')
+  await page.goto('/el#arbeit')
   await page.evaluate(async () => {
     await navigator.serviceWorker.ready
   })

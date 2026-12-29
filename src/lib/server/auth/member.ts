@@ -3,22 +3,14 @@ import { z } from 'zod'
 export function destination(value?: string | null) {
   if (!value) return ''
   if (
-    [
-      'konto',
-      'bescheinigungen',
-      'zahlungen',
-      'wirkung',
-      'benachrichtigungen',
-      'fragen',
-      'patenschaften',
-      'geschenke',
-      'favoriten',
-    ].includes(value)
+    ['konto', 'bescheinigungen', 'zahlungen', 'fragen', 'patenschaften', 'favoriten'].includes(
+      value,
+    )
   )
     return value
   const [section, id, extra] = value.split('/')
   return extra === undefined &&
-    ['nachrichten', 'katzen', 'fragen'].includes(section) &&
+    ['nachrichten', 'katzen'].includes(section) &&
     z.uuid().safeParse(id).success
     ? value
     : ''

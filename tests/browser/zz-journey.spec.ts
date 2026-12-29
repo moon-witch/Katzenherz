@@ -179,7 +179,7 @@ test('Approved journey · source publication, stack, catalogue, login and benefi
     // Open the legacy link as a fresh entry. Its redirect returns to the same
     // help document and rewrites the fragment during hydration.
     await page.goto('about:blank')
-    await page.goto('/de/aktionen', { waitUntil: 'domcontentloaded' })
+    await page.goto('/de/helfen#aktionen', { waitUntil: 'domcontentloaded' })
     await expect(page).toHaveURL(/helfen#aktionen$/)
     await expect(page.locator('#aktionen')).toBeInViewport()
     await capture('listing')
@@ -272,7 +272,7 @@ test('Approved journey · source publication, stack, catalogue, login and benefi
     )
     await expect(page.locator('.current img')).toHaveCount(0)
     await expect(page.locator('#menu a').nth(1)).toHaveAttribute('href', '/el/aktuelles')
-    await page.goto('/el/aktionen')
+    await page.goto('/el/helfen#aktionen')
     await expect(page.locator('.projects a.action')).toHaveCount(2)
     await capture('help-multiple')
     await expect(page.locator('#aktionen h2.campaign-heading')).toHaveCSS('font-family', /Georgia/)

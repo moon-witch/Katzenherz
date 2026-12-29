@@ -80,10 +80,14 @@ test('host evidence replaces stale recorded service IDs and never prints environ
       Env: [
         'KH_IMAGE_REVISION=' + item.revision,
         'KH_EXPECTED_REVISION=' + item.revision,
+        'KH_MAIL_APPROVED=rehearsal',
+        'KH_STAGE=production',
+        'KH_PAUSED_CHECKOUTS=all',
         'PASSWORD=secret',
       ],
     }
     if (kind === 'image') return { Id: item.id, Config }
+    if (ref === 'open') Config.Env.push('KH_PAUSED_CHECKOUTS=')
     if (ref === 'mail') Config.Env.push('KH_MAIL_APPROVED=yes')
     return {
       Id: ref,
@@ -92,6 +96,7 @@ test('host evidence replaces stale recorded service IDs and never prints environ
       State: { StartedAt: at(-20), Running: true, Health: { Status: 'healthy' } },
     }
   }
+  expect(releaseReport(inspectHost(evidence, 'open', 'worker', inspect), now).passed).toBe(false)
   const good = inspectHost(evidence, 'web', 'worker', inspect)
   expect(releaseReport(good, now).passed).toBe(true)
   expect(releaseReport(inspectHost(evidence, 'worker', 'web', inspect), now).passed).toBe(false)

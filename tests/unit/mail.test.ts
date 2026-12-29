@@ -38,6 +38,7 @@ test('production destinations require explicit approval and an independent conta
   expect(contactMail({ ...env, ...staging }).to).toBe('contact@example.test')
   for (const change of [
     { KH_MAIL_APPROVED: '' },
+    { KH_MAIL_APPROVED: 'rehearsal' },
     { KH_CONTACT_INBOX: '' },
     { KH_CONTACT_INBOX: 'fake@example.TEST' },
     { ORIGIN: 'https://elsewhere.example.org' },

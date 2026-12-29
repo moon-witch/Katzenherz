@@ -8,6 +8,7 @@ export function launchMail(env: NodeJS.ProcessEnv, email: string) {
     !['https://katzenherz.ch', 'https://www.katzenherz.ch'].includes(env.ORIGIN ?? '')
   )
     return
+  if (env.KH_MAIL_APPROVED !== 'yes') throw Error('Live delivery not configured')
   const { KH_MAIL_HOST: host, KH_MAIL_USER: user, KH_MAIL_PASSWORD: pass, KH_MAIL_FROM: from } = env
   if (
     !host ||

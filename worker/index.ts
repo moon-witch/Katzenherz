@@ -113,7 +113,18 @@ async function scheduler() {
 }
 try {
   await assertSchema(sql)
-  if (process.argv.includes('--once') || process.argv.includes('--drain')) await consume()
+  if (config.KH_MAIL_APPROVED === 'rehearsal') {
+    // Check the database without claiming jobs, recovering leases or scheduling work.
+    while (running) {
+      if (Date.now() >= nextCheck) {
+        await sql`select 1`
+        await writeFile('/tmp/kh-heartbeat', String(Date.now()))
+        nextCheck = Date.now() + 30000
+      }
+      if (process.argv.includes('--once') || process.argv.includes('--drain')) break
+      await delay(500)
+    }
+  } else if (process.argv.includes('--once') || process.argv.includes('--drain')) await consume()
   else {
     const loops = [
       scheduler(),

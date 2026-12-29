@@ -105,7 +105,7 @@ test('EUR member checkout retains original sponsorship and gift prices after swi
     await pay()
     await pick(page, 'CHF')
     await expect(page.locator('.currencies a[aria-current]')).toHaveText('CHF')
-    await page.goto('/de/mein-bereich/geschenke')
+    await page.goto('/de/mein-bereich/patenschaften#geschenke')
     await expect(page.locator('main')).toContainText(/90,00\s*EUR/)
     await page.goto('/de/mein-bereich/zahlungen')
     await expect(page.locator('main')).toContainText(/25,00\s*EUR/)

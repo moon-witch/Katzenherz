@@ -1,3 +1,5 @@
+import { previousDestination, previousPages } from '../../src/lib/server/publicLinks'
+import { readFileSync } from 'node:fs'
 // Synthetic approvals only. Dedicated disposable database, never a deployment.
 import assert from 'node:assert/strict'
 import postgres from 'postgres'
@@ -71,7 +73,15 @@ try {
     const paths = new Set(
       candidates.map((c) => '/de/' + (c.kind === 'profile' ? 'katzen/' : 'aktuelles/') + c.id),
     )
-    for (const path of Object.values(plan.redirects)) assert(paths.has(path))
+    const index = JSON.parse(readFileSync('docs/design/assets/website/pages.json', 'utf8'))
+    const expected = Object.keys(index)
+      .map((u) => new URL(u).pathname)
+      .filter((p) => p !== '/' && p !== '/spenden')
+    assert.deepEqual(Object.keys(plan.redirects).sort(), expected.sort())
+    for (const [url, path] of Object.entries(plan.redirects)) {
+      if (!previousPages.has(url)) assert(paths.has(path))
+      assert.equal(await previousDestination(db, url), path)
+    }
     const [stats] =
       await db`select count(*)::int as missing from story_origin where original is null`
     assert.equal(stats.missing, 188)

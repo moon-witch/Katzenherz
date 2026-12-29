@@ -1,9 +1,12 @@
-import { fail, redirect, type RequestEvent } from '@sveltejs/kit'
+import { env } from '$env/dynamic/private'
+import { member } from '$lib/server/auth/member'
+import { replace } from '$lib/server/payments/gifts'
+import { error, fail, redirect, type RequestEvent } from '@sveltejs/kit'
 import { z } from 'zod'
 import { changeSponsorship, recognitionSettings } from '$lib/server/payments/sponsorship'
-export const actions = { update: updateSponsorship }
 import { sponsorships } from '$lib/server/payments/giving'
 import { sentGifts } from '$lib/server/payments/sent'
+export const actions = { update: updateSponsorship, replaceGift }
 export async function load(event: RequestEvent) {
   return { ...(await sponsorships(event)), items: await sentGifts(event.locals) }
 }
@@ -33,4 +36,14 @@ async function updateSponsorship({ locals, request }: RequestEvent) {
       credit: (await recognitionSettings(sql, payer)).find((c) => c.animal === animal),
     }
   redirect(303, locals.prefix + '/mein-bereich/zahlungen?updated=' + animal)
+}
+
+async function replaceGift({ locals, request }: RequestEvent) {
+  const f = await request.formData()
+  const id = z.uuid().safeParse(f.get('id')).data ?? error(400)
+  const version = z.uuid().safeParse(f.get('generation')).data ?? error(400)
+  if (!f.has('confirm')) error(400)
+  if (!(await replace(locals.db.$client, member(locals), id, version, env.BETTER_AUTH_SECRET)))
+    error(409)
+  redirect(303, locals.prefix + '/mein-bereich/patenschaften#geschenke')
 }

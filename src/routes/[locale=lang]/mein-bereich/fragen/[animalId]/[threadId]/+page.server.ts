@@ -7,7 +7,7 @@ export const load: PageServerLoad = async ({ locals, params }) => {
   const owner = member(locals),
     animal = params.animalId === 'kontakt' ? null : id(params.animalId),
     sql = locals.db.$client
-  const thread = params.threadId ? id(params.threadId) : null
+  const thread = id(params.threadId)
   const [cat] = animal
     ? await sql<
         {
@@ -15,11 +15,9 @@ export const load: PageServerLoad = async ({ locals, params }) => {
           location: string
           photo: string | null
           alt: string | null
-          eligible: boolean
-          active: boolean
         }[]
       >`
- select a.name,l.name location,p.photo,p.alt,not a.memorial and has_access(${owner},a.id,null,now()) eligible,has_access(${owner},a.id,null,now()) active
+ select a.name,l.name location,p.photo,p.alt
  from animals a join locations l on l.id=a."locationId" left join profiles p on p."animalId"=a.id and p.current and p.rights and a.listed and p."publishedAt" is not null where a.id=${animal}`
     : [
         {
@@ -27,26 +25,19 @@ export const load: PageServerLoad = async ({ locals, params }) => {
           location: 'KatzenHerz',
           photo: null,
           alt: null,
-          eligible: false,
-          active: false,
         },
       ]
   const items = (await conversations(sql, owner, animal)).filter((item) => item.animal === animal)
-  if (!animal && !thread) error(404)
-  if (!thread && cat && !cat.eligible && items.length)
-    redirect(303, locals.prefix + '/mein-bereich/fragen')
-  if (!thread && cat?.eligible)
-    redirect(303, locals.prefix + '/mein-bereich/katzen/' + animal + '?compose=1#updates')
   const selected = items.find((item) => item.id === thread)
-  if (!cat || (!cat.eligible && !items.length) || (thread && !selected)) error(404)
+  if (!cat || !selected) error(404)
   return {
     animal,
-    topic: selected?.topic,
+    topic: selected.topic,
     cat,
     items,
     thread,
-    closed: !!selected?.closed,
-    entries: thread ? await history(sql, owner, animal, thread) : [],
+    closed: !!selected.closed,
+    entries: await history(sql, owner, animal, thread),
     key: crypto.randomUUID(),
   }
 }
@@ -56,7 +47,7 @@ export const actions = {
       animal = params.animalId === 'kontakt' ? null : id(params.animalId),
       sql = locals.db.$client
     const fields = await request.formData()
-    if (fields.has('read') && params.threadId) {
+    if (fields.has('read')) {
       await sql`update questions set "readVersion"=version where id=${id(params.threadId)} and asker=${owner} and version=${id(fields.get('read'))} and "readVersion" is distinct from version`
       return { invalid: false, read: true }
     }
@@ -70,7 +61,7 @@ export const actions = {
         owner,
         animal,
         locals.locale,
-        params.threadId ? id(params.threadId) : null,
+        id(params.threadId),
         id(fields.get('key')),
         body.data,
       )

@@ -168,7 +168,7 @@ test('D3 D4 checkout, owner-only pending return and independent cancellation', a
       const link = body.match(/https?:\/\/\S+/)![0]
       expect(link).toBe(origin + '/de/mein-bereich/zahlungen')
       await outsider.goto(link)
-      await expect(outsider).toHaveURL(/anmelden\?next=(zahlungen|wirkung)$/)
+      await expect(outsider).toHaveURL(/anmelden\?next=zahlungen$/)
       await page.goto(link)
       await expect(page.locator('.plan')).toContainText(id.slice(-8))
     })
@@ -234,7 +234,7 @@ test('D3 D4 checkout, owner-only pending return and independent cancellation', a
   await test.step('S4 signed donation and period totals', async () => {
     const path = '/de/mein-bereich/zahlungen'
     await outsider.goto(path)
-    await expect(outsider).toHaveURL(/anmelden\?next=(zahlungen|wirkung)$/)
+    await expect(outsider).toHaveURL(/anmelden\?next=zahlungen$/)
     await page.goto('/de/spenden')
     await page.locator('#donation .general').click()
     await expect(page.getByText(/einmal im Jahr eine Spendenbescheinigung/)).toBeVisible()
@@ -590,7 +590,7 @@ async function mixed(
       expect(await (await page.request.get(path)).text()).not.toMatch(
         /Vor dem Geschenk|In der Lücke|Luna aus Patras/,
       )
-    await page.goto(base + '/fragen/' + animal)
+    await page.goto(base + '/fragen')
     await expect(page.locator('textarea')).not.toBeVisible()
     await followTimelineLink(page, 'a[href^="' + timeline + '?thread="]')
     await expect(page.getByText('Wie geht es Luna heute?')).toBeVisible()
@@ -607,7 +607,7 @@ test('S4 closed campaign remains readable without checkout', async ({ page }) =>
   const slug = crypto.randomUUID()
   try {
     await sql`insert into campaigns(slug,title,purpose,target,closes,open) values(${slug},'Aktion','Test',10000,now()-interval '1 day',true)`
-    await page.goto('/el/aktionen')
+    await page.goto('/el/helfen#aktionen')
     await page.locator('a[href="/el/aktionen/' + slug + '"]').click()
     await expect(page.getByText('Έκλεισε', { exact: true })).toBeVisible()
     await expect(page.locator('header nav .give')).toHaveAttribute('href', '/el/helfen#hilfe')

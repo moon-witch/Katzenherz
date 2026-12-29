@@ -12,6 +12,7 @@ COPY worker worker
 COPY ops/checks/migration-history.ts ops/checks/
 COPY ops/backup/*.mjs ops/backup/
 COPY ops/pack-catalogue.mjs ops/
+COPY ops/production/migrate.ts ops/production/
 COPY ops/stage.ts ops/fixtures.ts ops/
 COPY docs/design/design-tokens.css docs/design/design-tokens.css
 COPY migrations/*.sql migrations/

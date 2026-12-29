@@ -116,7 +116,7 @@ Open /de/mein-bereich/patenschaften. Each cat has one timeline, even with multip
 
 ### Supporter impact
 
-Open /de/mein-bereich/wirkung after signing in. The default period starts on the first day of this month in Zurich. Choose inclusive start and end dates or the full history. The signed amounts use the provider settlement date, including refunds in a later period. Select an entry to open its order. New donations at /de/spenden or an open campaign belong to the signed-in payer. Guest payments remain separate even after sign-in. Gift contributions belong to the buyer.
+Open /de/mein-bereich/zahlungen#verlauf after signing in. The default period starts on the first day of this month in Zurich. Choose inclusive start and end dates or the full history. The signed amounts use the provider settlement date, including refunds in a later period. Select an entry to open its order. New donations at /de/spenden or an open campaign belong to the signed-in payer. Guest payments remain separate even after sign-in. Gift contributions belong to the buyer.
 
 ### Public impact stories
 
@@ -124,7 +124,7 @@ Use a verified editor session at /de/admin/inhalte. Create a story with a German
 
 ### Campaign results
 
-Open /de/aktionen for the public list and /de/aktionen/winter for the seeded example. To attach a report, select the released campaign in the story editor before saving and reviewing. The campaign shows the latest approved version of each attached report. The campaign total covers all participants over its full lifetime, independently of personal date filters. Accepted payments count in CHF using the [settlement rate policy](ops/checkout.md#currency-and-reporting). Refunds reduce the total even after closure. Closed campaigns keep their result pages and reject new orders.
+Open /de/helfen#aktionen for the public list and /de/aktionen/winter for the seeded example. To attach a report, select the released campaign in the story editor before saving and reviewing. The campaign shows the latest approved version of each attached report. The campaign total covers all participants over its full lifetime, independently of personal date filters. Accepted payments count in CHF using the [settlement rate policy](ops/checkout.md#currency-and-reporting). Refunds reduce the total even after closure. Closed campaigns keep their result pages and reject new orders.
 
 ### Protected video
 
@@ -188,7 +188,7 @@ After migration and build, keep `pnpm worker` running. It queues a journal sync 
 ### Prepaid gifts
 
 1. Open /de/schenken and use a synthetic supporter account. Select a cat, a start date and a term of 3, 6 or 12 months. The prepaid totals are 45, 90 and 180 in CHF or EUR. Preview the personalised card and choose personal sharing or delivery by email on the start date.
-2. Submit the one-time payment. Run `pnpm provider <order-id> paid` and refresh the pending page. Visit /de/mein-bereich/geschenke to download the PNG or use the browser print dialog for PDF. There is no renewal.
+2. Submit the one-time payment. Run `pnpm provider <order-id> paid` and refresh the pending page. Visit /de/mein-bereich/patenschaften#geschenke to download the PNG or use the browser print dialog for PDF. There is no renewal.
 3. For personal sharing, privately copy the complete link, including the fragment. Anyone holding it can claim once. Replacing an unclaimed invitation invalidates the previous link. For scheduled delivery use a synthetic Mailpit address. Keep the worker running with the same local origin and secret. Inspect delivery status in the buyer account or open gifts in /de/admin/beitraege as a verified editor.
 4. Open the link in a separate browser profile with JavaScript enabled. The browser exchanges the fragment for a 15-minute HTTP-only cookie. Sign in, using the invited email for scheduled gifts, and explicitly accept. Reopen the link if the cookie expires. The recipient sees the original dates under /de/mein-bereich/patenschaften. Eligibility begins at Zurich midnight on the start day and ends after the final displayed day. After expiry only shared posts published during coverage remain accessible.
 
@@ -210,11 +210,11 @@ The archive at /de/aktuelles lists released memorials only. /de/erinnerung/<anim
 
 ### Private questions
 
-As a sponsor or eligible gift recipient open the cat’s timeline in /de/mein-bereich. Choose **Privat fragen**. Find conversations under /de/mein-bereich/fragen. Current coverage or grace permits starting a thread. Existing threads stay with the asker even after coverage expires. Another sponsor or a gift buyer cannot read or post in that conversation.
+As a sponsor or eligible gift recipient open the cat’s timeline in /de/mein-bereich. Choose **Neue Nachricht senden**. Find conversations under /de/mein-bereich/fragen. Current coverage or grace permits starting a thread. Existing threads stay with the asker even after coverage expires. Another sponsor or a gift buyer cannot read or post in that conversation.
 
 In a separate verified editor session, open /de/admin/posteingang. Review the intended account and answer before sending. A newer message invalidates the review. The pending answer remains editable and is invisible to the asker. Close the conversation separately to make it read-only and discard any unsent answer. The inbox is separate from editorial content and AI tools.
 
-At /de/mein-bereich/benachrichtigungen choose the email language and manage shared updates, personal notes and replies separately. Reply email starts enabled. Switching it off also suppresses queued replies. Messages remain in the account and payment notices stay active.
+At /de/mein-bereich/konto?notifications=1 choose the email language and manage shared updates, personal notes and replies separately. Reply email starts enabled. Switching it off also suppresses queued replies. Messages remain in the account and payment notices stay active.
 
 Run `pnpm worker --drain` with ORIGIN set to the local app origin. Open the generic notice in Mailpit while signed out. Sign in as the asker to return to the exact reply. The editor can check the email status in the thread. Accepted means the local mail server took the message. A permanent SMTP rejection is marked failed. Check uncertain handoffs manually before considering any resend.
 

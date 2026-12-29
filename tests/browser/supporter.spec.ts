@@ -151,7 +151,7 @@ test('D8 stack → login → saved across devices', async ({ browser, page }) =>
   const ready = page.waitForResponse(
     (response) => response.url().endsWith('/api/session') && response.ok(),
   )
-  await page.goto('/de/mein-bereich/benachrichtigungen')
+  await page.goto('/de/mein-bereich/konto?notifications=1')
   await ready
   await expect(page.locator('main form').first()).toBeVisible()
   await page.context().setOffline(true)
