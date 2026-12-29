@@ -19,8 +19,7 @@ export function messageGuard(locale: () => Locale, dirty: () => boolean) {
     nav.cancel()
     if (nav.willUnload || !nav.to) return
     const target = nav.to.url
-    // Allow SvelteKit to restore the current history entry before replaying Back.
-    requestAnimationFrame(async () => {
+    const prompt = async () => {
       const anchor =
         document.activeElement instanceof HTMLElement ? document.activeElement : document.body
       if (!(await discard(anchor))) return
@@ -28,7 +27,12 @@ export function messageGuard(locale: () => Locale, dirty: () => boolean) {
       if (nav.type === 'popstate') history.go(nav.delta)
       // eslint-disable-next-line svelte/no-navigation-without-resolve -- SvelteKit already resolved this same-origin destination.
       else await goto(target)
-    })
+    }
+    // Cancelling Back or Forward makes SvelteKit traverse history in reverse.
+    // The dialog dismisses on popstate, so open it only after that event.
+    if (nav.type === 'popstate') {
+      window.addEventListener('popstate', () => requestAnimationFrame(prompt), { once: true })
+    } else requestAnimationFrame(prompt)
   })
   const discard = async (anchor: HTMLElement) =>
     !dirty() ||
