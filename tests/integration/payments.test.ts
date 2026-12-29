@@ -1,3 +1,5 @@
+import { bindOrder, receive, type Merchant } from '../../src/lib/server/payments/journal'
+import { report, syncJournal } from '../../src/lib/server/payments/settlements'
 import { providerContract } from './providerContract'
 import { recordSimulation } from '../../src/lib/server/payments/journal'
 import { audience } from '../../src/lib/server/supporters/audience'
@@ -966,3 +968,134 @@ for (const [method, currency] of [
     process: (id) => reconcile(sql, id),
   })
 }
+
+const merchant: Merchant = {
+  method: 'PayPal',
+  account: 'fixture',
+  async verify(raw) {
+    if (!raw || typeof raw !== 'object' || !('verified' in raw)) throw Error('Unsigned')
+    const data = raw.verified as { occurred: string }
+    return { ...data, occurred: new Date(data.occurred).toISOString() }
+  },
+  async cancel() {
+    throw Error('offline')
+  },
+}
+const bound = async (payer: string, key: string, rappen: number) => {
+  const id = await checkout(sql, payer, { ...quote('PayPal'), key, rappen })
+  await bindOrder(sql, merchant, id, 'provider-' + id)
+  return id
+}
+providerContract(sql, member, {
+  label: 'Bound merchant',
+  currency: 'CHF',
+  start: bound,
+  receive: ({ order, ...data }) =>
+    receive(sql, merchant, {
+      verified: { ...data, agreement: 'provider-' + order, currency: 'CHF' },
+    }),
+  process: (id) => reconcile(sql, id),
+})
+test('bound evidence rejects incorrect identity and recovers interrupted stops', async () => {
+  const payer = await member(),
+    id = await bound(payer, uuid(), 1500)
+  const data = {
+    agreement: 'provider-' + id,
+    externalId: uuid(),
+    reference: uuid(),
+    kind: 'paid',
+    currency: 'CHF',
+    amount: 1500,
+    period: 0,
+    occurred: '2026-12-25T10:00Z',
+  }
+  await expect(receive(sql, merchant, data)).rejects.toThrow('Unsigned')
+  await expect(receive(sql, { ...merchant, account: 'other' }, { verified: data })).rejects.toThrow(
+    'Unknown',
+  )
+  await expect(receive(sql, merchant, { verified: { ...data, intent: id } })).rejects.toThrow()
+  await receive(sql, merchant, { verified: data })
+  await syncJournal(sql, undefined, id)
+  await cancel(sql, payer, id)
+  const key = 'stop:' + id
+  await expect(requestCancellation(sql, key, undefined, [merchant])).rejects.toThrow('offline')
+  const [m] = await sql`select period,state from mandates where contract=${id}`
+  expect(m.state).toBe('cancelling')
+  const stop = {
+    ...data,
+    period: m.period,
+    occurred: '2026-12-26T10:00Z',
+    kind: 'cancelled',
+    externalId: key,
+    reference: key,
+  }
+  await expect(
+    requestCancellation(sql, key, undefined, [
+      { ...merchant, cancel: async () => ({ verified: data }) },
+    ]),
+  ).rejects.toThrow('Unconfirmed')
+  await requestCancellation(sql, key, undefined, [
+    {
+      ...merchant,
+      cancel: async (req) => {
+        expect(req.key).toBe(key)
+        return { verified: stop }
+      },
+    },
+  ])
+  await requestCancellation(sql, key)
+  expect(await sql`select state from mandates where contract=${id}`).toMatchObject([
+    { state: 'cancelled' },
+  ])
+})
+test('unbooked merchant amount appears in settlement differences', async () => {
+  const id = await bound(await member(), uuid(), 1500)
+  await receive(sql, merchant, {
+    verified: {
+      agreement: 'provider-' + id,
+      externalId: uuid(),
+      reference: uuid(),
+      kind: 'paid',
+      currency: 'CHF',
+      amount: 1600,
+      period: 0,
+      occurred: '2026-12-25T10:00Z',
+    },
+  })
+  await report(sql)
+  const [row] = await sql`select issues from settlement_reports where day='2026-12-25'`
+  expect(row.issues).toContainEqual(expect.objectContaining({ intent: id, amount: 1600 }))
+})
+test('staged checkout and simulated receipts remain closed while bound EUR evidence recovers', async () => {
+  const payer = await member()
+  const order = await checkout(sql, payer, { ...quote('PayPal'), currency: 'EUR' })
+  await sql`insert into ecb_rates values('2026-01-30',0.95) on conflict do nothing`
+  const agreement = 'external-' + order
+  await bindOrder(sql, merchant, order, agreement)
+  await expect(bindOrder(sql, merchant, order, 'changed')).rejects.toThrow('binding')
+  const data = {
+    agreement,
+    externalId: uuid(),
+    reference: uuid(),
+    kind: 'paid',
+    currency: 'EUR',
+    amount: 1500,
+    period: 0,
+    occurred: '2026-01-31T12:00Z',
+  }
+  const before = process.env.KH_STAGE
+  try {
+    vi.stubEnv('KH_STAGE', 'staging')
+    await expect(checkout(sql, payer, quote())).rejects.toThrow()
+    expect(() => recordSimulation(sql, { ...data, provider: 'PayPal', intent: order })).toThrow(
+      'unavailable',
+    )
+    const id = await receive(sql, merchant, { verified: data })
+    expect(await reconcile(sql, id)).toBe('paid')
+    expect(await sql`select amount,"reportingChf" from ledger where intent=${order}`).toMatchObject(
+      [{ amount: 1500, reportingChf: '1425' }],
+    )
+  } finally {
+    vi.stubEnv('KH_STAGE', before)
+  }
+})

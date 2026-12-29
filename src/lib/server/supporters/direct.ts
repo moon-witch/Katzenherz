@@ -2,33 +2,9 @@ import { fail, redirect, type RequestEvent } from '@sveltejs/kit'
 import type { Sql, TransactionSql } from 'postgres'
 import { z } from 'zod'
 import type { Donor, Term, Entry } from '../../direct'
-import { locales } from '../../i18n'
-import { donationAmount } from '../payments/quote'
+import { contact } from './direct-input'
 import { requireEditor } from '../auth/editor'
 
-const day = z.iso.date().refine((d) => d >= '1900-01-01')
-const amount = z.string().transform(donationAmount).pipe(z.number().positive())
-const contact = z.object({
-  name: z.string().trim().min(1).max(120),
-  email: z.string().trim().toLowerCase().pipe(z.email().max(254)),
-  phone: z.string().trim().max(45),
-  address: z.string().trim().max(500),
-  language: z.enum(locales),
-  terms: z
-    .array(
-      z.object({
-        animal: z.uuid(),
-        starts: day,
-        ends: z
-          .literal('')
-          .transform(() => null)
-          .or(day),
-        amount,
-      }),
-    )
-    .max(100),
-  history: z.array(z.object({ date: day, amount, purpose: z.string().trim().max(150) })).max(1000),
-})
 export async function today(sql: Sql) {
   return String(
     (await sql`select (now() at time zone 'Europe/Zurich')::date::text as today`)[0].today,

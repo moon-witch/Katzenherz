@@ -4,7 +4,7 @@ import { z } from 'zod'
 import type { storage } from '../media/storage'
 import { blank, profile, ready } from '../../profile'
 
-const entry = z.object({
+export const entry = z.object({
   id: z.uuid(),
   source: z.string().regex(/^https:\/\/www\.katzenherz\.ch\/blog\/[a-z0-9-]+$/),
   date: z.iso.date(),

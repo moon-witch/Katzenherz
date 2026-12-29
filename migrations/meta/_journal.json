@@ -449,6 +449,13 @@
       "when": 1798492675419,
       "tag": "0063_gift_design",
       "breakpoints": true
+    },
+    {
+      "idx": 64,
+      "version": "7",
+      "when": 1798506000000,
+      "tag": "0064_provider_bindings",
+      "breakpoints": true
     }
   ]
 }

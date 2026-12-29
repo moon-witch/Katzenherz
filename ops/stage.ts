@@ -41,7 +41,7 @@ async function setup() {
         throw Error()
       await tx`grant usage on schema public to kh_runtime`
       await tx`grant select,insert,update,delete on all tables in schema public to kh_runtime`
-      await tx`revoke insert,update,delete on publication_translations from kh_runtime`
+      await tx`revoke insert,update,delete on publication_translations, payment_bindings from kh_runtime`
       await tx`grant usage,select on all sequences in schema public to kh_runtime`
     })
     if (process.argv.includes('--fixtures')) await fixtures(db)

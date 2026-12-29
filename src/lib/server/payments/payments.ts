@@ -1,5 +1,5 @@
 import { requireRoute, requireSimulator, providers } from './routes'
-import { recordSimulation } from './journal'
+import { recordSimulation, receive, type Merchant } from './journal'
 import { enqueue } from '../supporters/notice'
 import { giftPrice } from '../../donations/gifts'
 import { recognition, validName } from '../../contribution'
@@ -150,41 +150,54 @@ export async function cancel(
   })
 }
 
-// Local adapter only. A durable provider event survives a crash before reconciliation.
-export async function requestCancellation(sql: Sql, operation: string, outage?: string) {
-  requireSimulator()
+// Remote calls run outside locks. Retries reuse the same provider idempotency key.
+export async function requestCancellation(
+  sql: Sql,
+  operation: string,
+  outage?: string,
+  merchants: readonly Merchant[] = [],
+) {
+  if (!/^stop:[a-f0-9-]{36}$/.test(operation)) throw Error('Invalid operation')
   const contract = operation.slice('stop:'.length)
-  const event = await sql.begin(async (tx) => {
-    const [m] =
-      await tx`select o.currency,o.method,coalesce(m."nextAmount",o.rappen) rappen,m.period,m."stopKind" from mandates m join payment_orders o on o.id=m.contract
- where m.contract=${contract} and m.state='cancelling' for update of m`
-    if (!m) return
-    const kind = m.stopKind === 'revoke' ? 'revoked' : 'cancelled'
-    const [prior] =
-      await tx`select id from payment_events where intent=${contract} and reference=${operation} and kind=${kind} and account='kh-local' and method=${m.method} and currency=${m.currency}`
-    if (prior) return prior.id
-    if (outage === m.method) throw Error('Local cancellation service unavailable')
-    return recordSimulation(tx, {
-      currency: m.currency,
+  const [m] =
+    await sql`select o.currency,o.method,coalesce(m."nextAmount",o.rappen) rappen,m.period,m."stopKind",b.account,b.agreement from mandates m join payment_orders o on o.id=m.contract left join payment_bindings b on b.intent=o.id
+ where m.contract=${contract} and m.state='cancelling'`
+  if (!m) return
+  const kind = m.stopKind === 'revoke' ? 'revoked' : 'cancelled'
+  if (!m.account) requireSimulator()
+  const [prior] =
+    await sql`select id from payment_events where intent=${contract} and period=${m.period} and kind=${kind} and recognized_account and method=${m.method} and currency=${m.currency} and processed is null`
+  if (prior) return void (await reconcile(sql, prior.id))
+  const terms = { currency: m.currency, amount: m.rappen, period: m.period, kind }
+  if (m.account) {
+    const adapter = merchants.find((a) => a.method === m.method && a.account === m.account)
+    if (!adapter) throw Error('Merchant unavailable')
+    const response = await adapter.cancel({ agreement: m.agreement, key: operation, kind })
+    await reconcile(
+      sql,
+      await receive(sql, adapter, response, { ...terms, agreement: m.agreement }),
+    )
+    return
+  }
+  if (outage === m.method) throw Error('Local cancellation service unavailable')
+  await reconcile(
+    sql,
+    await recordSimulation(sql, {
+      ...terms,
       provider: m.method,
       externalId: operation,
       intent: contract,
       reference: operation,
-      amount: m.rappen,
-      period: m.period,
-      kind,
-    })
-  })
-  if (event) await reconcile(sql, event)
+    }),
+  )
 }
 
-// Only the isolated operator simulator writes the provider journal. No HTTP handler accepts events.
 export async function reconcile(db: Sql, event: string, secret?: string) {
   return db.begin(async (tx) => {
     const [e] = await tx`select * from payment_events where id=${event} for update`
     if (!e) throw new PaymentConflict()
     if (e.processed) return String(e.result)
-    requireSimulator()
+    if (e.account === 'kh-local' || !e.recognized_account) requireSimulator()
     async function finish(result: string, review = false) {
       if (review) {
         await tx`insert into payment_cases(event,reason) values(${event},${result})`

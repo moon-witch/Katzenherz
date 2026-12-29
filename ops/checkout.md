@@ -33,3 +33,7 @@ Check both the server response to a stale form (503) and the available methods a
 | Journal and settlement                | `recordSimulation` scopes event identity to provider and account. `report` compares signed CHF and EUR totals separately by Zurich day. | Independently retrieve provider evidence, including missing events. Compare source totals and full versus incremental results.                        |
 
 On the editor payments page expand **Stand des Zahlungsabgleichs**. Inspect outstanding event count, earliest known arrival, dirty days, last full check and days with unequal totals. An unknown historical arrival time is not proof of freshness. Check individual cases even when totals agree. Reconcile late evidence and recheck affected days before lifting a stop. A successful local comparison proves internal consistency only.
+
+## Merchant boundary
+
+Migration 0064 binds each order to one merchant account and external agreement. Register a trusted server adapter only after sandbox verification. Its verify method must check authenticity, recipient and replay policy and supply provider occurrence times with seconds and timezone. Bind after authenticated order creation. Use receive for durable evidence and syncJournal for recovery. Cancellation retries use the same stop key and require a matching confirmation. The worker currently has no merchant registrations. Keep the simulator isolated and routes paused.

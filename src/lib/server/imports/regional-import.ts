@@ -6,7 +6,7 @@ import { article } from '../../editorial/story'
 import { importedHelpAnswer } from '../../helpFaq'
 import { association, sections, type Section } from '../../association'
 
-const pages: Record<Section, string[]> = {
+export const pages: Record<Section, string[]> = {
   verein: [
     'Drei Frauen, ein Herz',
     'Pascale verbindet von der Schweiz aus Menschen, die helfen möchten, mit Piroska auf Kreta und Dora bei Athen.',
@@ -34,7 +34,7 @@ const pages: Record<Section, string[]> = {
     'Pascale betreut von der Schweiz aus Patenschaften und Spendenaktionen und beantwortet eure Fragen zur Arbeit in Griechenland.',
   ],
 }
-const record = z.object({
+export const record = z.object({
   entry: z.uuid(),
   source: z.string().regex(/^https:\/\/www\.katzenherz\.ch\/(kreta|elefsiaathen)#[\w-]+$/),
   photo: z

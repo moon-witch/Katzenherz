@@ -71,6 +71,7 @@ export function storage(config: z.infer<typeof webConfig>) {
       await originals.write(id, input)
       return { id, checksum: createHash('sha256').update(input).digest('hex') }
     },
+    original: originals.read,
     videoSource: originals.read,
     async eraseClip(id: string) {
       await originals.erase(id + '/playback')

@@ -265,6 +265,18 @@ export const mandates = pgTable('mandates', {
   stopKind: text(),
   confirmed: time(),
 })
+export const paymentBindings = pgTable(
+  'payment_bindings',
+  {
+    intent: uuid('intent')
+      .primaryKey()
+      .references(() => orders.id),
+    method: text('method').notNull(),
+    account: text('account').notNull(),
+    agreement: text('agreement').notNull(),
+  },
+  (t) => [uniqueIndex('provider_agreement').on(t.method, t.account, t.agreement)],
+)
 export const providerEvents = pgTable('local_provider_events', {
   id: uuid().primaryKey(),
   reference: text().notNull(),
