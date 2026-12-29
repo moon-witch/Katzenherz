@@ -10,6 +10,7 @@ export const load: PageServerLoad = async ({ locals, params, url }) => {
   const [row] = await sql<
     {
       animal: string | null
+      certificateYear: number | null
       topic: number | null
       asker: string
       donor: string | null
@@ -23,7 +24,7 @@ export const load: PageServerLoad = async ({ locals, params, url }) => {
       locale: string
     }[]
   >`
- select q.animal,q.asker,u.email,u.name donor,q."contactTopic" topic,a.name,coalesce(l.name,'Kontaktformular') location,p.photo,p.alt,q.version,q.closed,q.locale
+ select q.animal,q.asker,u.email,u.name donor,q."certificateYear",q."contactTopic" topic,a.name,coalesce(l.name,'Kontaktformular') location,p.photo,p.alt,q.version,q.closed,q.locale
  from questions q join users u on u.id=q.asker left join animals a on a.id=q.animal left join locations l on l.id=a."locationId"
  left join profiles p on p."animalId"=a.id and p.current and p.rights and a.listed and p."publishedAt" is not null
  where q.id=${thread}`

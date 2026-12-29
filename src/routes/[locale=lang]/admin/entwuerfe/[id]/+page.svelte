@@ -14,7 +14,19 @@
   import { locales } from '$lib/i18n'
   import FieldTranslations from '$lib/components/editorial/FieldTranslations.svelte'
   import Update from '$lib/components/account/Update.svelte'
-  let { data, form } = $props()
+  import type { PageProps } from './$types'
+  let {
+    data,
+    form,
+  }: {
+    data: PageProps['data']
+    form:
+      | PageProps['form']
+      | { message?: never; previousAudience: { count: number; emails: number; version: string } }
+  } = $props()
+  const previousAudience = $derived(
+    form && 'previousAudience' in form ? form.previousAudience : null,
+  )
   let final = $state(false)
   let d = $derived(data.draft),
     p = $derived(d?.content)
@@ -57,9 +69,22 @@
         Keine aktiven Paten. Das Update bleibt in der privaten Timeline dieser Katze für künftige
         Paten sichtbar. Es wird keine E-Mail verschickt.
       </p>{/if}
+    {#if previousAudience && data.step === 'review'}
+      <p class="audience" role="status">
+        Bitte prüfe die aktuelle Fassung und bestätige sie erneut.
+        {#if previousAudience.version !== d?.version}
+          Der Entwurf wurde geändert.{/if}
+        Personen: {previousAudience.count} → {data.quick?.count ?? 0} · E-Mails: {previousAudience.emails}
+        → {data.quick?.emails ?? 0}
+      </p>
+    {/if}
     {#if form?.message}<p role="alert">
         {form.message}
-        {#if d}<a href={path + '?step=review'}>Zur Prüfung</a>{/if}
+        {#if data.step === 'review' && data.quick?.count}<a
+            data-refresh-audience
+            href={path + '?step=review'}>Empfänger neu prüfen →</a
+          >
+        {:else if d}<a href={path + '?step=review'}>Zur Prüfung</a>{/if}
       </p>{/if}
     {#if data.step === 'edit'}
       <form

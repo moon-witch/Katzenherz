@@ -42,6 +42,7 @@ type Payment = {
   booked: string
   method: string
   name: string | null
+  location: string | null
   animal: string | null
   gift: boolean
   slug: string | null
@@ -88,13 +89,13 @@ export async function contributions(
  ), page as (
  select * from entries where ${before}::uuid is null or (booked,entry)<(select booked,entry from entries where entry=${before})
  order by booked desc,entry desc limit 26)
- select t.*,p.id,p.entry,p.currency,p.amount,p.booked,p.method,coalesce(p.purpose,a.name,cr.content->'translations'->${locale}::text->>'title',cr.content->>'title',c.title) name,p.animal,g.contract is not null gift,c.slug
- from totals t left join page p on true left join animals a on a.id=p.animal left join campaigns c on c.id=p.campaign left join campaign_revisions cr on cr.version=p."campaignVersion" left join gifts g on g.contract=p.id
+ select t.*,p.id,p.entry,p.currency,p.amount,p.booked,p.method,place.name location,coalesce(p.purpose,a.name,cr.content->'translations'->${locale}::text->>'title',cr.content->>'title',c.title) name,p.animal,g.contract is not null gift,c.slug
+ from totals t left join page p on true left join animals a on a.id=p.animal left join locations place on place.id=a."locationId" left join campaigns c on c.id=p.campaign left join campaign_revisions cr on cr.version=p."campaignVersion" left join gifts g on g.contract=p.id
  order by p.booked desc,p.entry desc`
   const payments: Payment[] = rows
     .filter((r) => r.entry)
     .slice(0, 25)
-    .map(({ id, entry, currency, amount, booked, method, name, animal, gift, slug }) => ({
+    .map(({ id, entry, currency, amount, booked, method, name, location, animal, gift, slug }) => ({
       id,
       entry,
       currency,
@@ -102,6 +103,7 @@ export async function contributions(
       booked,
       method,
       name,
+      location,
       animal,
       gift,
       slug,

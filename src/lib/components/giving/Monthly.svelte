@@ -15,6 +15,7 @@
     currency,
     locale,
     initial,
+    bankAmount = null,
     allowName = true,
     editing = false,
     stage = 'all',
@@ -22,10 +23,30 @@
     currency: string
     locale: Locale
     initial: number
+    bankAmount?: number | null
     allowName?: boolean
     editing?: boolean
     stage?: 'all' | 'selection' | 'payment'
   } = $props()
+  const comparison = $derived(
+    locale === 'en'
+      ? [
+          'Bank transfer now',
+          'New online payment',
+          'Your monthly payment will be in euros. This is a new amount, not a conversion from CHF.',
+        ]
+      : locale === 'el'
+        ? [
+            'Τώρα με έμβασμα',
+            'Νέα ηλεκτρονική πληρωμή',
+            'Η νέα μηνιαία πληρωμή θα γίνεται σε ευρώ. Το ποσό δεν προκύπτει από μετατροπή ελβετικών φράγκων.',
+          ]
+        : [
+            'Bisher per Überweisung',
+            'Neu online',
+            'Dein neuer Monatsbeitrag wird in Euro abgebucht. Der Betrag wird nicht aus Franken umgerechnet.',
+          ],
+  )
   const t = $derived(contributionsCopy[locale])
   let choice = $derived(levels.includes(initial) ? initial : 0)
   let custom = $derived(levels.includes(initial) ? '' : (initial / 100).toFixed(2))
@@ -74,10 +95,16 @@
     {#if amount >= recognition && allowName}<PublicName {currency} {locale} />{/if}
     {#key amount}
       {#if amount >= minimum}
-        <strong aria-live="polite"
-          >{editing ? t.next + ' · ' : ''}{formatted} {directCopy(locale).month}</strong
-        >
-        <label class="agreement"
+        {#if bankAmount !== null}
+          <div class="comparison" aria-live="polite">
+            <span>{comparison[0]}<strong>{money(locale, bankAmount, 'CHF')}</strong></span>
+            <span>{comparison[1]}<strong>{formatted}</strong></span>
+            {#if currency !== 'CHF'}<small>{comparison[2]}</small>{/if}
+          </div>
+        {:else}<strong aria-live="polite"
+            >{editing ? t.next + ' · ' : ''}{formatted} {directCopy(locale).month}</strong
+          >
+        {/if}<label class="agreement"
           ><input type="checkbox" required name="consent" value="yes" />{giving[
             locale
           ].consent.replace('{amount}', formatted)}</label
@@ -87,6 +114,24 @@
 </fieldset>
 
 <style>
+  .comparison {
+    background: var(--kh-palette-mist);
+    border-radius: 1rem;
+    padding: 1rem;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
+    gap: 0.8rem;
+    font-size: var(--kh-size-label);
+  }
+  .comparison strong {
+    display: block;
+    color: var(--kh-palette-berry);
+    font-size: var(--kh-size-body);
+  }
+  .comparison small {
+    grid-column: 1/-1;
+    font-size: inherit;
+  }
   .monthly-options {
     min-width: 0;
     display: grid;

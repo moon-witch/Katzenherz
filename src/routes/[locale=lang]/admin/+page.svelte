@@ -84,6 +84,9 @@
     <a href={base + '/beitraege/personen'}>Spender finden →</a>
     <a href={base + '/werkstatt/entwuerfe?assistant=1'}>Entwürfe fortsetzen →</a>
   </nav>
+  {#if data.snoozed}<p class="later">
+      <a href={base + '/werkstatt/wochenplan?assistant=1'}>Später erinnern · {data.snoozed} →</a>
+    </p>{/if}
   <div class="pair">
     <section class="paper">
       <h2>Offen</h2>

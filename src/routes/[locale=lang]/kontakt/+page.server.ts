@@ -28,7 +28,9 @@ export const actions = {
     const sql = locals.db.$client
     const form = await request.formData()
     const field = (key: string) => String(form.get(key) ?? '').trim()
+    const requestedYear = field('certificateYear')
     const values = {
+      certificateYear: requestedYear ? Number(requestedYear) : null,
       name: field('name').slice(0, 101),
       email: field('email').slice(0, 255),
       topic: field('topic').slice(0, 2),
@@ -37,6 +39,20 @@ export const actions = {
     const invalid = { state: 'invalid', values, token: '' }
     if ((await limit(sql, 'contact', getClientAddress(), 40, 600)).blocked)
       return fail(429, invalid)
+    if (
+      requestedYear &&
+      (!locals.member ||
+        values.topic !== '5' ||
+        !/^\d{4}$/.test(requestedYear) ||
+        Number(requestedYear) < 1900 ||
+        Number(requestedYear) >
+          Number(
+            new Intl.DateTimeFormat('en', { year: 'numeric', timeZone: 'Europe/Zurich' }).format(
+              new Date(),
+            ),
+          ))
+    )
+      return fail(400, invalid)
     if (field('step') === 'edit') return { ...invalid, state: 'edit' }
     if (!contact.safeParse(values).success) return fail(400, invalid)
     const preview = field('step') === 'preview'
@@ -74,7 +90,9 @@ export const actions = {
             replyTo: values.email,
             ...letter({
               locale: 'de-CH',
-              subject: association[locals.locale].form[Number(values.topic)],
+              subject: values.certificateYear
+                ? 'Spendenbescheinigung ' + values.certificateYear
+                : association[locals.locale].form[Number(values.topic)],
               intro: 'Neue Nachricht über das Kontaktformular von KatzenHerz.',
               facts: [
                 ['Name', values.name],

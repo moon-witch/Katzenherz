@@ -34,6 +34,7 @@ export const load: PageServerLoad = async ({ locals, params }) => {
   return {
     animal,
     topic: selected.topic,
+    certificateYear: selected.certificateYear,
     cat,
     items,
     thread,

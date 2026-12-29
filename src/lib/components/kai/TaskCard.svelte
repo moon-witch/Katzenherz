@@ -510,7 +510,19 @@
     else region.scrollTop = 0
   }
   async function follow(url: URL, anchor: HTMLElement | null = null) {
-    if (busy || (dirty && !(await confirmAction(anchor, 'Ungespeicherte Eingaben verwerfen?'))))
+    // A saved quick review contains approval only. Never bypass discard on editable forms.
+    const recheck =
+      anchor?.hasAttribute('data-refresh-audience') &&
+      card?.url.pathname === url.pathname &&
+      card.data.step === 'review' &&
+      url.searchParams.get('step') === 'review'
+    const prior = recheck
+      ? (card?.data.quick as { count: number; emails: number } | undefined)
+      : undefined
+    if (
+      busy ||
+      (dirty && !prior && !(await confirmAction(anchor, 'Ungespeicherte Eingaben verwerfen?')))
+    )
       return
     if (url.pathname === base && !url.search) {
       close()
@@ -535,7 +547,19 @@
             'kind',
             'lang',
           ].some((key) => url.searchParams.get(key) !== card?.url.searchParams.get(key)))
-      await load(url, null, picked)
+      await load(
+        url,
+        prior
+          ? {
+              previousAudience: {
+                count: prior.count,
+                emails: prior.emails,
+                version: (card?.data.draft as { version: string }).version,
+              },
+            }
+          : null,
+        picked,
+      )
     } catch {
       problem = 'Aufgabe nicht verfügbar. Verbindung und Anmeldung prüfen.'
     } finally {

@@ -481,6 +481,7 @@ export const questions = pgTable(
   {
     id: id(),
     contactTopic: integer(),
+    certificateYear: integer(),
     readVersion: uuid(),
     animal: uuid().references(() => animals.id),
     asker: owner(),
@@ -492,6 +493,10 @@ export const questions = pgTable(
     closedBy: uuid().references(() => user.id),
   },
   (t) => [
+    check(
+      'certificate_question',
+      sql`${t.certificateYear} is null or (${t.contactTopic} is not distinct from 5 and ${t.certificateYear} between 1900 and 9999)`,
+    ),
     check(
       'question_origin',
       sql`(${t.animal} is not null and ${t.contactTopic} is null) or (${t.animal} is null and ${t.contactTopic} is not null and ${t.contactTopic} between 3 and 5)`,

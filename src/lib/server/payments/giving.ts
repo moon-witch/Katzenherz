@@ -69,6 +69,7 @@ export async function offers({
     currency: locals.currency,
     methods: checkoutRoutes(undefined, locals.currency),
     direct: !!direct,
+    bankAmount: direct ? Number(direct.amount) : null,
     initial: monthly ?? Math.max(minimum, Number(direct?.amount ?? minimum)),
     cat: cat ?? null,
     campaign: campaign ?? null,

@@ -52,7 +52,7 @@ test('weekly visit', async ({ page: e, browser }) => {
     }
     await e.goto(admin)
     await expect(e.locator('main')).toContainText('Paten-Updates')
-    const planner = e.locator('main a[href*="wochenplan"]')
+    const planner = e.locator('main a.line[href*="wochenplan"]')
     await expect(planner).toHaveCount(1)
     await expect(planner).toContainText('Luna · Patras wartet seit 41 Tagen')
     await expect(e.locator('main a[href*="instagram?post="]').first()).toContainText(
@@ -87,6 +87,15 @@ test('weekly visit', async ({ page: e, browser }) => {
           ).length,
       )
       .toBe(1)
+    await expect(panel).toContainText('Wieder auf der Liste am')
+    await e.goto(admin)
+    await expect(planner).toHaveCount(0)
+    await e.getByRole('link', { name: /Später erinnern/ }).click()
+    await inspectLayout(e, 'reminders')
+    await panel.getByRole('button', { name: 'Jetzt wieder anzeigen' }).click()
+    await expect(waiting).toHaveCount(1)
+    await waiting.getByText('In 24 Stunden erinnern').click()
+    await expect(waiting).toHaveCount(0)
     await sql`update update_reminders set until_at=now() where animal=${animal}`
     await e.goto(admin + '/werkstatt/wochenplan?assistant=1')
     await waiting.locator('a').click()
@@ -114,7 +123,11 @@ test('weekly visit', async ({ page: e, browser }) => {
     ).toHaveLength(0)
     const [post] =
       await sql`select id from supporter_updates where animal=${animal} and published is null`
-    await e.goto(admin + '/entwuerfe/' + post.id + '?step=review&assistant=1')
+    await panel.getByRole('link', { name: /Empfänger neu prüfen/ }).click()
+    await expect(panel).toContainText('E-Mails: 1 → 0')
+    await expect(e.getByRole('dialog', { name: /verwerfen/ })).toHaveCount(0)
+    await expect(panel.getByRole('checkbox', { name: /Alles ist korrekt/ })).not.toBeChecked()
+    await expect(panel.getByText(story, { exact: true }).filter({ visible: true })).toHaveCount(1)
     await e
       .locator('#assistant')
       .getByRole('checkbox', { name: /Alles ist korrekt/ })
@@ -153,6 +166,15 @@ test('weekly visit', async ({ page: e, browser }) => {
     await fits(d)
     await d.getByText('Neue Nachricht senden').click()
     await d.locator('[name=message]').fill('Kuschelt sie auch mit anderen Katzen?')
+    await d.locator('.composer').getByText('Abbrechen').click()
+    await d.getByRole('dialog').getByText('Abbrechen').click()
+    await expect(d.locator('[name=message]')).toHaveValue('Kuschelt sie auch mit anderen Katzen?')
+    await d.locator('.member nav a[href$="/zahlungen"]').click()
+    await d
+      .getByRole('dialog', { name: /ungesendete Nachricht/ })
+      .getByText('Abbrechen')
+      .click()
+    await expect(d.locator('[name=message]')).toHaveValue('Kuschelt sie auch mit anderen Katzen?')
     await d.getByText('Privat senden →').click()
     await expect(d.locator('.message')).toContainText('Kuschelt sie')
     await e.goto(admin)
@@ -222,6 +244,21 @@ test('weekly visit', async ({ page: e, browser }) => {
     await expect(e.locator('main')).toContainText('15,00 CHF pro Monat · TWINT')
     await fits(e)
     await inspectLayout(e, 'supporterLookup')
+    await expect(e.locator('.records')).not.toHaveCount(0)
+    await expect(e.locator('main')).toContainText('Luna · Patras · 15,00')
+    await d.goto(base + '/zahlungen?period=all')
+    await expect(d.locator('.record a[href*="/katzen/"]')).toContainText('Luna · Patras')
+    await d.goto(api)
+    await d.getByText('Neue Nachricht senden').click()
+    await d.locator('.composer textarea').fill('Test bitte verwerfen')
+    await d.locator('.member nav a[href$="/zahlungen"]').click()
+    await d
+      .getByRole('dialog', { name: /ungesendete Nachricht/ })
+      .getByRole('button', { name: 'Verwerfen' })
+      .click()
+    await expect(d).toHaveURL(/zahlungen$/)
+    await d.goto(api)
+    await expect(d.locator('.composer textarea')).toHaveCount(0)
     expect(errors).toEqual([])
   } finally {
     await sql.end()

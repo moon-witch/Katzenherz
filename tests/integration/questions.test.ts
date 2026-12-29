@@ -1,4 +1,6 @@
 import { afterAll, expect, test, vi } from 'vitest'
+import type { Cookies } from '@sveltejs/kit'
+import { receiveContact } from '../../src/lib/server/supporters/contact'
 import { deliver } from '../../src/lib/server/supporters/delivery'
 import postgres from 'postgres'
 import { local } from '../../ops/local/config'
@@ -145,4 +147,28 @@ test('only the owner can resolve the current team answer without adding mail or 
   await expect(ask(sql, user, animal, 'de', thread, uuid(), 'Test')).rejects.toMatchObject({
     status: 409,
   })
+})
+
+test('Certificate enquiries require a matching verified member and the certificate topic', async () => {
+  const user = uuid()
+  const email = user + '@example.test'
+  await sql`insert into users(id,name,email,"emailVerified") values(${user},'Test',${email},false)`
+  const cookies = { get: () => undefined } as unknown as Cookies
+  const send = (member: string, topic = '5') =>
+    receiveContact(
+      sql,
+      cookies,
+      member,
+      { email, topic, message: 'Bitte nachsehen', certificateYear: 2023 },
+      'de',
+      async () => {},
+    )
+  expect(await send(user)).toBeNull()
+  await sql`update users set "emailVerified"=true where id=${user}`
+  expect(await send(uuid())).toBeNull()
+  await expect(send(user, '1')).rejects.toMatchObject({ code: '23514' })
+  const thread = await send(user)
+  expect(await sql`select id, "certificateYear" from questions where asker=${user}`).toEqual([
+    { id: thread, certificateYear: 2023 },
+  ])
 })

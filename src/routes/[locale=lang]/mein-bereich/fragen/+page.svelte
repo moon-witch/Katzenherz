@@ -1,4 +1,7 @@
 <script lang="ts">
+  import { messageGuard } from '$lib/account/messageGuard'
+  import { certificateHelp } from '$lib/account/documents'
+  let year = $state<number | null>(null)
   import { album } from '$lib/album'
   import { placeName } from '$lib/places'
   import { goto } from '$app/navigation'
@@ -22,16 +25,36 @@
   let title = $derived(
     data.locale === 'en' ? 'New message' : data.locale === 'el' ? 'Νέο μήνυμα' : 'Neue Nachricht',
   )
-  function open() {
+  let initialText = $state('')
+  const mayDiscard = messageGuard(
+    () => data.locale,
+    () => !!dialog?.open && !!body.trim() && body !== initialText,
+  )
+  async function dismiss() {
+    if (!busy && (await mayDiscard(dialog.querySelector('button')!))) {
+      dialog.close()
+      body = token = ''
+    }
+  }
+  function open(requested?: number) {
+    year = typeof requested === 'number' ? requested : null
     token = ''
-    body = ''
+    const text = requested ? certificateHelp(data.locale, requested).body : ''
+    body = text
+    initialText = text
     problem = false
-    topic = '3'
+    topic = requested ? '5' : '3'
     dialog.showModal()
   }
   $effect(() => {
     const target = page.url.searchParams.get('compose')
-    if (target === 'team') open()
+    const value = page.url.searchParams.get('year') ?? ''
+    if (target === 'team')
+      open(
+        /^\d{4}$/.test(value) && Number(value) >= 1900 && Number(value) <= new Date().getFullYear()
+          ? Number(value)
+          : undefined,
+      )
   })
   async function send(e: SubmitEvent) {
     e.preventDefault()
@@ -46,6 +69,8 @@
         headers: { accept: 'application/json', 'x-sveltekit-action': 'true' },
       })
       const result = deserialize(await res.text())
+      if ((result.type === 'success' && result.data?.thread) || result.type === 'redirect')
+        dialog.close()
       if (result.type === 'redirect') await goto(result.location, { invalidateAll: true })
       else if (result.type === 'success' && result.data?.state === 'preview')
         token = String(result.data.token)
@@ -95,11 +120,13 @@
                 : base + '/fragen/kontakt/' + item.id}
             >
               <Icon name="chat" /><span
-                >{item.topic
-                  ? association[data.locale].form[item.topic]
-                  : (item.name ?? messages[data.locale].colony) +
-                    ' · ' +
-                    placeName(item.location ?? '', data.locale)}
+                >{item.certificateYear
+                  ? certificateHelp(data.locale, item.certificateYear).title
+                  : item.topic
+                    ? association[data.locale].form[item.topic]
+                    : (item.name ?? messages[data.locale].colony) +
+                      ' · ' +
+                      placeName(item.location ?? '', data.locale)}
                 <small
                   >{item.closed ? t.closed : item.answered ? t.answered : t.open} · {when(
                     data.locale,
@@ -135,24 +162,27 @@
   bind:this={dialog}
   aria-label={title}
   oncancel={(e) => {
-    if (busy) e.preventDefault()
+    e.preventDefault()
+    void dismiss()
   }}
 >
   <form onsubmit={send} method="post">
     <div class="heading">
       <h2>{title}</h2>
-      <button
-        type="button"
-        disabled={busy}
-        aria-label={album[data.locale].close}
-        onclick={() => dialog.close()}>×</button
+      <button type="button" disabled={busy} aria-label={album[data.locale].close} onclick={dismiss}
+        >×</button
       >
     </div>
     <input type="hidden" name="email" value={data.person.email} />
     <input type="hidden" name="name" value={data.person.name || data.person.email.split('@')[0]} />
     <input type="hidden" name="step" value={token ? 'send' : 'preview'} />
     <input type="hidden" name="token" value={token} />
-    {#if token}<strong>{labels[Number(topic)]}</strong><input
+    {#if year}<strong>{certificateHelp(data.locale, year).title}</strong><input
+        type="hidden"
+        name="certificateYear"
+        value={year}
+      /><input type="hidden" name="topic" value="5" />
+    {:else if token}<strong>{labels[Number(topic)]}</strong><input
         type="hidden"
         name="topic"
         value={topic}

@@ -16,7 +16,11 @@
         item.donor ?? '',
         item.name,
         item.location,
-        item.topic ? association.de.form[item.topic] : '',
+        item.certificateYear
+          ? 'Spendenbescheinigung ' + item.certificateYear
+          : item.topic
+            ? association.de.form[item.topic]
+            : '',
       ),
     ),
   )
@@ -42,8 +46,12 @@
     <div class="identifiable">
       <a class="paper" href={base + '/posteingang/' + item.id}
         ><span
-          >{item.topic ? association['de'].form[item.topic] : (item.name ?? 'Mitfutter-Katze')} · {item.location}<br
-          />{item.donor || item.email}<small class="preview">{item.preview}</small></span
+          >{item.certificateYear
+            ? 'Spendenbescheinigung ' + item.certificateYear
+            : item.topic
+              ? association['de'].form[item.topic]
+              : (item.name ?? 'Mitfutter-Katze')} · {item.location}<br />{item.donor ||
+            item.email}<small class="preview">{item.preview}</small></span
         ><small class={{ waiting: !item.closed && !item.answered }}
           >{item.closed ? 'Abgeschlossen' : item.answered ? 'Beantwortet' : 'Antwort offen'} · {when(
             data.locale,

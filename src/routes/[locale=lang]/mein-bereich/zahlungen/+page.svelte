@@ -69,9 +69,15 @@
     <div class={['payment', { record: history }]}>
       <time datetime={row.booked} title={when(l, row.booked)}>{date(row.booked)}</time>
       <span
-        >{#if row.gift}{i.gift} · {row.name ?? messages[l].colony}
+        >{#if row.gift}{i.gift} · {row.name ?? messages[l].colony}{row.location
+            ? ' · ' + placeName(row.location, l)
+            : ''}
         {:else if row.animal}{labels[3]} ·
-          <a href={base + '/katzen/' + row.animal}>{row.name ?? messages[l].colony}</a>
+          <a href={base + '/katzen/' + row.animal}
+            >{row.name ?? messages[l].colony}{row.location
+              ? ' · ' + placeName(row.location, l)
+              : ''}</a
+          >
         {:else if row.slug}{labels[4]} ·
           <a href={data.prefix + '/aktionen/' + row.slug}>{row.name}</a>
         {:else if row.method === 'transfer'}{row.name || labels[2]}{:else}{labels[2]}{/if}

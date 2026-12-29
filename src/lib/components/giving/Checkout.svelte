@@ -257,6 +257,7 @@
           {#key data.key}<Monthly
               currency={data.currency}
               stage={data.payment ? 'payment' : 'all'}
+              bankAmount={data.bankAmount}
               locale={data.locale}
               initial={data.initial}
             />{/key}{:else}<label

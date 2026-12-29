@@ -1,3 +1,4 @@
+import { weeklyPlan } from '$lib/server/kai/kaiWork'
 import { createHash } from 'node:crypto'
 import { pendingTasks } from '$lib/server/kai/pending'
 import type { LayoutServerLoad } from './$types'
@@ -8,7 +9,12 @@ export const load: LayoutServerLoad = async ({ locals, depends }) => {
   depends('workspace:queue')
   const sql = locals.db.$client,
     actor = locals.editor
-  const queue = await pendingTasks(sql, actor)
+  const plan = await weeklyPlan(sql, actor)
+  const queue = await pendingTasks(
+    sql,
+    actor,
+    plan.filter((row) => !row.until),
+  )
   const roster = await sql<
     { id: string; name: string; location: string; photo: string | null; active: boolean }[]
   >`select a.id,coalesce(a.name,'Mitfutter-Katze') name,l.name location,p.id photo,exists(select from supporters s where s.animal=a.id and has_access(s.person,a.id,null,now())) active from animals a join locations l on l.id=a."locationId" left join profiles p on p."animalId"=a.id and p.current and p.rights and a.listed and p."publishedAt" is not null where not a.memorial order by a.name,l.name,a.id`
@@ -19,6 +25,7 @@ export const load: LayoutServerLoad = async ({ locals, depends }) => {
     assistant: false,
     canSuggest: Boolean(env.OPENAI_API_KEY),
     queue: Array.from(queue),
+    snoozed: plan.filter((row) => row.until).length,
     roster: Array.from(roster),
   }
 }

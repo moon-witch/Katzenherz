@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { messageGuard } from '$lib/account/messageGuard'
   import ResolveAnswer from '$lib/components/account/ResolveAnswer.svelte'
   import { placeName } from '$lib/places'
   import { enhance } from '$app/forms'
@@ -82,11 +83,27 @@
   let composing = $derived(page.url.searchParams.has('compose') && cat.ask)
   let editing = $state(''),
     busy = $state(false)
-  let field = $state<HTMLTextAreaElement>()
-  async function start() {
-    composing = true
+
+  let composer = $state<HTMLTextAreaElement>()
+  const mayDiscard = messageGuard(
+    () => l,
+    () =>
+      !!composer?.isConnected &&
+      !!composer.value.trim() &&
+      composer.value !==
+        (composer.form?.querySelector<HTMLInputElement>('[name=original]')?.value ?? ''),
+  )
+  async function switchComposer(
+    anchor: HTMLElement,
+    mode: 'new' | 'edit' | 'reply' | 'close',
+    id = '',
+  ) {
+    if (busy || !(await mayDiscard(anchor))) return
+    composing = mode === 'new'
+    replying = mode === 'reply' ? id : ''
+    editing = mode === 'edit' ? id : ''
     await tick()
-    field?.focus({ preventScroll: true })
+    if (mode !== 'close') composer?.focus({ preventScroll: true })
   }
   let replying = $state('')
   function feedback(node: HTMLFormElement) {
@@ -107,7 +124,9 @@
               return
             }
             if (!formData.has('edit')) {
+              if (composer) composer.value = ''
               composing = false
+              await tick()
 
               await goto(path, { invalidateAll: true, noScroll: true, replaceState: true })
               return
@@ -205,7 +224,7 @@
             <input type="hidden" name="key" value={data.key} />
             <label
               >{words[5]}<textarea
-                bind:this={field}
+                bind:this={composer}
                 name="message"
                 rows="4"
                 required
@@ -216,13 +235,13 @@
               type="button"
               class="plain"
               disabled={busy}
-              onclick={() => (composing = false)}>{words[12]}</button
+              onclick={(event) => switchComposer(event.currentTarget, 'close')}>{words[12]}</button
             >
           </form>
         {:else}<button
             class="plain"
             transition:slide={{ duration: prefersReducedMotion.current ? 0 : 280 }}
-            onclick={start}>{words[5]}</button
+            onclick={(event) => switchComposer(event.currentTarget, 'new')}>{words[5]}</button
           >{/if}
       </div>
     {/if}
@@ -273,6 +292,7 @@
                         value={entry.body}
                       />
                       <textarea
+                        bind:this={composer}
                         name="message"
                         aria-label={words[9]}
                         value={entry.body}
@@ -284,12 +304,15 @@
                         type="button"
                         class="plain"
                         disabled={busy}
-                        onclick={() => (editing = '')}>{words[12]}</button
+                        onclick={(event) => switchComposer(event.currentTarget, 'close')}
+                        >{words[12]}</button
                       >
                     </form>
                   {:else}
                     <p dir="auto">{entry.body}</p>
-                    {#if entry.editable}<button class="plain" onclick={() => (editing = entry.id)}
+                    {#if entry.editable}<button
+                        class="plain"
+                        onclick={(event) => switchComposer(event.currentTarget, 'edit', entry.id)}
                         ><Icon name="pen" size={15} />{words[9]}</button
                       >{/if}
                     {#if entry.edits.length}<details {@attach disclosure}>
@@ -317,15 +340,23 @@
                       type="hidden"
                       value={item.id}
                     />
-                    <textarea name="message" aria-label={q.send} maxlength="4000" required rows="3"
+                    <textarea
+                      bind:this={composer}
+                      name="message"
+                      aria-label={q.send}
+                      maxlength="4000"
+                      required
+                      rows="3"
                     ></textarea>
                     <button disabled={busy}>{q.send} →</button><button
                       type="button"
-                      onclick={() => (replying = '')}
+                      onclick={(event) => switchComposer(event.currentTarget, 'close')}
                       >{l === 'en' ? 'Cancel' : l === 'el' ? 'Άκυρο' : 'Abbrechen'}</button
                     >
                   </form>
-                {:else}<button class="respond" onclick={() => (replying = item.id)}
+                {:else}<button
+                    class="respond"
+                    onclick={(event) => switchComposer(event.currentTarget, 'reply', item.id)}
                     >{l === 'en' ? 'Reply' : l === 'el' ? 'Απάντηση' : 'Antworten'}</button
                   >{#if item.entries.at(-1)?.answer}<ResolveAnswer
                       thread={item.id}

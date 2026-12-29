@@ -1,6 +1,6 @@
 <script lang="ts">
   import Icon from '$lib/Icon.svelte'
-  import { documents } from '$lib/account/documents'
+  import { documents, certificateHelp } from '$lib/account/documents'
   import { impact } from '$lib/impact'
   let { data } = $props()
   let t = $derived(documents[data.locale])
@@ -26,7 +26,13 @@
             href={'/api/bescheinigungen/' + item.year}
             aria-label={t.download + ' ' + item.year}><Icon name="save" size={18} />{t.download}</a
           >
-        {:else if !item.upload}<span>{item.current ? t.current : t.pending}</span>{/if}
+        {:else if !item.upload}<span
+            >{item.current ? t.current : t.pending}
+            {#if !item.current}<br /><a
+                href={data.prefix + '/mein-bereich/fragen?compose=team&year=' + item.year}
+                >{certificateHelp(data.locale, item.year).ask} →</a
+              >{/if}</span
+          >{/if}
         {#if item.upload}
           <a
             class="action"

@@ -58,3 +58,23 @@ export const documents: Record<Locale, typeof de> = {
     conflict: 'Οι ρυθμίσεις email άλλαξαν. Έλεγξέ τες και αποθήκευσε ξανά.',
   },
 }
+
+export function certificateHelp(locale: Locale, year: number) {
+  if (locale === 'en')
+    return {
+      title: 'Donation certificate ' + year,
+      ask: 'Ask about ' + year,
+      body: `Hello KatzenHerz team, could you check when my donation certificate for ${year} will be available? Thank you!`,
+    }
+  if (locale === 'el')
+    return {
+      title: 'Βεβαίωση δωρεών ' + year,
+      ask: 'Ρώτησε για το ' + year,
+      body: `Γεια σας! Θα ήθελα να μάθω πότε θα είναι διαθέσιμη η βεβαίωση δωρεών μου για το ${year}. Ευχαριστώ πολύ!`,
+    }
+  return {
+    title: 'Spendenbescheinigung ' + year,
+    ask: 'Für ' + year + ' nachfragen',
+    body: `Liebes KatzenHerz-Team, könnt ihr bitte nachsehen, wann meine Spendenbescheinigung für ${year} bereit ist? Vielen Dank!`,
+  }
+}

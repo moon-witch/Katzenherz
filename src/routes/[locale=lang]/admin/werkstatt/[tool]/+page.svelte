@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { when as reminderTime } from '$lib/giving'
   import IdHint from '$lib/components/common/IdHint.svelte'
   import { liveSearch } from '$lib/navigation/liveSearch'
   import Routine from './Routine.svelte'
@@ -371,6 +372,19 @@
           >Mehr anzeigen ({results.length - visible})</button
         >{/if}
     {:else if data.tool === 'wochenplan'}
+      {#each data.postponed as reminder (reminder.id)}
+        <form class="later" method="POST" action="?/undoReminder">
+          <input type="hidden" name="animal" value={reminder.id} /><input
+            type="hidden"
+            name="until"
+            value={reminder.until}
+          />
+          <strong>{reminder.title}</strong><span
+            >Wieder auf der Liste am {reminderTime('de', reminder.until!)} Uhr</span
+          >
+          <button class="chip">Jetzt wieder anzeigen</button>
+        </form>
+      {/each}
       {#if data.plan.length}<p>
           Für diese Katzen warten Paten seit mindestens 30 Tagen auf Neuigkeiten.
         </p>{/if}
@@ -412,7 +426,9 @@
       {:else}<p>
           {data.plan.length
             ? 'Keine passende Katze.'
-            : 'Im Moment wartet niemand seit 30 Tagen auf ein Paten-Update.'}
+            : data.postponed.length
+              ? 'Alle anderen sind auf dem Laufenden.'
+              : 'Im Moment wartet niemand seit 30 Tagen auf ein Paten-Update.'}
         </p>{/each}
     {:else if data.tool === 'zahlungen'}
       <p>
@@ -496,6 +512,15 @@
 </section>
 
 <style>
+  .later {
+    background: var(--kh-palette-mist);
+    border-radius: 1rem;
+    padding: 0.9rem;
+    display: grid;
+    gap: 0.45rem;
+    margin-block: 0.6rem;
+    justify-items: start;
+  }
   .work .waiting {
     padding: 0;
     gap: 0;

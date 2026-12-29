@@ -5,7 +5,7 @@ import { addOption } from '$lib/server/animals/profileOptions'
 import { routine, releaseHome, prepareHome, reuse, maintain } from '$lib/server/kai/routine'
 import { donationAmount } from '$lib/server/payments/quote'
 import { requireEditor } from '$lib/server/auth/editor'
-import { archive, recoverPage, withdraw, schedule, provider } from '$lib/server/kai/kaiWork'
+import { archive, recoverPage, withdraw, weeklyPlan, provider } from '$lib/server/kai/kaiWork'
 import { tools, type Work } from '$lib/kai/kaiWork'
 import { queue } from '$lib/server/kai/translationQueue'
 import { alternatives } from '$lib/profile'
@@ -119,6 +119,7 @@ export const load: PageServerLoad = async ({ locals, params, url }) => {
           }[]
         >`select c.*,k.ticket,k.expected,k.outcome,k.settled,e.reference proof from kai_exceptions c left join kai_provider_cases k using(source) left join payment_events e on e.id=k.evidence where ${entity}::uuid is null or c.source=${entity} order by k.settled nulls first,c.created desc`
       : []
+  const weekly = tool === 'wochenplan' ? await weeklyPlan(sql, actor) : []
   return {
     tool,
     routine: await routine(sql, tool, actor, entity, query, locals.fixtures),
@@ -133,7 +134,8 @@ export const load: PageServerLoad = async ({ locals, params, url }) => {
     releases: Array.from(releases),
     readers: Array.from(readers),
     cases: Array.from(cases),
-    plan: tool === 'wochenplan' ? await schedule(sql, actor) : [],
+    plan: weekly.filter((row) => !row.until),
+    postponed: weekly.filter((row) => row.until),
     plannerDetails:
       tool === 'wochenplan'
         ? Array.from(
@@ -259,6 +261,16 @@ function command(action: keyof typeof commands): Actions[string] {
   }
 }
 export const actions = {
+  undoReminder: async ({ locals, request, params }) => {
+    if (params.tool !== 'wochenplan') error(404)
+    const form = await request.formData()
+    const animal = z.uuid().safeParse(form.get('animal')).data ?? error(400)
+    await locals.db.$client.begin(async (tx) => {
+      const actor = await requireEditor(tx, locals)
+      await tx`delete from update_reminders where editor=${actor} and animal=${animal} and to_char(until_at at time zone 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"')=${String(form.get('until'))}`
+    })
+    redirect(303, locals.prefix + '/admin/werkstatt/wochenplan')
+  },
   remind: async ({ locals, request, params }) => {
     if (params.tool !== 'wochenplan') error(404)
     const animal = z.uuid().safeParse((await request.formData()).get('animal')).data ?? error(400)

@@ -76,9 +76,22 @@
   <a class="back-link" href={base}>Posteingang</a>
   <h1>
     Frage zu <em
-      >{row.topic ? association['de'].form[row.topic] : (row.name ?? 'Mitfutter-Katze')}</em
+      >{row.certificateYear
+        ? 'Spendenbescheinigung ' + row.certificateYear
+        : row.topic
+          ? association['de'].form[row.topic]
+          : (row.name ?? 'Mitfutter-Katze')}</em
     >
   </h1>
+  {#if row.certificateYear}<p>
+      <a
+        href={data.prefix +
+          '/admin/beitraege/personen?person=' +
+          row.asker +
+          '#jahr-' +
+          row.certificateYear}>Bescheinigungen dieser Person ansehen →</a
+      >
+    </p>{/if}
   {#if row.donor}<strong>{row.donor}</strong>{/if}
   {#if data.entries.at(-1)?.answer || row.closed}
     {#each (data.queue ?? [])

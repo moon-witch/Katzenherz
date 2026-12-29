@@ -7,9 +7,9 @@ type Contact = { owner: string; topic: number; body: string; locale: string }
 const cookie = 'kh-contact-proof'
 const digest = (token: string) => createHash('sha256').update(token).digest('hex')
 
-async function openThread(tx: TransactionSql, c: Contact) {
+async function openThread(tx: TransactionSql, c: Contact, year: number | null = null) {
   const thread = randomUUID()
-  await tx`insert into questions(id,asker,"contactTopic",locale) values(${thread},${c.owner},${c.topic},${c.locale})`
+  await tx`insert into questions(id,asker,"contactTopic",locale,"certificateYear") values(${thread},${c.owner},${c.topic},${c.locale},${year})`
   await tx`insert into question_messages(id,question,author,answer,body) values(${thread},${thread},${c.owner},false,${c.body})`
   return thread
 }
@@ -20,7 +20,7 @@ export async function receiveContact(
   sql: Sql,
   cookies: Cookies,
   member: string | null,
-  values: { email: string; topic: string; message: string },
+  values: { email: string; topic: string; message: string; certificateYear?: number | null },
   locale: string,
   notify: (thread: string | null) => Promise<void>,
 ) {
@@ -31,7 +31,7 @@ export async function receiveContact(
     let linked: string | null = null
     if (user) {
       const contact = { owner: user.id, locale, topic: Number(values.topic), body: values.message }
-      if (member === user.id) linked = await openThread(tx, contact)
+      if (member === user.id) linked = await openThread(tx, contact, values.certificateYear)
       else if (!member)
         await tx`insert into pending_contacts ${tx({ ...contact, proof: digest(token), expires: new Date(Date.now() + 3600000).toISOString() })}`
     }

@@ -32,7 +32,8 @@ const de = {
     'Danke, dass du die Katzen schon unterstützt! Pascale lädt dich ein, deine bisherige Unterstützung mit deinem Mitgliederbereich zu verbinden.',
   instructions:
     'Melde dich innerhalb von 14 Tagen mit dieser E-Mail-Adresse an. Gib den Code aus der zweiten E-Mail ein und bestätige die Verknüpfung im Mitgliederbereich.',
-  unchanged: 'Deine bisherigen Zahlungen bleiben unverändert. Wir buchen nichts automatisch ab.',
+  unchanged:
+    'Deine bisherigen Zahlungen bleiben unverändert. Für deine Überweisungen richten wir keinen automatischen Einzug ein. Online-Patenschaften laufen wie vereinbart weiter.',
   accept: 'Mit meinem Account verbinden',
   history: 'Bisherige Spenden über Pascale',
   plans: 'Patenschaften über Pascale',
@@ -57,7 +58,8 @@ const copy: Record<Locale, typeof de> = {
       'Thank you for already helping the cats! Pascale invites you to link your existing support to your members’ area.',
     instructions:
       'Sign in with this email address within 14 days. Enter the code from the second email and confirm the link in your members’ area.',
-    unchanged: 'Your existing payments stay as they are. We won’t start any automatic charges.',
+    unchanged:
+      'Your existing payments stay as they are. We won’t collect your bank transfers automatically. Existing online sponsorships continue as agreed.',
     accept: 'Link to my account',
     history: 'Previous donations through Pascale',
     plans: 'Sponsorships through Pascale',
@@ -78,7 +80,8 @@ const copy: Record<Locale, typeof de> = {
       'Σε ευχαριστούμε που στηρίζεις ήδη τις γάτες! Η Πασκάλ σε προσκαλεί να συνδέσεις τη στήριξή σου με τον χώρο μελών.',
     instructions:
       'Συνδέσου με αυτό το email μέσα σε 14 ημέρες. Πληκτρολόγησε τον κωδικό από το δεύτερο μήνυμα και επιβεβαίωσε τη σύνδεση στον χώρο μελών.',
-    unchanged: 'Οι πληρωμές σου δεν αλλάζουν. Δεν ξεκινά καμία αυτόματη χρέωση.',
+    unchanged:
+      'Οι πληρωμές σου δεν αλλάζουν. Δεν θα χρεώνεσαι αυτόματα για τις τραπεζικές σου μεταφορές. Οι ηλεκτρονικές αναδοχές σου συνεχίζονται όπως πριν.',
     accept: 'Σύνδεση με τον λογαριασμό μου',
     history: 'Παλαιότερες δωρεές μέσω της Πασκάλ',
     plans: 'Αναδοχές μέσω της Πασκάλ',

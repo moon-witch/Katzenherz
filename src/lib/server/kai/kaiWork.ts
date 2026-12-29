@@ -90,8 +90,20 @@ export async function withdraw(
 // Consecutive renewals and changes of payment method form one waiting period.
 // A gap resets it. A personal post only resets the recipient's clock.
 export async function schedule(sql: Sql | TransactionSql, actor?: string) {
+  return (await weeklyPlan(sql, actor)).filter((row) => !row.until)
+}
+export async function weeklyPlan(sql: Sql | TransactionSql, actor?: string) {
   return Array.from(
-    await sql<{ id: string; title: string; days: number; waiting: string[]; total: number }[]>`
+    await sql<
+      {
+        id: string
+        title: string
+        days: number
+        waiting: string[]
+        total: number
+        until: string | null
+      }[]
+    >`
     with terms as (
       select o.animal, o.payer person, c.starts, c.ends
       from payment_orders o join coverage c on c.contract=o.id
@@ -124,11 +136,12 @@ export async function schedule(sql: Sql | TransactionSql, actor?: string) {
     )
     select a.id,coalesce(a.name,'Mitfutter-Katze')||' · '||l.name title,
       floor(extract(epoch from now()-min(s.since))/86400)::int days,
-      array_agg(u.email order by s.since,u.email) waiting,s.total
+      array_agg(u.email order by s.since,u.email) waiting,s.total, to_char(r.until_at at time zone 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"') until
     from ranked s join users u on u.id=s.person
     join animals a on a.id=s.animal join locations l on l.id=a."locationId"
-    where not exists(select from update_reminders r where r.animal=a.id and r.editor=${actor ?? null} and r.until_at>now()) and not a.memorial and s.since<=now()-interval '720 hours'
-    group by a.id,l.name,s.total order by min(s.since),title,a.id`,
+    left join update_reminders r on r.animal=a.id and r.editor=${actor ?? null} and r.until_at>now()
+    where not a.memorial and s.since<=now()-interval '720 hours'
+    group by a.id,l.name,s.total,r.until_at order by min(s.since),title,a.id`,
   )
 }
 

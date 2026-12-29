@@ -66,7 +66,7 @@
             </p>{:else}Keine Nachrichten{/each}
         </div>
         <h3>Spendenbescheinigungen</h3>
-        {#each p.archive as year (year.year)}<p>
+        {#each p.archive as year (year.year)}<p id={'jahr-' + year.year}>
             {year.year} · {year.upload || year.id ? 'Verfügbar' : 'Noch nicht ausgestellt'}
           </p>{:else}Noch keine Bescheinigung{/each}
       </div>
@@ -83,11 +83,9 @@
           </strong>{/each}
         <div class="records">
           {#each p.history.payments as row (row.entry)}<p>
-              {when('de', row.booked)} · {row.name ?? row.method} · {money(
-                'de',
-                row.amount,
-                row.currency,
-              )}
+              {when('de', row.booked)} · {row.name ?? row.method}{row.location
+                ? ' · ' + row.location
+                : ''} · {money('de', row.amount, row.currency)}
             </p>{:else}Keine Online-Spenden{/each}
           {#if p.history.next}<a
               href={base + '/beitraege/personen?person=' + p.person + '&before=' + p.history.next}
@@ -100,6 +98,14 @@
 </section>
 
 <style>
+  [id^='jahr-'] {
+    scroll-margin-block-start: 10rem;
+  }
+  [id^='jahr-']:target {
+    background: var(--kh-palette-mist);
+    padding: 0.8rem;
+    border-radius: 1rem;
+  }
   section {
     overflow-wrap: anywhere;
   }

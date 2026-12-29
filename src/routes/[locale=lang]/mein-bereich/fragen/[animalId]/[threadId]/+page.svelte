@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { messageGuard } from '$lib/account/messageGuard'
+  import { certificateHelp } from '$lib/account/documents'
   import ResolveAnswer from '$lib/components/account/ResolveAnswer.svelte'
   import { association } from '$lib/association'
   import Icon from '$lib/Icon.svelte'
@@ -26,6 +28,10 @@
   })
   let busy = $state(false),
     drafting = $state(false)
+  messageGuard(
+    () => data.locale,
+    () => drafting && !busy,
+  )
 </script>
 
 <svelte:window onpageshow={() => (busy = false)} />
@@ -33,7 +39,11 @@
   <a class="back-link" href={base + '/fragen'}>{t.list}</a>
   <h1>
     {#if data.topic}{association[data.locale].nav.kontakt}
-      <em>{association[data.locale].form[data.topic]}</em>{:else}{t.title}
+      <em
+        >{data.certificateYear
+          ? certificateHelp(data.locale, data.certificateYear).title
+          : association[data.locale].form[data.topic]}</em
+      >{:else}{t.title}
       <em>{data.cat.name ?? messages[data.locale].colony}</em>{/if}
   </h1>
   <p class="member-lead"><Icon name="lock" size={17} />{t.privacy} · {data.cat.location}</p>
