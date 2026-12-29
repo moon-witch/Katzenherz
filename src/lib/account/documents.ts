@@ -9,6 +9,9 @@ const de = {
   download: 'PDF herunterladen',
   empty: 'Sobald deine erste Spende bestätigt ist, erscheint hier das Spendenjahr.',
   missing: 'Fehlt ein Jahr? Schreib uns',
+  open: 'Anfrage offen · Gespräch ansehen',
+  year: 'Welches Jahr fehlt?',
+  next: 'Weiter',
   profile: 'Dein Profil',
   notifications: 'Post per E-Mail',
   privacy:
@@ -31,6 +34,9 @@ export const documents: Record<Locale, typeof de> = {
     download: 'Download PDF',
     empty: 'Your first donation year will appear here once your payment is confirmed.',
     missing: 'Missing a year? Contact us',
+    open: 'Request open · View conversation',
+    year: 'Which year is missing?',
+    next: 'Continue',
     profile: 'Your profile',
     notifications: 'Email notifications',
     privacy:
@@ -49,6 +55,9 @@ export const documents: Record<Locale, typeof de> = {
     download: 'Λήψη PDF',
     empty: 'Το έτος της πρώτης δωρεάς σου θα εμφανιστεί εδώ μόλις επιβεβαιωθεί η πληρωμή.',
     missing: 'Λείπει κάποιο έτος; Γράψε μας',
+    open: 'Σε εκκρεμότητα · Δες τη συνομιλία',
+    year: 'Ποια χρονιά λείπει;',
+    next: 'Συνέχεια',
     profile: 'Το προφίλ σου',
     notifications: 'Ειδοποιήσεις email',
     privacy:

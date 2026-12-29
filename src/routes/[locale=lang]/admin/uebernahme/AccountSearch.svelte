@@ -26,7 +26,7 @@
       try {
         const response = await fetch(endpoint, {
           method: 'POST',
-          body: new URLSearchParams({ query: term }),
+          body: new URLSearchParams({ query: term, assign: invitations ? 'yes' : 'no' }),
           signal: request.signal,
         })
         if (!response.ok) throw Error()

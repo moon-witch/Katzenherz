@@ -145,13 +145,15 @@
     {#if code}
       <input type="hidden" name="email" value={email} />
       <h2><span class="mail"><Icon name="mail" size={25} /></span>{a.sent}</h2>
-      <p>{a.recipient} <strong>{email}</strong></p>
+      <p class="recipient">
+        {a.recipient} <strong>{email}</strong>
+        <small id="validity">{a.validity}</small>
+      </p>
       <CodeInput bind:field {busy} label={t.code} automatic />
       <button class="text previous" type="button" disabled={busy} onclick={previousStep}
         >{#if busy}<span class="waiting"><Icon name="paw" /></span
           >{copy.busy}{:else}{a.other}{/if}</button
       >
-      <small id="validity">{a.validity}</small>
     {:else}
       <h2>{a.passwordless}</h2>
       <p>{t.intro}</p>
@@ -170,7 +172,9 @@
       >
     {/if}
   </div>
-  {#if offline || problem}<p role="alert">{offline ? copy.offline : problem}</p>{/if}
+  {#if offline || problem}<p role="alert" class={{ codeError: code }}>
+      {offline ? copy.offline : problem}
+    </p>{/if}
   {#if resent}<p role="status">{a.resent}</p>{/if}
   <button class={{ continue: true, automatic: code }} disabled={busy || offline}>
     {#if busy}<span class="waiting"><Icon name="paw" /></span>{copy.busy}
@@ -263,6 +267,9 @@
   label {
     font-weight: 750;
   }
+  .recipient {
+    text-align: center;
+  }
   strong {
     display: block;
     color: var(--kh-text-primary);
@@ -317,6 +324,9 @@
   a {
     width: fit-content;
     margin-top: 8px;
+  }
+  .codeError {
+    border: 0;
   }
   [role='alert'],
   [role='status'] {

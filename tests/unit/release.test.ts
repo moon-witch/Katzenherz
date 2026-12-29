@@ -1,3 +1,4 @@
+import { stage } from './staging'
 import { execFileSync } from 'node:child_process'
 import { expect, test } from 'vitest'
 import { assertRevision } from '../../src/lib/server/release'
@@ -11,7 +12,10 @@ test('release renders a packaged image and one revision for all three commands',
   expect(image).toContain('RUN node ops/pack-catalogue.mjs')
   expect(image).not.toContain('COPY src src')
   for (const mode of ['bootstrap', 'migrate', 'run']) {
-    const runtime = render('ops/staging-runtime.mjs', mode, 'a'.repeat(24), 'b'.repeat(24), rev)
+    const runtime =
+      mode === 'run'
+        ? stage()
+        : render('ops/staging-runtime.mjs', mode, 'a'.repeat(24), 'b'.repeat(24), rev)
     expect(runtime.match(/image: /g)).toHaveLength(mode === 'run' ? 2 : 1)
     expect(runtime).not.toContain(':latest')
     expect(runtime).toContain('a'.repeat(24) + ':' + rev)
@@ -67,4 +71,28 @@ test('image labels, embedded revision and immutable ID must all agree', async ()
   expect(() =>
     verifyImage({ ...image, Config: { ...image.Config, Env: [] } }, rev, digest),
   ).toThrow()
+})
+
+test('runtime rendering stops before cutover without a matching completed staging job', () => {
+  const args = ['ops/staging-runtime.mjs', 'run', 'a'.repeat(24), 'b'.repeat(24), rev]
+  expect(() => execFileSync(process.execPath, args, { env: {}, stdio: 'pipe' })).toThrow()
+  for (const logs of [
+    '',
+    'no_container',
+    'Applied migrations 67',
+    'Applied migrations 1\nKH_STAGE_COMPLETE ' + rev + ' 1',
+    'Applied migrations 67\nKH_STAGE_COMPLETE ' + 'd'.repeat(40) + ' 67',
+  ])
+    expect(() => stage([], { logs })).toThrow()
+  for (const state of ['running 0', 'exited 1', 'exited 0']) {
+    const container = [
+      '2'.repeat(64),
+      'sha256:' + '1'.repeat(64),
+      state,
+      state === 'exited 0' ? '2020-01-01' : new Date().toISOString(),
+      JSON.stringify({ ['b'.repeat(24)]: {} }),
+    ].join(' ')
+    expect(() => stage([], { container })).toThrow()
+  }
+  expect(() => stage([], { image: 'sha256:' + '3'.repeat(64) })).toThrow()
 })

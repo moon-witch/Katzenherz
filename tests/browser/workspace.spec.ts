@@ -184,7 +184,8 @@ test('workspace', async ({ page, browserName }) => {
           .toBeLessThan(2)
       if (name === 'assistant') {
         const start = target.locator('#assistant .body')
-        await expect(start.locator('.task')).toHaveCount(1)
+        await expect(start.locator('.task')).toHaveCount(0)
+        await expect(start).not.toContainText('Weitermachen ·')
         await expect(start.locator('.suggestions button')).toHaveCount(4)
         await expect(start.getByText('Alle Aufgabenbereiche')).toBeInViewport({ ratio: 1 })
         expect(await start.evaluate((node) => node.scrollHeight - node.clientHeight)).toBe(0)

@@ -17,7 +17,7 @@ import { z } from 'zod'
 import { invitation, type Donor } from '$lib/direct'
 import { requireEditor } from '$lib/server/auth/editor'
 import { deliveryMail } from '$lib/server/supporters/mail'
-import { record, prepareDonor, log, today } from '$lib/server/supporters/direct'
+import { onlineAgreements, record, prepareDonor, log, today } from '$lib/server/supporters/direct'
 import type { Actions, PageServerLoad } from './$types'
 
 export const load: PageServerLoad = async ({ locals, url }) => {
@@ -45,13 +45,21 @@ export const load: PageServerLoad = async ({ locals, url }) => {
       ? (
           await sql<
             import('$lib/direct').InvitationAccount[]
-          >`select id,name,lower(email) email,"websiteLocale" language,null donor from users u where id=${url.searchParams.get('person')} and "emailVerified" and not exists(select from staff s where s."userId"=u.id)`
+          >`select id,name,lower(email) email,"websiteLocale" language,null donor,${onlineAgreements(sql)} as online from users u where id=${url.searchParams.get('person')} and "emailVerified" and not exists(select from staff s where s."userId"=u.id)`
         )[0]
       : null,
     section: url.searchParams.get('section'),
     management,
     donors: Array.from(donors),
     selected,
+    online:
+      selected?.delivery === 'accepted'
+        ? Array.from(
+            await sql<
+              { animal: string; id: string; label: string }[]
+            >`select o.animal,o.id,coalesce(a.name,'Mitfutter-Katze')||' · '||l.name label from open_sponsorships o join direct_donors d on d.member=o.payer join animals a on a.id=o.animal join locations l on l.id=a."locationId" where d.id=${selected.id} order by label`,
+          )
+        : [],
     prior:
       selected?.delivery === 'accepted'
         ? Array.from(
@@ -103,8 +111,16 @@ export const actions = {
       ])
       .safeParse(data.get('op')).data
     const animal = z.uuid().safeParse(data.get('animal')).data
+    const assignment =
+      op === 'assign'
+        ? {
+            animal: animal ?? '',
+            date: String(data.get('date') ?? '').slice(0, 10),
+            amount: String(data.get('value') ?? '').slice(0, 24),
+          }
+        : null
     if (!version || !op || data.get('confirm') !== 'yes')
-      return fail(400, { problem: 'Bitte bestätige den Schritt.' })
+      return fail(400, { assignment, problem: 'Bitte bestätige den Schritt.' })
     if (op === 'invite') {
       const input = approved.safeParse({
         version,
@@ -172,6 +188,7 @@ export const actions = {
     })
     if (!result && op === 'assign')
       return fail(409, {
+        assignment,
         problem:
           'Bitte prüfe Katze, Beginn und Betrag. Besteht schon eine Patenschaft, öffne sie direkt in der Übersicht.',
       })

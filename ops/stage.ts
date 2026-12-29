@@ -48,14 +48,17 @@ async function setup() {
     console.log('Matching publications', await publishStageTranslations(sql))
     const [result] = await sql`select count(*) as n from drizzle.__drizzle_migrations`
     console.log('Applied migrations', result.n)
+    return result.n
   } finally {
     await sql.end()
   }
 }
-setup().catch((e) => {
-  console.error(
-    'Staging setup failed',
-    /^[0-9A-Z]{5}$/.test(e?.code) ? e.code : 'configuration or migration',
-  )
-  process.exitCode = 1
-})
+setup()
+  .then((count) => console.log('KH_STAGE_COMPLETE', process.env.KH_IMAGE_REVISION, count))
+  .catch((e) => {
+    console.error(
+      'Staging setup failed',
+      /^[0-9A-Z]{5}$/.test(e?.code) ? e.code : 'configuration or migration',
+    )
+    process.exitCode = 1
+  })

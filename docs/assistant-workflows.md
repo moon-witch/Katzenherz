@@ -2,11 +2,13 @@
 
 [Existing workflows](#existing-workflows) · [Task and action matrix](#task-and-action-matrix) · [Proposed workflows](#proposed-workflows) · [CMS comparison](#comparison-with-a-conventional-cms)
 
-Updated on 28 December 2026. The German labels match the [task registry](../src/lib/kai/workspace.ts). The [admin routes](../src/routes/%5Blocale=lang%5D/admin/) enforce permissions and approvals.
+Updated on 29 December 2026. The German labels match the [task registry](../src/lib/kai/workspace.ts). The [admin routes](../src/routes/%5Blocale=lang%5D/admin/) enforce permissions and approvals.
 
 ## Existing workflows
 
 Open **Kai (介) → Start → Alle Aufgabenbereiche** to browse 31 entries by topic. Expand **Katzen & Profile**, **Patenschaften & Nachrichten**, **Website & Medien**, **Spenden & Zahlungen**, **Entwürfe & Freigaben** or **Geräte & Offline**. Some guide the editor through a conversation. Others open a record, a list or a protected action. Only a verified editor can complete these workflows.
+
+Use **Aufgaben** to see the next task and **Chats → Fortsetzen** to resume a conversation. When you have saved drafts, **Chats → Gespeicherte Entwürfe** opens them even if you deleted the original chat.
 
 Search by purpose as well as task name. For example, “frühere Spenden” finds donor invitations. During guided entry, use **Alle Angaben bearbeiten** after confirming a field to finish in the same form. Open **Bisheriger Chat** to check previous answers. The missing-field shortcut opens the relevant section in the selected language. Only the explicit release or send step publishes content or contacts a recipient.
 

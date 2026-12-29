@@ -5,6 +5,10 @@ import type { Donor, Term, Entry } from '../../direct'
 import { contact } from './direct-input'
 import { requireEditor } from '../auth/editor'
 
+// Used only for verified account choices in the editor's invitation form.
+export function onlineAgreements(sql: Sql | TransactionSql) {
+  return sql`coalesce((select json_agg(json_build_object('id',o.id,'animal',o.animal)) from open_sponsorships o where o.payer=u.id),'[]'::json)`
+}
 export async function today(sql: Sql) {
   return String(
     (await sql`select (now() at time zone 'Europe/Zurich')::date::text as today`)[0].today,
@@ -104,6 +108,13 @@ export async function prepareDonor({ locals, request }: RequestEvent) {
       if (account !== 'new' && user?.id !== account) return 'changed'
       if (user && (await tx`select from direct_donors where member=${user.id}`).length) return
     }
+    if (
+      animals.length &&
+      (
+        await tx`select from open_sponsorships o join users u on u.id=o.payer where lower(u.email)=${v.email} and o.animal in ${tx(animals)}`
+      ).length
+    )
+      return 'sponsored'
     const [existing] =
       await tx`select id,version from direct_donors where email=${v.email} for update`
     if (existing && existing.version !== version) return
@@ -128,6 +139,10 @@ export async function prepareDonor({ locals, request }: RequestEvent) {
     return fail(409, {
       problem:
         'Diese Adresse hat bereits einen Account. Wähle „Hat einen Account“ und suche nach der Adresse.',
+    })
+  if (id === 'sponsored')
+    return fail(409, {
+      problem: 'Eine dieser Patenschaften besteht bereits online. Bitte prüfe die Auswahl.',
     })
   if (id === 'changed')
     return fail(409, { problem: 'Der Account hat sich geändert. Bitte suche ihn erneut.' })

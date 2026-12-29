@@ -154,21 +154,32 @@ test('Certificate enquiries require a matching verified member and the certifica
   const email = user + '@example.test'
   await sql`insert into users(id,name,email,"emailVerified") values(${user},'Test',${email},false)`
   const cookies = { get: () => undefined } as unknown as Cookies
-  const send = (member: string, topic = '5') =>
+  const notify = vi.fn(async () => {})
+  const send = (member: string, topic = '5', message = 'Bitte nachsehen') =>
     receiveContact(
       sql,
       cookies,
       member,
-      { email, topic, message: 'Bitte nachsehen', certificateYear: 2023 },
+      { email, topic, message, certificateYear: 2023 },
       'de',
-      async () => {},
+      notify,
     )
   expect(await send(user)).toBeNull()
   await sql`update users set "emailVerified"=true where id=${user}`
   expect(await send(uuid())).toBeNull()
   await expect(send(user, '1')).rejects.toMatchObject({ code: '23514' })
-  const thread = await send(user)
+  notify.mockClear()
+  const [thread, again] = await Promise.all([send(user), send(user)])
+  expect(thread).toBeTruthy()
+  expect(again).toBe(thread)
+  expect(notify).toHaveBeenCalledTimes(1)
+  expect(await send(user, '5', 'Neue Adresse')).toBe(thread)
+  expect(await sql`select id from question_messages where question=${thread!}`).toHaveLength(2)
   expect(await sql`select id, "certificateYear" from questions where asker=${user}`).toEqual([
     { id: thread, certificateYear: 2023 },
   ])
+  const answer = uuid()
+  await sql`insert into question_messages(id,question,author,answer,body) values(${answer},${thread!},'00000000-0000-4000-8000-000000000001',true,'Danke')`
+  expect(await resolveAnswer(sql, user, null, thread!, answer)).toBe(true)
+  expect(await send(user)).not.toBe(thread)
 })

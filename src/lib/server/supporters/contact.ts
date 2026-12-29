@@ -31,8 +31,20 @@ export async function receiveContact(
     let linked: string | null = null
     if (user) {
       const contact = { owner: user.id, locale, topic: Number(values.topic), body: values.message }
-      if (member === user.id) linked = await openThread(tx, contact, values.certificateYear)
-      else if (!member)
+      if (member === user.id) {
+        if (values.certificateYear && contact.topic === 5) {
+          // Serialise simultaneous requests, including submissions from two tabs.
+          await tx`select pg_advisory_xact_lock(hashtext(${member}),${values.certificateYear}::int)`
+          const [open] =
+            await tx`select q.id,m.body,m.answer from questions q join question_messages m on m.id=q.version where q.asker=${member} and q."certificateYear"=${values.certificateYear} and q.closed is null order by q.updated desc limit 1 for update of q`
+          if (open) {
+            if (!open.answer && open.body === values.message) return open.id as string
+            await tx`insert into question_messages(id,question,author,answer,body) values(${randomUUID()},${open.id},${member},false,${values.message})`
+            linked = open.id
+          }
+        }
+        linked ??= await openThread(tx, contact, values.certificateYear)
+      } else if (!member)
         await tx`insert into pending_contacts ${tx({ ...contact, proof: digest(token), expires: new Date(Date.now() + 3600000).toISOString() })}`
     }
     await notify(linked)

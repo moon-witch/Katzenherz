@@ -80,6 +80,10 @@
                     )} →</a
                   >{:else}<PaymentSoon locale={data.locale} kind="switch" />{/if}
               {/if}
+              <a
+                href={base + '/mein-bereich/fragen?compose=transfer&animal=' + term.animal}
+                aria-label={t.contact + ' · ' + term.label}>{t.contact} →</a
+              >
             </div>
           {/each}
         {/if}
@@ -92,8 +96,8 @@
           >{/if}
       {/if}
     {/if}
-    {#if !overview || d?.pending || problem}<a href={base + '/mein-bereich/fragen?compose=team'}
-        >{t.contact} →</a
+    {#if problem || d?.pending || (!overview && !d?.terms.length)}<a
+        href={base + '/mein-bereich/fragen?compose=team'}>{t.contact} →</a
       >{/if}
   </section>
 {/if}

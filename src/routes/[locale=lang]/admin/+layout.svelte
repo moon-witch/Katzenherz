@@ -288,21 +288,6 @@
       /* Session only */
     }
   }
-  let resumeItem = $state<Summary>()
-  $effect(() => {
-    if (!shown || mode !== 'start') return
-    let active = true
-    resumeItem = undefined
-    void journal
-      .list()
-      .then((rows) => {
-        if (active) resumeItem = rows.find((row) => !row.done)
-      })
-      .catch(() => {})
-    return () => {
-      active = false
-    }
-  })
   let starters = $derived<Intent[]>(
     cat
       ? ['update', 'profile', 'capture']
@@ -1133,14 +1118,6 @@
         mode = 'queue'
       }}>Aufgaben ({data.queue.length})</button
     >
-    <button
-      aria-pressed={mode === 'work'}
-      onclick={() => {
-        cancel()
-        if (pinned) mode = 'work'
-        else choose('drafts')
-      }}>Entwurf</button
-    >
     <button aria-pressed={mode === 'history'} onclick={historyList}>Chats</button>
   </div>
   {#if canStop || showSaveStatus}
@@ -1176,6 +1153,16 @@
             >＋ Neues Gespräch</button
           >{/if}
       </div>
+      {#if data.hasDrafts && !transcript}
+        <button
+          class="draftLink"
+          onclick={() => {
+            cancel()
+            if (pinned && actual === tasks.backlog.path) mode = 'work'
+            else start(tasks.backlog.path)
+          }}>Gespeicherte Entwürfe</button
+        >
+      {/if}
       {#if issue}<p role="alert">{issue}</p>{/if}
       {#if loading}<Thinking />
       {:else if transcript}
@@ -1222,7 +1209,7 @@
     </div>
   {:else if mode !== 'work'}
     <div class="body" inert={stopping}>
-      {#if mode === 'start' && segment}
+      {#if mode === 'start' && segment && segment !== 'entwuerfe' && !context.startsWith(tasks.backlog.path)}
         <button
           class="context"
           onclick={() => start(context)}
@@ -1280,31 +1267,23 @@
             {line.text}
           </p>{/each}{/if}
       {#if message}<p class="prompt" role="status">{message}</p>{/if}
-      {#if mode === 'start' || mode === 'queue'}
-        {#if mode === 'start'}
-          {#if resumeItem}<button class="line" onclick={() => resumeItem && resume(resumeItem.id)}
-              >Weitermachen · {historyTitle(resumeItem.title)} →</button
-            >{/if}
-          <div class="prompt greeting">
-            <strong
-              >Meow! Ich bin {assistantName}, dein KatzenHerz-Assistent. Was machen wir heute?</strong
-            >
-          </div>
-        {:else}
-          <h2>Offene <em>Aufgaben</em></h2>
-        {/if}
-        {#each mode === 'start' ? data.queue.slice(0, 1) : data.queue as item (item.path)}
-          <button
-            class={['line task', { priority: mode === 'start' }]}
-            onclick={() => start(item.path)}
+      {#if mode === 'start'}
+        <div class="prompt greeting">
+          <strong
+            >Meow! Ich bin {assistantName}, dein KatzenHerz-Assistent. Was machen wir heute?</strong
           >
+        </div>
+      {:else if mode === 'queue'}
+        <h2>Offene <em>Aufgaben</em></h2>
+        {#each data.queue as item, i (item.path)}
+          <button class={['line task', { priority: i === 0 }]} onclick={() => start(item.path)}>
             <span
-              >{#if mode === 'start'}<small>Nächste Aufgabe</small>{/if}{item.title}</span
+              >{#if i === 0}<small>Nächste Aufgabe</small>{/if}{item.title}</span
             >
             <time datetime={new Date(item.at).toISOString()}>{when(data.locale, item.at)}</time>
             <Icon name="arrow" size={16} />
           </button>
-        {:else}{#if mode === 'queue' && !offline}<p>Keine offenen Aufgaben</p>{/if}{/each}
+        {:else}{#if !offline}<p>Keine offenen Aufgaben</p>{/if}{/each}
       {/if}
       {#if mode === 'pages'}
         <section class="choiceWidget" aria-label="Webseite auswählen">
@@ -1376,7 +1355,9 @@
         <TaskTopics {choose} {tryExample} {favorites} {favorite} />
       {:else if mode !== 'queue' && mode !== 'clarify'}
         <div class="suggestions" role="group" aria-label="Vorschläge">
-          {#each [...new Set([...favorites, ...starters])].slice(0, 5) as id (id)}
+          {#each [...new Set([...favorites, ...starters])]
+            .filter((id) => mode !== 'start' || (id !== 'drafts' && id !== 'backlog'))
+            .slice(0, 5) as id (id)}
             <button class="chip" onclick={() => choose(id)}>{tasks[id].label}</button>
           {/each}
         </div>
@@ -1503,6 +1484,14 @@
   .journal li {
     display: flex;
     align-items: center;
+  }
+  .draftLink {
+    align-self: flex-start;
+    color: var(--kh-palette-berry);
+    font-weight: 700;
+    min-height: 44px;
+    background: transparent;
+    border: 0;
   }
   .history-head {
     justify-content: space-between;

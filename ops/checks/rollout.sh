@@ -8,7 +8,7 @@ id=$(node -p "require('crypto').randomBytes(12).toString('hex')")
 network=$(node -p "require('crypto').randomBytes(12).toString('hex')")
 folder=$(mktemp -d)
 cleanup() {
-  docker rm -fv "$id-db" "$id-web" "$id-worker" >/dev/null 2>&1 || true
+  docker rm -fv "$id-migrate" "$id-db" "$id-web" "$id-worker" >/dev/null 2>&1 || true
   docker network rm "$network" >/dev/null 2>&1 || true
   docker image rm "$id:$prior" "$id:$candidate" "$id:latest" >/dev/null 2>&1 || true
   rm -rf "$folder"
@@ -32,7 +32,11 @@ for i in $(seq 1 40); do
 done
 runtime=$(node -p "require('crypto').randomBytes(32).toString('hex')")
 for rev in "$prior" "$candidate" "$candidate"; do
-  docker run --rm --network "$network" -e KH_EXPECTED_REVISION="$rev" -e KH_STAGE=staging -e "DATABASE_URL=postgres://kh:$password@postgres/kh" -e KH_RUNTIME_PASSWORD="$runtime" "$id:$rev" node build/stage.mjs
+  docker run --name "$id-migrate" --network "$network" -e KH_EXPECTED_REVISION="$rev" -e KH_STAGE=staging -e "DATABASE_URL=postgres://kh:$password@postgres/kh" -e KH_RUNTIME_PASSWORD="$runtime" "$id:$rev" node build/stage.mjs
+  if [ "$rev" = "$candidate" ]; then
+    KH_MIGRATION_CONTAINER="$id-migrate" node ops/staging-runtime.mjs run "$id" "$network" "$rev" > "$folder/runtime.yaml"
+  fi
+  docker rm "$id-migrate"
 done
 # Refuse to start a prior worker under the new revision guard.
 if docker run --rm --network none -e KH_EXPECTED_REVISION="$candidate" "$id:$prior" node build/worker.mjs --once >"$folder/mismatch" 2>&1; then exit 1; fi

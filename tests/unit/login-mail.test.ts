@@ -1,4 +1,4 @@
-import { execFileSync } from 'node:child_process'
+import { stage as stagedRuntime } from './staging'
 import { expect, test } from 'vitest'
 import { loginMail } from '../../src/lib/server/auth/login-mail'
 import { mailpit } from '../../src/lib/server/supporters/mail'
@@ -49,12 +49,7 @@ test('unconfigured or local use remains isolated and broken relay settings fail 
   }
 })
 test('only the staging web container can opt into SMTP for codes', () => {
-  const compose = (...args: string[]) =>
-    execFileSync(
-      process.execPath,
-      ['ops/staging-runtime.mjs', 'run', 'a'.repeat(24), 'b'.repeat(24), 'c'.repeat(40), ...args],
-      { encoding: 'utf8' },
-    )
+  const compose = (...args: string[]) => stagedRuntime(args)
   expect(compose()).not.toContain('KH_OTP_')
   expect(compose('--login-relay')).not.toContain('OPENAI_API_KEY')
   const [web, worker] = compose('--login-relay', '--assistant').split('  worker:')

@@ -65,6 +65,7 @@ test('Account paths retain intent, cancel safely and handle expired, throttled a
     await expect(page.locator('.slot').nth(2)).toHaveClass(/current/)
     await page.keyboard.type('3456')
     await expect(page.getByRole('alert')).toContainText('abgelaufen')
+    await expect(page.getByRole('alert')).toHaveCSS('border-left-width', '0px')
     let attempts = 0
     page.on('request', (req) => {
       if (req.method() === 'POST' && req.url().endsWith('/anmelden')) attempts++

@@ -13,11 +13,11 @@
 
 **Before the first real invitation**, ask Pascale to try the weekly flow on her phone using a test account. Check that the reminder, recipient count and reply preview make sense to her. Rehearse one donor match and check the dates together before inviting others.
 
-[Latest local changes](#third-round--local-changes-after-96c443f) · [Weekly improvements](#second-round--staged-in-96c443f) · [Latest staging results](#latest-verification--29-december-2026) · [Access needed](#decisions-and-access-needed-first) · [Implementation details](#work-that-needs-the-inputs-above) · [Launch steps](#p0-final-gate--separate-release-approval-required)
+[Fourth week](#fourth-week--findings-on-8dfc4af) · [Latest changes](#fourth-round--local-progress-after-8dfc4af) · [Weekly improvements](#second-round--staged-in-96c443f) · [Latest staging results](#latest-verification--29-december-2026) · [Access needed](#decisions-and-access-needed-first) · [Implementation details](#work-that-needs-the-inputs-above) · [Launch steps](#p0-final-gate--separate-release-approval-required)
 
 ## Weekly workflows · staged in 4fb4d8e
 
-Apply [0065](../migrations/0065_weekly_care.sql) before serving this build. Staging has all 66 migrations.
+This release included [0065](../migrations/0065_weekly_care.sql), bringing the migration count to 66.
 
 - **1 · Daily work.** The dashboard and Kai include the weekly update list. Inbox previews, direct replies, private draft saving and a next-question link reduce repeat navigation.
 - **2 · Weekly updates.** The planner offers the last shared post, draft continuation and a 24-hour reminder. Routine shared text and photo posts can publish from a single review with audience revalidation. Video, personal and correction flows retain full review.
@@ -41,16 +41,48 @@ The [weekly walkthrough](../tests/browser/weekly.spec.ts) used separate editor a
 
 ## Latest verification · 29 December 2026
 
-[Release 96c443f](https://github.com/moon-witch/Katzenherz/commit/96c443fd083cfdbdd466827d839d335de22a013f) is on [shared staging](https://katzenherz-staging.moonwitch.art/de). All six second-round changes are included. Checkout remains paused and production is unchanged.
+[Release 8dfc4af](https://github.com/moon-witch/Katzenherz/commit/8dfc4af68a3dcc833451f1a8973331a636d4aceb) is on [shared staging](https://katzenherz-staging.moonwitch.art/de). It includes all six third-round changes from 60025ef and a fix for the unsent-message dialog. Checkout remains paused. Production is unchanged.
 
 | Scope | Results and limits |
 | --- | --- |
-| [GitHub Actions](https://github.com/moon-witch/Katzenherz/actions/runs/52521624206) | All seven jobs passed, including data, editor, workspace, Chromium, WebKit and final verification. |
-| Coolify | Image build `jj4lfbn0tp6oxsiiw29ivhxg` took 112 seconds. After brief 502 and 503 responses, the homepage and health endpoint returned 200 about 58 seconds after restart. Web and worker were healthy and both reported the full expected revision on Node 26.15.1. No new migration was required. |
-| Shared staging | Public navigation and locales passed. Chromium and WebKit covered synthetic login, five member tabs, three gift designs and 30 disabled checkout checks. All six read-only runs reported zero errors, failed resources or writes. |
-| Isolated Coolify staging | All 51 Chromium checks passed using synthetic accounts and a virtual passkey on the same revision. They covered inbox, reply drafts, tasks, Kai tools, private certificates, two cats named Luna, bank history and resolving a conversation while protecting an unfinished reply. |
+| [GitHub Actions](https://github.com/moon-witch/Katzenherz/actions/runs/52604560170) | All seven jobs passed. The previous run caught WebKit dismissing the dialog during history restoration. Waiting for the browser to restore history fixed it. Three local repeats per engine passed. |
+| Migration | The initial probe gave a false positive. Startup then failed on the missing certificate year. Staging returned 502 and 503 for about 3 minutes 40 seconds. A guarded migration verified 67 migrations and 342 matching publications. Temporary access was removed. |
+| Coolify | Final build `vrziwjxc1wt6rjv9zn8cux0y` took 113 seconds. The homepage and health endpoint returned 200 about 62 seconds after restart. Web and worker were healthy and reported the exact revision on Node 26.15.1. |
+| Shared staging | Public navigation and locales passed. Chromium and WebKit covered login, five member tabs, all three gift designs and 30 paused checkout checks. Both keeping and discarding text after Back passed at each width. All six read-only runs reported zero errors, failed resources or writes. |
+| Private Coolify staging | All 60 Chromium checks passed with a virtual passkey and synthetic records, including Kai, reminder undo, two cats named Luna, CHF/EUR comparisons in simulation, certificate enquiries and private replies. The temporary app was removed. |
+
+Before the next schema change, require the migration job’s completion marker and expected migration count before switching traffic. Keep the existing web and worker running if either is missing. Both 4fb4d8e and 60025ef experienced avoidable downtime here.
 
 The browser runs used emulated widths of 390, 820 and 1440 pixels. Physical phones, production mail, real provider callbacks and a live donor import remain unverified.
+
+## Fourth week · findings on 8dfc4af
+
+Two completed local Chromium runs extended the [weekly walkthrough](../tests/browser/weekly.spec.ts) with a returning donor, a prior-year transfer and repeat requests. The first setup attempt omitted the transfer from the ledger. Both completed runs loaded it when linking the account. The simulation used separate test accounts, a disposable database, Mailpit and simulated payments. Most interactions ran at 390 pixels. Pascale has yet to try this herself.
+
+| Day | Pascale | Donor |
+| --- | --- | --- |
+| Monday | Postponed Luna’s update, found it on the dashboard and restored it. Tested expiry separately. | Kept access while the reminder was postponed. |
+| Tuesday | Refreshed the saved update after a change in email preferences. Checked the new count and approved again. | Received the private update without a queued email and sent a heart. |
+| Wednesday | Recovered a saved reply after reloading and sent it privately. | Kept an unfinished question, continued the conversation and marked the answer resolved. |
+| Thursday | The form offered the already sponsored Luna in Patras. Saving correctly blocked a duplicate but returned to the account choice. Reopening the assignment allowed adding Luna in Athens at CHF 32 a month. | Both cats were identifiable by location. CHF 15 online plus CHF 44.50 by transfer totalled CHF 59.50. Recording the new agreement created no payment order. |
+| Friday | Two submissions for the same pending 2024 certificate produced two open conversations and two identical dashboard tasks. | The archive still offered “Für 2024 nachfragen” after sending. “Fehlt ein Jahr?” opened a general message without a year field. The payment page’s “Pascale kontaktieren” also opened a blank general question. |
+
+### Fourth round · local progress after 8dfc4af
+
+1. **Staging releases.** The [runtime renderer](../ops/staging-runtime.mjs) now requires a recent, successfully exited Docker job on the expected network and pinned image. It checks the migration count against the journal and the final revision marker before producing Compose. The [runbook](../README.md#staging-release) and local rollout drill use this gate. Manual Coolify edits bypass it. Rehearse on the target host before rollout.
+2. **Existing sponsorships.** The invitation form flags existing online sponsorships. The assignment form marks recorded cats, links to their details and retains the donor, date, cat and amount on a rejected save. The database still checks for conflicts.
+3. **Certificate enquiries.** The archive links to open conversations, including requests for missing years. Repeated submissions for a member and year reuse the open thread. A changed message becomes a follow-up. After closure a new conversation can start.
+4. **Contacting Pascale.** Each recorded sponsorship opens an editable message with “Bestehende Patenschaft” selected. The cat and location come from the signed-in member’s own record. No payment details are copied.
+
+The login screen centres the validity note under the address and removes the left border from code errors. The contributions page groups the five donor and statement actions in one compact section. Kai keeps the next task on Aufgaben. Start and Heute omit draft shortcuts. Chats includes a link to saved drafts only when the editor has any, so drafts remain accessible even after chat deletion.
+
+**Local verification.** Build, type checks, lint, formatting and design checks passed. All 128 unit and 133 integration tests passed. Concurrent certificate submissions returned one conversation with one notification. A distinct follow-up stayed in that conversation and a fresh enquiry after closure created another. Existing duplicate threads were left intact.
+
+A private Docker network with disposable PostgreSQL rejected a successful container exit with no receipt. Two runs of the candidate staging script, first on an empty database and then on the migrated database, verified all 67 migrations. The runtime renderer produced Compose only with valid evidence. This used a local Node image and the built migration script. The real Coolify deployment still needs to exercise the gate.
+
+Across this round, 10 login and member checks passed in Chromium and WebKit and six Chromium checks covered the weekly visit, direct transfers, workspace and Kai. After removing the draft tab, the weekly visit passed again. It opened a saved draft list from Chats in a second tab and verified that the shortcut disappeared after publication. Responsive checks covered 320–1440 px. The layout scanner flagged the year corner sliding partly offscreen with the hidden header, as designed.
+
+These findings leave the launch priorities at the top unchanged. Prioritise a real payment rehearsal and Pascale’s own phone trial over further interface changes.
 
 ## Third week · findings on 96c443f
 
@@ -64,11 +96,11 @@ Two local Chromium walkthroughs and one focused retry on 96c443f used disposable
 | Thursday | The lookup distinguished Luna in Athens from Luna in Patras. Online history still showed only “Luna”. | CHF 15 online plus CHF 44.50 by transfer correctly totalled CHF 59.50. Adding a CHF 32 monthly agreement created no charge. With EUR selected, the optional switch offered EUR 32. The simulation stopped before authorisation. |
 | Friday | A request about a 2025 certificate arrived under “Kontaktformular” and “Allgemeine Frage”. The thread had no direct link to the donor record. | The archive showed the certificate was pending. “Fehlt ein Jahr?” opened a blank general message. |
 
-### Third round · local changes after 96c443f
+### Third round · staged in 8dfc4af
 
 1. **Payment switches.** The checkout compares the existing CHF transfer with the proposed monthly amount before consent. EUR switches explicitly describe the new currency and fixed amount. Other online renewals continue unchanged. The standing-order acknowledgement remains mandatory.
 2. **Fresh approval.** The saved review now offers “Empfänger neu prüfen” with previous and current recipient and email counts. Approval resets. Unsaved editing forms keep their discard warning.
-3. **Certificate enquiries.** A pending past year opens an editable message with the year carried separately through preview, inbox, tasks and the verified donor record. No PDF is issued by asking. Apply [0066](../migrations/0066_certificate_questions.sql) before deploying this build.
+3. **Certificate enquiries.** A pending past year opens an editable message with the year carried separately through preview, inbox, tasks and the verified donor record. No PDF is issued by asking. Staging has [0066](../migrations/0066_certificate_questions.sql).
 4. **Postponed work.** The dashboard links to deferred reminders outside the open count. The planner shows the cat, place, Zurich return time and an undo button scoped to that editor and reminder.
 5. **Unsent messages.** Leaving an unfinished question, reply or edit asks for confirmation. Message text stays in the live form. No draft is retained on shared devices.
 6. **Payment history.** Member and editor payment rows show the cat and location, including gifts. Region names follow the member’s selected language.
@@ -79,7 +111,7 @@ Local build, type checks, formatting, lint and design checks passed. All 127 uni
 
 The two Chromium walkthroughs covered a transfer switch, an edited certificate request, reminder undo and expiry, a changed email count, unsent questions and two cats named Luna. All 16 member, monthly giving and checkout tests passed across Chromium and WebKit. A focused repeat in both engines confirmed that cancelling Back keeps the unsent reply. All six Chromium tests for Kai, the workspace and editor passed, including reduced motion, sign-in and private updates. Responsive checks sampled widths from 320 to 1440 pixels.
 
-These checks used simulated payments, Mailpit and test accounts. Staging remains on 96c443f. Keep checkout closed and apply migration 0066 before serving the new code.
+These checks used simulated payments, Mailpit and test accounts. The final staging results are recorded above.
 
 ## Earlier deployment · 4fb4d8e
 
@@ -234,7 +266,7 @@ For P0.3 register each sandbox adapter through the same driver with synthetic ve
 ### P1.8 · Browser regression checks
 
 - With local Compose services, run `pnpm build` then `pnpm e2e --candidate`. The [runner](../ops/e2e.ts) uses separate disposable databases and Mailpit for account, member, sponsorship, gift, review, certificate and Kai journeys. Browser coverage includes empty and populated archives, editor denial and cross-account PDF access. Chromium runs the virtual passkey journeys. Public and member scenarios also run in WebKit. `pnpm test` checks the exact Zurich expiry boundary. Keep browser artifacts in ignored `test-results/`.
-- Provide `KH_STAGE_PASSWORD` through the private environment and run `pnpm exec tsx ops/checks/staging-browser.ts`. This [read-only check](../ops/checks/staging-browser.ts) targets shared staging only. It checks access, public layouts, review links, navigation and disabled guest checkout at three sizes in both engines. All six combinations passed on 96c443f. Chromium and WebKit cancelled some preloads during rapid navigation. Only an observed abort followed by a successful nonempty CSS response for that same URL is classified separately. No writes or failed assets were recorded. Repeat on physical devices at handover.
+- Provide `KH_STAGE_PASSWORD` through the private environment and run `pnpm exec tsx ops/checks/staging-browser.ts`. This [read-only check](../ops/checks/staging-browser.ts) targets shared staging only. It checks access, public layouts, review links, navigation and disabled guest checkout at three sizes in both engines. All six combinations passed on 8dfc4af. Chromium and WebKit cancelled some preloads during rapid navigation. Only an observed abort followed by a successful nonempty CSS response for that same URL is classified separately. No writes or failed assets were recorded. Repeat on physical devices at handover.
 
 ## Decisions and access needed first
 

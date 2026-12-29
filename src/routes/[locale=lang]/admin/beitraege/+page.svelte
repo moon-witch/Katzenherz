@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Icon from '$lib/Icon.svelte'
   import { page } from '$app/state'
   import FormSection from '$lib/components/common/FormSection.svelte'
   import { paymentLabel } from '$lib/kai/paymentLabel'
@@ -43,11 +44,21 @@
   <h1>Beiträge &amp; <em>Zahlungen</em></h1>
   {#if data.assistant}{@render search()}{#if data.query}{@render results()}{/if}{/if}
   {#snippet links()}
-    <a href={data.prefix + '/admin/beitraege/personen'}>Spender finden →</a>
-    <a href={data.prefix + '/admin/uebernahme'}>Bestehende Spender einladen →</a>
-    <a href={data.prefix + '/admin/uebernahme?verwaltung=1'}>Einladungen verwalten →</a>
-    <a href={data.prefix + '/admin/beitraege/jahresabschluss'}>Jahresabschluss →</a>
-    <a href={data.prefix + '/admin/beitraege/bescheinigung'}>Spendenbescheinigung hochladen →</a>
+    <a href={data.prefix + '/admin/beitraege/personen'}
+      ><Icon name="search" size={18} /><span>Spender finden</span></a
+    >
+    <a href={data.prefix + '/admin/uebernahme'}
+      ><Icon name="person" size={18} /><span>Bestehende Spender einladen</span></a
+    >
+    <a href={data.prefix + '/admin/uebernahme?verwaltung=1'}
+      ><Icon name="mail" size={18} /><span>Einladungen verwalten</span></a
+    >
+    <a href={data.prefix + '/admin/beitraege/jahresabschluss'}
+      ><Icon name="check" size={18} /><span>Jahresabschluss</span></a
+    >
+    <a href={data.prefix + '/admin/beitraege/bescheinigung'}
+      ><Icon name="up" size={18} /><span>Spendenbescheinigung hochladen</span></a
+    >
   {/snippet}
   <div class="overview">
     <h2>
@@ -75,7 +86,7 @@
   </div>
   {#if data.assistant}<details>
       <summary>Spender, Einladungen und Bescheinigungen</summary>
-      <div class="related">{@render links()}</div>
+      <div class="finance-actions">{@render links()}</div>
     </details>{:else}<nav class="finance-actions" aria-label="Spender verwalten">
       {@render links()}
     </nav>{/if}
@@ -198,10 +209,63 @@
 
 <style>
   .finance-actions {
+    container-type: inline-size;
+    display: grid;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    gap: 0.45rem;
+    padding: 0.55rem;
+    margin-block: 0.85rem;
+    background: var(--kh-palette-mist);
+    border-radius: 1.15rem;
+  }
+  .finance-actions a {
+    grid-column: span 6;
     display: flex;
-    flex-wrap: wrap;
-    gap: 0.45rem 1rem;
-    margin-block: 1rem;
+    align-items: center;
+    justify-content: center;
+    gap: 0.45rem;
+    min-height: 44px;
+    text-align: center;
+    padding: 0.55rem;
+    background: var(--kh-surface-photo);
+    border-radius: 0.8rem;
+    font-weight: 700;
+    font-size: var(--kh-size-label);
+    line-height: 1.3;
+    text-decoration: none;
+    hyphens: auto;
+    overflow-wrap: anywhere;
+    transition:
+      background-color 180ms,
+      color 180ms;
+  }
+  .finance-actions a:last-child {
+    grid-column: 1/-1;
+  }
+  .finance-actions :global(svg) {
+    flex: none;
+  }
+  @container (width < 24rem) {
+    .finance-actions a {
+      flex-direction: column;
+      gap: 0.25rem;
+    }
+  }
+  @container (width >= 44rem) {
+    .finance-actions a {
+      grid-column: span 2;
+      flex-direction: column;
+    }
+    .finance-actions a:nth-child(2),
+    .finance-actions a:last-child {
+      grid-column: span 3;
+    }
+  }
+  @media (hover: hover) {
+    .finance-actions a:hover {
+      background: var(--kh-palette-petal);
+      color: var(--kh-action-hover);
+    }
   }
   .overview {
     background: var(--kh-palette-mist);
@@ -211,10 +275,6 @@
   }
   .overview p {
     margin: 0.4rem 0;
-  }
-  .related {
-    display: grid;
-    gap: 8px;
   }
   .reconciliation {
     border-top: 1px solid var(--kh-border-divider);

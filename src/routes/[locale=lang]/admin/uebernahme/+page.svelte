@@ -19,7 +19,18 @@
   const status = (d: Pick<Donor, 'expired' | 'delivery'>) =>
     d.expired ? 'Abgelaufen' : labels[d.delivery]
   const d = $derived(data.selected)
-  let newAnimal = $state('')
+  const retry = $derived(
+    form && 'assignment' in form
+      ? (form.assignment as { animal: string; amount: string; date: string } | null)
+      : null,
+  )
+  const taken = $derived(
+    new Set([
+      ...data.online.map((row) => row.animal),
+      ...(d?.terms.map((row) => row.animal) ?? []),
+    ]),
+  )
+  let newAnimal = $derived(retry?.animal ?? '')
   let search = $state('')
   let category = $state('')
   const shown = $derived(
@@ -32,6 +43,13 @@
   let editing = $state(false)
   let mode = $state<'existing' | 'new' | null>(null)
   let account = $state<InvitationAccount | null>(null)
+  const current = $derived(!d && mode === 'existing' ? (account?.online ?? []) : [])
+  function unavailable(id: string, row: (typeof rows)[number]) {
+    return (
+      current.some((plan) => plan.animal === id) ||
+      rows.some((other) => other !== row && other.animal === id)
+    )
+  }
   let rows = $state<
     { animal: string; starts: string; ends: string; amount: string; added?: boolean }[]
   >([])
@@ -65,7 +83,7 @@
   }
   $effect(() => {
     void data.selected
-    newAnimal = ''
+    newAnimal = retry?.animal ?? ''
     editing = false
     mode = data.initial ? 'existing' : null
     account = data.initial ?? null
@@ -167,17 +185,29 @@
       <fieldset bind:this={assignments}>
         <legend>Bisherige Unterstützung</legend>
         <p>Füge mindestens eine Patenschaft oder Spende hinzu. Bitte keine Bankdaten eintragen.</p>
+        {#if current.length}
+          <div class="existing">
+            <strong>Schon online erfasst</strong>
+            {#each current as plan (plan.id)}
+              <a href={data.prefix + '/admin/beitraege/' + plan.id}>{sponsorship(plan.animal)} →</a>
+            {/each}
+          </div>
+        {/if}
         {#each rows as row, i (row)}
           <FormSection
             open={!editing || !!row.added}
             title={sponsorship(row.animal) + (row.amount ? ' · CHF ' + row.amount : '')}
             ><div class="pair">
               <div class="wide">
-                <CatLookup cats={data.roster} choose={(id) => (row.animal = id)} /><label
+                <CatLookup
+                  cats={data.roster.filter((cat) => !unavailable(cat.id, row))}
+                  choose={(id) => (row.animal = id)}
+                /><label
                   >Katze · Ort<select required name="animal" bind:value={row.animal}
                     ><option value="">Bitte auswählen</option>
-                    {#each data.roster as cat (cat.id)}<option value={cat.id}
-                        >{cat.name} · {cat.location} · {cat.id.slice(-6)}</option
+                    {#each data.roster as cat (cat.id)}<option
+                        disabled={unavailable(cat.id, row)}
+                        value={cat.id}>{cat.name} · {cat.location} · {cat.id.slice(-6)}</option
                       >{/each}</select
                   ></label
                 >
@@ -306,18 +336,45 @@
           {@render confirmEdit(d, 'contact')}
         </form>
       </details>
-      <details open={data.section === 'assign'}>
+      <details open={data.section === 'assign' || !!retry}>
         <summary>Patenschaft hinzufügen</summary>
         <p>
           Nur vereinbarte Patenschaften per Überweisung eintragen. Ab dem gewählten Datum sind die
           gemeinsamen Updates sichtbar. Es wird nichts abgebucht.
         </p>
-        <form method="post" action="?/change">
+        {#if taken.size}
+          <div class="existing">
+            <strong>Schon erfasst</strong>
+            {#each data.online as row (row.id)}
+              <a href={data.prefix + '/admin/beitraege/' + row.id}>{row.label} · Online →</a>
+            {/each}
+            {#each d.terms.filter((term) => !data.online.some((o) => o.animal === term.animal)) as term (term.animal)}
+              <button
+                type="button"
+                class="chip"
+                onclick={(event) =>
+                  event.currentTarget
+                    .closest('.migration')
+                    ?.querySelector('#term-' + term.animal)
+                    ?.scrollIntoView({ block: 'center', behavior: 'smooth' })}
+                >{term.label} · Überweisung ↓</button
+              >
+            {/each}
+          </div>
+        {/if}
+        <form method="post" action={'?/change&id=' + d.id + '&section=assign'}>
+          <CatLookup
+            cats={data.roster.filter((cat) => !taken.has(cat.id))}
+            choose={(id) => (newAnimal = id)}
+          />
           <label
             >Katze · Ort<select name="animal" required bind:value={newAnimal}
               ><option value="">Bitte auswählen</option>
-              {#each data.roster.filter((cat) => !d?.terms.some((t) => t.animal === cat.id)) as cat (cat.id)}
-                <option value={cat.id}>{cat.name} · {cat.location} · {cat.id.slice(-6)}</option
+              {#each data.roster as cat (cat.id)}
+                <option value={cat.id} disabled={taken.has(cat.id)}
+                  >{cat.name} · {cat.location} · {cat.id.slice(-6)}{taken.has(cat.id)
+                    ? ' · schon erfasst'
+                    : ''}</option
                 >{/each}</select
             ></label
           >
@@ -327,11 +384,18 @@
               name="date"
               min="1900-01-01"
               max={data.today}
-              value={data.today}
+              value={retry?.date ?? data.today}
               required
             /></label
           >
-          <label>CHF pro Monat<input name="value" value="15" inputmode="decimal" required /></label>
+          <label
+            >CHF pro Monat<input
+              name="value"
+              value={retry?.amount ?? '15'}
+              inputmode="decimal"
+              required
+            /></label
+          >
           {@render confirmEdit(d, 'assign')}
         </form>
       </details>
@@ -359,7 +423,7 @@
       {/if}
     {/if}
     {#each d.terms as term (term.animal)}
-      <div class="entry">
+      <div class="entry" id={'term-' + term.animal}>
         <strong>{term.label} · {money('de-CH', term.amount)} pro Monat</strong>
         <span>Ab {term.starts}{term.ends ? ' bis ' + term.ends : ''}</span>
         {#if d.delivery === 'accepted' && !term.switched && term.status !== 'pending' && term.status !== 'review'}
@@ -567,6 +631,15 @@
 {/snippet}
 
 <style>
+  .existing {
+    display: grid;
+    justify-items: start;
+    gap: 0.4rem;
+    border-radius: 1rem;
+    background: var(--kh-palette-mist);
+    padding: 0.85rem;
+    margin-block: 0.65rem;
+  }
   code {
     overflow-wrap: anywhere;
   }

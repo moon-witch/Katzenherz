@@ -114,6 +114,7 @@ export function invitation(l: Locale, origin: string) {
 }
 
 export type InvitationAccount = {
+  online: { animal: string; id: string }[]
   id: string
   name: string
   email: string

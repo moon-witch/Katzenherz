@@ -36,20 +36,33 @@
       body = token = ''
     }
   }
-  function open(requested?: number) {
+  function open(requested?: number, transfer?: string) {
     year = typeof requested === 'number' ? requested : null
     token = ''
-    const text = requested ? certificateHelp(data.locale, requested).body : ''
+    const text = requested ? certificateHelp(data.locale, requested).body : (transfer ?? '')
     body = text
     initialText = text
     problem = false
-    topic = requested ? '5' : '3'
+    topic = requested ? '5' : transfer ? '4' : '3'
     dialog.showModal()
   }
   $effect(() => {
     const target = page.url.searchParams.get('compose')
     const value = page.url.searchParams.get('year') ?? ''
-    if (target === 'team')
+    if (target === 'transfer' && data.transfer) {
+      const cat =
+        (data.transfer.name ?? messages[data.locale].colony) +
+        ' · ' +
+        placeName(data.transfer.location, data.locale)
+      open(
+        undefined,
+        data.locale === 'en'
+          ? `Hi Pascale, I have a question about my sponsorship (${cat}).\n\n`
+          : data.locale === 'el'
+            ? `Γεια σου Pascale, έχω μια ερώτηση για την αναδοχή μου (${cat}).\n\n`
+            : `Liebe Pascale, ich habe eine Frage zu meiner Patenschaft (${cat}).\n\n`,
+      )
+    } else if (target === 'team')
       open(
         /^\d{4}$/.test(value) && Number(value) >= 1900 && Number(value) <= new Date().getFullYear()
           ? Number(value)
